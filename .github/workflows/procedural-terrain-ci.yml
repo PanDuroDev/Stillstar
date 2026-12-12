@@ -143,7 +143,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scenes/world/regions/validation_meadow.tscn resources/terrain/validation_meadow/
-          if git diff --cached --quiet; then
+          # Godot assigns random unique_id values on every save, so ignore
+          # differences that only touch those ids.
+          CHANGED=0
+          if [ -n "$(git diff --cached --name-only | grep -Ev '\.(tscn|tres)$')" ]; then
+            CHANGED=1
+          else
+            for FILE in $(git diff --cached --name-only); do
+              if ! diff -q <(git show ":$FILE" | sed -E 's/unique_id=[0-9]+//g') <(sed -E 's/unique_id=[0-9]+//g' "$FILE") >/dev/null; then
+                CHANGED=1
+                break
+              fi
+            done
+          fi
+          if git diff --cached --quiet || [ "$CHANGED" -eq 0 ]; then
             echo "Generated region resources are already committed."
           else
             git commit -m "Regenerate validation meadow with controlled terrain model"
