@@ -1,21 +1,52 @@
 @tool
 extends RefCounted
 class_name ProceduralTerrainGeneratorCore
-## Deterministic low-relief heightfield synthesis. All samples are evaluated in world space.
+## Deterministic heightfield synthesis. All samples are evaluated in world space.
+## The terrain profiles are stylized landform presets, not survey or geological data.
 
-const BORDER_PADDING := 12
+## Padding must cover the diffusion reach (10 cells) plus the thermal reach
+## (4 passes) so border samples stay bit-identical across adjacent regions.
+const BORDER_PADDING := 16
 const CALIBRATION_EXTENT := 4096.0
 const CALIBRATION_STEP := 64.0
+const THERMAL_EROSION_ITERATIONS := 4
+## Weight of the ridged field at ridge_strength 1.0. The meadow default (0.1)
+## reproduces the original restrained 0.015 ridge contribution.
+const RIDGE_WEIGHT := 0.15
+const RIDGE_OCTAVES := 3
 
+## Structural values shared by every terrain type.
+const BASE_SETTINGS := {
+	"seed": 20261211,
+	"width": 256,
+	"height": 256,
+	"origin_x": 0.0,
+	"origin_z": 0.0,
+	"vertex_spacing": 1.0,
+	"edge_fade_m": 12.0,
+	"minimum_area_radius_m": 32.0,
+	"flat_placement_x": 0.44,
+	"flat_placement_z": 0.50,
+	"semi_flat_placement_x": 0.78,
+	"semi_flat_placement_z": 0.50,
+	"area_transition_width_m": 18.0,
+	"area_blend_strength": 1.0,
+	"flat_slope_degrees": 0.6,
+	"semi_flat_slope_degrees": 3.0,
+	"flat_elevation_preference": 0.0,
+	"semi_flat_elevation_preference": -0.15,
+}
 
-static func default_settings() -> Dictionary:
-	return {
-		"seed": 20261211,
-		"width": 256,
-		"height": 256,
-		"origin_x": 0.0,
-		"origin_z": 0.0,
-		"vertex_spacing": 1.0,
+## Landform profiles:
+## meadow: low-relief wet grassland, slopes well below the 15 degree walkable limit.
+## rolling_hills: temperate downland, broad 20-40 m relief with gentle valleys.
+## highlands: upland moors and benches, 40-50 m relief with steeper shoulders.
+## mountains: 70-80 m relief, ridged multifractal crests and narrow valleys.
+## alpine_ridges: the same relief with sharper, higher-frequency ridgelines.
+## plateau_canyon: stepped mesa tops cut by a dominant drainage corridor.
+## dunes: low asymmetric sand relief with shallow terracing and almost no drainage.
+const TERRAIN_PRESETS := {
+	"meadow": {
 		"relief_m": 12.0,
 		"feature_scale": 180.0,
 		"detail_strength": 0.12,
@@ -23,23 +54,134 @@ static func default_settings() -> Dictionary:
 		"erosion_strength": 0.9,
 		"valley_width": 45.0,
 		"domain_warp_strength": 12.0,
-		"edge_fade_m": 12.0,
+		"ridge_strength": 0.1,
+		"terrace_strength": 0.0,
+		"terrace_step_m": 6.0,
+		"talus_angle_degrees": 35.0,
 		"flat_area_coverage": 0.26,
 		"semi_flat_area_coverage": 0.14,
 		"flat_area_count": 1,
 		"semi_flat_area_count": 2,
-		"minimum_area_radius_m": 32.0,
-		"flat_placement_x": 0.44,
-		"flat_placement_z": 0.50,
-		"semi_flat_placement_x": 0.78,
-		"semi_flat_placement_z": 0.50,
-		"area_transition_width_m": 18.0,
-		"area_blend_strength": 1.0,
-		"flat_slope_degrees": 0.6,
-		"semi_flat_slope_degrees": 3.0,
-		"flat_elevation_preference": 0.0,
-		"semi_flat_elevation_preference": -0.15,
-	}
+	},
+	"rolling_hills": {
+		"relief_m": 26.0,
+		"feature_scale": 220.0,
+		"detail_strength": 0.22,
+		"valley_strength": 0.55,
+		"erosion_strength": 0.75,
+		"valley_width": 55.0,
+		"domain_warp_strength": 16.0,
+		"ridge_strength": 0.25,
+		"terrace_strength": 0.0,
+		"terrace_step_m": 6.0,
+		"talus_angle_degrees": 34.0,
+		"flat_area_coverage": 0.20,
+		"semi_flat_area_coverage": 0.10,
+		"flat_area_count": 1,
+		"semi_flat_area_count": 1,
+	},
+	"highlands": {
+		"relief_m": 42.0,
+		"feature_scale": 300.0,
+		"detail_strength": 0.28,
+		"valley_strength": 0.6,
+		"erosion_strength": 0.7,
+		"valley_width": 70.0,
+		"domain_warp_strength": 22.0,
+		"ridge_strength": 0.45,
+		"terrace_strength": 0.0,
+		"terrace_step_m": 6.0,
+		"talus_angle_degrees": 33.0,
+		"flat_area_coverage": 0.20,
+		"semi_flat_area_coverage": 0.08,
+		"flat_area_count": 1,
+		"semi_flat_area_count": 1,
+	},
+	"mountains": {
+		"relief_m": 78.0,
+		"feature_scale": 420.0,
+		"detail_strength": 0.32,
+		"valley_strength": 0.5,
+		"erosion_strength": 0.55,
+		"valley_width": 90.0,
+		"domain_warp_strength": 28.0,
+		"ridge_strength": 0.8,
+		"terrace_strength": 0.0,
+		"terrace_step_m": 6.0,
+		"talus_angle_degrees": 32.0,
+		"flat_area_coverage": 0.20,
+		"semi_flat_area_coverage": 0.05,
+		"flat_area_count": 1,
+		"semi_flat_area_count": 1,
+	},
+	"alpine_ridges": {
+		"relief_m": 80.0,
+		"feature_scale": 600.0,
+		"detail_strength": 0.25,
+		"valley_strength": 0.35,
+		"erosion_strength": 0.45,
+		"valley_width": 90.0,
+		"domain_warp_strength": 34.0,
+		"ridge_strength": 1.0,
+		"terrace_strength": 0.0,
+		"terrace_step_m": 6.0,
+		"talus_angle_degrees": 30.0,
+		"flat_area_coverage": 0.20,
+		"semi_flat_area_coverage": 0.05,
+		"flat_area_count": 1,
+		"semi_flat_area_count": 1,
+	},
+	"plateau_canyon": {
+		"relief_m": 64.0,
+		"feature_scale": 340.0,
+		"detail_strength": 0.18,
+		"valley_strength": 0.9,
+		"erosion_strength": 0.5,
+		"valley_width": 80.0,
+		"domain_warp_strength": 18.0,
+		"ridge_strength": 0.15,
+		"terrace_strength": 0.85,
+		"terrace_step_m": 8.0,
+		"talus_angle_degrees": 40.0,
+		"flat_area_coverage": 0.20,
+		"semi_flat_area_coverage": 0.06,
+		"flat_area_count": 1,
+		"semi_flat_area_count": 1,
+	},
+	"dunes": {
+		"relief_m": 18.0,
+		"feature_scale": 140.0,
+		"detail_strength": 0.08,
+		"valley_strength": 0.0,
+		"erosion_strength": 0.15,
+		"valley_width": 40.0,
+		"domain_warp_strength": 8.0,
+		"ridge_strength": 0.05,
+		"terrace_strength": 0.35,
+		"terrace_step_m": 3.0,
+		"talus_angle_degrees": 33.0,
+		"flat_area_coverage": 0.20,
+		"semi_flat_area_coverage": 0.10,
+		"flat_area_count": 1,
+		"semi_flat_area_count": 1,
+	},
+}
+
+
+static func preset_names() -> PackedStringArray:
+	return PackedStringArray(TERRAIN_PRESETS.keys())
+
+
+static func preset_settings(terrain_type: String) -> Dictionary:
+	var resolved := terrain_type if TERRAIN_PRESETS.has(terrain_type) else "meadow"
+	var settings: Dictionary = BASE_SETTINGS.duplicate(true)
+	settings.merge(TERRAIN_PRESETS[resolved].duplicate(true), true)
+	settings["terrain_type"] = resolved
+	return settings
+
+
+static func default_settings() -> Dictionary:
+	return preset_settings("meadow")
 
 
 static func generate(settings: Dictionary) -> Dictionary:
@@ -54,6 +196,11 @@ static func generate(settings: Dictionary) -> Dictionary:
 	var detail_strength := clampf(float(settings.get("detail_strength", 0.12)), 0.0, 1.0)
 	var valley_strength := clampf(float(settings.get("valley_strength", 0.8)), 0.0, 1.0)
 	var erosion_strength := clampf(float(settings.get("erosion_strength", 0.9)), 0.0, 1.0)
+	var ridge_strength := clampf(float(settings.get("ridge_strength", 0.1)), 0.0, 1.0)
+	var terrace_strength := clampf(float(settings.get("terrace_strength", 0.0)), 0.0, 1.0)
+	var terrace_step := clampf(float(settings.get("terrace_step_m", 6.0)), 1.0, 24.0)
+	var talus_degrees := clampf(float(settings.get("talus_angle_degrees", 35.0)), 15.0, 50.0)
+	var terrain_type := String(settings.get("terrain_type", "meadow"))
 	var valley_width := clampf(float(settings.get("valley_width", 45.0)), 8.0, 96.0)
 	var warp_strength := clampf(float(settings.get("domain_warp_strength", 12.0)), 0.0, 48.0)
 	var edge_fade := clampf(float(settings.get("edge_fade_m", 12.0)), 2.0, 64.0)
@@ -102,19 +249,13 @@ static func generate(settings: Dictionary) -> Dictionary:
 		var world_z := origin_z + float(z - BORDER_PADDING) * spacing
 		for x in range(padded_width):
 			var world_x := origin_x + float(x - BORDER_PADDING) * spacing
-			var warped := _warp_position(Vector2(world_x, world_z), noises, warp_strength)
-			var broad := float(noises["broad"].get_noise_2d(warped.x, warped.y))
-			var rolling := float(noises["rolling"].get_noise_2d(warped.x, warped.y))
-			var ridge_sample := float(noises["ridge"].get_noise_2d(warped.x, warped.y))
-			var ridge := (1.0 - absf(ridge_sample)) * 2.0 - 1.0
-			var valleys := _valley_mask(
-				world_x, world_z, warped, phase, valley_width, noises
+			var sample := _macro_field_sample(
+				Vector2(world_x, world_z), noises, phase, valley_width,
+				valley_strength, warp_strength, ridge_strength
 			)
-			var macro := broad * 0.76 + rolling * 0.14 + ridge * 0.015
-			macro -= valleys * 0.045 * valley_strength
 			var index := z * padded_width + x
-			macro_field[index] = macro
-			valley_field[index] = valleys
+			macro_field[index] = sample["macro"]
+			valley_field[index] = sample["valley"]
 
 	# Secondary detail is attenuated on already-steep macro slopes.
 	for z in range(1, padded_height - 1):
@@ -148,8 +289,15 @@ static func generate(settings: Dictionary) -> Dictionary:
 				next_field[index] = lerpf(raw_field[index], average, diffusion)
 		raw_field = next_field
 
+	# Thermal (talus) relaxation keeps slopes near the angle of repose of loose
+	# material instead of letting diffusion-only ridges exceed it.
+	var thermal: Dictionary = _thermal_erosion(
+		raw_field, padded_width, padded_height, spacing, talus_degrees
+	)
+	raw_field = thermal["field"]
+
 	var calibration := _build_global_calibration(noises, seed_value, phase, valley_width,
-		valley_strength, warp_strength, detail_strength)
+		valley_strength, warp_strength, detail_strength, ridge_strength)
 	var global_low := _percentile(calibration, 0.02)
 	var global_high := _percentile(calibration, 0.98)
 	var global_mid := (global_low + global_high) * 0.5
@@ -190,8 +338,12 @@ static func generate(settings: Dictionary) -> Dictionary:
 			) * spacing
 			var blend := smoothstep(0.0, edge_fade, edge_distance)
 			var half_relief := relief_m * 0.5
-			var global_final := half_relief * tanh(global_height / half_relief)
-			var local_final := half_relief * tanh(local_height / half_relief)
+			var global_final := _terrace(
+				half_relief * tanh(global_height / half_relief), terrace_strength, terrace_step
+			)
+			var local_final := _terrace(
+				half_relief * tanh(local_height / half_relief), terrace_strength, terrace_step
+			)
 			var world_point := Vector2(
 				origin_x + float(x) * spacing,
 				origin_z + float(z) * spacing
@@ -237,6 +389,8 @@ static func generate(settings: Dictionary) -> Dictionary:
 	metrics["calibration_p98"] = global_high
 	metrics["local_raw_p02"] = local_low
 	metrics["local_raw_p98"] = local_high
+	metrics["terrain_type"] = terrain_type
+	metrics["thermal_corrected_samples"] = int(thermal["corrected_samples"])
 	return {
 		"height_map": height_map,
 		"heights": heights,
@@ -314,6 +468,113 @@ static func _valley_mask(
 	return maxf(mask_a, mask_b)
 
 
+static func _macro_field_sample(
+	point: Vector2,
+	noises: Dictionary,
+	phase: float,
+	valley_width: float,
+	valley_strength: float,
+	warp_strength: float,
+	ridge_strength: float
+) -> Dictionary:
+	var warped := _warp_position(point, noises, warp_strength)
+	var broad := float(noises["broad"].get_noise_2d(warped.x, warped.y))
+	var rolling := float(noises["rolling"].get_noise_2d(warped.x, warped.y))
+	var ridge := _ridged_multifractal(warped, noises)
+	var valleys := _valley_mask(
+		point.x, point.y, warped, phase, valley_width, noises
+	)
+	var macro := broad * 0.76 + rolling * 0.14 + ridge * ridge_strength * RIDGE_WEIGHT
+	macro -= valleys * 0.045 * valley_strength
+	return {"macro": macro, "valley": valleys}
+
+
+## Musgrave-style ridged multifractal: squared ridged octaves with the previous
+## octave weighting the next, which produces sharp crests and broad basin floors.
+static func _ridged_multifractal(point: Vector2, noises: Dictionary) -> float:
+	var ridge_noise: FastNoiseLite = noises["ridge"]
+	var total := 0.0
+	var weight := 1.0
+	var weight_sum := 0.0
+	var frequency := 1.0
+	var amplitude := 1.0
+	for _octave in range(RIDGE_OCTAVES):
+		var sample := float(ridge_noise.get_noise_2d(
+			point.x * frequency, point.y * frequency
+		))
+		var ridged := 1.0 - absf(sample)
+		ridged *= ridged
+		total += ridged * amplitude * weight
+		weight_sum += amplitude
+		weight = clampf(ridged * 2.0, 0.0, 1.0)
+		frequency *= 2.0
+		amplitude *= 0.5
+	return (total / maxf(0.001, weight_sum)) * 2.0 - 1.0
+
+
+## Quilez-style smooth terracing: blends toward the nearest bench level, so a
+## plateau keeps flat tops and short connecting cliffs instead of hard steps.
+static func _terrace(height: float, strength: float, step: float) -> float:
+	if strength <= 0.0001 or step <= 0.0001:
+		return height
+	var bench := roundf(height / step) * step
+	return lerpf(height, bench, strength)
+
+
+## Talus relaxation: move half of every over-steep material excess to the
+## downhill neighbors. Mass-conserving per pass; not a hydraulic flow solver.
+static func _thermal_erosion(
+	field: PackedFloat32Array,
+	width: int,
+	height: int,
+	spacing: float,
+	talus_degrees: float
+) -> Dictionary:
+	var maximum_drop := tan(deg_to_rad(talus_degrees)) * spacing
+	var corrected_samples := 0
+	if maximum_drop <= 0.0:
+		return {"field": field, "corrected_samples": corrected_samples}
+	for _iteration in range(THERMAL_EROSION_ITERATIONS):
+		var delta := PackedFloat32Array()
+		delta.resize(field.size())
+		var moved_any := false
+		for z in range(1, height - 1):
+			for x in range(1, width - 1):
+				var index := z * width + x
+				var center := float(field[index])
+				var neighbor_indices := [
+					index - 1, index + 1, index - width, index + width,
+				]
+				var excess := [0.0, 0.0, 0.0, 0.0]
+				var total_excess := 0.0
+				for slot in range(4):
+					var drop := center - float(field[neighbor_indices[slot]])
+					if drop > maximum_drop:
+						excess[slot] = drop - maximum_drop
+						total_excess += excess[slot]
+				if total_excess <= 0.000001:
+					continue
+				moved_any = true
+				corrected_samples += 1
+				# Never transport more than the height above the highest neighbor,
+				# otherwise a single spike overshoots into a negative pit.
+				var highest_neighbor := -INF
+				for slot in range(4):
+					highest_neighbor = maxf(highest_neighbor, float(field[neighbor_indices[slot]]))
+				var moved := minf(total_excess * 0.5, center - highest_neighbor)
+				if moved <= 0.000001:
+					continue
+				delta[index] -= moved
+				for slot in range(4):
+					if excess[slot] > 0.0:
+						delta[neighbor_indices[slot]] += moved * excess[slot] / total_excess
+		if not moved_any:
+			break
+		for index in range(field.size()):
+			field[index] += delta[index]
+	return {"field": field, "corrected_samples": corrected_samples}
+
+
 static func _build_global_calibration(
 	noises: Dictionary,
 	_seed_value: int,
@@ -321,7 +582,8 @@ static func _build_global_calibration(
 	valley_width: float,
 	valley_strength: float,
 	warp_strength: float,
-	detail_strength: float
+	detail_strength: float,
+	ridge_strength: float
 ) -> Array[float]:
 	var samples: Array[float] = []
 	var sample_count := int(CALIBRATION_EXTENT / CALIBRATION_STEP) * 2 + 1
@@ -330,17 +592,13 @@ static func _build_global_calibration(
 		for x in range(sample_count):
 			var world_x := -CALIBRATION_EXTENT + float(x) * CALIBRATION_STEP
 			var point := Vector2(world_x, world_z)
-			var warped := _warp_position(point, noises, warp_strength)
-			var broad := float(noises["broad"].get_noise_2d(warped.x, warped.y))
-			var rolling := float(noises["rolling"].get_noise_2d(warped.x, warped.y))
-			var ridge_sample := float(noises["ridge"].get_noise_2d(warped.x, warped.y))
-			var ridge := (1.0 - absf(ridge_sample)) * 2.0 - 1.0
-			var valleys := _valley_mask(
-				world_x, world_z, warped, phase, valley_width, noises
+			var sample := _macro_field_sample(
+				point, noises, phase, valley_width, valley_strength,
+				warp_strength, ridge_strength
 			)
+			var warped := _warp_position(point, noises, warp_strength)
 			var detail := float(noises["detail"].get_noise_2d(warped.x, warped.y))
-			var raw := broad * 0.76 + rolling * 0.14 + ridge * 0.015
-			raw -= valleys * 0.045 * valley_strength
+			var raw: float = sample["macro"]
 			raw += detail * 0.02 * detail_strength * 0.8
 			samples.append(raw)
 	samples.sort()

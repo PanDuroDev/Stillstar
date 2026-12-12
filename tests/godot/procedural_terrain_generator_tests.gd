@@ -12,6 +12,10 @@ func _initialize() -> void:
 	_test_slope_distribution_and_local_extrema()
 	_test_flat_and_semi_flat_composition()
 	_test_world_space_border_continuity()
+	_test_terrain_presets()
+	_test_terracing()
+	_test_thermal_erosion()
+	_test_editor_dock_minimum_size()
 	print(
 		"Procedural Terrain Generator tests: %d assertions, %d failures."
 		% [_assertions, _failures]
@@ -131,3 +135,120 @@ func _test_world_space_border_continuity() -> void:
 			break
 	_expect(continuous,
 		"The same global coordinate must yield the same border sample in adjacent region builds.")
+
+
+func _test_terrain_presets() -> void:
+	var names := Core.preset_names()
+	_expect(names.size() >= 7, "At least seven terrain presets must be available.")
+	var meadow: Dictionary = Core.generate(Core.preset_settings("meadow"))
+	for terrain_name in names:
+		var settings := Core.preset_settings(terrain_name)
+		_expect(
+			String(settings["terrain_type"]) == terrain_name,
+			"Preset %s must report its own terrain type." % terrain_name
+		)
+		var first: Dictionary = Core.generate(settings)
+		var heights: PackedFloat32Array = first["heights"]
+		var finite := true
+		for sample in heights:
+			if is_nan(sample) or is_inf(sample):
+				finite = false
+				break
+		_expect(finite, "Preset %s must produce finite height samples." % terrain_name)
+		var relief := float(first["metrics"]["total_relief_m"])
+		_expect(
+			relief >= float(settings["relief_m"]) * 0.5
+			and relief <= float(settings["relief_m"]) * 1.2,
+			"Preset %s should honor its %.1f m relief target. Got %.2f m."
+			% [terrain_name, float(settings["relief_m"]), relief]
+		)
+		var second: Dictionary = Core.generate(settings)
+		var second_heights: PackedFloat32Array = second["heights"]
+		_expect(
+			is_equal_approx(heights[4096], second_heights[4096])
+			and is_equal_approx(heights[49152], second_heights[49152]),
+			"Preset %s must stay deterministic." % terrain_name
+		)
+	var mountains: Dictionary = Core.generate(Core.preset_settings("mountains"))
+	_expect(
+		float(mountains["metrics"]["slope_p95_degrees"])
+		> float(meadow["metrics"]["slope_p95_degrees"]) + 5.0,
+		"Mountain slopes should be clearly steeper than the meadow."
+	)
+
+
+func _test_terracing() -> void:
+	var terraced_settings := Core.preset_settings("plateau_canyon")
+	var terraced: Dictionary = Core.generate(terraced_settings)
+	var relaxed_settings := terraced_settings.duplicate()
+	relaxed_settings["terrace_strength"] = 0.0
+	var relaxed: Dictionary = Core.generate(relaxed_settings)
+	var terraced_gentle := float(
+		terraced["metrics"]["fraction_slope_at_most_15_degrees"]
+	)
+	var relaxed_gentle := float(
+		relaxed["metrics"]["fraction_slope_at_most_15_degrees"]
+	)
+	_expect(
+		terraced_gentle >= relaxed_gentle,
+		"Terracing must not reduce the share of gentle samples."
+	)
+	var step := float(terraced_settings["terrace_step_m"])
+	var terraced_distance := _mean_bench_distance(terraced["heights"], step)
+	var relaxed_distance := _mean_bench_distance(relaxed["heights"], step)
+	_expect(
+		terraced_distance < relaxed_distance * 0.5,
+		"Terracing must move most samples toward the nearest bench level (%.3f vs %.3f)."
+		% [terraced_distance, relaxed_distance]
+	)
+
+
+func _mean_bench_distance(heights: PackedFloat32Array, step: float) -> float:
+	var total := 0.0
+	for sample in heights:
+		total += absf(sample / step - roundf(sample / step))
+	return total / float(heights.size())
+
+
+func _test_thermal_erosion() -> void:
+	var meadow: Dictionary = Core.generate(Core.default_settings())
+	_expect(
+		int(meadow["metrics"]["thermal_corrected_samples"]) == 0,
+		"The gentle meadow must stay below the default angle of repose."
+	)
+	var field := PackedFloat32Array()
+	field.resize(64)
+	field[27] = 6.0
+	var mass_before := 0.0
+	for sample in field:
+		mass_before += sample
+	var relaxed: Dictionary = Core._thermal_erosion(field, 8, 8, 1.0, 20.0)
+	_expect(
+		int(relaxed["corrected_samples"]) > 0,
+		"A loose spike above the angle of repose must be relaxed."
+	)
+	var relaxed_field: PackedFloat32Array = relaxed["field"]
+	var mass_after := 0.0
+	var peak_after := 0.0
+	for sample in relaxed_field:
+		mass_after += sample
+		peak_after = maxf(peak_after, sample)
+	_expect(
+		absf(mass_after - mass_before) < 0.01,
+		"Talus relaxation must conserve material."
+	)
+	_expect(peak_after < 6.0, "Talus relaxation must lower the over-steep peak.")
+
+
+func _test_editor_dock_minimum_size() -> void:
+	var dock: Control = load(
+		"res://addons/procedural_terrain_generator/procedural_terrain_dock.gd"
+	).new()
+	root.add_child(dock)
+	var minimum_size := dock.get_combined_minimum_size()
+	_expect(
+		minimum_size.y <= 600.0,
+		"The editor dock must scroll instead of stretching the editor to %d px."
+		% int(minimum_size.y)
+	)
+	dock.free()

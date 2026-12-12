@@ -2,35 +2,25 @@
 extends VBoxContainer
 
 const Core = preload("res://addons/procedural_terrain_generator/procedural_terrain_generator_core.gd")
+const PERCENT_KEYS := [
+	"flat_area_coverage",
+	"semi_flat_area_coverage",
+	"flat_placement_x",
+	"flat_placement_z",
+	"semi_flat_placement_x",
+	"semi_flat_placement_z",
+]
+const INTEGER_KEYS := [
+	"seed",
+	"width",
+	"height",
+	"flat_area_count",
+	"semi_flat_area_count",
+]
 
-var _seed: SpinBox
-var _width: SpinBox
-var _height: SpinBox
-var _spacing: SpinBox
-var _valley_width: SpinBox
-var _warp: SpinBox
-var _relief: SpinBox
-var _feature_scale: SpinBox
-var _detail: SpinBox
-var _valley: SpinBox
-var _erosion: SpinBox
-var _origin_x: SpinBox
-var _origin_z: SpinBox
-var _flat_coverage: SpinBox
-var _semi_coverage: SpinBox
-var _flat_count: SpinBox
-var _semi_count: SpinBox
-var _minimum_area_radius: SpinBox
-var _area_transition: SpinBox
-var _area_blend: SpinBox
-var _flat_slope: SpinBox
-var _semi_slope: SpinBox
-var _flat_elevation: SpinBox
-var _semi_elevation: SpinBox
-var _flat_placement_x: SpinBox
-var _flat_placement_z: SpinBox
-var _semi_placement_x: SpinBox
-var _semi_placement_z: SpinBox
+var _content: VBoxContainer
+var _spins: Dictionary = {}
+var _terrain_type: OptionButton
 var _region_id: LineEdit
 var _status: Label
 var _last_preview: Dictionary = {}
@@ -38,55 +28,83 @@ var _preview_settings: Dictionary = {}
 
 
 func _ready() -> void:
+	custom_minimum_size = Vector2(260.0, 180.0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(_make_heading("Procedural Terrain Generator"))
-	add_child(_make_label(
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The dock content is taller than any practical editor window, so it must
+	# scroll; otherwise its minimum height stretches the whole editor layout.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(scroll)
+	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_content)
+
+	_content.add_child(_make_heading("Procedural Terrain Generator"))
+	_content.add_child(_make_label(
 		"Preview first. Generation writes only to an empty Terrain3D data directory."
 	))
-	_seed = _add_spin("Seed", 0.0, 2147483647.0, 1.0, 20261211.0)
-	_width = _add_spin("Region width (vertices)", 64.0, 2048.0, 64.0, 256.0)
-	_height = _add_spin("Region height (vertices)", 64.0, 2048.0, 64.0, 256.0)
-	_spacing = _add_spin("Vertex spacing (m)", 0.125, 8.0, 0.125, 1.0)
-	_relief = _add_spin("Target relief (m)", 1.0, 80.0, 0.5, 12.0)
-	_feature_scale = _add_spin("Broad feature scale (m)", 24.0, 2048.0, 1.0, 180.0)
-	_detail = _add_spin("Detail strength", 0.0, 1.0, 0.05, 0.12)
-	_valley = _add_spin("Valley strength", 0.0, 1.0, 0.05, 0.8)
-	_valley_width = _add_spin("Valley width (m)", 8.0, 96.0, 1.0, 45.0)
-	_warp = _add_spin("Domain warp (m)", 0.0, 48.0, 1.0, 12.0)
-	_erosion = _add_spin("Slope relaxation", 0.0, 1.0, 0.05, 0.9)
-	_origin_x = _add_spin("World origin X (m)", -4096.0, 4096.0, 1.0, 0.0)
-	_origin_z = _add_spin("World origin Z (m)", -4096.0, 4096.0, 1.0, 0.0)
-	add_child(_make_heading("Flat and Semi-flat Landform Composition"))
-	_flat_coverage = _add_spin("Near-flat target coverage (%)", 20.0, 40.0, 1.0, 26.0)
-	_semi_coverage = _add_spin("Semi-flat target coverage (%)", 5.0, 25.0, 1.0, 14.0)
-	_flat_count = _add_spin("Near-flat area count", 1.0, 6.0, 1.0, 1.0)
-	_semi_count = _add_spin("Semi-flat area count", 1.0, 6.0, 1.0, 2.0)
-	_minimum_area_radius = _add_spin("Minimum area radius (m)", 12.0, 96.0, 1.0, 32.0)
-	_area_transition = _add_spin("Area edge transition width (m)", 4.0, 64.0, 1.0, 18.0)
-	_area_blend = _add_spin("Area blend strength", 0.5, 2.0, 0.05, 1.0)
-	_flat_slope = _add_spin("Near-flat target slope (max 2°)", 0.0, 2.0, 0.1, 0.6)
-	_semi_slope = _add_spin("Semi-flat target slope (2–5°)", 2.0, 5.0, 0.1, 3.0)
-	_flat_elevation = _add_spin("Near-flat elevation preference (-1 to +1)", -1.0, 1.0, 0.05, 0.0)
-	_semi_elevation = _add_spin("Semi-flat elevation preference (-1 to +1)", -1.0, 1.0, 0.05, -0.15)
-	_flat_placement_x = _add_spin("Near-flat placement X (%)", 8.0, 92.0, 1.0, 44.0)
-	_flat_placement_z = _add_spin("Near-flat placement Z (%)", 8.0, 92.0, 1.0, 50.0)
-	_semi_placement_x = _add_spin("Semi-flat placement X (%)", 8.0, 92.0, 1.0, 78.0)
-	_semi_placement_z = _add_spin("Semi-flat placement Z (%)", 8.0, 92.0, 1.0, 50.0)
+	_terrain_type = OptionButton.new()
+	for terrain_name in Core.preset_names():
+		_terrain_type.add_item(terrain_name)
+	_terrain_type.tooltip_text = "Landform profile applied to the numeric controls below."
+	_content.add_child(_make_label("Terrain type"))
+	_content.add_child(_terrain_type)
+	var apply_preset_button := Button.new()
+	apply_preset_button.text = "Apply Terrain Preset"
+	apply_preset_button.pressed.connect(_on_apply_preset)
+	_content.add_child(apply_preset_button)
+
+	_add_spin("seed", "Seed", 0.0, 2147483647.0, 1.0)
+	_add_spin("width", "Region width (vertices)", 64.0, 2048.0, 64.0)
+	_add_spin("height", "Region height (vertices)", 64.0, 2048.0, 64.0)
+	_add_spin("vertex_spacing", "Vertex spacing (m)", 0.125, 8.0, 0.125)
+	_add_spin("relief_m", "Target relief (m)", 1.0, 80.0, 0.5)
+	_add_spin("feature_scale", "Broad feature scale (m)", 24.0, 2048.0, 1.0)
+	_add_spin("detail_strength", "Detail strength", 0.0, 1.0, 0.05)
+	_add_spin("ridge_strength", "Ridge strength", 0.0, 1.0, 0.05)
+	_add_spin("valley_strength", "Valley strength", 0.0, 1.0, 0.05)
+	_add_spin("valley_width", "Valley width (m)", 8.0, 96.0, 1.0)
+	_add_spin("domain_warp_strength", "Domain warp (m)", 0.0, 48.0, 1.0)
+	_add_spin("erosion_strength", "Slope relaxation", 0.0, 1.0, 0.05)
+	_add_spin("terrace_strength", "Terrace strength", 0.0, 1.0, 0.05)
+	_add_spin("terrace_step_m", "Terrace step (m)", 1.0, 24.0, 0.5)
+	_add_spin("talus_angle_degrees", "Talus angle (degrees)", 15.0, 50.0, 1.0)
+	_add_spin("origin_x", "World origin X (m)", -4096.0, 4096.0, 1.0)
+	_add_spin("origin_z", "World origin Z (m)", -4096.0, 4096.0, 1.0)
+	_content.add_child(_make_heading("Flat and Semi-flat Landform Composition"))
+	_add_spin("flat_area_coverage", "Near-flat target coverage (%)", 20.0, 40.0, 1.0)
+	_add_spin("semi_flat_area_coverage", "Semi-flat target coverage (%)", 5.0, 25.0, 1.0)
+	_add_spin("flat_area_count", "Near-flat area count", 1.0, 6.0, 1.0)
+	_add_spin("semi_flat_area_count", "Semi-flat area count", 1.0, 6.0, 1.0)
+	_add_spin("minimum_area_radius_m", "Minimum area radius (m)", 12.0, 96.0, 1.0)
+	_add_spin("area_transition_width_m", "Area edge transition width (m)", 4.0, 64.0, 1.0)
+	_add_spin("area_blend_strength", "Area blend strength", 0.5, 2.0, 0.05)
+	_add_spin("flat_slope_degrees", "Near-flat target slope (max 2°)", 0.0, 2.0, 0.1)
+	_add_spin("semi_flat_slope_degrees", "Semi-flat target slope (2–5°)", 2.0, 5.0, 0.1)
+	_add_spin("flat_elevation_preference", "Near-flat elevation preference (-1 to +1)", -1.0, 1.0, 0.05)
+	_add_spin("semi_flat_elevation_preference", "Semi-flat elevation preference (-1 to +1)", -1.0, 1.0, 0.05)
+	_add_spin("flat_placement_x", "Near-flat placement X (%)", 8.0, 92.0, 1.0)
+	_add_spin("flat_placement_z", "Near-flat placement Z (%)", 8.0, 92.0, 1.0)
+	_add_spin("semi_flat_placement_x", "Semi-flat placement X (%)", 8.0, 92.0, 1.0)
+	_add_spin("semi_flat_placement_z", "Semi-flat placement Z (%)", 8.0, 92.0, 1.0)
 	_region_id = LineEdit.new()
 	_region_id.placeholder_text = "region_id"
 	_region_id.text = "new_meadow"
-	add_child(_make_label("Output region ID"))
-	add_child(_region_id)
+	_content.add_child(_make_label("Output region ID"))
+	_content.add_child(_region_id)
 	var preview_button := Button.new()
 	preview_button.text = "Preview Numerical Result"
 	preview_button.pressed.connect(_preview)
-	add_child(preview_button)
+	_content.add_child(preview_button)
 	var generate_button := Button.new()
 	generate_button.text = "Generate into Empty Terrain3D Data"
 	generate_button.pressed.connect(_generate_into_open_region)
-	add_child(generate_button)
+	_content.add_child(generate_button)
 	_status = _make_label("No preview generated.")
-	add_child(_status)
+	_content.add_child(_status)
 
 
 func _make_heading(value: String) -> Label:
@@ -104,55 +122,51 @@ func _make_label(value: String) -> Label:
 
 
 func _add_spin(
-	label_text: String,
-	minimum: float,
-	maximum: float,
-	step: float,
-	default_value: float
+	key: String, label_text: String, minimum: float, maximum: float, step: float
 ) -> SpinBox:
-	add_child(_make_label(label_text))
+	_content.add_child(_make_label(label_text))
 	var spin := SpinBox.new()
 	spin.min_value = minimum
 	spin.max_value = maximum
 	spin.step = step
-	spin.value = default_value
+	spin.value = _display_value(key, Core.default_settings())
 	spin.allow_greater = false
 	spin.allow_lesser = false
 	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(spin)
+	_content.add_child(spin)
+	_spins[key] = spin
 	return spin
 
 
+func _display_value(key: String, settings: Dictionary) -> float:
+	var value := float(settings.get(key, 0.0))
+	if PERCENT_KEYS.has(key):
+		return value * 100.0
+	return value
+
+
+func _current_terrain_type() -> String:
+	if _terrain_type.selected < 0:
+		return "meadow"
+	return _terrain_type.get_item_text(_terrain_type.selected)
+
+
+func _on_apply_preset() -> void:
+	var preset: Dictionary = Core.preset_settings(_current_terrain_type())
+	for key in _spins:
+		_spins[key].value = _display_value(key, preset)
+	_status.text = "Applied the %s terrain preset. Run the preview to validate it." % preset["terrain_type"]
+
+
 func _settings() -> Dictionary:
-	var settings := Core.default_settings()
-	settings["seed"] = int(_seed.value)
-	settings["width"] = int(_width.value)
-	settings["height"] = int(_height.value)
-	settings["vertex_spacing"] = _spacing.value
-	settings["relief_m"] = _relief.value
-	settings["feature_scale"] = _feature_scale.value
-	settings["detail_strength"] = _detail.value
-	settings["valley_strength"] = _valley.value
-	settings["valley_width"] = _valley_width.value
-	settings["domain_warp_strength"] = _warp.value
-	settings["erosion_strength"] = _erosion.value
-	settings["origin_x"] = _origin_x.value
-	settings["origin_z"] = _origin_z.value
-	settings["flat_area_coverage"] = _flat_coverage.value / 100.0
-	settings["semi_flat_area_coverage"] = _semi_coverage.value / 100.0
-	settings["flat_area_count"] = int(_flat_count.value)
-	settings["semi_flat_area_count"] = int(_semi_count.value)
-	settings["minimum_area_radius_m"] = _minimum_area_radius.value
-	settings["area_transition_width_m"] = _area_transition.value
-	settings["area_blend_strength"] = _area_blend.value
-	settings["flat_slope_degrees"] = _flat_slope.value
-	settings["semi_flat_slope_degrees"] = _semi_slope.value
-	settings["flat_elevation_preference"] = _flat_elevation.value
-	settings["semi_flat_elevation_preference"] = _semi_elevation.value
-	settings["flat_placement_x"] = _flat_placement_x.value / 100.0
-	settings["flat_placement_z"] = _flat_placement_z.value / 100.0
-	settings["semi_flat_placement_x"] = _semi_placement_x.value / 100.0
-	settings["semi_flat_placement_z"] = _semi_placement_z.value / 100.0
+	var settings := Core.preset_settings(_current_terrain_type())
+	for key in _spins:
+		settings[key] = _spins[key].value
+	for key in PERCENT_KEYS:
+		settings[key] = float(_spins[key].value) / 100.0
+	for key in INTEGER_KEYS:
+		settings[key] = int(_spins[key].value)
+	settings["terrain_type"] = _current_terrain_type()
 	return settings
 
 
@@ -161,8 +175,9 @@ func _preview() -> void:
 	_last_preview = Core.generate(_preview_settings)
 	var metrics: Dictionary = _last_preview["metrics"]
 	_status.text = (
-		"Preview: %.2f m relief | p95 %.1f° | <=15° %.1f%% | flat %.1f%% | semi-flat %.1f%% | largest plain %.1f%% | %d pits / %d peaks"
+		"Preview (%s): %.2f m relief | p95 %.1f° | <=15° %.1f%% | flat %.1f%% | semi-flat %.1f%% | largest plain %.1f%% | %d pits / %d peaks | %d talus corrections"
 		% [
+			metrics["terrain_type"],
 			metrics["total_relief_m"],
 			metrics["slope_p95_degrees"],
 			float(metrics["fraction_slope_at_most_15_degrees"]) * 100.0,
@@ -171,6 +186,7 @@ func _preview() -> void:
 			float(metrics["flat_area_largest_component_fraction"]) * 100.0,
 			metrics["isolated_pit_count"],
 			metrics["isolated_peak_count"],
+			metrics["thermal_corrected_samples"],
 		]
 	)
 
