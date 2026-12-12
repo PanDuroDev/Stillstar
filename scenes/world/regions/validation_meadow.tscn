@@ -21,6 +21,7 @@ material = ExtResource("1_jc4xy")
 assets = ExtResource("2_vhbjl")
 displacement_sharpness = 0.5
 free_editor_textures = false
+collision_mode = 3
 top_level = true
 metadata/_edit_lock_ = true
 

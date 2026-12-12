@@ -78,6 +78,9 @@ func _generate() -> void:
 	terrain.set("vertex_spacing", 1.0)
 	terrain.set("free_editor_textures", false)
 	terrain.set("data_directory", DATA_DIRECTORY)
+	# Full/Game collision: the single validation region must be walkable before
+	# the camera-centered dynamic collision radius reaches it.
+	terrain.set("collision_mode", 3)
 	var terrain_node: Node = terrain as Node
 	terrain_node.name = "Terrain3D"
 	region_root.get_node("TerrainRoot").add_child(terrain_node, true)

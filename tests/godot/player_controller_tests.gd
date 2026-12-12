@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_movement_configuration()
 	_test_horizontal_velocity_math()
 	_test_camera_pitch_clamp()
+	_test_jump_forgiveness_and_gravity_curve()
 	_test_player_scene_contract()
 	await _test_world_composition_and_runtime_movement()
 
@@ -175,6 +176,51 @@ func _test_camera_pitch_clamp() -> void:
 	)
 
 
+func _test_jump_forgiveness_and_gravity_curve() -> void:
+	_expect(
+		PlayerController.resolve_jump_requested(0.1, 0.1, false, false),
+		"A buffered jump must fire while the coyote timer is still active in the air."
+	)
+	_expect(
+		PlayerController.resolve_jump_requested(0.1, 0.0, true, false),
+		"A buffered jump must fire when grounded."
+	)
+	_expect(
+		not PlayerController.resolve_jump_requested(0.0, 0.1, false, false),
+		"A jump must not fire without a buffered request."
+	)
+	_expect(
+		not PlayerController.resolve_jump_requested(0.1, 0.1, true, true),
+		"Crouching must suppress buffered and coyote jumps."
+	)
+	_expect(
+		is_zero_approx(PlayerController.decay_timer(0.05, 0.1)),
+		"Timers must not become negative."
+	)
+
+	var falling := PlayerController.calculate_vertical_velocity(
+		-1.0, false, false, false, 9.8, 5.0, 0.1, 1.5
+	)
+	var expected_falling := -1.0 - 9.8 * 1.5 * 0.1
+	_expect(
+		is_equal_approx(falling, expected_falling),
+		"Descending motion must use the heavier fall-gravity multiplier."
+	)
+
+	var cut := PlayerController.calculate_vertical_velocity(
+		4.0, false, false, false, 9.8, 5.0, 0.0, 1.0, true, 0.5
+	)
+	_expect(is_equal_approx(cut, 2.0), "Releasing jump early must halve the upward velocity.")
+
+	var airborne := PlayerController.calculate_horizontal_velocity(
+		Vector3.ZERO, Vector3(0.0, 0.0, -1.0), 5.0, 10.0, 20.0, 0.1, 0.5
+	)
+	_expect(
+		is_equal_approx(airborne.z, -0.5),
+		"Air control must scale horizontal acceleration while airborne."
+	)
+
+
 func _test_player_scene_contract() -> void:
 	var player_scene := ResourceLoader.load(PLAYER_SCENE_PATH) as PackedScene
 	_expect(player_scene != null, "The player scene must load as a PackedScene.")
@@ -192,8 +238,14 @@ func _test_player_scene_contract() -> void:
 		_expect(collision.shape is CapsuleShape3D, "The player collider must be a capsule.")
 
 	_expect(player.get_node_or_null("VisualRoot/PlaceholderBody") is MeshInstance3D, "A replaceable visual placeholder must exist.")
-	_expect(player.get_node_or_null("CameraRig/SpringArm3D") is SpringArm3D, "The follow camera must use a separate SpringArm3D rig.")
-	_expect(player.get_node_or_null("CameraRig/SpringArm3D/Camera3D") is Camera3D, "The camera must be a direct child of SpringArm3D.")
+	_expect(player.get_node_or_null("CameraRig/PhantomCamera3D") != null, "The follow camera must be driven by a Phantom Camera rig.")
+	_expect(
+		player.get_node_or_null("CameraRig/PhantomCamera3D").get_script().resource_path
+		== "res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd",
+		"The camera rig node must use the pinned Phantom Camera script."
+	)
+	_expect(player.get_node_or_null("CameraRig/Camera3D") is Camera3D, "The render camera must live under the camera rig.")
+	_expect(player.get_node_or_null("CameraRig/Camera3D/PhantomCameraHost") != null, "Phantom Camera requires a host node under the camera.")
 	player.free()
 
 
@@ -440,16 +492,15 @@ func _test_world_composition_and_runtime_movement() -> void:
 			"Floor snap must keep the player attached to the uneven terrain while moving downhill."
 		)
 
-	# Force an obstruction along the SpringArm3D camera path and verify recovery.
+	# Force an obstruction along the Phantom Camera spring path and verify recovery.
 	camera_rig.set("_yaw", 0.0)
 	camera_rig.call("_apply_orbit_rotation")
 	_place_player_on_surface(player, terrain_data, SPAWN_X, SPAWN_Z)
 	await _wait_physics_frames(18)
-	var spring_arm := player.get_node("CameraRig/SpringArm3D") as SpringArm3D
-	var camera := spring_arm.get_node("Camera3D") as Camera3D
-	var unobstructed_length := spring_arm.get_hit_length()
-	var arm_start := spring_arm.global_position
-	var arm_end := camera.global_position
+	var camera := player.get_node("CameraRig/Camera3D") as Camera3D
+	var pivot := player.global_position + Vector3(0.0, 1.4, 0.0)
+	var unobstructed_length := pivot.distance_to(camera.global_position)
+	var unobstructed_camera_position := camera.global_position
 	var obstruction := StaticBody3D.new()
 	obstruction.name = "TemporaryCameraObstruction"
 	obstruction.collision_layer = 1
@@ -460,20 +511,20 @@ func _test_world_composition_and_runtime_movement() -> void:
 	obstruction_collision.shape = obstruction_box
 	obstruction.add_child(obstruction_collision)
 	world.add_child(obstruction)
-	obstruction.global_position = arm_start.lerp(arm_end, 0.5)
+	obstruction.global_position = pivot.lerp(unobstructed_camera_position, 0.5)
 	await process_frame
-	await _wait_physics_frames(4)
-	var obstructed_length := spring_arm.get_hit_length()
+	await _wait_physics_frames(8)
+	var obstructed_length := pivot.distance_to(camera.global_position)
 	_expect(
 		obstructed_length < unobstructed_length - 0.25,
-		"SpringArm3D must shorten when a world collider blocks the camera path."
+		"Phantom Camera must shorten the spring when a world collider blocks the camera path."
 	)
 	obstruction.queue_free()
 	await process_frame
-	await _wait_physics_frames(6)
+	await _wait_physics_frames(12)
 	_expect(
-		spring_arm.get_hit_length() > obstructed_length + 0.5,
-		"SpringArm3D must restore camera distance after the obstruction is removed."
+		pivot.distance_to(camera.global_position) > obstructed_length + 0.5,
+		"Phantom Camera must restore camera distance after the obstruction is removed."
 	)
 
 	_release_movement_actions()

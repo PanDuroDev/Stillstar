@@ -14,8 +14,10 @@ export_presets.cfg
 Thumbs.db
 *.tmp
 *.bak
+__pycache__/
 
 # Downloaded editor add-ons.
 # Reinstall them with: python tools/setup_editor_addons.py
 /addons/terrain_3d/
 /addons/proton_scatter/
+/addons/phantom_camera/

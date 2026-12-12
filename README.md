@@ -14,7 +14,8 @@ The repository now contains the initial world-authoring foundation and a baselin
 - Terrain3D 1.1.0 stable as the primary terrain authoring dependency, supported by an in-house deterministic Procedural Terrain Generator editor add-on with explicit broad plain and semi-flat landform controls.
 - One 256 m × 256 m Terrain3D validation meadow with saved height/control data, two procedural texture layers, and a small foliage-instancing sample.
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, and crouching behavior.
-- A separate third-person follow/orbit camera rig with spring-arm collision, zoom, reset, and explicit mouse capture/release behavior.
+- A separate third-person camera rig built on Phantom Camera 0.12.1.1 with spring collision, zoom, reset, pitch limits, and explicit mouse capture/release behavior.
+- Player jump feel controls: coyote time, jump buffering, variable jump height, heavier fall gravity, and reduced air steering.
 - A documented region authoring convention and player controller/camera guide.
 - Optional ProtonScatter setup support; it is not enabled as a project dependency.
 - Python behavior tests, Godot headless tests, and GitHub Actions checks for the terrain extension, project resources, player scene, and project startup.
@@ -30,11 +31,12 @@ Third-party editor add-ons and their platform-specific native binaries are downl
 ## Setup
 
 1. Clone the repository.
-2. Install the required native Terrain3D add-on:
+2. Install the required pinned add-ons:
 
        python tools/setup_editor_addons.py --only terrain3d
+       python tools/setup_editor_addons.py --only phantom-camera
 
-3. Open the project in Godot 4.8. The World Region Builder, Terrain3D, and Procedural Terrain Generator editor plugins are enabled in the project settings.
+3. Open the project in Godot 4.8. The World Region Builder, Terrain3D, Phantom Camera, and Procedural Terrain Generator editor plugins are enabled in the project settings.
 4. Confirm the plugins load in Project > Project Settings > Plugins and inspect scenes/world/regions/validation_meadow.tscn.
 5. Run the main scene to inspect the player prototype.
 

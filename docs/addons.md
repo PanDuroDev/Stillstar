@@ -26,6 +26,22 @@ Terrain3D is a native GDExtension and editor plugin. The setup script verifies t
 
 The project enables res://addons/terrain_3d/plugin.cfg. The dedicated CI check verifies that native classes are registered, the Terrain3D class can be instantiated, and the reported version starts with 1.1.0. The CI editor-import step checks the plugin integration, and the region test checks that saved terrain data and instancer resources load. These checks do not replace visual inspection in the desktop editor on each developer's target GPU.
 
+## Phantom Camera
+
+- **Version:** 0.12.1.1.
+- **Source:** https://github.com/ramokz/phantom-camera
+- **Release commit:** eca3b05b2124e6936b284b170eacd981b57da414.
+- **License:** MIT.
+- **Status:** Enabled in project.godot and used by the player camera rig.
+
+Install the pinned package before opening the project:
+
+    python tools/setup_editor_addons.py --only phantom-camera
+
+Phantom Camera replaces SpringArm3D for third-person framing: `PhantomCamera3D` owns the orbit rotation and the collision-aware spring, and `PhantomCameraHost` writes the resulting transform to the scene `Camera3D`. The setup script verifies the pinned archive SHA-256 before replacing the local add-on folder. The project enables res://addons/phantom_camera/plugin.cfg and the `PhantomCameraManager` autoload that the plugin registers.
+
+The `--import` pass must run once after installation so Godot writes the Phantom Camera classes into the global script class cache; headless test runs load scripts by path and cannot resolve `PhantomCamera3D`/`PhantomCameraHost` types before that import.
+
 ## ProtonScatter (Optional)
 
 - **Pinned commit:** 7198cc00078ebde61307578137c3f35223c6e438.

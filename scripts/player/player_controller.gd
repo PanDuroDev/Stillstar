@@ -14,6 +14,8 @@ extends CharacterBody3D
 var _capsule_shape: CapsuleShape3D
 var _current_height: float = 1.8
 var _is_crouched: bool = false
+var _coyote_time_left: float = 0.0
+var _jump_buffer_left: float = 0.0
 
 
 static func calculate_horizontal_velocity(
@@ -22,7 +24,8 @@ static func calculate_horizontal_velocity(
 	target_speed: float,
 	acceleration_rate: float,
 	deceleration_rate: float,
-	delta: float
+	delta: float,
+	control_multiplier: float = 1.0
 ) -> Vector3:
 	var flat_direction := Vector3(wish_direction.x, 0.0, wish_direction.z)
 	var input_strength := minf(flat_direction.length(), 1.0)
@@ -30,6 +33,7 @@ static func calculate_horizontal_velocity(
 	if input_strength > 0.0001:
 		target_velocity = flat_direction.normalized() * target_speed * input_strength
 	var rate := acceleration_rate if input_strength > 0.0001 else deceleration_rate
+	rate *= maxf(control_multiplier, 0.0)
 	var flat_velocity := Vector3(current_velocity.x, 0.0, current_velocity.z)
 	return flat_velocity.move_toward(
 		target_velocity,
@@ -44,7 +48,10 @@ static func calculate_vertical_velocity(
 	jump_pressed: bool,
 	gravity: float,
 	jump_velocity: float,
-	delta: float
+	delta: float,
+	fall_gravity_multiplier: float = 1.0,
+	jump_released: bool = false,
+	jump_cut_multiplier: float = 1.0
 ) -> float:
 	if is_grounded:
 		if current_vertical_velocity < 0.0:
@@ -52,7 +59,26 @@ static func calculate_vertical_velocity(
 		if jump_pressed and not is_crouching:
 			return jump_velocity
 		return current_vertical_velocity
-	return current_vertical_velocity - maxf(gravity, 0.0) * maxf(delta, 0.0)
+	var vertical_velocity := current_vertical_velocity
+	if jump_released and vertical_velocity > 0.0:
+		vertical_velocity *= clampf(jump_cut_multiplier, 0.0, 1.0)
+	var effective_gravity := gravity
+	if vertical_velocity < 0.0:
+		effective_gravity *= maxf(fall_gravity_multiplier, 1.0)
+	return vertical_velocity - maxf(effective_gravity, 0.0) * maxf(delta, 0.0)
+
+
+static func decay_timer(value: float, delta: float) -> float:
+	return maxf(value - maxf(delta, 0.0), 0.0)
+
+
+static func resolve_jump_requested(
+	buffer_left: float,
+	coyote_left: float,
+	is_grounded: bool,
+	is_crouching: bool
+) -> bool:
+	return not is_crouching and buffer_left > 0.0 and (is_grounded or coyote_left > 0.0)
 
 
 func _ready() -> void:
@@ -104,19 +130,36 @@ func _physics_process(delta: float) -> void:
 		target_speed,
 		movement_config.acceleration,
 		movement_config.deceleration,
-		delta
+		delta,
+		1.0 if is_on_floor() else movement_config.air_control
 	)
+
+	_coyote_time_left = decay_timer(_coyote_time_left, delta)
+	if is_on_floor():
+		_coyote_time_left = movement_config.coyote_time
+	_jump_buffer_left = decay_timer(_jump_buffer_left, delta)
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer_left = movement_config.jump_buffer_time
+	var jump_requested := resolve_jump_requested(
+		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched
+	)
+	if jump_requested:
+		_jump_buffer_left = 0.0
+		_coyote_time_left = 0.0
 
 	velocity.x = horizontal_velocity.x
 	velocity.z = horizontal_velocity.z
 	velocity.y = calculate_vertical_velocity(
 		velocity.y,
-		is_on_floor(),
+		is_on_floor() or jump_requested,
 		_is_crouched,
-		Input.is_action_just_pressed("jump"),
+		jump_requested,
 		movement_config.gravity,
 		movement_config.jump_velocity,
-		delta
+		delta,
+		movement_config.fall_gravity_multiplier,
+		Input.is_action_just_released("jump"),
+		movement_config.jump_cut_multiplier
 	)
 
 	if is_on_floor() and velocity.y <= 0.0:

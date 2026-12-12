@@ -25,13 +25,14 @@ The suites cover:
 - Terrain3D native class registration, instantiation, and reported 1.1.0 version.
 - The committed validation region's persisted Terrain3D data, controlled 8–12 m relief, p95/gentle-slope limits, two texture layers, and loaded foliage-instancer records.
 - Procedural generator determinism, seed variation, finite samples, controlled relief and slopes, near-flat/semi-flat coverage, largest connected landform components, per-area maximum/p95 slopes, local extrema, adjacent-region border consistency, terrain-profile validity, terracing and talus-relaxation invariants, a bounded editor-dock minimum height, and before/after heightfield plus landform/slope diagnostics.
-- Player movement tuning, deterministic movement helpers, camera pitch limits, player scene contracts, near-flat/semi-flat terrain grades, in-region and out-of-region boundary queries, rendered-surface spawn placement, Terrain3D physics raycast, grounded contact/floor snapping, walk-versus-sprint travel, jump/landing, crouch/stand, low-step traversal, movement on a natural slope, and SpringArm3D obstruction/recovery.
+- Player movement tuning, deterministic movement helpers, jump forgiveness and fall-gravity curves, camera pitch limits, player scene contracts, near-flat/semi-flat terrain grades, in-region and out-of-region boundary queries, rendered-surface spawn placement, Terrain3D physics raycast, grounded contact/floor snapping, walk-versus-sprint travel, jump/landing, crouch/stand, low-step traversal, movement on a natural slope, and Phantom Camera spring obstruction/recovery.
 
 The procedural visual diagnostics write heightfield-before/after, slope, and top-down landform-classification PNGs to artifacts/. Green identifies the near-flat plain, blue the semi-flat areas, and dark pixels the surrounding terrain.
 
 The Terrain3D checks require the locally installed native add-on:
 
     python tools/setup_editor_addons.py --only terrain3d
+python tools/setup_editor_addons.py --only phantom-camera
 
 To regenerate the validation region intentionally:
 
@@ -41,7 +42,7 @@ The explicit flag preserves the previous scene and terrain data in timestamped b
 
 ## GitHub Actions coverage
 
-The workflows download Godot 4.8 stable and the pinned Terrain3D 1.1.0 package, then run the Python tests, repository and terrain validators, native-extension and editor-plugin imports, all applicable Godot test harnesses, terrain regeneration/diagnostics, and main-scene startup. The dedicated terrain workflow records generation time and peak process memory.
+The workflows download Godot 4.8 stable plus the pinned Terrain3D 1.1.0 and Phantom Camera 0.12.1.1 packages, then run the Python tests, repository and terrain validators, native-extension and editor-plugin imports, all applicable Godot test harnesses, terrain regeneration/diagnostics, and main-scene startup. The dedicated terrain workflow records generation time and peak process memory.
 
 The Godot Foundation workflow also evaluates the optional ProtonScatter revision separately. The result is recorded in the Actions summary; ProtonScatter remains optional and disabled unless separately validated in the target desktop editor.
 
@@ -55,7 +56,7 @@ Automated headless checks do not replace visual editor verification or interacti
 4. Run the main scene and verify the player spawns near the center of the near-flat plain, on the rendered Terrain3D surface, without falling through, floating, or intersecting the surface.
 5. Walk and sprint across the near-flat plain, semi-flat benches, and surrounding uneven terrain. Check floor snapping, slope handling, and step assistance.
 6. Test jumping and crouching on flat and sloped ground, including return to standing height.
-7. Test SpringArm3D obstruction against the terrain and a nearby structure; confirm camera distance recovers after the obstruction is cleared.
+7. Test Phantom Camera spring obstruction against the terrain and a nearby structure; confirm camera distance recovers after the obstruction is cleared.
 8. Confirm mouse capture starts only on the intended click and Escape releases it. Resize the window and check the camera remains usable.
 9. Confirm Terrain3D 1.1.0 loads without native-library warnings. Evaluate ProtonScatter only as a separate optional step.
 

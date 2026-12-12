@@ -13,6 +13,11 @@ extends Resource
 @export_group("Vertical Movement")
 @export_range(0.1, 20.0, 0.1) var jump_velocity: float = 5.0
 @export_range(0.1, 30.0, 0.1) var gravity: float = 9.8
+@export_range(1.0, 3.0, 0.05) var fall_gravity_multiplier: float = 1.4
+@export_range(0.0, 1.0, 0.05) var jump_cut_multiplier: float = 0.55
+@export_range(0.0, 0.5, 0.01) var coyote_time: float = 0.12
+@export_range(0.0, 0.5, 0.01) var jump_buffer_time: float = 0.12
+@export_range(0.0, 1.0, 0.05) var air_control: float = 0.7
 
 @export_group("Collision")
 @export_range(0.7, 3.0, 0.05) var standing_height: float = 1.8
@@ -42,6 +47,11 @@ func is_valid() -> bool:
 		and rotation_speed > 0.0
 		and jump_velocity > 0.0
 		and gravity > 0.0
+		and fall_gravity_multiplier >= 1.0
+		and jump_cut_multiplier >= 0.0 and jump_cut_multiplier <= 1.0
+		and coyote_time >= 0.0 and coyote_time <= 0.5
+		and jump_buffer_time >= 0.0 and jump_buffer_time <= 0.5
+		and air_control >= 0.0 and air_control <= 1.0
 		and standing_height >= 0.7
 		and crouching_height >= 0.7
 		and crouching_height < standing_height

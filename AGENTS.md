@@ -14,6 +14,7 @@
 - Target Godot 4.8.
 - Use typed GDScript unless a clear project requirement justifies another language.
 - Terrain3D 1.1.0 stable is the primary terrain authoring dependency.
+- Phantom Camera 0.12.1.1 provides third-person camera follow and spring collision. Keep camera input, pitch limits, and movement basis in the project rig script rather than forking the add-on.
 - ProtonScatter is optional and pinned by the setup script. Verify it in the target Godot build before enabling or relying on it.
 - World Region Builder is an in-house editor plugin. Keep its scope limited to region scene creation and validation utilities.
 - Use Godot's built-in Jolt Physics. Do not add the legacy external Jolt extension.

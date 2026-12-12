@@ -1,8 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_controller"]
 [ext_resource type="Resource" path="res://resources/player/default_player_movement.tres" id="2_movement"]
 [ext_resource type="Script" path="res://scripts/player/third_person_camera_rig.gd" id="3_camera_rig"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd" id="4_phantom_camera"]
+[ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_phantom_camera_host"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
 radius = 0.35
@@ -48,13 +50,21 @@ top_level = true
 script = ExtResource("3_camera_rig")
 target_path = NodePath("..")
 
-[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig"]
-position = Vector3(0, 1.4, 0)
+[node name="PhantomCamera3D" type="Node3D" parent="CameraRig"]
+script = ExtResource("4_phantom_camera")
+priority = 1
+follow_mode = 6
+follow_offset = Vector3(0, 1.4, 0)
+follow_damping = true
+follow_damping_value = Vector3(0.08, 0.08, 0.08)
 spring_length = 4.5
-margin = 0.15
 collision_mask = 1
 shape = SubResource("CameraCollisionShape")
+margin = 0.15
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
 current = true
 fov = 70.0
+
+[node name="PhantomCameraHost" type="Node" parent="CameraRig/Camera3D"]
+script = ExtResource("5_phantom_camera_host")

@@ -4,7 +4,7 @@
 
 - scenes/player/player.tscn is a replaceable CharacterBody3D scene. Its capsule mesh is a visual placeholder, not a final character asset.
 - scripts/player/player_controller.gd owns planar movement, gravity, jumping, crouching, floor response, low-step assistance, and facing direction.
-- scripts/player/third_person_camera_rig.gd owns camera follow/orbit, pitch limits, zoom/reset, mouse capture/release, and camera collision.
+- scripts/player/third_person_camera_rig.gd owns camera orbit input, pitch limits, zoom/reset, and mouse capture/release. Camera follow and collision are driven by Phantom Camera 0.12.1.1 (`PhantomCamera3D` in third-person mode plus `PhantomCameraHost`).
 - resources/player/default_player_movement.tres stores movement values independently from controller logic.
 - scenes/world/world.tscn owns the Actors container and PlayerSpawnPoint. Player actors are not children of region scenes.
 - The player reads the rendered spawn surface elevation with Terrain3DData.get_surface_height(). The scene does not hard-code a terrain height.
@@ -30,6 +30,11 @@ For this single fixed validation region, Terrain3D uses **Full / Game collision 
 | Horizontal deceleration | 24 m/s² |
 | Jump velocity | 5.0 m/s |
 | Gravity | 9.8 m/s² |
+| Fall gravity multiplier | 1.4 |
+| Jump-cut multiplier | 0.55 |
+| Coyote time | 0.12 s |
+| Jump buffer | 0.12 s |
+| Air control | 0.7 |
 | Standing capsule height | 1.8 m |
 | Crouching capsule height | 1.15 m |
 | Maximum step height | 0.35 m |
@@ -65,11 +70,15 @@ This is a small step assist for low environment geometry, not a stair-navigation
 
 Crouching changes the physical capsule height while keeping its ground contact point aligned. The controller checks the standing capsule against the physics space before allowing the player to stand beneath an obstruction.
 
+## Jump Feel
+
+Jumping uses a short coyote window (0.12 s after leaving a ledge) and a jump buffer (0.12 s before landing), so a press near an edge or just before touchdown still registers. Releasing jump early cuts the remaining upward velocity by the configured multiplier, falling uses a heavier gravity multiplier, and horizontal acceleration is scaled down while airborne. All five values live in the movement Resource and are validated on load.
+
 ## Camera Behavior
 
-The camera rig is a separate top-level Node3D child of the player scene. It follows a point above the player's ground-contact origin using exponential smoothing. Horizontal orbit is independent from the player's visual facing direction. Vertical orbit is clamped to prevent camera flipping.
+The camera rig is a separate top-level Node3D child of the player scene. Its `PhantomCamera3D` node is configured for third-person follow: the follow target is the player, the pivot sits 1.4 m above the ground-contact origin, SpringArm-style collision uses collision mask 1 with a 0.2 m sphere and a 0.15 m margin, and follow damping smooths the pivot. The rig script only feeds orbit angles, spring length, zoom, and mouse capture; it keeps the player's movement basis and pitch clamping, so movement stays camera-relative.
 
-SpringArm3D uses a sphere cast and collision mask 1 to keep the camera away from nearby terrain and geometry. The player CharacterBody3D RID is explicitly excluded from the spring-arm query. The camera's collision behavior is checked in headless physics against a temporary box obstruction. Narrow props, steep terrain, visual framing, and mouse-capture feel still require desktop inspection.
+Spring collision is provided by Phantom Camera's internal shape cast around the player's pivot. Narrow props, steep terrain, visual framing, and mouse-capture feel still require desktop inspection.
 
 ## Automated Checks
 
@@ -77,7 +86,7 @@ Run:
 
     godot --headless --path . --script res://tests/godot/player_controller_tests.gd
 
-The headless test checks the movement tuning resource and pure movement helpers, validates the flat and semi-flat terrain samples, raycasts the Terrain3D collision at spawn, verifies grounded contact and floor snap, compares walk/sprint distance, tests jump/landing and crouch/stand, exercises a temporary low step, traverses a representative natural slope, and verifies SpringArm3D shortens and recovers around a temporary obstruction. GitHub Actions also imports the project and starts the main world scene.
+The headless test checks the movement tuning resource and pure movement helpers (including coyote time, jump buffering, jump cut, air control, and fall gravity), validates the flat and semi-flat terrain samples, raycasts the Terrain3D collision at spawn, verifies grounded contact and floor snap, compares walk/sprint distance, tests jump/landing and crouch/stand, exercises a temporary low step, traverses a representative natural slope, and verifies the Phantom Camera spring shortens and recovers around a temporary obstruction. GitHub Actions also imports the project and starts the main world scene.
 
 A successful headless scene startup or simulation does not prove visual quality, mouse capture feel, terrain collision under all slopes, or camera obstruction behavior in a desktop runtime.
 
@@ -89,12 +98,12 @@ Run the project in the exact Godot 4.8 desktop build used for development and re
 2. Walk in all four directions on flat ground and across representative slopes.
 3. Confirm diagonal movement is not faster than straight movement.
 4. Walk up and down low steps up to the configured limit; confirm taller obstacles remain blocked.
-5. Jump from flat ground and a slope; confirm the player lands and remains grounded.
+5. Jump from flat ground and a slope; confirm the player lands and remains grounded. Tap and hold jump to confirm the jump-cut and heavier fall feel. Step off a small ledge and jump within the coyote window; press jump shortly before landing and confirm the buffered jump.
 6. Sprint, release sprint, crouch, and stand again.
 7. Attempt to stand beneath a low obstruction; the capsule must remain crouched until there is clearance.
 8. Walk around the scale marker and any nearby geometry; confirm the capsule does not pass through them or jitter continuously.
 9. Orbit in both directions and to the pitch limits; confirm there is no camera flipping.
-10. Move the camera behind terrain/props and verify SpringArm3D shortens the arm instead of leaving the view inside geometry.
+10. Move the camera behind terrain/props and verify the Phantom Camera spring shortens the arm instead of leaving the view inside geometry.
 11. Zoom in/out, reset with Home, capture with a left click, release with Escape, and verify focus loss releases the pointer.
 12. Repeat at the project viewport (1600 × 900) and a smaller window size.
 
