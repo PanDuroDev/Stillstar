@@ -1,27 +1,16 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_81dvb"]
+[ext_resource type="Shader" path="res://resources/shaders/stylized_prop.gdshader" id="1_a1kxg"]
+[ext_resource type="Texture2D" path="res://assets/models/textures/rock.png" id="2_wj6vi"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_81dvb")
-shader_parameter/use_albedo_texture = null
-shader_parameter/albedo_tint = Color(0.37254903, 0.627451, 0.41568628, 1)
-shader_parameter/palette_strength = null
-shader_parameter/palette_dark = null
-shader_parameter/palette_light = null
-shader_parameter/palette_range = null
-shader_parameter/height_shade = 0.4
-shader_parameter/use_vertex_gradient = null
-shader_parameter/root_color = null
-shader_parameter/tip_color = null
-shader_parameter/use_normal_texture = null
-shader_parameter/alpha_scissor = null
+shader = ExtResource("1_a1kxg")
+shader_parameter/detail_texture = ExtResource("2_wj6vi")
+shader_parameter/dark_color = Color(0.18431373, 0.4392157, 0.34509805, 1)
+shader_parameter/light_color = Color(0.5764706, 0.8117647, 0.5137255, 1)
+shader_parameter/detail_strength = 0.15
+shader_parameter/projection_scale = null
+shader_parameter/top_color = null
+shader_parameter/top_coverage = 0.0
 shader_parameter/shade_tint = null
-shader_parameter/volume_normals = null
-shader_parameter/color_variation = null
-shader_parameter/wind_strength = 0.0
-shader_parameter/wind_speed = null
-shader_parameter/wind_direction = null
-shader_parameter/sway_height = 3.0
-shader_parameter/flutter = null

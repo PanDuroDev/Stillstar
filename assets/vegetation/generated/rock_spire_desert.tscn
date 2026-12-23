@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/vegetation/generated/rock_desert_material.tres" id="1_1usgn"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_spire_mesh.res" id="2_ck34f"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_spire_shape.res" id="3_dqlq0"]
+
+[node name="RockSpireDesert" type="StaticBody3D" unique_id=648201854]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2001091963]
+material_override = ExtResource("1_1usgn")
+visibility_range_end = 550.0
+mesh = ExtResource("2_ck34f")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=739209734]
+shape = ExtResource("3_dqlq0")

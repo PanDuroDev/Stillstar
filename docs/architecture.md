@@ -41,9 +41,10 @@ validation_meadow is the initial Terrain3D authoring proof:
 - Generated height data. scripts/world/landscape_builder.gd shapes everything outside the meadow; the Procedural Terrain Generator still owns the meadow.
 - Six controlled texture layers: grass, soil, rock, snow, sand, and red rock.
 - Terrain3D-instanced trees, grass, ferns, shrubs, and flowers, with trunk colliders that scripts/world/tree_colliders.gd builds on load.
-- The sea, lakes, rivers, waterfalls, and mist under EnvironmentEffectsRoot. Lakes and the sea are WaterSurface nodes, which the player can swim in; rivers are shallow enough to wade.
+- The sea, lakes, rivers, waterfalls, and mist under EnvironmentEffectsRoot. All of them are WaterSurface nodes, which the player can swim and dive in. The frozen lake is a solid StaticBody3D.
+- UnderwaterView and BiomeWeather in the world scene follow the active camera: the first fills the screen with water below a surface, and the second adds snowfall, blowing sand, and matching haze.
 - Bridges and the TownSite marker under StructuresRoot. The ground within 135 m of the marker is level and free of trees and rocks.
-- Solid rocks under PropsRoot.
+- Solid rocks under PropsRoot, in groups that match their surroundings.
 
 Terrain map data, the asset list, the material, and source textures are stored under resources/terrain/validation_meadow/; see world_regions.md for the full authoring convention.
 

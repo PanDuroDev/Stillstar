@@ -81,11 +81,12 @@ static func resolve_swimming(
 	return was_swimming and not is_grounded and water_depth > float_depth - 0.3
 
 
-## Eases the player up or down to the floating depth.
+## Eases the player up or down to the floating depth, or downwards while diving.
 static func calculate_buoyancy(
-	vertical_velocity: float, water_depth: float, float_depth: float, delta: float
+	vertical_velocity: float, water_depth: float, float_depth: float, delta: float,
+	is_diving: bool = false
 ) -> float:
-	var target := clampf((water_depth - float_depth) * 4.0, -2.5, 2.5)
+	var target := -2.5 if is_diving else clampf((water_depth - float_depth) * 4.0, -2.5, 2.5)
 	return move_toward(vertical_velocity, target, 24.0 * maxf(delta, 0.0))
 
 
@@ -141,11 +142,7 @@ func is_swimming() -> bool:
 
 ## Depth of the player's feet below the highest water surface here; negative when dry.
 func _water_depth() -> float:
-	var depth := -INF
-	for surface: WaterSurface in get_tree().get_nodes_in_group(WaterSurface.GROUP):
-		if surface.covers(global_position):
-			depth = maxf(depth, surface.global_position.y - global_position.y)
-	return depth
+	return WaterSurface.highest_level_at(get_tree(), global_position) - global_position.y
 
 
 func _physics_process(delta: float) -> void:
@@ -212,7 +209,8 @@ func _physics_process(delta: float) -> void:
 	)
 	if _is_swimming:
 		velocity.y = calculate_buoyancy(
-			previous_vertical_velocity, water_depth, movement_config.float_depth, delta
+			previous_vertical_velocity, water_depth, movement_config.float_depth, delta,
+			Input.is_action_pressed("crouch")
 		)
 
 	if is_on_floor() and velocity.y <= 0.0:
@@ -297,7 +295,7 @@ func _try_step_up(horizontal_motion: Vector3) -> bool:
 
 
 func _update_crouch_state() -> void:
-	if Input.is_action_pressed("crouch"):
+	if Input.is_action_pressed("crouch") and not _is_swimming:
 		_is_crouched = true
 	elif _is_crouched and _can_stand_up():
 		_is_crouched = false

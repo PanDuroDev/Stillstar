@@ -2,8 +2,8 @@
 """Download the pinned free art used by the validation world.
 
 Sources:
-- Poly Haven (https://polyhaven.com, CC0): terrain textures, bark textures,
-  and small vegetation and rock models.
+- Poly Haven (https://polyhaven.com, CC0): terrain textures
+  and small vegetation models.
 - Quaternius Universal Animation Library, free Standard edition (CC0),
   through a pinned mirror commit: the character animations.
 - pixiv's VRM1_Constraint_Twist_Sample avatar (VRM Public License 1.0, which
@@ -38,18 +38,12 @@ RESOLUTION = "1k"
 TERRAIN_TEXTURES = ("rocky_terrain_02", "forest_ground_04", "rock_face_03")
 TERRAIN_MAPS = {"Diffuse": "jpg", "nor_gl": "jpg", "Displacement": "png"}
 
-# Bark for the procedural trees.
-BARK_TEXTURE = "bark_brown_02"
-BARK_MAPS = {"Diffuse": "jpg"}
-
-# Small Poly Haven models used as sparse detail and props.
+# Small Poly Haven models used as sparse detail.
 VEGETATION_MODELS = (
     "grass_medium_02",
     "fern_02",
     "shrub_03",
     "celandine_01",
-    "boulder_01",
-    "rock_moss_set_01",
 )
 
 UAL_COMMIT = "e24c23cf2a1323488a3faa226ea7ea21f644b73e"
@@ -121,9 +115,7 @@ def fetch_terrain() -> None:
 
 
 def fetch_vegetation() -> None:
-    print("Bark texture (Poly Haven, CC0):")
-    fetch_texture_maps(BARK_TEXTURE, BARK_MAPS, ROOT / "assets/vegetation/bark" / BARK_TEXTURE)
-    print("Vegetation and rock models (Poly Haven, CC0):")
+    print("Vegetation models (Poly Haven, CC0):")
     for asset_id in VEGETATION_MODELS:
         fetch_model(asset_id, ROOT / "assets/vegetation/polyhaven" / asset_id)
 

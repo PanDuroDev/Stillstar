@@ -27,6 +27,8 @@ const LAKES: Array[Vector4] = [
 	Vector4(-640, 90, 30, 6), Vector4(-570, 430, 36, 5),
 	Vector4(715, 190, 36, 3),
 ]
+## Frozen over: solid ice in the snowfields, in the same format.
+const FROZEN_LAKES: Array[Vector4] = [Vector4(170, -640, 46, 37)]
 const LAKE_MAXIMUM_DEPTH := 9.0
 ## Water discs reach this many radii; the ground beyond the shore hides their edge.
 const LAKE_REACH := 1.75
@@ -59,12 +61,22 @@ const RIVERS: Array[Array] = [
 		Vector3(-340, -3, 620), Vector3(-360, -6.1, 800),
 	],
 ]
-const RIVER_HALF_WIDTH := 5.0
+const RIVER_HALF_WIDTH := 6.0
 const POOL_EXTRA_WIDTH := 6.0
-const RIVER_DEPTH := 0.9
+const RIVER_DEPTH := 2.2
 const BANK_HEIGHT := 1.2
 const VALLEY_WIDTH := 45.0
+## Mountainsides within this distance of a river lean back from it.
+const GORGE_REACH := 130.0
 const WATERFALL_MINIMUM_DROP := 4.0
+## Erosion passes from coarse to fine: cell size in metres, and iterations.
+const EROSION_PASSES: Array[Vector2i] = [
+	Vector2i(8, 70), Vector2i(4, 36), Vector2i(2, 14), Vector2i(1, 5),
+]
+## Steepest lasting slopes, as rise over run. Strata steepen the desert afterwards.
+const MOUNTAIN_TALUS := 0.88
+const DESERT_TALUS := 0.75
+const STRATA_HEIGHT := 13.0
 
 ## Mountain centre x, z, height, and radius.
 const PEAKS: Array[Vector4] = [
@@ -75,10 +87,12 @@ const PEAKS: Array[Vector4] = [
 var _hills := _noise(1, 0.006)
 var _bumps := _noise(2, 0.025)
 var _ridges := _noise(3, 0.0055)
-var _crags := _noise(4, 0.013)
+var _relief := _noise(7, 0.0028)
 var _coast := _noise(6, 0.0035)
 var _shore := _noise(5, 0.013)
 var _meadow: Image
+## Eroded land before lakes and rivers are cut into it, in row order.
+var _land: PackedFloat32Array
 ## Distance from the spring to each course point, per river.
 var _starts: Array[PackedFloat32Array] = []
 ## RIVERS with smooth curves between the authored points.
@@ -88,7 +102,7 @@ var _course_bounds: Array[Rect2] = []
 
 func _init(meadow_heights: Image) -> void:
 	_meadow = meadow_heights
-	_crags.fractal_octaves = 2
+	_relief.fractal_type = FastNoiseLite.FRACTAL_NONE
 	_ridges.fractal_octaves = 2
 	_bumps.fractal_octaves = 3
 	_hills.fractal_octaves = 3
@@ -140,26 +154,82 @@ static func _flat(point: Vector3) -> Vector2:
 
 ## Returns SIZE x SIZE heights in row order.
 func build_heights() -> PackedFloat32Array:
+	_land = _erode(build_grid(_natural_height))
 	return build_grid(height_at)
 
 
-## Returns SIZE x SIZE values in row order. Samples a function of world x and z at every vertex on worker threads.
+## Returns SIZE x SIZE values in row order. Samples a function of world x and z at every vertex.
 func build_grid(sample: Callable) -> PackedFloat32Array:
-	var rows: Array[PackedFloat32Array] = []
-	rows.resize(SIZE)
-	var fill_row := func(row: int) -> void:
+	return _build_rows(SIZE, func(row: int) -> PackedFloat32Array:
 		var values := PackedFloat32Array()
 		values.resize(SIZE)
 		for column in range(SIZE):
 			values[column] = sample.call(float(column + ORIGIN), float(row + ORIGIN))
-		rows[row] = values
-	WorkerThreadPool.wait_for_group_task_completion(
-		WorkerThreadPool.add_group_task(fill_row, SIZE)
+		return values
 	)
-	var heights := PackedFloat32Array()
+
+
+## Joins the rows returned by a function of the row number, which runs on worker threads.
+static func _build_rows(count: int, build_row: Callable) -> PackedFloat32Array:
+	var rows: Array[PackedFloat32Array] = []
+	rows.resize(count)
+	var fill := func(row: int) -> void: rows[row] = build_row.call(row)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fill, count))
+	var values := PackedFloat32Array()
 	for row in rows:
-		heights.append_array(row)
+		values.append_array(row)
+	return values
+
+
+## Lets ground that is steeper than it can hold slide downhill. Coarse grids move whole
+## mountainsides, and finer ones then smooth what is left.
+func _erode(heights: PackedFloat32Array) -> PackedFloat32Array:
+	for erosion in EROSION_PASSES:
+		var cell := erosion.x
+		var size := SIZE / cell
+		var image := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF, heights.to_byte_array())
+		while image.get_width() > size:
+			image.shrink_x2()
+		var before := image.get_data().to_float32_array()
+		var limits := _build_rows(size, func(row: int) -> PackedFloat32Array:
+			var values := PackedFloat32Array()
+			for column in range(size):
+				var desert := desert_at(column * cell + ORIGIN, row * cell + ORIGIN)
+				values.append(lerpf(MOUNTAIN_TALUS, DESERT_TALUS, desert) * cell)
+			return values
+		)
+		var after := before
+		for iteration in range(erosion.y):
+			after = _slide(after, limits, size)
+		for index in range(after.size()):
+			after[index] -= before[index]
+		var change := Image.create_from_data(size, size, false, Image.FORMAT_RF, after.to_byte_array())
+		change.resize(SIZE, SIZE, Image.INTERPOLATE_CUBIC)
+		var moved := change.get_data().to_float32_array()
+		for index in range(heights.size()):
+			heights[index] += moved[index]
 	return heights
+
+
+static func _slide(from: PackedFloat32Array, limits: PackedFloat32Array, size: int) -> PackedFloat32Array:
+	return _build_rows(size, func(row: int) -> PackedFloat32Array:
+		var values := from.slice(row * size, (row + 1) * size)
+		if row == 0 or row == size - 1:
+			return values
+		for column in range(1, size - 1):
+			var index := row * size + column
+			var here := from[index]
+			var limit := limits[index]
+			var change := 0.0
+			for other: float in [from[index - 1], from[index + 1], from[index - size], from[index + size]]:
+				var drop := other - here
+				if drop > limit:
+					change += drop - limit
+				elif drop < -limit:
+					change += drop + limit
+			values[column] = here + change * 0.2
+		return values
+	)
 
 
 func height_at(x: float, z: float) -> float:
@@ -174,8 +244,25 @@ func height_at(x: float, z: float) -> float:
 		).r
 		if outside == 0.0:
 			return meadow
-	var height := _with_rivers(_with_lakes(_natural_height(x, z), x, z), x, z)
+	var land := _land_at(x, z)
+	# Buttresses and gullies on slopes the erosion left smooth.
+	var slope := 0.25 * Vector2(
+		_land_at(x + 2.0, z) - _land_at(x - 2.0, z), _land_at(x, z + 2.0) - _land_at(x, z - 2.0)
+	).length()
+	if slope > 0.4:
+		var gully := absf(_relief.get_noise_2d(x * 7.0, z * 7.0)) * 9.0
+		gully += absf(_relief.get_noise_2d(x * 17.0 + 90.0, z * 17.0)) * 3.5
+		land -= gully * smoothstep(0.4, 0.8, slope)
+	var desert := desert_at(x, z)
+	if desert > 0.0 and land > 12.0:
+		land = lerpf(land, _strata(land), desert * smoothstep(12.0, 18.0, land))
+	var height := _with_rivers(_with_lakes(land, x, z), x, z)
 	return lerpf(meadow, height, smoothstep(0.0, MEADOW_BLEND, outside))
+
+
+func _land_at(x: float, z: float) -> float:
+	var column := clampi(roundi(x) - ORIGIN, 0, SIZE - 1)
+	return _land[clampi(roundi(z) - ORIGIN, 0, SIZE - 1) * SIZE + column]
 
 
 ## 0 to 1 weights of the special areas; where all are 0 the land is green meadow.
@@ -197,17 +284,12 @@ func seaward_at(x: float, z: float) -> float:
 
 
 func _natural_height(x: float, z: float) -> float:
-	var ridge := 1.0 - absf(_ridges.get_noise_2d(x, z)) * 1.8
-	ridge = maxf(ridge, 0.0) * maxf(ridge, 0.0)
-	var bumps := _bumps.get_noise_2d(x, z)
-	var height := 5.0 + 10.0 * _hills.get_noise_2d(x, z) + 1.6 * bumps
 	var desert := desert_at(x, z)
+	var hills := _hills.get_noise_2d(x, z)
+	var height := 5.0 + 10.0 * hills + 1.6 * _bumps.get_noise_2d(x, z)
 	if desert > 0.0:
-		# Long dunes, and flat-topped mesas with steep sides.
-		var dune := 1.0 - absf(_crags.get_noise_2d(x * 0.5 + z * 0.5, (z - x) * 1.1))
-		var sand := 4.0 + 4.0 * _hills.get_noise_2d(x, z) + 9.0 * dune * dune * dune
-		var mesa := _ridges.get_noise_2d(x * 1.3 + 500.0, z * 1.3)
-		sand += 22.0 * smoothstep(0.24, 0.29, mesa) + 14.0 * smoothstep(0.36, 0.40, mesa)
+		var mesa := 46.0 * smoothstep(0.24, 0.44, _ridges.get_noise_2d(x * 1.3 + 500.0, z * 1.3))
+		var sand := 4.0 + 4.0 * hills + _dunes(x, z) * smoothstep(12.0, 0.0, mesa) + mesa
 		height = lerpf(height, sand, desert)
 
 	# The land climbs in the north, towards the snow.
@@ -221,15 +303,66 @@ func _natural_height(x: float, z: float) -> float:
 	var edge := half - sqrt(sqrt(squared.x * squared.x + squared.y * squared.y))
 	# The desert stays open for longer before its mountains rise.
 	edge += _hills.get_noise_2d(x + 900.0, z) * 110.0 + desert * 110.0
-	var mountain := smoothstep(230.0, 70.0, edge) * (35.0 + 75.0 * ridge)
+	var mountain := smoothstep(260.0, 60.0, edge) * 95.0
 	for peak in PEAKS:
 		var distance := Vector2(x - peak.x, z - peak.y).length() / peak.w
-		mountain += peak.z * exp(-distance * distance) * (0.65 + 0.35 * ridge)
-	height += mountain + _crags.get_noise_2d(x, z) * 14.0 * smoothstep(20.0, 70.0, mountain)
+		mountain += peak.z * exp(-distance * distance)
+	if mountain > 0.5:
+		height += mountain * (0.5 + 0.65 * _eroded_relief(x, z))
 
+	height = _with_gorges(height, x, z)
 	height = _with_sea(maxf(height, -2.0), x, z)
 	var town := Vector2(x, z).distance_to(TOWN_CENTER)
 	return lerpf(TOWN_HEIGHT, height, smoothstep(TOWN_RADIUS, TOWN_RADIUS + 70.0, town))
+
+
+## 0 to 1. Detail fades where the larger shapes are already steep, as on worn mountains:
+## slopes stay smooth, while ridges and valley floors keep their roughness.
+func _eroded_relief(x: float, z: float) -> float:
+	var total := 0.0
+	var strength := 1.0
+	var scale := 1.0
+	var slope := Vector2.ZERO
+	for octave in range(5):
+		var here := Vector2(x, z) * scale + Vector2.ONE * (octave * 317.0)
+		var value := _relief.get_noise_2dv(here)
+		slope += Vector2(
+			_relief.get_noise_2d(here.x + 4.0, here.y) - value,
+			_relief.get_noise_2d(here.x, here.y + 4.0) - value
+		) * 30.0
+		total += strength * value / (1.0 + slope.length_squared())
+		strength *= 0.5
+		scale *= 2.03
+	return clampf(0.5 + total * 0.95, 0.0, 1.0)
+
+
+## Long wind-blown dunes: a gentle rise on one side, and a slip face on the other.
+func _dunes(x: float, z: float) -> float:
+	var wind := (x * 0.8 + z * 0.6 + _hills.get_noise_2d(x * 1.7, z * 1.7 + 300.0) * 90.0) / 74.0
+	var phase := wind - floorf(wind)
+	var profile := smoothstep(0.0, 0.72, phase) if phase < 0.72 else smoothstep(1.0, 0.72, phase)
+	return 9.5 * profile * smoothstep(-0.45, 0.35, _hills.get_noise_2d(x + 400.0, z - 700.0))
+
+
+## Cuts slopes into ledges and short cliffs.
+static func _strata(height: float) -> float:
+	var step := height / STRATA_HEIGHT
+	return (floorf(step) + smoothstep(0.4, 1.0, step - floorf(step))) * STRATA_HEIGHT
+
+
+## Lowers mountains near a river, so it runs through a valley instead of a slot.
+func _with_gorges(height: float, x: float, z: float) -> float:
+	for river in range(RIVERS.size()):
+		if not _course_bounds[river].grow(GORGE_REACH - VALLEY_WIDTH).has_point(Vector2(x, z)):
+			continue
+		var nearest := river_at(river, x, z)
+		if nearest.x > GORGE_REACH:
+			continue
+		var limit := river_level(river, nearest.y) + BANK_HEIGHT + maxf(nearest.x - 14.0, 0.0) * 0.5
+		if height > limit:
+			var kept := lerpf(0.12, 1.0, smoothstep(GORGE_REACH * 0.45, GORGE_REACH, nearest.x))
+			height = limit + (height - limit) * kept
+	return height
 
 
 ## Eases the land down to a beach and a sloping sea bed.
@@ -244,7 +377,7 @@ func _with_sea(height: float, x: float, z: float) -> float:
 
 
 func _with_lakes(height: float, x: float, z: float) -> float:
-	for lake in LAKES:
+	for lake: Vector4 in LAKES + FROZEN_LAKES:
 		var distance := Vector2(x, z).distance_to(Vector2(lake.x, lake.y))
 		if distance > lake.z * 2.0 + 60.0:
 			continue
@@ -257,7 +390,6 @@ func _with_lakes(height: float, x: float, z: float) -> float:
 		var depth := minf(LAKE_MAXIMUM_DEPTH, 1.5 + lake.z * 0.13)
 		height -= depth * smoothstep(lake.z, lake.z * 0.36, distance)
 	return height
-
 
 
 func _with_rivers(height: float, x: float, z: float) -> float:
@@ -277,11 +409,13 @@ func _with_river(height: float, river: int, x: float, z: float) -> float:
 	var mouth := _starts[river][-6]
 	if nearest.x < half_width:
 		var across := nearest.x / half_width
-		var bed := river_level(river, nearest.y) - RIVER_DEPTH * (1.0 - across * across) - 0.1
+		var bed := river_level(river, nearest.y) - RIVER_DEPTH * pow(1.0 - across * across, 2.0) - 0.1
 		return bed if nearest.y < mouth else minf(bed, height)
-	# Ragged cliffs: away from the water, the waterfall steps wander.
-	var wander := smoothstep(9.0, 30.0, nearest.x) * _bumps.get_noise_2d(x, z) * 22.0
-	var level := river_level(river, nearest.y + wander)
+	# Beside a waterfall, the cliff fans out into a slope with distance from the water.
+	var spread := (nearest.x - half_width) * 0.8
+	var level := 0.0
+	for sample in range(-3, 4):
+		level += river_level(river, nearest.y + spread * sample / 3.0) / 7.0
 	var bank := level + lerpf(-0.1, BANK_HEIGHT, smoothstep(half_width, half_width + 4.0, nearest.x))
 	bank = lerpf(bank, minf(bank, height), smoothstep(mouth - 4.0, mouth, nearest.y))
 	return lerpf(bank, height, smoothstep(half_width + 4.0, half_width + VALLEY_WIDTH, nearest.x))
@@ -329,7 +463,7 @@ func water_level_at(x: float, z: float) -> float:
 		var nearest := river_at(river, x, z)
 		if nearest.x < river_half_width(river, nearest.y) + 1.0:
 			return river_level(river, nearest.y)
-	for lake in LAKES:
+	for lake: Vector4 in LAKES + FROZEN_LAKES:
 		if Vector2(x, z).distance_to(Vector2(lake.x, lake.y)) < lake.z * LAKE_REACH:
 			return lake.w
 	return SEA_LEVEL
@@ -361,17 +495,25 @@ func river_crossing(river: int, z: float) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, course[-1])
 
 
-## Flat river reaches as ribbons; UV.x runs across and UV.y along the stream in metres.
-func build_river_mesh() -> ArrayMesh:
+## One river's level reaches as ribbons; UV.x runs across and UV.y along the stream in metres.
+func build_river_mesh(river: int) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
-	for river in range(RIVERS.size()):
-		var reach_start := 0
-		for index in range(1, _courses[river].size()):
-			if is_waterfall(river, index):
-				_add_reach(mesh, river, reach_start, index - 1)
-				reach_start = index
-		_add_reach(mesh, river, reach_start, _courses[river].size() - 1)
+	var reach_start := 0
+	for index in range(1, _courses[river].size()):
+		if is_waterfall(river, index):
+			_add_reach(mesh, river, reach_start, index - 1)
+			reach_start = index
+	_add_reach(mesh, river, reach_start, _courses[river].size() - 1)
 	return mesh
+
+
+## A river's centre line for WaterSurface: surface position, and half width in w.
+func river_course(river: int) -> PackedVector4Array:
+	var course := PackedVector4Array()
+	for index in range(_courses[river].size()):
+		var point := _courses[river][index]
+		course.append(Vector4(point.x, point.y, point.z, river_half_width(river, _starts[river][index])))
+	return course
 
 
 func _add_reach(mesh: ArrayMesh, river: int, first: int, last: int) -> void:
@@ -389,8 +531,10 @@ func _add_reach(mesh: ArrayMesh, river: int, first: int, last: int) -> void:
 	_add_ribbon(mesh, points, widths, start)
 
 
-## Falling sheets of water that leave the lip and arc away from the cliff.
+## Falling columns of water that leave the lip and arc away from the cliff. Each has a
+## solid core and an outer veil, told apart by the vertex colour.
 func build_waterfall_mesh() -> ArrayMesh:
+	const ROWS := 20
 	var mesh := ArrayMesh.new()
 	for course: Array in RIVERS:
 		for index in range(1, course.size()):
@@ -399,15 +543,48 @@ func build_waterfall_mesh() -> ArrayMesh:
 			if top.y - bottom.y < WATERFALL_MINIMUM_DROP:
 				continue
 			var forward := Vector3(bottom.x - top.x, 0.0, bottom.z - top.z)
-			forward += forward.normalized() * 2.0
-			var points: Array[Vector3] = []
-			var widths := PackedFloat32Array()
-			for step in range(21):
-				var t := float(step) / 20.0
+			var downstream := forward.normalized()
+			forward += downstream * 2.0
+			# The column starts below the river and ends below the pool.
+			var points: Array[Vector3] = [top - downstream * 3.0 + Vector3.DOWN * 0.12]
+			for step in range(ROWS + 1):
+				var t := float(step) / ROWS
 				points.append(top + forward * t + Vector3.DOWN * (top.y - bottom.y) * pow(t, 1.8))
-				widths.append(RIVER_HALF_WIDTH + 0.6 + t * 1.2)
-			_add_ribbon(mesh, points, widths, 0.0)
+			points.append(points[-1] + Vector3.DOWN * 3.5)
+			_add_column(mesh, points, downstream, 0.0)
+			_add_column(mesh, points, downstream, 1.0)
 	return mesh
+
+
+func _add_column(mesh: ArrayMesh, points: Array[Vector3], downstream: Vector3, layer: float) -> void:
+	const SIDES := 24
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	var side := Vector3.UP.cross(downstream)
+	var travelled := 0.0
+	for row in range(points.size()):
+		if row > 0:
+			travelled += points[row].distance_to(points[row - 1])
+		var t := float(row) / float(points.size() - 1)
+		var along := (points[mini(row + 1, points.size() - 1)] - points[maxi(row - 1, 0)]).normalized()
+		var outward := along.cross(side)
+		var half_width := RIVER_HALF_WIDTH - 0.4 + t * 1.4 + layer * 0.5 * t
+		var half_depth := 0.55 + t * 1.15 + layer * (0.1 + 0.7 * t)
+		# The outer face follows the arc, so the lip is flush with the river.
+		var center := points[row] - outward * (0.55 + t * 1.15)
+		for column in range(SIDES + 1):
+			var angle := TAU * column / SIDES
+			# A squared-off oval, as wide water falls in a thick band.
+			var across := signf(cos(angle)) * pow(absf(cos(angle)), 0.6)
+			var out := signf(sin(angle)) * pow(absf(sin(angle)), 0.75)
+			tool.set_color(Color(layer, 0.0, 0.0))
+			tool.set_normal((side * across / half_width + outward * out / half_depth).normalized())
+			tool.set_uv(Vector2(float(column) / SIDES * half_width * 4.4, travelled))
+			tool.set_uv2(Vector2(float(column) / SIDES, t))
+			tool.add_vertex(center + side * across * half_width + outward * out * half_depth)
+	_add_grid_indices(tool, points.size(), SIDES)
+	tool.commit(mesh)
 
 
 ## Foot of every waterfall, with its height in w.
@@ -441,11 +618,15 @@ func _add_ribbon(
 			tool.set_uv(Vector2(across * widths[row], travelled))
 			tool.set_uv2(Vector2(float(column) / COLUMNS, float(row) / float(points.size() - 1)))
 			tool.add_vertex(points[row] + side * across * widths[row])
-	for row in range(points.size() - 1):
-		for column in range(COLUMNS):
-			var a := row * (COLUMNS + 1) + column
-			var b := a + COLUMNS + 1
-			for corner in [a, b, a + 1, a + 1, b, b + 1]:
-				tool.add_index(corner)
+	_add_grid_indices(tool, points.size(), COLUMNS)
 	tool.generate_normals()
 	tool.commit(mesh)
+
+
+static func _add_grid_indices(tool: SurfaceTool, rows: int, columns: int) -> void:
+	for row in range(rows - 1):
+		for column in range(columns):
+			var a := row * (columns + 1) + column
+			var b := a + columns + 1
+			for corner in [a, b, a + 1, a + 1, b, b + 1]:
+				tool.add_index(corner)

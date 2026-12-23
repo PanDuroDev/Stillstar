@@ -19,6 +19,8 @@ uniform float height_shade : hint_range(0.0, 1.0) = 0.0;
 uniform bool use_vertex_gradient = false;
 uniform vec4 root_color : source_color = vec4(0.42, 0.64, 0.31, 1.0);
 uniform vec4 tip_color : source_color = vec4(0.66, 0.80, 0.42, 1.0);
+// Blender trees store a painted shade, 0 dark to 1 light, in UV2.x.
+uniform bool use_painted_shade = false;
 uniform bool use_normal_texture = false;
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap_anisotropic;
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.35;
@@ -81,6 +83,11 @@ void fragment() {
 	}
 	float tone = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722));
 	tone = smoothstep(palette_range.x, palette_range.y, tone);
+	if (use_painted_shade) {
+		// The atlas tones span about 0.05 to 0.55 in linear light.
+		tone = use_albedo_texture ? sqrt(tone) * 1.25 * mix(0.45, 1.15, UV2.x) : UV2.x;
+		tone = clamp(tone, 0.0, 1.0);
+	}
 	base.rgb = mix(base.rgb, mix(palette_dark, palette_light, tone), palette_strength);
 	base.rgb *= mix(vec3(1.0), mix(vec3(0.55, 0.72, 0.85), vec3(1.0), v_height), height_shade);
 	if (use_vertex_gradient) {

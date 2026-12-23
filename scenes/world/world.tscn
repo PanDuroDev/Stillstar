@@ -1,8 +1,11 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/regions/validation_meadow.tscn" id="1_validation_meadow"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="Shader" path="res://resources/shaders/sky_clouds.gdshader" id="3_sky_clouds"]
+[ext_resource type="Script" path="res://scripts/world/underwater_view.gd" id="4_underwater_view"]
+[ext_resource type="Shader" path="res://resources/shaders/underwater.gdshader" id="5_underwater"]
+[ext_resource type="Script" path="res://scripts/world/biome_weather.gd" id="6_biome_weather"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -35,6 +38,65 @@ size = Vector3(2, 700, 2060)
 [sub_resource type="BoxShape3D" id="BoundsWallZ"]
 size = Vector3(2060, 700, 2)
 
+[sub_resource type="QuadMesh" id="ScreenQuad"]
+
+[sub_resource type="ShaderMaterial" id="UnderwaterMaterial"]
+render_priority = 127
+shader = ExtResource("5_underwater")
+
+[sub_resource type="Gradient" id="FlakeGradient"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="FlakeTexture"]
+gradient = SubResource("FlakeGradient")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="FlakeMaterial"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("FlakeTexture")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Flake"]
+material = SubResource("FlakeMaterial")
+size = Vector2(0.15, 0.15)
+
+[sub_resource type="QuadMesh" id="Grain"]
+material = SubResource("FlakeMaterial")
+size = Vector2(0.09, 0.05)
+
+[sub_resource type="ParticleProcessMaterial" id="SnowfallProcess"]
+emission_shape = 3
+emission_box_extents = Vector3(26, 1, 26)
+direction = Vector3(0.3, -1, 0.1)
+spread = 12.0
+initial_velocity_min = 2.0
+initial_velocity_max = 3.4
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+turbulence_enabled = true
+turbulence_noise_strength = 0.4
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.08
+
+[sub_resource type="ParticleProcessMaterial" id="DustProcess"]
+emission_shape = 3
+emission_box_extents = Vector3(24, 6, 24)
+direction = Vector3(0.8, 0.05, 0.6)
+spread = 10.0
+initial_velocity_min = 5.0
+initial_velocity_max = 9.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.4
+color = Color(0.98, 0.88, 0.66, 0.75)
+
 [node name="WorldRoot" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -50,6 +112,39 @@ shadow_enabled = true
 position = Vector3(128, 150, 340)
 rotation_degrees = Vector3(-23, 0, 0)
 fov = 60.0
+
+[node name="UnderwaterView" type="MeshInstance3D" parent="."]
+material_override = SubResource("UnderwaterMaterial")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("ScreenQuad")
+script = ExtResource("4_underwater_view")
+
+[node name="BiomeWeather" type="Node3D" parent="."]
+script = ExtResource("6_biome_weather")
+terrain_path = NodePath("../Regions/ValidationMeadow/TerrainRoot/Terrain3D")
+world_environment_path = NodePath("../WorldEnvironment")
+underwater_view_path = NodePath("../UnderwaterView")
+
+[node name="Snowfall" type="GPUParticles3D" parent="BiomeWeather"]
+position = Vector3(0, 14, 0)
+cast_shadow = 0
+emitting = false
+amount = 1800
+lifetime = 9.0
+preprocess = 5.0
+visibility_aabb = AABB(-40, -40, -40, 80, 60, 80)
+process_material = SubResource("SnowfallProcess")
+draw_pass_1 = SubResource("Flake")
+
+[node name="Dust" type="GPUParticles3D" parent="BiomeWeather"]
+cast_shadow = 0
+emitting = false
+amount = 500
+lifetime = 4.0
+visibility_aabb = AABB(-50, -20, -50, 100, 40, 100)
+process_material = SubResource("DustProcess")
+draw_pass_1 = SubResource("Grain")
 
 [node name="WorldBounds" type="StaticBody3D" parent="."]
 

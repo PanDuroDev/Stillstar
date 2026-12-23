@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/vegetation/generated/rock_snow_material.tres" id="1_y0h0q"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_boulder_mesh.res" id="2_11760"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_boulder_shape.res" id="3_ov43n"]
+
+[node name="RockBoulderSnow" type="StaticBody3D" unique_id=700026392]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1226491710]
+material_override = ExtResource("1_y0h0q")
+visibility_range_end = 550.0
+mesh = ExtResource("2_11760")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=122013618]
+shape = ExtResource("3_ov43n")

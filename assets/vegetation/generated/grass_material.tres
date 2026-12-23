@@ -15,6 +15,7 @@ shader_parameter/height_shade = null
 shader_parameter/use_vertex_gradient = true
 shader_parameter/root_color = null
 shader_parameter/tip_color = null
+shader_parameter/use_painted_shade = null
 shader_parameter/use_normal_texture = null
 shader_parameter/alpha_scissor = null
 shader_parameter/shade_tint = null

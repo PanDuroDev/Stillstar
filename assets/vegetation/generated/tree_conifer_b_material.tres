@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_6nkg2"]
-[ext_resource type="Texture2D" path="res://assets/vegetation/generated/fir_skirt.png" id="2_oqil4"]
+[ext_resource type="Texture2D" path="res://assets/models/textures/fir_atlas.png" id="2_oqil4"]
 
 [resource]
 render_priority = 0
@@ -10,18 +10,19 @@ shader_parameter/use_albedo_texture = true
 shader_parameter/albedo_texture = ExtResource("2_oqil4")
 shader_parameter/albedo_tint = null
 shader_parameter/palette_strength = 1.0
-shader_parameter/palette_dark = Color(0.18431373, 0.47843137, 0.36078432, 1)
-shader_parameter/palette_light = Color(0.43529412, 0.68235296, 0.40784314, 1)
-shader_parameter/palette_range = Vector2(0, 0.8)
-shader_parameter/height_shade = 0.6
+shader_parameter/palette_dark = Color(0.101960786, 0.32156864, 0.2784314, 1)
+shader_parameter/palette_light = Color(0.47843137, 0.7254902, 0.41568628, 1)
+shader_parameter/palette_range = Vector2(0, 1)
+shader_parameter/height_shade = null
 shader_parameter/use_vertex_gradient = null
 shader_parameter/root_color = null
 shader_parameter/tip_color = null
+shader_parameter/use_painted_shade = true
 shader_parameter/use_normal_texture = null
 shader_parameter/alpha_scissor = null
 shader_parameter/shade_tint = null
 shader_parameter/volume_normals = null
-shader_parameter/color_variation = 0.3
+shader_parameter/color_variation = 0.22
 shader_parameter/wind_strength = 0.16
 shader_parameter/wind_speed = null
 shader_parameter/wind_direction = null

@@ -12,8 +12,8 @@ The repository now contains the initial world-authoring foundation and a baselin
 - A world root with shared sky, sunlight, a region container, and a separate Actors container.
 - A reusable World Region Builder template and editor dock.
 - Terrain3D 1.1.0 stable as the primary terrain authoring dependency, supported by an in-house deterministic Procedural Terrain Generator editor add-on with explicit broad plain and semi-flat landform controls.
-- A 2 km × 2 km Terrain3D world around the original meadow: a snowy north with mountains, an eastern desert with dunes, mesas, and an oasis, a western forest with a giant tree, green meadows, and a southern sea with beaches and an island.
-- Two rivers that run from the snow to the sea over waterfalls and through lakes, with ponds, wooden bridges, and stylized water, plus level open ground reserved for a future town (the TownSite marker).
+- A 2 km × 2 km Terrain3D world around the original meadow: a snowy north with mountains, snowfall, and a frozen lake to walk on, an eastern desert with wind-shaped dunes, layered mesas, blowing sand, and an oasis, a western forest with a giant tree, green meadows, and a southern sea with beaches and an island.
+- Two rivers that run from the snow to the sea over waterfalls and through lakes, with ponds, wooden bridges, and stylized water with visible depth, an underwater view, and solid waterfalls, plus level open ground reserved for a future town (the TownSite marker).
 - A cel-shaded anime character with spring-bone hair (idle, walk, jog, sprint, crouch, jump, landing, and swimming) driven by a separate animator script.
 - An anime look shared by the whole world: flat colour palettes, two-tone lighting, leaf-cluster trees, wind-animated foliage, and drifting painted clouds.
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, crouching, and swimming behavior.
@@ -68,9 +68,8 @@ Read docs/player_controller.md for the controller/camera boundaries, tuning reso
 The finished assets are committed, so this is only needed after changing a builder or an asset list:
 
     python tools/fetch_free_assets.py
-    blender --background --factory-startup --python tools/build_blender_props.py
+    blender --background --factory-startup --python tools/build_blender_assets.py
     godot --headless --path . --script res://tools/pack_terrain_textures.gd
-    godot --headless --path . --script res://tools/build_vegetation_assets.gd -- --textures
     godot --headless --path . --import
     godot --headless --path . --script res://tools/build_vegetation_assets.gd
     godot --headless --path . --script res://tools/build_character_assets.gd -- --textures

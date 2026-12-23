@@ -10,11 +10,11 @@ const OUTPUT_ROOT := "res://assets/terrain"
 ## Layer name (a Poly Haven id, unless listed in SOURCES) -> dark, middle, and light paint colours.
 const PALETTES := {
 	"rocky_terrain_02": [Color("5f9a4c"), Color("74ac55"), Color("8cbd60")],
-	"forest_ground_04": [Color("a57c50"), Color("c09a68"), Color("d9ba88")],
-	"rock_face_03": [Color("6f7890"), Color("949cae"), Color("bcc1ca")],
-	"painted_snow": [Color("c4d3e8"), Color("d6e1f0"), Color("e8f0f8")],
+	"forest_ground_04": [Color("ae875b"), Color("bd9768"), Color("ccab7d")],
+	"rock_face_03": [Color("808aa0"), Color("949cae"), Color("a8afbc")],
+	"painted_snow": [Color("c6d4e8"), Color("d2ddee"), Color("dfe8f4")],
 	"painted_sand": [Color("e0bd84"), Color("ecd09a"), Color("f6e2b4")],
-	"painted_red_rock": [Color("a8604a"), Color("c67e5c"), Color("e0a47a")],
+	"painted_red_rock": [Color("b86f52"), Color("c67e5c"), Color("d38f6b")],
 }
 ## Layers painted from another layer's photograph.
 const SOURCES := {

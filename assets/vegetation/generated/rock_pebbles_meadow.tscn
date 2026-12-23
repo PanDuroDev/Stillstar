@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/vegetation/generated/rock_meadow_material.tres" id="1_x82qu"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_pebbles_mesh.res" id="2_4f6lo"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_pebbles_shape.res" id="3_7g3yn"]
+
+[node name="RockPebblesMeadow" type="StaticBody3D" unique_id=61325612]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1746629854]
+material_override = ExtResource("1_x82qu")
+visibility_range_end = 160.0
+mesh = ExtResource("2_4f6lo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=819738414]
+shape = ExtResource("3_7g3yn")

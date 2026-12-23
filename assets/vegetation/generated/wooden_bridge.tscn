@@ -1,12 +1,14 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/wooden_bridge_mesh.res" id="1_t7y7q"]
-[ext_resource type="Shape3D" path="res://assets/vegetation/generated/wooden_bridge_shape.res" id="2_cwjx2"]
+[ext_resource type="Material" path="res://assets/vegetation/generated/wood_material.tres" id="1_cwjx2"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/wooden_bridge_mesh.res" id="2_6ecbu"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/wooden_bridge_shape.res" id="3_4nnyc"]
 
-[node name="WoodenBridge" type="StaticBody3D" unique_id=1272167365]
+[node name="WoodenBridge" type="StaticBody3D" unique_id=1335850684]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=532715331]
-mesh = ExtResource("1_t7y7q")
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1239884194]
+material_override = ExtResource("1_cwjx2")
+mesh = ExtResource("2_6ecbu")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=789112253]
-shape = ExtResource("2_cwjx2")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=837381928]
+shape = ExtResource("3_4nnyc")

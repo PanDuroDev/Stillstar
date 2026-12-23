@@ -68,7 +68,7 @@ Mouse look is active only while the pointer is captured. The camera does not cap
 
 ## Swimming
 
-Water deeper than the configured floating depth (1.35 m above the feet) carries the player: gravity gives way to buoyancy, jumping is off, and movement uses the swim speed. Shallower water is waded. Swimming ends when the feet reach the ground again, so gentle shores need no special handling. The controller finds water through the WaterSurface nodes in the "water" group.
+Water deeper than the configured floating depth (1.35 m above the feet) carries the player: gravity gives way to buoyancy, jumping is off, and movement uses the swim speed. Holding crouch dives, and letting go floats back up. Shallower water is waded. Swimming ends when the feet reach the ground again, so gentle shores need no special handling. The controller finds water through the WaterSurface nodes in the "water" group.
 
 ## Developer Fly Mode
 

@@ -31,8 +31,8 @@ const TERRAIN_LAYERS := [
 const ROCK_SLOPE_START := 13.0
 const ROCK_SLOPE_FULL := 21.0
 ## Beyond the meadow, hills stay green on much steeper ground.
-const WORLD_ROCK_SLOPE_START := 29.0
-const WORLD_ROCK_SLOPE_FULL := 38.0
+const WORLD_ROCK_SLOPE_START := 33.0
+const WORLD_ROCK_SLOPE_FULL := 42.0
 
 ## Mesh asset ids. Draw ranges are in metres, one per level of detail.
 const MESH_GRASS := 0
@@ -43,7 +43,7 @@ const MESH_CONIFER_FIRST := 8
 const MESH_SNOWY_CONIFER := 10
 const MESH_CACTUS := 11
 const MESH_PALM := 12
-const TREE_RANGES := [30.0, 75.0, 170.0, 650.0]
+const TREE_RANGES := [24.0, 58.0, 130.0, 650.0]
 const MESH_ASSETS := [
 	["grass_clump", [18.0, 75.0], false],
 	["tree_broadleaf_a", TREE_RANGES, true],
@@ -62,16 +62,21 @@ const MESH_ASSETS := [
 ## Target counts for the sparse detail meshes, in MESH_ASSETS order.
 const DETAIL_COUNTS := [1400, 160, 320, 700]
 const TREE_COUNT := 130
-const TREE_SPACING := 6.0
+const TREE_SPACING := 5.6
 ## Must be at least the largest distance _nearest_tree_distance() is compared with.
 const TREE_BUCKET := 8.0
-const ROCKS := ["rock_boulder", "rock_mossy_a", "rock_mossy_b", "rock_mossy_c"]
+## Rock shape -> radius it needs free at scale 1, in metres.
+const ROCKS := {
+	"rock_outcrop": 1.9, "rock_spire": 1.2, "rock_boulder": 1.3, "rock_slab": 1.4, "rock_pebbles": 0.8,
+}
 const ROCK_COUNT := 26
+## Rocks sit this much deeper than the ground at their centre, per unit of scale.
+const ROCK_SINK := 0.12
 const SCATTER_SEED := 20261223
 ## One wild tree is tried in every cell of this size, in metres.
 const WILD_TREE_CELL := 8
 const WILD_GRASS_CHANCE := 0.3
-const WILD_ROCK_COUNT := 420
+const WILD_ROCK_GROUPS := 170
 ## Share of forest and desert covered: tries per 100 square metres for each detail mesh.
 const WILD_DETAIL_CHANCES := [0.02, 0.012, 0.02, 0.012]
 ## River index and the world z where a bridge crosses it.
@@ -84,6 +89,7 @@ const BACKUP_SCENE_PATH_PREFIX := REGION_SCENE_PATH + ".backup"
 const TerrainGeneratorCore = preload("res://addons/procedural_terrain_generator/procedural_terrain_generator_core.gd")
 const Landscape = preload("res://scripts/world/landscape_builder.gd")
 const WATER_SHADER = preload("res://resources/shaders/water.gdshader")
+const ICE_SHADER = preload("res://resources/shaders/ice.gdshader")
 const WATERFALL_SHADER = preload("res://resources/shaders/waterfall.gdshader")
 
 const REGION_SIZE := 256
@@ -100,6 +106,10 @@ var _generation_result: Dictionary = {}
 var _tree_positions: Array[Vector3] = []
 ## Tree positions by TREE_BUCKET cell, for quick distance checks.
 var _tree_buckets := {}
+## Centre x, z, and radius of every rock.
+var _rock_spots: Array[Vector3] = []
+## Rock spots by 16 m cell.
+var _rock_buckets := {}
 ## Trunk foot in x, y, z and tree scale in w.
 var _trunks := PackedVector4Array()
 var _landscape: Landscape
@@ -236,6 +246,8 @@ func _generate() -> void:
 	)
 	data.call("calc_height_range", true)
 
+	if not _add_rocks(region_root):
+		return
 	var vegetation_count := _scatter_vegetation(instancer)
 	vegetation_count += _scatter_wild_plants(instancer)
 	data.call("save_directory", DATA_DIRECTORY)
@@ -245,8 +257,6 @@ func _generate() -> void:
 		return
 
 	_add_tree_colliders(region_root)
-	if not _add_rocks(region_root):
-		return
 	_add_water(region_root)
 	_add_bridges(region_root)
 
@@ -299,10 +309,12 @@ func _create_world_maps(meadow_heights: Image) -> void:
 
 
 func _measure_slope(x: float, z: float) -> float:
-	var step_x := Vector2(1.0, 0.0)
-	var step_z := Vector2(0.0, 1.0)
+	# Measured across two metres, so paint and plants ignore single bumps.
+	var step := 1.0 if _outside_meadow(x, z) < 4.0 else 2.0
+	var step_x := Vector2(step, 0.0)
+	var step_z := Vector2(0.0, step)
 	var here := Vector2(x, z)
-	return rad_to_deg(atan(0.5 * Vector2(
+	return rad_to_deg(atan(0.5 / step * Vector2(
 		_height_at(here + step_x) - _height_at(here - step_x),
 		_height_at(here + step_z) - _height_at(here - step_z)
 	).length()))
@@ -351,7 +363,8 @@ func _create_control_map() -> Image:
 	)
 
 
-## Grass is the base everywhere green; steep ground shows rock instead of soil.
+## Gives every ground layer a share and paints the two largest. The pair is always stored in
+## layer order, so neighbouring vertices agree and borders stay soft.
 func _paint(x: float, z: float, soil_noise: FastNoiseLite) -> float:
 	var index := _grid_index(x, z)
 	var height := _heights[index]
@@ -359,41 +372,49 @@ func _paint(x: float, z: float, soil_noise: FastNoiseLite) -> float:
 	var desert := _desert[index]
 	var outside := _outside_meadow(x, z)
 	var wild := smoothstep(0.0, 40.0, outside)
-	var rock := smoothstep(
-		lerpf(ROCK_SLOPE_START, WORLD_ROCK_SLOPE_START, wild),
-		lerpf(ROCK_SLOPE_FULL, WORLD_ROCK_SLOPE_FULL, wild), slope
-	)
 	var noise := soil_noise.get_noise_2d(x, z)
 	# High peaks are white everywhere but in the desert.
-	var snow := maxf(_snow[index], smoothstep(80.0, 100.0, height + noise * 20.0) * (1.0 - desert))
-	if snow > 0.0:
-		var cliff := smoothstep(36.0, 46.0, slope)
-		if snow >= 1.0:
-			return _control(LAYER_SNOW, LAYER_ROCK, cliff)
-		return _control(LAYER_ROCK if rock > 0.5 else LAYER_GRASS, LAYER_SNOW, snow * (1.0 - cliff))
-	if desert >= 1.0:
-		return _control(LAYER_SAND, LAYER_RED_ROCK, rock)
-	if desert > 0.0:
-		if rock > 0.5:
-			return _control(LAYER_ROCK, LAYER_RED_ROCK, smoothstep(0.0, 0.25, desert))
-		return _control(LAYER_GRASS, LAYER_SAND, desert)
-	if rock > 0.0 and wild > 0.0:
-		return _control(LAYER_GRASS, LAYER_ROCK, rock)
-	if outside == 0.0 or height < _water[index] + 2.0:
-		var above := height - _water[index]
-		if outside > 0.0:
-			var by_sea := _water[index] <= Landscape.SEA_LEVEL
-			return _control(
-				LAYER_GRASS, LAYER_SAND if by_sea else LAYER_SOIL,
-				smoothstep(2.0, 1.0, above) if by_sea else smoothstep(0.9, 0.3, above)
-			)
-	var soil := smoothstep(0.35, 0.65, noise) * 0.55 * wild
+	var snow := maxf(_snow[index], smoothstep(80.0, 105.0, height + noise * 22.0) * (1.0 - desert))
+	# Snow holds on steeper ground than grass does.
+	var cliff_start := lerpf(ROCK_SLOPE_START, WORLD_ROCK_SLOPE_START + 4.0 * snow, wild)
+	var cliff_full := lerpf(ROCK_SLOPE_FULL, WORLD_ROCK_SLOPE_FULL + 5.0 * snow, wild)
+	var rock := smoothstep(cliff_start, cliff_full, slope + noise * 5.0 * wild)
+
+	var above := height - _water[index]
+	var soil := smoothstep(0.35, 0.65, noise) * 0.45 * wild
+	var sand := desert
+	if outside > 0.0 and _water[index] <= Landscape.SEA_LEVEL:
+		sand = maxf(sand, smoothstep(2.6, 1.0, above + noise))
+	elif outside > 0.0:
+		soil = maxf(soil, smoothstep(0.9, 0.2, above))
 	if outside < 25.0:
 		var soil_blend: PackedFloat32Array = _generation_result["soil_blend"]
 		var column := clampi(roundi(x), 0, REGION_SIZE - 1)
 		var meadow := soil_blend[clampi(roundi(z), 0, REGION_SIZE - 1) * REGION_SIZE + column]
 		soil = maxf(soil, meadow * (1.0 - outside / 25.0))
-	return _control(LAYER_GRASS, LAYER_ROCK if rock > soil else LAYER_SOIL, maxf(rock, soil))
+
+	var ground := 1.0 - rock
+	var bare := (1.0 - snow) * (1.0 - sand)
+	var shares := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	shares[LAYER_GRASS] = ground * bare * (1.0 - soil)
+	shares[LAYER_SOIL] = ground * bare * soil
+	shares[LAYER_ROCK] = rock * (1.0 - desert)
+	shares[LAYER_SNOW] = ground * snow
+	shares[LAYER_SAND] = ground * (1.0 - snow) * sand
+	shares[LAYER_RED_ROCK] = rock * desert
+	var first := 0
+	for layer in range(1, shares.size()):
+		if shares[layer] > shares[first]:
+			first = layer
+	var second := LAYER_SOIL if first == LAYER_GRASS else LAYER_GRASS
+	for layer in range(shares.size()):
+		if layer != first and shares[layer] > shares[second]:
+			second = layer
+	if shares[second] <= 0.0:
+		return _control(first, first, 0.0)
+	var base := mini(first, second)
+	var overlay := maxi(first, second)
+	return _control(base, overlay, shares[overlay] / (shares[base] + shares[overlay]))
 
 
 static func _control(base: int, overlay: int, blend: float) -> float:
@@ -421,7 +442,10 @@ func _scatter_vegetation(instancer: Object) -> int:
 		var chance := smoothstep(-0.05, 0.35, grove_noise.get_noise_2d(position.x, position.z)) + 0.04
 		if rng.randf() > chance or not _is_open_ground(position, 14.0):
 			continue
-		if _nearest_tree_distance(position) < TREE_SPACING or _slope_degrees(position) > 18.0:
+		if (
+			_nearest_tree_distance(position) < TREE_SPACING or _slope_degrees(position) > 18.0
+			or _is_on_rock(position, 1.0)
+		):
 			continue
 		position.y = _surface_height(position.x, position.z)
 		var variant := rng.randi_range(0, TREE_VARIANTS - 1)
@@ -455,7 +479,8 @@ func _scatter_vegetation(instancer: Object) -> int:
 			if transforms.size() >= int(DETAIL_COUNTS[detail]):
 				break
 			var position := Vector3(rng.randf_range(2.0, 253.0), 0.0, rng.randf_range(2.0, 253.0))
-			if near_trees and _nearest_tree_distance(position) > 7.0:
+			var tree_distance := _nearest_tree_distance(position)
+			if tree_distance < 0.9 or (near_trees and tree_distance > 7.0) or _is_on_rock(position, 0.2):
 				continue
 			if _slope_degrees(position) > ROCK_SLOPE_FULL:
 				continue
@@ -490,7 +515,10 @@ func _scatter_wild_plants(instancer: Object) -> int:
 			)
 			var grove := grove_noise.get_noise_2d(position.x, position.z)
 			var mesh_id := _wild_tree_at(position, grove, rng)
-			if mesh_id >= 0 and _nearest_tree_distance(position) > 4.5:
+			if (
+				mesh_id >= 0 and _nearest_tree_distance(position) > TREE_SPACING
+				and not _is_on_rock(position, 1.0)
+			):
 				position.y = _surface_height(position.x, position.z) - 0.1
 				(plants[mesh_id] as Array[Transform3D]).append(_plant_tree(rng, position, 0.75, 1.45))
 
@@ -507,7 +535,10 @@ func _scatter_wild_plants(instancer: Object) -> int:
 				if rng.randf() > float(WILD_DETAIL_CHANCES[detail]):
 					continue
 				var near_trees := detail == 1 or detail == 2
-				if near_trees and _nearest_tree_distance(position) > 7.0:
+				var tree_distance := _nearest_tree_distance(position)
+				if tree_distance < 0.9 or (near_trees and tree_distance > 7.0):
+					continue
+				if _is_on_rock(position, 0.2):
 					continue
 				(plants[MESH_DETAIL_FIRST + detail] as Array[Transform3D]).append(
 					_upright(rng, position, 0.8, 1.6)
@@ -609,52 +640,107 @@ func _add_tree_colliders(region_root: Node3D) -> void:
 	colliders.owner = region_root
 
 
+## Single rocks in the meadow, and groups of one large rock and smaller ones elsewhere.
 func _add_rocks(region_root: Node3D) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SCATTER_SEED + 1
-	var scenes: Array[PackedScene] = []
-	for rock_name: String in ROCKS:
-		var scene := load(VEGETATION_ROOT.path_join(rock_name + ".tscn")) as PackedScene
-		if scene == null:
-			_fail("Missing rock scene %s. Run tools/build_vegetation_assets.gd." % rock_name)
-			return false
-		scenes.append(scene)
-	var placed := 0
 	for attempt in range(ROCK_COUNT * 20):
-		if placed >= ROCK_COUNT:
+		if _rock_spots.size() >= ROCK_COUNT:
 			break
 		var position := Vector3(rng.randf_range(6.0, 249.0), 0.0, rng.randf_range(6.0, 249.0))
-		if not _is_open_ground(position, 10.0) or _nearest_tree_distance(position) < 2.5:
-			continue
-		_place_rock(region_root, scenes[placed % scenes.size()], placed, _upright(rng, position, 0.6, 1.3))
-		placed += 1
+		if _is_open_ground(position, 10.0):
+			var shape: String = ROCKS.keys()[rng.randi_range(1, ROCKS.size() - 1)]
+			if not _place_rock(region_root, rng, shape, position, rng.randf_range(0.6, 1.2)):
+				return false
 	var limit := float(WORLD_SIZE) * 0.5 - 40.0
-	while placed < ROCK_COUNT + WILD_ROCK_COUNT:
-		var position := Vector3(rng.randf_range(-limit, limit), 0.0, rng.randf_range(-limit, limit))
-		var here := Vector2(position.x, position.z)
-		if (
-			_outside_meadow(here.x, here.y) < 8.0 or _nearest_tree_distance(position) < 4.0
-			or _slope_degrees(position) > 40.0
-			or _height_at(here) < Landscape.SEA_LEVEL - 1.5
-			or here.distance_to(Landscape.TOWN_CENTER) < Landscape.TOWN_RADIUS + 10.0
-		):
+	var groups := 0
+	while groups < WILD_ROCK_GROUPS:
+		var center := Vector3(rng.randf_range(-limit, limit), 0.0, rng.randf_range(-limit, limit))
+		# Rocks gather below slopes and beside water; a few lie in the open.
+		var slope := _slope_degrees(center)
+		var above := _height_at(Vector2(center.x, center.z)) - _water[_grid_index(center.x, center.z)]
+		var by_water := above > -0.5 and above < 3.0
+		if not (slope > 14.0 and slope < 34.0) and not by_water and rng.randf() > 0.15:
 			continue
-		# Most are boulders; a few are landmarks.
-		var largest := 6.0 if rng.randf() < 0.12 else 2.4
-		_place_rock(
-			region_root, scenes[placed % scenes.size()], placed, _upright(rng, position, 0.8, largest)
-		)
-		placed += 1
+		if not _is_rock_ground(center, 6.0):
+			continue
+		groups += 1
+		var largest := rng.randf_range(2.4, 4.2) if rng.randf() < 0.2 else rng.randf_range(1.1, 2.2)
+		var lead: String = ["rock_outcrop", "rock_spire", "rock_boulder"][rng.randi_range(0, 2)]
+		if not _place_rock(region_root, rng, lead, center, largest):
+			return false
+		for follower in range(rng.randi_range(2, 4)):
+			var angle := rng.randf_range(0.0, TAU)
+			var distance := largest * rng.randf_range(1.9, 3.4)
+			var position := center + Vector3(cos(angle), 0.0, sin(angle)) * distance
+			var shape: String = ["rock_boulder", "rock_slab", "rock_pebbles"][rng.randi_range(0, 2)]
+			if _is_rock_ground(position, 2.0):
+				if not _place_rock(region_root, rng, shape, position, largest * rng.randf_range(0.3, 0.6)):
+					return false
 	return true
 
 
-func _place_rock(region_root: Node3D, scene: PackedScene, number: int, placement: Transform3D) -> void:
-	placement.origin.y = _surface_height(placement.origin.x, placement.origin.z)
+func _is_rock_ground(position: Vector3, meadow_gap: float) -> bool:
+	var here := Vector2(position.x, position.z)
+	return (
+		_outside_meadow(here.x, here.y) > meadow_gap and _slope_degrees(position) < 38.0
+		and _height_at(here) > _water[_grid_index(here.x, here.y)] - 1.0
+		and here.distance_to(Landscape.TOWN_CENTER) > Landscape.TOWN_RADIUS + 12.0
+		and here.distance_to(GIANT_TREE_POSITION) > 22.0
+		and not _is_near_bridge(here)
+	)
+
+
+func _is_near_bridge(point: Vector2) -> bool:
+	for bridge: Array in BRIDGES:
+		var crossing := _landscape.river_crossing(bridge[0], bridge[1]).origin
+		if point.distance_to(Vector2(crossing.x, crossing.z)) < 22.0:
+			return true
+	return false
+
+
+## True within a margin of any rock.
+func _is_on_rock(position: Vector3, margin: float) -> bool:
+	for column in range(-1, 2):
+		for row in range(-1, 2):
+			var bucket := Vector2i(floori(position.x / 16.0) + column, floori(position.z / 16.0) + row)
+			for spot: Vector3 in _rock_buckets.get(bucket, []):
+				if Vector2(position.x - spot.x, position.z - spot.y).length() < spot.z + margin:
+					return true
+	return false
+
+
+## Leans a rock with the ground and sinks it in. Skips spots that overlap another rock.
+## Returns false only when the scene is missing.
+func _place_rock(
+	region_root: Node3D, rng: RandomNumberGenerator, shape: String, position: Vector3, size: float
+) -> bool:
+	var radius: float = float(ROCKS[shape]) * size
+	if _is_on_rock(position, radius * 0.8):
+		return true
+	var index := _grid_index(position.x, position.z)
+	var style := "snow" if _snow[index] > 0.5 else "desert" if _desert[index] > 0.5 else "meadow"
+	var scene := load(VEGETATION_ROOT.path_join("%s_%s.tscn" % [shape, style])) as PackedScene
+	if scene == null:
+		_fail("Missing rock %s. Run tools/build_vegetation_assets.gd." % shape)
+		return false
+	var normal := Vector3(
+		_surface_height(position.x - 2.0, position.z) - _surface_height(position.x + 2.0, position.z), 4.0,
+		_surface_height(position.x, position.z - 2.0) - _surface_height(position.x, position.z + 2.0)
+	).normalized()
+	normal = Vector3.UP.lerp(normal, 0.6).normalized()
+	position.y = _surface_height(position.x, position.z) - ROCK_SINK * size
+	var turned := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * size)
 	var rock := scene.instantiate() as Node3D
-	rock.name = "Rock%03d" % number
-	rock.transform = placement
+	rock.name = "Rock%03d" % _rock_spots.size()
+	rock.transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)) * turned, position)
 	region_root.get_node("PropsRoot").add_child(rock)
 	rock.owner = region_root
+	var spot := Vector3(position.x, position.z, radius)
+	_rock_spots.append(spot)
+	var bucket := Vector2i(floori(position.x / 16.0), floori(position.z / 16.0))
+	(_rock_buckets.get_or_add(bucket, []) as Array).append(spot)
+	return true
 
 
 ## Adds the sea, lakes, rivers, waterfalls and their mist, and the town marker.
@@ -672,7 +758,7 @@ func _add_water(region_root: Node3D) -> void:
 	flowing.set_shader_parameter("flows_along_uv", true)
 	flowing.set_shader_parameter("flow_speed", 0.7)
 	flowing.set_shader_parameter("pattern_scale", 0.6)
-	flowing.set_shader_parameter("depth_range", 2.5)
+	flowing.set_shader_parameter("depth_range", 3.5)
 	var falling := ShaderMaterial.new()
 	falling.shader = WATERFALL_SHADER
 
@@ -683,27 +769,23 @@ func _add_water(region_root: Node3D) -> void:
 	for index in range(Landscape.LAKES.size()):
 		var lake := Landscape.LAKES[index]
 		var radius := lake.z * Landscape.LAKE_REACH
-		var disc := CylinderMesh.new()
-		disc.top_radius = radius
-		disc.bottom_radius = radius
-		disc.height = 0.001
-		disc.radial_segments = 48
-		disc.rings = 0
-		disc.cap_bottom = false
-		_add_surface(
-			effects, region_root, "Lake%d" % index, disc, still, Vector3(lake.x, lake.w, lake.y), radius
+		var lake_position := Vector3(lake.x, lake.w, lake.y)
+		_add_surface(effects, region_root, "Lake%d" % index, _create_disc(radius), still, lake_position, radius)
+	for river in range(Landscape.RIVERS.size()):
+		var surface := _add_surface(
+			effects, region_root, "River%d" % river, _landscape.build_river_mesh(river), flowing,
+			Vector3.ZERO, 0.0
 		)
-	for pair in [
-		["Rivers", _landscape.build_river_mesh(), flowing],
-		["Waterfalls", _landscape.build_waterfall_mesh(), falling],
-	]:
-		var ribbon := MeshInstance3D.new()
-		ribbon.name = pair[0]
-		ribbon.mesh = pair[1]
-		ribbon.material_override = pair[2]
-		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		effects.add_child(ribbon)
-		ribbon.owner = region_root
+		surface.course = _landscape.river_course(river)
+	var waterfalls := MeshInstance3D.new()
+	waterfalls.name = "Waterfalls"
+	waterfalls.mesh = _landscape.build_waterfall_mesh()
+	waterfalls.material_override = falling
+	waterfalls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	effects.add_child(waterfalls)
+	waterfalls.owner = region_root
+	for index in range(Landscape.FROZEN_LAKES.size()):
+		_add_ice(region_root, index)
 	for index in range(falls.size()):
 		var mist := _create_mist(falls[index].w)
 		mist.name = "Mist%d" % index
@@ -719,6 +801,45 @@ func _add_water(region_root: Node3D) -> void:
 	)
 	region_root.get_node("StructuresRoot").add_child(town)
 	town.owner = region_root
+
+
+func _create_disc(radius: float) -> CylinderMesh:
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.001
+	disc.radial_segments = 48
+	disc.rings = 0
+	disc.cap_bottom = false
+	return disc
+
+
+## A frozen lake is a solid sheet to walk on.
+func _add_ice(region_root: Node3D, index: int) -> void:
+	var lake := Landscape.FROZEN_LAKES[index]
+	var radius := lake.z * Landscape.LAKE_REACH
+	var ice := StaticBody3D.new()
+	ice.name = "Ice%d" % index
+	ice.position = Vector3(lake.x, lake.w, lake.y)
+	var sheet := MeshInstance3D.new()
+	sheet.name = "MeshInstance3D"
+	sheet.mesh = _create_disc(radius)
+	var material := ShaderMaterial.new()
+	material.shader = ICE_SHADER
+	sheet.material_override = material
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = 1.0
+	collision.shape = shape
+	collision.position.y = -0.5
+	region_root.get_node("EnvironmentEffectsRoot").add_child(ice)
+	ice.owner = region_root
+	for part: Node in [sheet, collision]:
+		ice.add_child(part)
+		part.owner = region_root
 
 
 func _add_bridges(region_root: Node3D) -> void:
@@ -744,7 +865,7 @@ func _add_bridges(region_root: Node3D) -> void:
 func _add_surface(
 	parent: Node, region_root: Node3D, surface_name: String, mesh: Mesh, material: Material,
 	position: Vector3, radius: float
-) -> void:
+) -> WaterSurface:
 	var surface := WaterSurface.new()
 	surface.name = surface_name
 	surface.mesh = mesh
@@ -754,13 +875,14 @@ func _add_surface(
 	surface.radius = radius
 	parent.add_child(surface)
 	surface.owner = region_root
+	return surface
 
 
 func _create_mist(drop: float) -> GPUParticles3D:
 	var size := 3.0 + drop * 0.12
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(4.0, 0.4, 2.5)
+	process.emission_box_extents = Vector3(6.5, 0.5, 3.0)
 	process.direction = Vector3.UP
 	process.spread = 60.0
 	process.initial_velocity_min = 1.0
@@ -769,7 +891,7 @@ func _create_mist(drop: float) -> GPUParticles3D:
 	process.scale_min = 0.5
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.28), Color(1, 1, 1, 0)])
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	process.color_ramp = ramp
@@ -791,7 +913,7 @@ func _create_mist(drop: float) -> GPUParticles3D:
 	quad.size = Vector2.ONE * size
 	quad.material = material
 	var mist := GPUParticles3D.new()
-	mist.amount = 24
+	mist.amount = 36
 	mist.lifetime = 3.0
 	mist.preprocess = 3.0
 	mist.process_material = process

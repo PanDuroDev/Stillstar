@@ -215,8 +215,21 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 			return "Every lake must be deep enough to swim in."
 	if effects.find_children("Lake*", "WaterSurface", false, true).size() != Landscape.LAKES.size():
 		return "Every lake needs a water surface."
-	if effects.get_node_or_null("Sea") == null or effects.get_node_or_null("Rivers") == null:
-		return "The sea or the rivers are missing."
+	if effects.get_node_or_null("Sea") == null:
+		return "The sea is missing."
+	for index in range(Landscape.FROZEN_LAKES.size()):
+		if effects.get_node_or_null("Ice%d/CollisionShape3D" % index) == null:
+			return "A frozen lake needs solid ice."
+	for river in range(Landscape.RIVERS.size()):
+		var surface := effects.get_node_or_null("River%d" % river) as WaterSurface
+		if surface == null:
+			return "River %d has no water surface." % river
+		var course: Array = Landscape.RIVERS[river]
+		var middle: Vector3 = course[course.size() - 3]
+		if absf(surface.level_at(middle) - middle.y) > 0.2:
+			return "River %d reports the wrong water level." % river
+		if surface.level_at(middle + Vector3(40, 0, 0)) > -INF:
+			return "River %d must end at its banks." % river
 	if float(data.call("get_height", Vector3(0, 0, 1015))) > Landscape.SEA_LEVEL - 5.0:
 		return "The southern edge must be open sea."
 
@@ -229,10 +242,14 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 				return "Rivers must never run uphill."
 			falls += int(before.y - here.y >= Landscape.WATERFALL_MINIMUM_DROP)
 			var bed := float(data.call("get_height", Vector3(here.x, 0.0, here.z)))
-			if bed > here.y:
-				return "The river bed must lie below the water at %s." % here
+			if bed > here.y - 1.5:
+				return "The river bed must lie well below the water at %s." % here
 	if effects.find_children("Mist*", "GPUParticles3D", false, true).size() != falls:
 		return "Every waterfall needs mist."
+	# Each fall is a closed core and a veil, so it can be seen from every side.
+	var waterfalls := effects.get_node("Waterfalls") as MeshInstance3D
+	if waterfalls.mesh.get_surface_count() != falls * 2:
+		return "Every waterfall needs a core and a veil."
 	return ""
 
 

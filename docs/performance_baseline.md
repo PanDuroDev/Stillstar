@@ -14,8 +14,8 @@ The first representative terrain sample is intentionally small and is a content/
 | Terrain region size | 256 vertices |
 | Vertex spacing | 1 m |
 | Terrain texture layers | 6 painted 1K layers |
-| Vegetation test | 13 instanced meshes; 10,603 trees and about 592,000 total instances |
-| Structure/prop test | 446 rocks with convex colliders and 4 bridges |
+| Vegetation test | 13 instanced meshes; 9,337 trees and about 570,000 total instances |
+| Structure/prop test | 547 rocks with exact colliders and 4 bridges |
 | Terrain storage | One region data directory under resources/terrain/validation_meadow/data/ |
 
 The generator prints the actual loaded region count, height range, and created transform count. The headless region test independently checks persisted region data, elevation variation, three texture assets, and the loaded instancer count. Use the CI log as the recorded source for those values rather than copying estimates into this document.
@@ -24,7 +24,7 @@ The generator prints the actual loaded region count, height range, and created t
 
 The player uses a single CharacterBody3D and one Phantom Camera rig. The character has 36.5k triangles in three skinned meshes, drawn again for its outlines, plus 22 spring-bone chains.
 
-A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off) measured 95 frames per second at the spawn point, 83 inside the forest, 113 by a river bridge, and 69 looking over the whole forest, the heaviest view, with about 2.6 million primitives and 1,000 draw calls. The world takes about 7 s to load, of which roughly 3 s is terrain collision, and uses about 730 MB of memory and 545 MB of video memory. This is a quick check, not a full profile.
+A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off) measured 67 frames per second at the spawn point, 59 inside the forest, the heaviest view, 81 beside a river, and 85 to 123 in the snow, the desert, and over the forest, with up to 1.9 million primitives and 1,000 draw calls. Another copy of the game was running at the same time, so these are lower bounds. The world takes about 7 s to load, of which roughly 3 s is terrain collision, and uses about 730 MB of memory and 545 MB of video memory. This is a quick check, not a full profile.
 
 The baseline movement values are stored in resources/player/default_player_movement.tres and documented in player_controller.md. These values are initial tuning defaults, not measured performance or final gameplay balance.
 

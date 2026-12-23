@@ -1,19 +1,16 @@
 extends SceneTree
 ## Builds the meshes, materials, and Terrain3D mesh-asset scenes used by the meadow.
 ## 1. python tools/fetch_free_assets.py
-## 2. godot --headless --path . --import
-## 3. godot --headless --path . --script res://tools/build_vegetation_assets.gd -- --textures
-## 4. godot --headless --path . --import
-## 5. godot --headless --path . --script res://tools/build_vegetation_assets.gd
+## 2. blender --background --factory-startup --python tools/build_blender_assets.py
+## 3. godot --headless --path . --import
+## 4. godot --headless --path . --script res://tools/build_vegetation_assets.gd
 
 const Builder = preload("res://scripts/vegetation/procedural_vegetation_builder.gd")
 const FOLIAGE_SHADER = preload("res://resources/shaders/foliage_wind.gdshader")
 const OUTPUT := "res://assets/vegetation/generated"
 const PROP_SHADER = preload("res://resources/shaders/stylized_prop.gdshader")
-const FIR_TEXTURE := OUTPUT + "/fir_skirt.png"
-const PROPS := "res://assets/props"
-const LEAF_TEXTURE := OUTPUT + "/leaf_twig.png"
-const BARK := "res://assets/vegetation/bark/bark_brown_02/bark_brown_02_"
+const MODELS := "res://assets/models"
+const TEXTURES := MODELS + "/textures"
 const POLYHAVEN := "res://assets/vegetation/polyhaven"
 
 ## Poly Haven id -> [source node, wind strength in metres, sway height in metres].
@@ -23,45 +20,34 @@ const DETAIL_MODELS := {
 	"shrub_03": ["shrub_03_a", 0.06, 1.0],
 	"celandine_01": ["celandine_01_a_LOD0", 0.02, 0.2],
 }
-## Output name -> [Poly Haven id, source node].
-const ROCKS := {
-	"rock_boulder": ["boulder_01", "boulder_01"],
-	"rock_mossy_a": ["rock_moss_set_01", "rock_moss_set_01_rock01"],
-	"rock_mossy_b": ["rock_moss_set_01", "rock_moss_set_01_rock04"],
-	"rock_mossy_c": ["rock_moss_set_01", "rock_moss_set_01_rock06"],
+## Name -> foliage atlas, dark and light leaf colours.
+const TREES := {
+	"tree_broadleaf_a": ["leaf_atlas", Color("2c6b45"), Color("a6cf57")],
+	"tree_broadleaf_b": ["leaf_atlas", Color("33754a"), Color("bcd661")],
+	"tree_broadleaf_c": ["leaf_atlas", Color("23624a"), Color("8cc45c")],
+	"tree_conifer_a": ["fir_atlas", Color("164a44"), Color("66ab68")],
+	"tree_conifer_b": ["fir_atlas", Color("1a5247"), Color("7ab96a")],
+	"tree_palm": ["", Color("2f7a48"), Color("a5d25c")],
 }
-## Name, seed, height, trunk radius.
-const TREES := [
-	["tree_broadleaf_a", 4101, 11.0, 0.26],
-	["tree_broadleaf_b", 7207, 8.5, 0.2],
-	["tree_broadleaf_c", 9311, 13.5, 0.33],
-]
-## Radial sides, leaf fraction, and deepest branch level with bark, per level of detail.
-const TREE_LODS := [[10, 0.55, 3], [6, 0.26, 2], [4, 0.12, 1], [3, 0.045, 0]]
-## Name, seed, height, trunk radius, dark and light needle colours.
-const CONIFERS := [
-	["tree_conifer_a", 6101, 15.0, 0.26, Color("2f7a5c"), Color("6fae68")],
-	["tree_conifer_b", 6203, 11.0, 0.2, Color("2f7a5c"), Color("6fae68")],
-	["tree_conifer_snow", 6311, 13.0, 0.24, Color("4f8390"), Color("f4f9ff")],
-]
-## Radial sides and tiers per level of detail.
-const CONIFER_LODS := [[16, 8], [12, 8], [8, 6], [6, 4]]
+const TREE_LODS := 4
+const ROCKS := ["rock_boulder", "rock_slab", "rock_spire", "rock_outcrop", "rock_pebbles"]
+## Rock setting -> dark, light, and cap colours, and how much of the top the cap covers.
+const ROCK_STYLES := {
+	"meadow": [Color("525c74"), Color("b9bfca"), Color("6fa750"), 0.22],
+	"snow": [Color("4f5f7e"), Color("aab8cd"), Color("eef5fd"), 0.45],
+	"desert": [Color("8c4a3a"), Color("e3a478"), Color("efd29c"), 0.1],
+}
 
 var _failed := false
 
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
-	if OS.get_cmdline_user_args().has("--textures"):
-		_check(Builder.build_leaf_image(515, 512).save_png(LEAF_TEXTURE), LEAF_TEXTURE)
-		_check(Builder.build_fir_image(616, 512).save_png(FIR_TEXTURE), FIR_TEXTURE)
-	else:
-		_build_grass()
-		_build_trees()
-		_build_cactus()
-		_build_blender_props()
-		_build_detail_models()
-		_build_rocks()
+	_build_grass()
+	_build_trees()
+	_build_detail_models()
+	_build_rocks()
+	_build_bridge()
 	quit(1 if _failed else 0)
 
 
@@ -76,69 +62,44 @@ func _build_grass() -> void:
 
 
 func _build_trees() -> void:
-	var bark := _prop_material(BARK + "diffuse.jpg", Color("6b4a3a"), Color("a87c58"), 0.0)
+	var bark := _prop_material("bark", Color("3f2d2b"), Color("a9805c"), 0.0)
 	_save(bark, OUTPUT + "/bark_material.tres")
+	for tree_name: String in TREES:
+		_build_tree(tree_name, tree_name, TREES[tree_name], bark)
+	_build_tree(
+		"tree_conifer_b", "tree_conifer_snow", ["fir_atlas", Color("3e6f82"), Color("f7fbff")], bark
+	)
+	var skin := _prop_material("rock", Color("2f7058"), Color("93cf83"), 0.0)
+	skin.set_shader_parameter("detail_strength", 0.15)
+	_save(skin, OUTPUT + "/cactus_material.tres")
+	_save_scene("cactus", _load_lods("cactus", [skin]))
+
+
+func _build_tree(model: String, asset_name: String, style: Array, bark: Material) -> void:
 	var leaves := _foliage_material(0.16, 9.0)
-	leaves.set_shader_parameter("use_albedo_texture", true)
-	leaves.set_shader_parameter("albedo_texture", _texture(LEAF_TEXTURE))
+	leaves.set_shader_parameter("use_painted_shade", true)
 	leaves.set_shader_parameter("flutter", 0.012)
-	leaves.set_shader_parameter("color_variation", 0.3)
-	_set_palette(leaves, Color("4a9150"), Color("93c25c"), Vector2(0.0, 0.8))
-	leaves.set_shader_parameter("height_shade", 0.6)
-	_save(leaves, OUTPUT + "/leaf_material.tres")
-	for tree: Array in TREES:
-		var lods: Array[Mesh] = []
-		for lod: Array in TREE_LODS:
-			lods.append(_with_materials(
-				Builder.build_tree(tree[1], tree[2], tree[3], lod[0], lod[1], lod[2]), [bark, leaves]
-			))
-		_save_scene(tree[0], lods)
-
-	for tree: Array in CONIFERS:
-		var needles := leaves.duplicate() as ShaderMaterial
-		needles.set_shader_parameter("albedo_texture", _texture(FIR_TEXTURE))
-		_set_palette(needles, tree[4], tree[5], Vector2(0.0, 0.8))
-		_save(needles, OUTPUT + "/%s_material.tres" % tree[0])
-		var lods: Array[Mesh] = []
-		for lod: Array in CONIFER_LODS:
-			lods.append(_with_materials(
-				Builder.build_conifer(tree[1], tree[2], tree[3], lod[0], lod[1]), [bark, needles]
-			))
-		_save_scene(tree[0], lods)
+	leaves.set_shader_parameter("color_variation", 0.22)
+	_set_palette(leaves, style[1], style[2], Vector2(0.0, 1.0))
+	if not String(style[0]).is_empty():
+		leaves.set_shader_parameter("use_albedo_texture", true)
+		leaves.set_shader_parameter("albedo_texture", _texture(TEXTURES.path_join(style[0] + ".png")))
+	_save(leaves, OUTPUT + "/%s_material.tres" % asset_name)
+	_save_scene(asset_name, _load_lods(model, [bark, leaves]))
 
 
-func _build_cactus() -> void:
-	var material := _foliage_material(0.0, 3.0)
-	material.set_shader_parameter("albedo_tint", Color("5fa06a"))
-	material.set_shader_parameter("height_shade", 0.4)
-	_save(material, OUTPUT + "/cactus_material.tres")
-	_save_scene("cactus", [
-		_with_materials(Builder.build_cactus(12), [material]),
-		_with_materials(Builder.build_cactus(5), [material]),
-	])
-
-
-## Gives the models from tools/build_blender_props.py the project's materials.
-func _build_blender_props() -> void:
-	var bark := load(OUTPUT + "/bark_material.tres") as Material
-	var fronds := _foliage_material(0.18, 8.0)
-	fronds.set_shader_parameter("albedo_tint", Color("6fb35a"))
-	fronds.set_shader_parameter("color_variation", 0.3)
-	_save(fronds, OUTPUT + "/palm_material.tres")
-	var palm := (load(PROPS + "/palm.glb") as PackedScene).instantiate()
-	var lods: Array[Mesh] = []
-	for lod in range(3):
-		var node := palm.find_child("PalmLOD%d" % lod, true, false) as MeshInstance3D
-		lods.append(_with_materials(node.mesh.duplicate(), [bark, fronds]))
-	_save_scene("tree_palm", lods)
-	palm.free()
-
-	var source := (load(PROPS + "/wooden_bridge.glb") as PackedScene).instantiate()
-	var mesh := (source.find_child("Bridge", true, false) as MeshInstance3D).mesh.duplicate() as Mesh
+## Reads the numbered meshes of a Blender model and gives them the project's materials.
+func _load_lods(model: String, materials: Array) -> Array:
+	var source := (load(MODELS.path_join(model + ".glb")) as PackedScene).instantiate()
+	var lods := []
+	for lod in range(TREE_LODS):
+		var node := source.find_child("%s_LOD%d" % [model, lod], true, false) as MeshInstance3D
+		if node != null:
+			lods.append(_with_materials(node.mesh.duplicate(), materials))
 	source.free()
-	var wood := _prop_material(BARK + "diffuse.jpg", Color("8a5a3a"), Color("cf9c66"), 0.0)
-	_save(wood, OUTPUT + "/wood_material.tres")
-	_save_static_body("wooden_bridge", _with_materials(mesh, [wood]), mesh.create_trimesh_shape())
+	if lods.is_empty():
+		_fail("The model %s has no levels of detail." % model)
+	return lods
 
 
 func _build_detail_models() -> void:
@@ -169,36 +130,53 @@ func _build_detail_models() -> void:
 		source.free()
 
 
-## Rocks are ordinary static bodies: Godot's imported mesh LODs handle distance.
+## Each rock shape is saved once per setting; the scenes share its mesh and collision.
 func _build_rocks() -> void:
+	var materials := {}
+	for style: String in ROCK_STYLES:
+		var colors: Array = ROCK_STYLES[style]
+		var material := _prop_material("rock", colors[0], colors[1], colors[3])
+		material.set_shader_parameter("top_color", colors[2])
+		material.set_shader_parameter("projection_scale", 0.45)
+		material.set_shader_parameter("detail_strength", 0.45)
+		_save(material, OUTPUT + "/rock_%s_material.tres" % style)
+		materials[style] = material
 	for rock_name: String in ROCKS:
-		var model_id: String = ROCKS[rock_name][0]
-		var packed := load(POLYHAVEN.path_join(model_id).path_join(model_id + ".gltf")) as PackedScene
-		var source := packed.instantiate() if packed != null else Node3D.new()
-		var node := source.find_child(ROCKS[rock_name][1], true, false) as MeshInstance3D
-		if node == null:
-			_fail("Could not find rock " + rock_name)
-			source.free()
-			continue
-		var mesh := node.mesh.duplicate() as Mesh
-		var original := mesh.surface_get_material(0) as BaseMaterial3D
-		var material := _prop_material(
-			original.albedo_texture.resource_path, Color("8a93a8"), Color("d6d9de"), 0.25
-		)
-		_save(material, OUTPUT + "/%s_material.tres" % rock_name)
-		mesh.surface_set_material(0, material)
-		_save_static_body(rock_name, mesh, mesh.create_convex_shape(true, true))
-		source.free()
+		var mesh := _load_single(rock_name)
+		_save(mesh, OUTPUT + "/%s_mesh.res" % rock_name)
+		# Trimesh collision keeps the gaps between chunks open.
+		var shape := mesh.create_trimesh_shape()
+		_save(shape, OUTPUT + "/%s_shape.res" % rock_name)
+		for style: String in ROCK_STYLES:
+			_save_static_body("%s_%s" % [rock_name, style], mesh, shape, materials[style])
 
 
-func _save_static_body(asset_name: String, mesh: Mesh, shape: Shape3D) -> void:
-	_save(mesh, OUTPUT + "/%s_mesh.res" % asset_name)
-	_save(shape, OUTPUT + "/%s_shape.res" % asset_name)
+func _build_bridge() -> void:
+	var wood := _prop_material("bark", Color("6e4530"), Color("d8a873"), 0.0)
+	_save(wood, OUTPUT + "/wood_material.tres")
+	var mesh := _load_single("wooden_bridge")
+	_save(mesh, OUTPUT + "/wooden_bridge_mesh.res")
+	var shape := mesh.create_trimesh_shape()
+	_save(shape, OUTPUT + "/wooden_bridge_shape.res")
+	_save_static_body("wooden_bridge", mesh, shape, wood)
+
+
+func _load_single(model: String) -> Mesh:
+	var source := (load(MODELS.path_join(model + ".glb")) as PackedScene).instantiate()
+	var mesh := (source.find_child(model, true, false) as MeshInstance3D).mesh.duplicate() as Mesh
+	source.free()
+	return _with_materials(mesh, [null])
+
+
+func _save_static_body(asset_name: String, mesh: Mesh, shape: Shape3D, material: Material) -> void:
 	var body := StaticBody3D.new()
 	body.name = asset_name.to_pascal_case()
 	var visual := MeshInstance3D.new()
 	visual.name = "Mesh"
 	visual.mesh = mesh
+	visual.material_override = material
+	if asset_name.begins_with("rock"):
+		visual.visibility_range_end = 160.0 if "pebbles" in asset_name else 550.0
 	body.add_child(visual)
 	visual.owner = body
 	var collision := CollisionShape3D.new()
@@ -231,7 +209,7 @@ func _set_palette(material: ShaderMaterial, dark: Color, light: Color, tones: Ve
 func _prop_material(texture: String, dark: Color, light: Color, top_coverage: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = PROP_SHADER
-	material.set_shader_parameter("albedo_texture", _texture(texture))
+	material.set_shader_parameter("detail_texture", _texture(TEXTURES.path_join(texture + ".png")))
 	material.set_shader_parameter("dark_color", dark)
 	material.set_shader_parameter("light_color", light)
 	material.set_shader_parameter("top_coverage", top_coverage)

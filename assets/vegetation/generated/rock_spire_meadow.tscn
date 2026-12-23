@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/vegetation/generated/rock_meadow_material.tres" id="1_he0bl"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_spire_mesh.res" id="2_3dpnh"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_spire_shape.res" id="3_pihki"]
+
+[node name="RockSpireMeadow" type="StaticBody3D" unique_id=1303928011]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1425112169]
+material_override = ExtResource("1_he0bl")
+visibility_range_end = 550.0
+mesh = ExtResource("2_3dpnh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=655924277]
+shape = ExtResource("3_pihki")

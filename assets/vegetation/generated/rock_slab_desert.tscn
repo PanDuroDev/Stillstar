@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/vegetation/generated/rock_desert_material.tres" id="1_7fhtp"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_slab_mesh.res" id="2_ppcqv"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_slab_shape.res" id="3_bjkkj"]
+
+[node name="RockSlabDesert" type="StaticBody3D" unique_id=1655713840]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=167577195]
+material_override = ExtResource("1_7fhtp")
+visibility_range_end = 550.0
+mesh = ExtResource("2_ppcqv")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=674174018]
+shape = ExtResource("3_bjkkj")

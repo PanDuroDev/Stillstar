@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/stylized_prop.gdshader" id="1_2gh0v"]
+[ext_resource type="Texture2D" path="res://assets/models/textures/rock.png" id="2_ras18"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2gh0v")
+shader_parameter/detail_texture = ExtResource("2_ras18")
+shader_parameter/dark_color = Color(0.54901963, 0.2901961, 0.22745098, 1)
+shader_parameter/light_color = Color(0.8901961, 0.6431373, 0.47058824, 1)
+shader_parameter/detail_strength = 0.45
+shader_parameter/projection_scale = 0.45
+shader_parameter/top_color = Color(0.9372549, 0.8235294, 0.6117647, 1)
+shader_parameter/top_coverage = 0.1
+shader_parameter/shade_tint = null

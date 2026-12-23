@@ -1,31 +1,46 @@
 shader_type spatial;
-// Painted look for rocks and bark: the source texture only drives a two-colour
-// palette, and up-facing surfaces can carry a moss or grass cap.
+// Painted look for the models from tools/build_blender_assets.py: rocks, bark, wood, and
+// cactus. The greyscale texture and the shade painted in UV2.x pick a colour between
+// two paints, and up-facing surfaces can carry a cap of moss, snow, or sand.
 render_mode specular_disabled;
 
-uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_texture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 dark_color : source_color = vec3(0.35, 0.37, 0.45);
 uniform vec3 light_color : source_color = vec3(0.72, 0.73, 0.76);
-// Linear luminance of the source texture that maps to the two palette ends.
-uniform vec2 luminance_range = vec2(0.02, 0.18);
-// Higher values smooth away photographic detail.
-uniform float detail_blur : hint_range(0.0, 6.0) = 2.5;
+uniform float detail_strength : hint_range(0.0, 1.0) = 0.6;
+// Repeats per metre when projected from three sides in model space; 0 uses UV.
+uniform float projection_scale = 0.0;
 uniform vec3 top_color : source_color = vec3(0.42, 0.62, 0.24);
 uniform float top_coverage : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 shade_tint : source_color = vec3(0.75, 0.8, 0.95);
 
 varying vec3 v_world_normal;
+varying vec3 v_model_normal;
+varying vec3 v_model_position;
 
 void vertex() {
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_model_normal = NORMAL;
+	v_model_position = VERTEX;
+}
+
+float detail_tone(vec2 uv) {
+	if (projection_scale <= 0.0) {
+		return texture(detail_texture, uv).r;
+	}
+	vec3 p = v_model_position * projection_scale;
+	vec3 weight = pow(abs(v_model_normal), vec3(6.0));
+	weight /= weight.x + weight.y + weight.z;
+	return texture(detail_texture, p.zy).r * weight.x
+		+ texture(detail_texture, p.xz).r * weight.y
+		+ texture(detail_texture, p.xy).r * weight.z;
 }
 
 void fragment() {
-	float tone = dot(texture(albedo_texture, UV, detail_blur).rgb, vec3(0.2126, 0.7152, 0.0722));
-	tone = smoothstep(luminance_range.x, luminance_range.y, tone);
-	vec3 color = mix(dark_color, light_color, tone);
-	float top = smoothstep(0.0, 0.12, v_world_normal.y - 1.0 + top_coverage + (tone - 0.5) * 0.25);
-	ALBEDO = mix(color, top_color, top * step(0.001, top_coverage));
+	float detail = detail_tone(UV);
+	float tone = clamp(UV2.x + (detail - 0.5) * detail_strength, 0.0, 1.0);
+	float top = smoothstep(0.0, 0.1, v_world_normal.y - 1.0 + top_coverage + (detail - 0.5) * 0.35);
+	ALBEDO = mix(mix(dark_color, light_color, tone), top_color * (0.88 + detail * 0.24), top * step(0.001, top_coverage));
 	ROUGHNESS = 1.0;
 }
 

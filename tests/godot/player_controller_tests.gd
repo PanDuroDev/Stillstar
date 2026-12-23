@@ -268,6 +268,7 @@ func _test_swimming_rules() -> void:
 	_expect(not PlayerController.resolve_swimming(true, 1.2, 1.35, true), "Reaching the shore must end swimming.")
 	_expect(not PlayerController.resolve_swimming(true, -INF, 1.35, false), "Dry land must end swimming.")
 	_expect(PlayerController.calculate_buoyancy(-8.0, 3.0, 1.35, 0.1) > -8.0, "Water must slow a fall.")
+	_expect(PlayerController.calculate_buoyancy(0.0, 3.0, 1.35, 0.1, true) < 0.0, "Diving must take the swimmer down.")
 	_expect(PlayerController.calculate_buoyancy(0.0, 1.0, 1.35, 0.1) < 0.0, "A swimmer above the floating depth must sink.")
 
 
@@ -323,6 +324,26 @@ func _test_water_and_bridge(
 		if player.global_position.x > pond.position.x + 36.0:
 			break
 	Input.action_release("move_forward")
+	var view := world.get_node("UnderwaterView") as UnderwaterView
+	var diver := Camera3D.new()
+	world.add_child(diver)
+	diver.make_current()
+	for depth in [1.0, -3.0]:
+		diver.global_position = pond.global_position + Vector3.DOWN * depth
+		await process_frame
+		await process_frame
+		_expect(view.is_submerged() == (depth > 0.0), "Water must fill the view only below the surface.")
+	var weather := world.get_node("BiomeWeather")
+	for area in [
+		["Snowfall", Vector3(-100, 60, -640)], ["Dust", Vector3(700, 30, 480)], ["", Vector3(60, 20, 530)],
+	]:
+		diver.global_position = area[1]
+		# One area fades out completely while the next fades in.
+		await create_timer(2.8).timeout
+		for effect in ["Snowfall", "Dust"]:
+			var is_active := (weather.get_node(effect) as GPUParticles3D).emitting
+			_expect(is_active == (effect == area[0]), "%s must match the ground below." % effect)
+	diver.free()
 	_expect(swam, "Crossing a pond must start swimming.")
 	_expect(deepest < 1.7, "A swimmer must stay at the surface.")
 	_expect(player.global_position.x > pond.position.x + 34.0, "The player must be able to leave the water on the far shore.")

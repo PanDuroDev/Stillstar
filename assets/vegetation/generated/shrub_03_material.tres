@@ -18,6 +18,7 @@ shader_parameter/height_shade = null
 shader_parameter/use_vertex_gradient = null
 shader_parameter/root_color = null
 shader_parameter/tip_color = null
+shader_parameter/use_painted_shade = null
 shader_parameter/use_normal_texture = true
 shader_parameter/normal_texture = ExtResource("3_prqlp")
 shader_parameter/alpha_scissor = null
