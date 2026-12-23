@@ -174,6 +174,18 @@ func _test_camera_pitch_clamp() -> void:
 		is_equal_approx(CameraRig.clamp_pitch_degrees(10.0, -55.0, 35.0), 10.0),
 		"Camera pitch inside the limits must remain unchanged."
 	)
+	_expect(
+		is_equal_approx(CameraRig.step_zoom_distance(4.5, -1.0, 0.75, 2.0, 8.0), 3.75),
+		"One zoom-in wheel event must move the camera a whole zoom step closer."
+	)
+	_expect(
+		is_equal_approx(CameraRig.step_zoom_distance(7.5, 1.0, 0.75, 2.0, 8.0), 8.0),
+		"Zooming out must stop at the maximum distance."
+	)
+	_expect(
+		is_equal_approx(CameraRig.step_zoom_distance(2.2, -1.0, 0.75, 2.0, 8.0), 2.0),
+		"Zooming in must stop at the minimum distance."
+	)
 
 
 func _test_jump_forgiveness_and_gravity_curve() -> void:

@@ -5,15 +5,15 @@ extends Node3D
 ## the movement basis used by the player controller.
 
 @export var target_path: NodePath = ^".."
-@export var mouse_sensitivity: float = 0.003
-@export var minimum_pitch_degrees: float = -55.0
-@export var maximum_pitch_degrees: float = 35.0
-@export var default_pitch_degrees: float = -12.0
-@export var default_distance: float = 4.5
-@export var minimum_distance: float = 2.0
-@export var maximum_distance: float = 8.0
-@export var zoom_step: float = 0.75
-@export var zoom_speed: float = 7.0
+@export_range(0.0, 0.02, 0.0005) var mouse_sensitivity: float = 0.003
+@export_range(-85.0, -1.0, 1.0) var minimum_pitch_degrees: float = -55.0
+@export_range(1.0, 85.0, 1.0) var maximum_pitch_degrees: float = 35.0
+@export_range(-45.0, 10.0, 1.0) var default_pitch_degrees: float = -12.0
+@export_range(1.5, 10.0, 0.1) var default_distance: float = 4.5
+@export_range(1.0, 3.0, 0.1) var minimum_distance: float = 2.0
+@export_range(3.0, 12.0, 0.1) var maximum_distance: float = 8.0
+@export_range(0.1, 2.0, 0.05) var zoom_step: float = 0.75
+@export_range(0.5, 12.0, 0.5) var zoom_speed: float = 7.0
 
 @onready var _phantom_camera: Node3D = $PhantomCamera3D
 
@@ -26,6 +26,18 @@ var _follow_target: Node3D
 
 static func clamp_pitch_degrees(pitch: float, minimum: float, maximum: float) -> float:
 	return clampf(pitch, minimum, maximum)
+
+
+## Mouse-wheel zoom actions arrive as one-frame press events, so each event
+## moves the target distance by a whole step instead of a per-frame amount.
+static func step_zoom_distance(
+	distance: float,
+	direction: float,
+	step: float,
+	minimum: float,
+	maximum: float
+) -> float:
+	return clampf(distance + signf(direction) * step, minimum, maximum)
 
 
 func _ready() -> void:
@@ -42,17 +54,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var zoom_direction := 0.0
-	if Input.is_action_pressed("camera_zoom_in"):
-		zoom_direction -= 1.0
-	if Input.is_action_pressed("camera_zoom_out"):
-		zoom_direction += 1.0
-	if zoom_direction != 0.0:
-		_target_distance = clampf(
-			_target_distance + zoom_direction * zoom_step * zoom_speed * delta,
-			minimum_distance,
-			maximum_distance
-		)
 	if Input.is_action_just_pressed("camera_reset"):
 		if _follow_target != null:
 			_yaw = rad_to_deg(_follow_target.global_rotation.y)
@@ -75,13 +76,26 @@ func _apply_follow_target() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause_game"):
+	if event.is_action_pressed("pause_game") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("camera_zoom_in") or event.is_action_pressed("camera_zoom_out"):
+		var direction := -1.0 if event.is_action_pressed("camera_zoom_in") else 1.0
+		_target_distance = step_zoom_distance(
+			_target_distance, direction, zoom_step, minimum_distance, maximum_distance
+		)
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
-		if button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
+		if (
+			button.button_index == MOUSE_BUTTON_LEFT
+			and button.pressed
+			and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+		):
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
