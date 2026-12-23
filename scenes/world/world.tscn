@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/regions/validation_meadow.tscn" id="1_validation_meadow"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
@@ -20,6 +20,24 @@ ambient_light_source = 3
 ambient_light_color = Color(0.78, 0.84, 0.92, 1)
 ambient_light_energy = 0.8
 tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.68, 0.78, 0.82, 1)
+fog_density = 0.0025
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_saturation = 1.12
+
+[sub_resource type="BoxShape3D" id="BoundsWallX"]
+size = Vector3(2, 120, 260)
+
+[sub_resource type="BoxShape3D" id="BoundsWallZ"]
+size = Vector3(260, 120, 2)
 
 [node name="WorldRoot" type="Node3D"]
 
@@ -35,6 +53,24 @@ shadow_enabled = true
 position = Vector3(128, 150, 340)
 rotation_degrees = Vector3(-23, 0, 0)
 fov = 60.0
+
+[node name="WorldBounds" type="StaticBody3D" parent="."]
+
+[node name="West" type="CollisionShape3D" parent="WorldBounds"]
+position = Vector3(-1, 40, 127.5)
+shape = SubResource("BoundsWallX")
+
+[node name="East" type="CollisionShape3D" parent="WorldBounds"]
+position = Vector3(256, 40, 127.5)
+shape = SubResource("BoundsWallX")
+
+[node name="North" type="CollisionShape3D" parent="WorldBounds"]
+position = Vector3(127.5, 40, -1)
+shape = SubResource("BoundsWallZ")
+
+[node name="South" type="CollisionShape3D" parent="WorldBounds"]
+position = Vector3(127.5, 40, 256)
+shape = SubResource("BoundsWallZ")
 
 [node name="Regions" type="Node3D" parent="."]
 

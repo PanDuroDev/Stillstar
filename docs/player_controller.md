@@ -40,6 +40,7 @@ For this single fixed validation region, Terrain3D uses **Full / Game collision 
 | Maximum step height | 0.35 m |
 | Maximum walkable slope | 48 degrees |
 | Floor snap distance | 0.35 m |
+| Fall recovery height | -40 m |
 
 These are initial defaults exposed by a Resource. They are not final balance values. The capsule radius is 0.35 m.
 
@@ -54,11 +55,13 @@ These are initial defaults exposed by a Resource. They are not final balance val
 | Space | Jump while grounded |
 | Left / Right Shift | Sprint |
 | Left / Right Ctrl | Crouch |
-| Mouse wheel up/down | Zoom in/out |
-| Home | Reset camera orbit and zoom |
+| Mouse wheel up/down | Zoom in/out (one step per wheel tick) |
+| Home | Reset camera behind the player's facing, and reset zoom |
 | Left mouse click | Capture pointer for camera orbit |
 | Escape | Release pointer |
 | Application focus lost | Release pointer automatically |
+
+A gamepad works without any setup: left stick moves, right stick orbits the camera, A jumps, B crouches, left-stick click sprints, D-pad up/down zooms, right-stick click resets the camera, and Start releases the pointer. See docs/input_map.md for the full table.
 
 Mouse look is active only while the pointer is captured. The camera does not capture the pointer automatically at startup.
 
@@ -69,6 +72,12 @@ The CharacterBody3D uses grounded motion, a configurable floor angle and snap di
 This is a small step assist for low environment geometry, not a stair-navigation system. Large ledges, overhangs, narrow gaps, and complex collision meshes still require manual runtime inspection.
 
 Crouching changes the physical capsule height while keeping its ground contact point aligned. The controller checks the standing capsule against the physics space before allowing the player to stand beneath an obstruction.
+
+## World Bounds and Fall Recovery
+
+scenes/world/world.tscn owns a WorldBounds StaticBody3D with four invisible walls on collision layer 1 along the validation meadow's edges (X and Z from 0 m to 255 m, the last Terrain3D vertex). They keep the player and the camera spring inside the region. Move or replace them when the playable area grows.
+
+If the player still drops below the configured fall recovery height (default -40 m), the controller returns it to PlayerSpawnPoint on the rendered terrain surface and clears its velocity and jump timers.
 
 ## Jump Feel
 

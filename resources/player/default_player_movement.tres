@@ -20,3 +20,4 @@ maximum_slope_degrees = 48.0
 floor_snap_length = 0.35
 spawn_clearance = 0.08
 stand_clearance = 0.04
+respawn_height = -40.0

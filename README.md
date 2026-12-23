@@ -16,6 +16,8 @@ The repository now contains the initial world-authoring foundation and a baselin
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, and crouching behavior.
 - A separate third-person camera rig built on Phantom Camera 0.12.1.1 with spring collision, zoom, reset, pitch limits, and explicit mouse capture/release behavior.
 - Player jump feel controls: coyote time, jump buffering, variable jump height, heavier fall gravity, and reduced air steering.
+- Keyboard/mouse and gamepad bindings for every movement and camera action, invisible world bounds around the region, and automatic fall recovery to the spawn point.
+- A stylized world environment with soft distance fog, ambient occlusion, gentle glow, and a slight saturation lift.
 - A documented region authoring convention and player controller/camera guide.
 - Optional ProtonScatter setup support; it is not enabled as a project dependency.
 - Python behavior tests, Godot headless tests, and GitHub Actions checks for the terrain extension, project resources, player scene, and project startup.

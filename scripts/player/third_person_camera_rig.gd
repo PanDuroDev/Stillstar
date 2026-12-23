@@ -14,6 +14,8 @@ extends Node3D
 @export_range(3.0, 12.0, 0.1) var maximum_distance: float = 8.0
 @export_range(0.1, 2.0, 0.05) var zoom_step: float = 0.75
 @export_range(0.5, 12.0, 0.5) var zoom_speed: float = 7.0
+## Right-stick orbit speed at full deflection, in degrees per second.
+@export_range(30.0, 360.0, 5.0) var stick_look_speed_degrees: float = 150.0
 
 @onready var _phantom_camera: Node3D = $PhantomCamera3D
 
@@ -42,8 +44,7 @@ static func step_zoom_distance(
 
 func _ready() -> void:
 	_follow_target = get_node_or_null(target_path) as Node3D
-	if _follow_target != null:
-		_yaw = rad_to_deg(_follow_target.global_rotation.y)
+	_yaw = _behind_target_yaw()
 	_pitch = clamp_pitch_degrees(default_pitch_degrees, minimum_pitch_degrees, maximum_pitch_degrees)
 	_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
 	_applied_distance = _target_distance
@@ -53,10 +54,37 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## Returns the new (yaw, pitch) in degrees after applying analog look input.
+## Pushing the stick up raises the view, matching upward mouse motion.
+static func apply_stick_look(
+	yaw: float,
+	pitch: float,
+	look: Vector2,
+	speed_degrees: float,
+	delta: float,
+	minimum_pitch: float,
+	maximum_pitch: float
+) -> Vector2:
+	var step := maxf(speed_degrees, 0.0) * maxf(delta, 0.0)
+	return Vector2(
+		yaw - look.x * step,
+		clamp_pitch_degrees(pitch - look.y * step, minimum_pitch, maximum_pitch)
+	)
+
+
 func _process(delta: float) -> void:
+	var look := Input.get_vector(
+		"camera_look_left", "camera_look_right", "camera_look_up", "camera_look_down"
+	)
+	if look != Vector2.ZERO:
+		var orbit := apply_stick_look(
+			_yaw, _pitch, look, stick_look_speed_degrees, delta,
+			minimum_pitch_degrees, maximum_pitch_degrees
+		)
+		_yaw = orbit.x
+		_pitch = orbit.y
 	if Input.is_action_just_pressed("camera_reset"):
-		if _follow_target != null:
-			_yaw = rad_to_deg(_follow_target.global_rotation.y)
+		_yaw = _behind_target_yaw()
 		_pitch = clamp_pitch_degrees(default_pitch_degrees, minimum_pitch_degrees, maximum_pitch_degrees)
 		_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
 		_apply_orbit_rotation()
@@ -64,6 +92,17 @@ func _process(delta: float) -> void:
 	_apply_follow_target()
 	_apply_spring()
 	_apply_orbit_rotation()
+
+
+## The player body never rotates; its VisualRoot turns to face movement, so
+## the camera resets behind that facing when it exists.
+func _behind_target_yaw() -> float:
+	if _follow_target == null:
+		return _yaw
+	var facing := _follow_target.get_node_or_null(^"VisualRoot") as Node3D
+	if facing == null:
+		facing = _follow_target
+	return rad_to_deg(facing.global_rotation.y)
 
 
 ## Phantom Camera reparents itself under its third-person shape cast, so a scene

@@ -106,6 +106,12 @@ func _test_movement_configuration() -> void:
 	_expect(config.crouching_height < config.standing_height, "Crouch height must be lower than standing height.")
 	_expect(is_equal_approx(config.floor_snap_length, 0.35), "The configured floor snap distance must remain 0.35 m.")
 	_expect(is_equal_approx(config.step_height, 0.35), "The configured low-step allowance must remain 0.35 m.")
+	_expect(config.respawn_height < 0.0, "The fall-recovery height must sit below the terrain.")
+	var invalid_respawn := config.duplicate() as PlayerMovementConfig
+	invalid_respawn.respawn_height = 5.0
+	_expect(not invalid_respawn.is_valid(), "A fall-recovery height above ground must be rejected.")
+	_expect(PlayerController.should_respawn(-41.0, -40.0), "Falling past the recovery height must respawn the player.")
+	_expect(not PlayerController.should_respawn(2.0, -40.0), "Standing on the terrain must not respawn the player.")
 
 
 func _test_horizontal_velocity_math() -> void:
@@ -186,6 +192,11 @@ func _test_camera_pitch_clamp() -> void:
 		is_equal_approx(CameraRig.step_zoom_distance(2.2, -1.0, 0.75, 2.0, 8.0), 2.0),
 		"Zooming in must stop at the minimum distance."
 	)
+	var orbit := CameraRig.apply_stick_look(0.0, -12.0, Vector2(1.0, -1.0), 150.0, 0.1, -55.0, 35.0)
+	_expect(is_equal_approx(orbit.x, -15.0), "Pushing the right stick right must orbit the camera like moving the mouse right.")
+	_expect(is_equal_approx(orbit.y, 3.0), "Pushing the right stick up must raise the camera view.")
+	orbit = CameraRig.apply_stick_look(0.0, 30.0, Vector2(0.0, -1.0), 150.0, 1.0, -55.0, 35.0)
+	_expect(is_equal_approx(orbit.y, 35.0), "Stick look must respect the camera pitch limits.")
 
 
 func _test_jump_forgiveness_and_gravity_curve() -> void:
@@ -485,7 +496,7 @@ func _test_world_composition_and_runtime_movement() -> void:
 		var slope_normal: Vector3 = terrain_data.call("get_normal", slope_position)
 		var downhill := Vector3(-slope_normal.x, 0.0, -slope_normal.z).normalized()
 		var camera_yaw := atan2(-downhill.x, -downhill.z)
-		camera_rig.set("_yaw", camera_yaw)
+		camera_rig.set("_yaw", rad_to_deg(camera_yaw))
 		camera_rig.call("_apply_orbit_rotation")
 		_place_player_on_surface(player, terrain_data, slope_position.x, slope_position.z)
 		await _wait_physics_frames(18)
@@ -538,6 +549,52 @@ func _test_world_composition_and_runtime_movement() -> void:
 		pivot.distance_to(camera.global_position) > obstructed_length + 0.5,
 		"Phantom Camera must restore camera distance after the obstruction is removed."
 	)
+
+	# The invisible world bounds must stop the player at the region edge.
+	camera_rig.set("_yaw", -90.0)
+	camera_rig.call("_apply_orbit_rotation")
+	_place_player_on_surface(player, terrain_data, 250.0, SPAWN_Z)
+	await _wait_physics_frames(12)
+	Input.action_press("sprint")
+	Input.action_press("move_forward")
+	await _wait_physics_frames(150)
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	_expect(player.global_position.x > 252.0, "Sprinting east must reach the region edge.")
+	_expect(player.global_position.x < 255.0, "The world bounds must keep the player inside the region.")
+	_expect(player.global_position.y > -1.0, "The player must stay on the terrain at the region edge.")
+
+	# Falling out of the world must return the player to the spawn point.
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(SPAWN_X, -60.0, SPAWN_Z)
+	await _wait_physics_frames(4)
+	_expect(player.global_position.y > -1.0, "Falling below the recovery height must respawn the player.")
+	_expect(
+		_horizontal_distance(player.global_position, Vector3(SPAWN_X, 0.0, SPAWN_Z)) < 0.5,
+		"Fall recovery must place the player back at the spawn marker."
+	)
+
+	# Camera reset must turn the orbit behind the player's visible facing.
+	var visual_root := player.get_node("VisualRoot") as Node3D
+	visual_root.rotation.y = 1.0
+	camera_rig.set("_yaw", 0.0)
+	Input.action_press("camera_reset")
+	# process_frame is emitted before node _process runs, so wait two frames.
+	await process_frame
+	await process_frame
+	Input.action_release("camera_reset")
+	_expect(
+		is_equal_approx(float(camera_rig.get("_yaw")), rad_to_deg(1.0)),
+		"Camera reset must place the camera behind the direction the player faces."
+	)
+
+	# The right stick must orbit the camera without capturing the mouse.
+	var yaw_before := float(camera_rig.get("_yaw"))
+	Input.action_press("camera_look_right", 1.0)
+	for _frame in range(10):
+		await process_frame
+	Input.action_release("camera_look_right")
+	_expect(float(camera_rig.get("_yaw")) < yaw_before - 1.0, "The right stick must orbit the camera.")
 
 	_release_movement_actions()
 	world.queue_free()

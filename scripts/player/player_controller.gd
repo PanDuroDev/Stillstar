@@ -68,6 +68,10 @@ static func calculate_vertical_velocity(
 	return vertical_velocity - maxf(effective_gravity, 0.0) * maxf(delta, 0.0)
 
 
+static func should_respawn(height: float, respawn_height: float) -> bool:
+	return height < respawn_height
+
+
 static func decay_timer(value: float, delta: float) -> float:
 	return maxf(value - maxf(delta, 0.0), 0.0)
 
@@ -165,6 +169,10 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and velocity.y <= 0.0:
 		_try_step_up(horizontal_velocity * delta)
 	move_and_slide()
+
+	if should_respawn(global_position.y, movement_config.respawn_height):
+		_place_at_spawn()
+		return
 
 	if wish_direction.length_squared() > 0.001:
 		var facing_direction := wish_direction.normalized()
@@ -298,3 +306,5 @@ func _place_at_spawn() -> void:
 		spawn_position.z
 	)
 	velocity = Vector3.ZERO
+	_coyote_time_left = 0.0
+	_jump_buffer_left = 0.0

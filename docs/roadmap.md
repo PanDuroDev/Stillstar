@@ -38,6 +38,8 @@
 - [x] Add a replaceable player scene with typed baseline movement, gravity, jump, sprint, and crouch behavior.
 - [x] Add a separate third-person follow/orbit camera with zoom, reset, pitch limits, and collision handling.
 - [x] Integrate a deliberate spawn marker into the validation region composition.
+- [x] Add gamepad bindings for movement, jump, sprint, crouch, and analog camera orbit.
+- [x] Keep the player inside the validation region with world bounds and fall recovery.
 - [ ] Complete the target desktop interactive movement/camera verification.
 - [ ] Select and rig the final player character.
 - [ ] Add animation and world interaction systems using the named Input Map actions.

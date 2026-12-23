@@ -2,25 +2,25 @@
 
 The project defines named input actions before implementing gameplay systems. Runtime scripts reference action names rather than hard-coding keyboard or mouse events.
 
-Change keyboard bindings at any time through **Project > Project Settings > Input Map**.
+Every gameplay action also has a standard gamepad binding (Xbox-style button names below; Godot maps other controllers to the same layout). Change bindings at any time through **Project > Project Settings > Input Map**.
 
 ## Movement
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| move_forward | W / Up Arrow | Move forward relative to the camera orbit |
-| move_backward | S / Down Arrow | Move backward relative to the camera orbit |
-| move_left | A / Left Arrow | Move left relative to the camera orbit |
-| move_right | D / Right Arrow | Move right relative to the camera orbit |
-| jump | Space | Jump while grounded |
-| sprint | Left or Right Shift | Sprint modifier |
-| crouch | Left or Right Ctrl | Crouch modifier |
+| move_forward | W / Up Arrow / Left stick up | Move forward relative to the camera orbit |
+| move_backward | S / Down Arrow / Left stick down | Move backward relative to the camera orbit |
+| move_left | A / Left Arrow / Left stick left | Move left relative to the camera orbit |
+| move_right | D / Right Arrow / Left stick right | Move right relative to the camera orbit |
+| jump | Space / A | Jump while grounded |
+| sprint | Left or Right Shift / Left stick click | Sprint modifier |
+| crouch | Left or Right Ctrl / B | Crouch modifier |
 
 ## Interaction
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| interact | E | Reserved for a future world interaction |
+| interact | E / X | Reserved for a future world interaction |
 | primary_action | Left Mouse Button | Reserved for a future primary context action |
 | secondary_action | Right Mouse Button | Reserved for a future secondary context action |
 
@@ -28,7 +28,7 @@ Change keyboard bindings at any time through **Project > Project Settings > Inpu
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| pause_game | Escape | Release the captured mouse; a pause menu is not part of this milestone |
+| pause_game | Escape / Start | Release the captured mouse; a pause menu is not part of this milestone |
 | open_inventory | I | Reserved for a future inventory |
 | open_world_map | M | Reserved for a future world map |
 
@@ -36,9 +36,13 @@ Change keyboard bindings at any time through **Project > Project Settings > Inpu
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| camera_zoom_in | Mouse Wheel Up | Decrease camera distance |
-| camera_zoom_out | Mouse Wheel Down | Increase camera distance |
-| camera_reset | Home | Reset orbit, pitch, and zoom |
+| camera_zoom_in | Mouse Wheel Up / D-pad up | Decrease camera distance |
+| camera_zoom_out | Mouse Wheel Down / D-pad down | Increase camera distance |
+| camera_reset | Home / Right stick click | Reset orbit behind the player's facing, pitch, and zoom |
+| camera_look_left | Right stick left | Orbit the camera left |
+| camera_look_right | Right stick right | Orbit the camera right |
+| camera_look_up | Right stick up | Raise the camera view |
+| camera_look_down | Right stick down | Lower the camera view |
 
 ## Mouse Capture
 
@@ -52,7 +56,9 @@ Change keyboard bindings at any time through **Project > Project Settings > Inpu
 
 - Use Input.get_vector("move_left", "move_right", "move_forward", "move_backward") for four-direction movement.
 - Use Input.is_action_pressed() for continuous modifiers such as sprint and crouch.
-- Use Input.is_action_just_pressed() for one-shot actions such as jump and camera zoom/reset.
+- Use Input.is_action_just_pressed() for one-shot actions such as jump and camera reset.
+- Handle camera zoom in _unhandled_input(): mouse-wheel actions are one-frame press events, so polling Input.is_action_pressed() misses them.
+- Read analog camera look with Input.get_vector() on the camera_look_* actions; it works without mouse capture.
 - Mouse motion for camera look is handled through input events and mouse-capture state, not represented as a keyboard action.
 - These bindings are defaults, not permanent design decisions. A future settings screen may add user rebinding and saved preferences.
 - Keep gameplay scripts independent of physical key codes.

@@ -28,6 +28,10 @@ REQUIRED_INPUT_ACTIONS = (
     "camera_zoom_in",
     "camera_zoom_out",
     "camera_reset",
+    "camera_look_left",
+    "camera_look_right",
+    "camera_look_up",
+    "camera_look_down",
 )
 REQUIRED_PATHS = (
     ROOT / "scenes/world/regions/region_template.tscn",
@@ -241,7 +245,16 @@ def main() -> int:
     camera_script = (ROOT / "scripts/player/third_person_camera_rig.gd").read_text(
         encoding="utf-8"
     )
-    for action in ("camera_zoom_in", "camera_zoom_out", "camera_reset", "pause_game"):
+    for action in (
+        "camera_zoom_in",
+        "camera_zoom_out",
+        "camera_reset",
+        "pause_game",
+        "camera_look_left",
+        "camera_look_right",
+        "camera_look_up",
+        "camera_look_down",
+    ):
         if f'"{action}"' not in camera_script:
             return fail(f"The camera rig does not use the {action} Input Map action.")
 

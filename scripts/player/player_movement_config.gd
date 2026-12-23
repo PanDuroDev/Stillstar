@@ -28,6 +28,9 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var floor_snap_length: float = 0.35
 @export_range(0.0, 0.5, 0.01) var spawn_clearance: float = 0.08
 @export_range(0.0, 0.2, 0.005) var stand_clearance: float = 0.04
+## Falling below this world height (for example past a region edge) returns
+## the player to the spawn point.
+@export_range(-500.0, -1.0, 1.0) var respawn_height: float = -40.0
 
 func speed_for(is_crouching: bool, is_sprinting: bool) -> float:
 	if is_crouching:
@@ -52,6 +55,7 @@ func is_valid() -> bool:
 		and coyote_time >= 0.0 and coyote_time <= 0.5
 		and jump_buffer_time >= 0.0 and jump_buffer_time <= 0.5
 		and air_control >= 0.0 and air_control <= 1.0
+		and respawn_height < 0.0
 		and standing_height >= 0.7
 		and crouching_height >= 0.7
 		and crouching_height < standing_height
