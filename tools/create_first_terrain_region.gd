@@ -162,8 +162,8 @@ func _generate() -> void:
 	material.call("set_shader_param", "world_noise_height", 45.0)
 	material.call("set_shader_param", "world_noise_scale", 4.0)
 	material.set("macro_variation_enabled", true)
-	material.call("set_shader_param", "macro_variation1", Color(0.88, 0.92, 0.78))
-	material.call("set_shader_param", "macro_variation2", Color(0.84, 0.86, 0.8))
+	material.call("set_shader_param", "macro_variation1", Color(0.94, 1.0, 0.8))
+	material.call("set_shader_param", "macro_variation2", Color(0.86, 0.97, 0.95))
 	material.set("auto_shader_enabled", false)
 	material.call("set_shader_param", "blend_sharpness", 0.7)
 	var material_resource: Resource = material as Resource

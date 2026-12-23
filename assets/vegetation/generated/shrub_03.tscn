@@ -2,7 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/shrub_03_lod0.res" id="1_fmwb3"]
 
-[node name="Shrub03" type="Node3D" unique_id=520260489]
+[node name="Shrub03" type="Node3D" unique_id=1862517417]
 
-[node name="Shrub03LOD0" type="MeshInstance3D" parent="." unique_id=956015185]
+[node name="Shrub03LOD0" type="MeshInstance3D" parent="." unique_id=1724770482]
 mesh = ExtResource("1_fmwb3")

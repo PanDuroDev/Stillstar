@@ -1,13 +1,22 @@
 extends SceneTree
 ## Packs the Poly Haven terrain maps cached by tools/fetch_free_assets.py into
-## the channel layout Terrain3D expects:
+## the channel layout Terrain3D expects, repainted in a flat anime palette:
 ##   <id>_albedo_height.png  RGB albedo, A height (displacement)
 ##   <id>_normal_rough.png   RGB OpenGL normal, A roughness
 ## Run: godot --headless --path . --script res://tools/pack_terrain_textures.gd
 
 const CACHE_ROOT := "res://.asset_cache/terrain"
 const OUTPUT_ROOT := "res://assets/terrain"
-const TEXTURE_IDS: PackedStringArray = ["rocky_terrain_02", "forest_ground_04", "rock_face_03"]
+## Poly Haven id -> dark, middle, and light paint colours.
+const PALETTES := {
+	"rocky_terrain_02": [Color("5f9a4c"), Color("74ac55"), Color("8cbd60")],
+	"forest_ground_04": [Color("a57c50"), Color("c09a68"), Color("d9ba88")],
+	"rock_face_03": [Color("6f7890"), Color("949cae"), Color("bcc1ca")],
+}
+## Photographic detail is blurred down to this many pixels before painting.
+const PAINT_RESOLUTION := 112
+const NORMAL_STRENGTH := 0.35
+const ROUGHNESS := 0.95
 
 ## Terrain3D reads these as raw packed data, so Godot must not treat them as
 ## normal maps (RGTC would drop the alpha channel) and must build mipmaps.
@@ -29,7 +38,7 @@ detect_3d/compress_to=0
 
 func _initialize() -> void:
 	var failed := false
-	for texture_id in TEXTURE_IDS:
+	for texture_id: String in PALETTES:
 		if not _pack(texture_id):
 			failed = true
 	quit(1 if failed else 0)
@@ -40,24 +49,29 @@ func _pack(texture_id: String) -> bool:
 	var albedo := _load(source + "_diffuse.jpg")
 	var height := _load(source + "_displacement.png")
 	var normal := _load(source + "_nor_gl.jpg")
-	var rough := _load(source + "_rough.jpg")
-	if albedo == null or height == null or normal == null or rough == null:
+	if albedo == null or height == null or normal == null:
 		return false
 
 	var size := albedo.get_size()
-	for image in [height, normal, rough]:
+	for image in [height, normal]:
 		if image.get_size() != size:
 			image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
 
+	var tones := _paint_tones(albedo)
+	var palette: Array = PALETTES[texture_id]
 	var albedo_height := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	var normal_rough := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y in range(size.y):
 		for x in range(size.x):
-			var color := albedo.get_pixel(x, y)
+			var tone := tones[y * size.x + x]
+			var color: Color = (
+				(palette[0] as Color).lerp(palette[1], tone * 2.0) if tone < 0.5
+				else (palette[1] as Color).lerp(palette[2], tone * 2.0 - 1.0)
+			)
 			color.a = height.get_pixel(x, y).r
 			albedo_height.set_pixel(x, y, color)
-			var packed_normal := normal.get_pixel(x, y)
-			packed_normal.a = rough.get_pixel(x, y).r
+			var packed_normal := Color(0.5, 0.5, 1.0).lerp(normal.get_pixel(x, y), NORMAL_STRENGTH)
+			packed_normal.a = ROUGHNESS
 			normal_rough.set_pixel(x, y, packed_normal)
 
 	var output := OUTPUT_ROOT.path_join(texture_id)
@@ -68,11 +82,36 @@ func _pack(texture_id: String) -> bool:
 		if error != OK:
 			push_error("Could not save %s: %s" % [path, error_string(error)])
 			return false
-		var import_file := FileAccess.open(path + ".import", FileAccess.WRITE)
-		import_file.store_string(IMPORT_TEMPLATE)
-		import_file.close()
+		# Keep an existing import file: scenes refer to its UID.
+		if not FileAccess.file_exists(path + ".import"):
+			var import_file := FileAccess.open(path + ".import", FileAccess.WRITE)
+			import_file.store_string(IMPORT_TEMPLATE)
+			import_file.close()
 		print("Packed ", path)
 	return true
+
+
+## Blurs the photo into brush-sized blobs and gathers them into soft tone steps.
+func _paint_tones(albedo: Image) -> PackedFloat32Array:
+	var painted := albedo.duplicate() as Image
+	painted.resize(PAINT_RESOLUTION, PAINT_RESOLUTION, Image.INTERPOLATE_LANCZOS)
+	painted.resize(albedo.get_width(), albedo.get_height(), Image.INTERPOLATE_CUBIC)
+	var tones := PackedFloat32Array()
+	var mean := 0.0
+	var square := 0.0
+	for y in range(painted.get_height()):
+		for x in range(painted.get_width()):
+			var value := painted.get_pixel(x, y).get_luminance()
+			tones.append(value)
+			mean += value
+			square += value * value
+	mean /= tones.size()
+	var deviation := sqrt(maxf(square / tones.size() - mean * mean, 0.000001))
+	for index in range(tones.size()):
+		var tone := clampf(0.5 + (tones[index] - mean) / (deviation * 4.0), 0.0, 1.0)
+		var step := tone * 3.0
+		tones[index] = (floorf(step) + smoothstep(0.3, 0.7, step - floorf(step))) / 3.0
+	return tones
 
 
 func _load(path: String) -> Image:

@@ -2,7 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/celandine_01_lod0.res" id="1_nepqs"]
 
-[node name="Celandine01" type="Node3D" unique_id=1143843908]
+[node name="Celandine01" type="Node3D" unique_id=1095370322]
 
-[node name="Celandine01LOD0" type="MeshInstance3D" parent="." unique_id=87545332]
+[node name="Celandine01LOD0" type="MeshInstance3D" parent="." unique_id=1374873780]
 mesh = ExtResource("1_nepqs")

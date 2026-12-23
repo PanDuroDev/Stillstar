@@ -12,9 +12,9 @@ The repository now contains the initial world-authoring foundation and a baselin
 - A world root with shared sky, sunlight, a region container, and a separate Actors container.
 - A reusable World Region Builder template and editor dock.
 - Terrain3D 1.1.0 stable as the primary terrain authoring dependency, supported by an in-house deterministic Procedural Terrain Generator editor add-on with explicit broad plain and semi-flat landform controls.
-- One 256 m × 256 m Terrain3D validation meadow with saved height/control data, grass, soil, and rock photo-scanned layers, 130 trees, about 60,000 grass tufts, shrubs, flowers, rocks, and distant hills.
+- One 256 m × 256 m Terrain3D validation meadow with saved height/control data, painted grass, soil, and rock layers, 130 trees, about 60,000 grass tufts, shrubs, flowers, rocks, and distant hills.
 - A cel-shaded anime character with spring-bone hair (idle, walk, jog, sprint, crouch, jump, and landing) driven by a separate animator script.
-- A sky shader with drifting, sun-lit clouds, and wind-animated foliage.
+- An anime look shared by the whole world: flat colour palettes, two-tone lighting, leaf-cluster trees, wind-animated foliage, and drifting painted clouds.
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, and crouching behavior.
 - A separate third-person camera rig built on Phantom Camera 0.12.1.1 with spring collision, zoom, reset, pitch limits, and explicit mouse capture/release behavior.
 - Player jump feel controls: coyote time, jump buffering, variable jump height, heavier fall gravity, and reduced air steering.

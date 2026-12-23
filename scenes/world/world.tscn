@@ -16,21 +16,18 @@ sky_material = SubResource("SkyMaterial")
 background_mode = 2
 sky = SubResource("DefaultSky")
 ambient_light_source = 3
-ambient_light_color = Color(0.78, 0.84, 0.92, 1)
-ambient_light_energy = 0.8
-tonemap_mode = 2
-ssao_enabled = true
-ssao_radius = 1.5
-ssao_intensity = 1.6
+ambient_light_color = Color(0.74, 0.86, 1, 1)
+ambient_light_energy = 0.9
+tonemap_mode = 0
 glow_enabled = true
-glow_intensity = 0.45
+glow_intensity = 0.35
 glow_bloom = 0.05
 fog_enabled = true
-fog_light_color = Color(0.6, 0.71, 0.82, 1)
-fog_density = 0.0011
+fog_light_color = Color(0.62, 0.84, 0.97, 1)
+fog_density = 0.0013
 fog_sky_affect = 0.0
 adjustment_enabled = true
-adjustment_saturation = 1.0
+adjustment_saturation = 1.08
 
 [sub_resource type="BoxShape3D" id="BoundsWallX"]
 size = Vector3(2, 120, 260)
@@ -45,7 +42,8 @@ environment = SubResource("WorldEnvironment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-48, -32, 0)
-light_energy = 1.15
+light_color = Color(1, 0.96, 0.87, 1)
+light_energy = 1.2
 shadow_enabled = true
 
 [node name="WorldPreviewCamera" type="Camera3D" parent="."]

@@ -36,11 +36,11 @@ RESOLUTION = "1k"
 
 # Terrain layers: Poly Haven texture id -> map names to cache for packing.
 TERRAIN_TEXTURES = ("rocky_terrain_02", "forest_ground_04", "rock_face_03")
-TERRAIN_MAPS = {"Diffuse": "jpg", "nor_gl": "jpg", "Rough": "jpg", "Displacement": "png"}
+TERRAIN_MAPS = {"Diffuse": "jpg", "nor_gl": "jpg", "Displacement": "png"}
 
 # Bark for the procedural trees.
 BARK_TEXTURE = "bark_brown_02"
-BARK_MAPS = {"Diffuse": "jpg", "nor_gl": "jpg", "arm": "jpg"}
+BARK_MAPS = {"Diffuse": "jpg"}
 
 # Small Poly Haven models used as sparse detail and props.
 VEGETATION_MODELS = (

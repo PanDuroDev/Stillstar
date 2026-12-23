@@ -88,27 +88,23 @@ static func build_tree(
 	return mesh
 
 
-## Paints a leafy twig with transparency for the tree crowns.
+## Paints a round cluster of broad leaves; brightness is the tone the leaf material colours.
 static func build_leaf_image(seed_value: int, size: int) -> Image:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var image := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0.2, 0.29, 0.09, 0.0))
-	var stem_color := Color(0.27, 0.2, 0.11, 1.0)
-	for y in range(int(size * 0.12), size):
-		var center_x := size * (0.5 + 0.03 * sin(float(y) / size * 5.0))
-		for x in range(int(center_x - size * 0.006), int(center_x + size * 0.006) + 1):
-			image.set_pixel(x, y, stem_color)
-	for leaf in range(26):
-		var t := float(leaf) / 25.0
-		var side := -1.0 if leaf % 2 == 0 else 1.0
-		var origin := Vector2(size * (0.5 + 0.03 * sin((0.95 - 0.8 * t) * 5.0)), size * (0.95 - 0.8 * t))
-		var angle := side * lerpf(1.25, 0.35, t) + rng.randf_range(-0.3, 0.3)
-		var length := size * lerpf(0.36, 0.2, absf(t - 0.35)) * rng.randf_range(0.8, 1.1)
-		var brightness := rng.randf_range(0.72, 1.18)
-		_paint_leaf(image, origin, angle, length, length * 0.24, Color(
-			0.21 * brightness + rng.randf_range(0.0, 0.05), 0.33 * brightness, 0.09 * brightness
-		))
+	image.fill(Color(0.5, 0.5, 0.5, 0.0))
+	var leaf_count := 90
+	for leaf in range(leaf_count):
+		# Dark leaves at the rim and back first, bright ones in front.
+		var t := float(leaf) / float(leaf_count - 1)
+		var azimuth := float(leaf) * GOLDEN_ANGLE
+		var outward := Vector2(cos(azimuth), sin(azimuth))
+		var origin := Vector2(0.5, 0.5) * size + outward * size * 0.33 * sqrt(1.0 - t * 0.9)
+		var angle := atan2(outward.x, -outward.y) + rng.randf_range(-0.7, 0.7)
+		var length := size * rng.randf_range(0.12, 0.165)
+		var tone := lerpf(0.4, 0.8, t) + rng.randf_range(-0.05, 0.05)
+		_paint_leaf(image, origin, angle, length, length * 0.36, Color(tone, tone, tone))
 	return image
 
 
@@ -129,12 +125,7 @@ static func _paint_leaf(
 			var outline := sin(PI * pow(along, 0.75))
 			if absf(offset) > outline:
 				continue
-			var shade := 1.0
-			if absf(offset) < 0.07:
-				shade = 1.35
-			elif fposmod(along * 9.0 - absf(offset) * 1.6, 1.0) < 0.14:
-				shade = 1.14
-			shade *= 0.88 if offset < 0.0 else 1.04
+			var shade := 0.9 if offset < 0.0 else 1.06
 			image.set_pixel(x, y, Color(color.r * shade, color.g * shade, color.b * shade, 1.0))
 
 
@@ -249,7 +240,7 @@ static func _add_leaf_surface(
 	var card_scale := 1.0 / sqrt(maxf(leaf_fraction, 0.01))
 	for point: Vector3 in leaf_points:
 		var keep := rng.randf() < leaf_fraction
-		var card_size := rng.randf_range(0.65, 1.0) * card_scale
+		var card_size := rng.randf_range(0.8, 1.15) * card_scale
 		var outward := (point - center).normalized()
 		var up := (outward + Vector3(
 			rng.randf_range(-0.8, 0.8), rng.randf_range(-0.5, 0.7), rng.randf_range(-0.8, 0.8)
@@ -261,7 +252,7 @@ static func _add_leaf_surface(
 		for card in range(2):
 			var angle := spin + float(card) * PI * 0.5
 			var side := frame.x * cos(angle) + frame.y * sin(angle)
-			var base := point - up * card_size * 0.3
+			var base := point - up * card_size * 0.5
 			var first := vertices.size()
 			for corner in [Vector2(-0.5, 0.0), Vector2(-0.5, 1.0), Vector2(0.5, 1.0), Vector2(0.5, 0.0)]:
 				var vertex: Vector3 = base + side * corner.x * card_size + up * corner.y * card_size

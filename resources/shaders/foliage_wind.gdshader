@@ -1,22 +1,28 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
-// Shared foliage shader: wind sway, per-instance colour variation, and soft
-// back-lighting. Used by the procedural grass and tree leaves and by the
+render_mode cull_disabled, depth_draw_opaque, specular_disabled;
+// Shared foliage shader: wind sway, painted colour palettes, colour patches
+// across the meadow, and soft two-tone lighting. Used by the procedural grass and tree leaves and by the
 // Poly Haven grass, fern, flower, and shrub models.
 
 group_uniforms surface;
 uniform bool use_albedo_texture = false;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 albedo_tint : source_color = vec4(1.0);
+// Repaints the texture by its luminance, so photographic plants match the style.
+uniform float palette_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 palette_dark : source_color = vec3(0.16, 0.38, 0.22);
+uniform vec3 palette_light : source_color = vec3(0.62, 0.80, 0.30);
+uniform vec2 palette_range = vec2(0.02, 0.30);
+// Darkens the lower part of a plant or crown, up to the sway height.
+uniform float height_shade : hint_range(0.0, 1.0) = 0.0;
 // Procedural grass stores 0 at the root and 1 at the tip in COLOR.r.
 uniform bool use_vertex_gradient = false;
-uniform vec4 root_color : source_color = vec4(0.10, 0.15, 0.045, 1.0);
-uniform vec4 tip_color : source_color = vec4(0.36, 0.43, 0.17, 1.0);
+uniform vec4 root_color : source_color = vec4(0.42, 0.64, 0.31, 1.0);
+uniform vec4 tip_color : source_color = vec4(0.66, 0.80, 0.42, 1.0);
 uniform bool use_normal_texture = false;
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap_anisotropic;
-uniform float roughness_value : hint_range(0.0, 1.0) = 0.85;
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.35;
-uniform float translucency : hint_range(0.0, 1.0) = 0.45;
+uniform vec3 shade_tint : source_color = vec3(0.60, 0.74, 0.88);
 // Keep authored normals on back faces, so crowns and grass shade as one volume.
 uniform bool volume_normals = true;
 uniform float color_variation : hint_range(0.0, 0.5) = 0.12;
@@ -32,7 +38,12 @@ uniform float sway_height = 1.0;
 uniform float flutter = 0.0;
 
 varying float v_tip;
+varying float v_height;
 varying vec3 v_instance_tint;
+
+float patch_noise(vec2 p) {
+	return sin(p.x * 0.11 + sin(p.y * 0.07) * 2.0) * sin(p.y * 0.13 + sin(p.x * 0.05) * 2.0);
+}
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -58,7 +69,8 @@ void vertex() {
 	// Convert the world-space offset back into model space.
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(offset, 0.0)).xyz;
 	v_tip = COLOR.r;
-	float tint = hash12(origin.xz * 1.7) - 0.5;
+	v_height = clamp(VERTEX.y / max(sway_height, 0.001), 0.0, 1.0);
+	float tint = (hash12(origin.xz * 1.7) - 0.5) * 0.5 + patch_noise(origin.xz) * 0.5;
 	v_instance_tint = vec3(1.0 + tint * color_variation, 1.0 + tint * color_variation * 0.4, 1.0 - tint * color_variation);
 }
 
@@ -67,6 +79,10 @@ void fragment() {
 	if (use_albedo_texture) {
 		base *= texture(albedo_texture, UV);
 	}
+	float tone = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722));
+	tone = smoothstep(palette_range.x, palette_range.y, tone);
+	base.rgb = mix(base.rgb, mix(palette_dark, palette_light, tone), palette_strength);
+	base.rgb *= mix(vec3(1.0), mix(vec3(0.55, 0.72, 0.85), vec3(1.0), v_height), height_shade);
 	if (use_vertex_gradient) {
 		base.rgb *= mix(root_color.rgb, tip_color.rgb, v_tip);
 	}
@@ -77,15 +93,19 @@ void fragment() {
 	if (volume_normals && !FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = roughness_value;
-	SPECULAR = 0.25;
+	ROUGHNESS = 1.0;
 	if (use_normal_texture) {
 		NORMAL_MAP = texture(normal_texture, UV).rgb;
 	}
-	BACKLIGHT = base.rgb * translucency;
 	// Grass roots sit in shadow of their neighbours.
 	if (use_vertex_gradient) {
-		AO = mix(0.45, 1.0, v_tip);
-		AO_LIGHT_AFFECT = 0.6;
+		AO = mix(0.75, 1.0, v_tip);
+		AO_LIGHT_AFFECT = 0.4;
 	}
+}
+
+void light() {
+	float lit = smoothstep(-0.15, 0.45, dot(NORMAL, LIGHT)) * ATTENUATION;
+	vec3 shade = LIGHT_IS_DIRECTIONAL ? shade_tint * 0.2 : vec3(0.0);
+	DIFFUSE_LIGHT += mix(shade, vec3(0.85), lit) * LIGHT_COLOR / PI;
 }

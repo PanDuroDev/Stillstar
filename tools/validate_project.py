@@ -65,6 +65,7 @@ REQUIRED_PATHS = (
     ROOT / "resources/terrain/validation_meadow/material.tres",
     ROOT / "resources/shaders/foliage_wind.gdshader",
     ROOT / "resources/shaders/sky_clouds.gdshader",
+    ROOT / "resources/shaders/stylized_prop.gdshader",
     ROOT / "scripts/player/player_animator.gd",
     ROOT / "scripts/vegetation/procedural_vegetation_builder.gd",
     ROOT / "tools/fetch_free_assets.py",

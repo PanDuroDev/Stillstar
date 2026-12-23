@@ -9,6 +9,7 @@ extends SceneTree
 const Builder = preload("res://scripts/vegetation/procedural_vegetation_builder.gd")
 const FOLIAGE_SHADER = preload("res://resources/shaders/foliage_wind.gdshader")
 const OUTPUT := "res://assets/vegetation/generated"
+const PROP_SHADER = preload("res://resources/shaders/stylized_prop.gdshader")
 const LEAF_TEXTURE := OUTPUT + "/leaf_twig.png"
 const BARK := "res://assets/vegetation/bark/bark_brown_02/bark_brown_02_"
 const POLYHAVEN := "res://assets/vegetation/polyhaven"
@@ -34,7 +35,7 @@ const TREES := [
 	["tree_broadleaf_c", 9311, 13.5, 0.33],
 ]
 ## Radial sides, leaf fraction, and deepest branch level with bark, per level of detail.
-const TREE_LODS := [[10, 1.0, 3], [6, 0.45, 2], [4, 0.18, 1]]
+const TREE_LODS := [[10, 0.55, 3], [6, 0.26, 2], [4, 0.12, 1]]
 
 var _failed := false
 
@@ -56,24 +57,21 @@ func _build_grass() -> void:
 	material.set_shader_parameter("use_vertex_gradient", true)
 	_save(material, OUTPUT + "/grass_material.tres")
 	_save_scene("grass_clump", [
-		_with_materials(Builder.build_grass_clump(31, 120, 0.8, 0.12, 0.36, 0.016), [material]),
-		_with_materials(Builder.build_grass_clump(31, 42, 0.8, 0.16, 0.36, 0.034), [material]),
+		_with_materials(Builder.build_grass_clump(31, 120, 0.8, 0.14, 0.4, 0.026), [material]),
+		_with_materials(Builder.build_grass_clump(31, 42, 0.8, 0.18, 0.4, 0.05), [material]),
 	])
 
 
 func _build_trees() -> void:
-	var bark := StandardMaterial3D.new()
-	bark.albedo_texture = _texture(BARK + "diffuse.jpg")
-	bark.normal_enabled = true
-	bark.normal_texture = _texture(BARK + "nor_gl.jpg")
-	bark.roughness_texture = _texture(BARK + "arm.jpg")
-	bark.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	var bark := _prop_material(BARK + "diffuse.jpg", Color("6b4a3a"), Color("a87c58"), 0.0)
 	_save(bark, OUTPUT + "/bark_material.tres")
 	var leaves := _foliage_material(0.16, 9.0)
 	leaves.set_shader_parameter("use_albedo_texture", true)
 	leaves.set_shader_parameter("albedo_texture", _texture(LEAF_TEXTURE))
 	leaves.set_shader_parameter("flutter", 0.012)
 	leaves.set_shader_parameter("color_variation", 0.3)
+	_set_palette(leaves, Color("4a9150"), Color("93c25c"), Vector2(0.0, 0.8))
+	leaves.set_shader_parameter("height_shade", 0.6)
 	_save(leaves, OUTPUT + "/leaf_material.tres")
 	for tree: Array in TREES:
 		var lods: Array[Mesh] = []
@@ -104,6 +102,9 @@ func _build_detail_models() -> void:
 		material.set_shader_parameter("albedo_texture", _texture(texture_root + "_diff_1k.jpg"))
 		material.set_shader_parameter("use_normal_texture", true)
 		material.set_shader_parameter("normal_texture", _texture(texture_root + "_nor_gl_1k.jpg"))
+		# The celandine keeps its yellow flowers.
+		if model_id != "celandine_01":
+			_set_palette(material, Color("3f8a3f"), Color("a4d052"), Vector2(0.02, 0.25))
 		_save(material, OUTPUT + "/%s_material.tres" % model_id)
 		_save_scene(model_id, [_with_materials(node.mesh.duplicate(), [material])])
 		source.free()
@@ -121,7 +122,10 @@ func _build_rocks() -> void:
 			source.free()
 			continue
 		var mesh := node.mesh.duplicate() as Mesh
-		var material := mesh.surface_get_material(0).duplicate() as Material
+		var original := mesh.surface_get_material(0) as BaseMaterial3D
+		var material := _prop_material(
+			original.albedo_texture.resource_path, Color("8a93a8"), Color("d6d9de"), 0.25
+		)
 		_save(material, OUTPUT + "/%s_material.tres" % rock_name)
 		mesh.surface_set_material(0, material)
 		_save(mesh, OUTPUT + "/%s_mesh.res" % rock_name)
@@ -153,6 +157,23 @@ func _foliage_material(wind_strength: float, sway_height: float) -> ShaderMateri
 	material.shader = FOLIAGE_SHADER
 	material.set_shader_parameter("wind_strength", wind_strength)
 	material.set_shader_parameter("sway_height", sway_height)
+	return material
+
+
+func _set_palette(material: ShaderMaterial, dark: Color, light: Color, tones: Vector2) -> void:
+	material.set_shader_parameter("palette_strength", 1.0)
+	material.set_shader_parameter("palette_dark", dark)
+	material.set_shader_parameter("palette_light", light)
+	material.set_shader_parameter("palette_range", tones)
+
+
+func _prop_material(texture: String, dark: Color, light: Color, top_coverage: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PROP_SHADER
+	material.set_shader_parameter("albedo_texture", _texture(texture))
+	material.set_shader_parameter("dark_color", dark)
+	material.set_shader_parameter("light_color", light)
+	material.set_shader_parameter("top_coverage", top_coverage)
 	return material
 
 

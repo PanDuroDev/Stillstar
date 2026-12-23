@@ -13,7 +13,7 @@ The first representative terrain sample is intentionally small and is a content/
 | Terrain footprint | 256 m × 256 m |
 | Terrain region size | 256 vertices |
 | Vertex spacing | 1 m |
-| Terrain texture layers | 3 photo-scanned 1K layers |
+| Terrain texture layers | 3 painted 1K layers |
 | Vegetation test | 8 instanced meshes; 130 trees and about 63,700 total instances |
 | Structure/prop test | 26 rocks with convex colliders |
 | Terrain storage | One region data directory under resources/terrain/validation_meadow/data/ |
@@ -24,7 +24,7 @@ The generator prints the actual loaded region count, height range, and created t
 
 The player uses a single CharacterBody3D and one Phantom Camera rig. The character has 36.5k triangles in three skinned meshes, drawn again for its outlines, plus 22 spring-bone chains.
 
-A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off, standing at the spawn point) measured 71 to 78 frames per second over three 60-frame views, with about 2.5 million primitives and 325 draw calls at most. This is a quick check, not a full profile.
+A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off, standing at the spawn point) measured 80 to 97 frames per second over three 60-frame views, with about 2.5 million primitives and 355 draw calls at most. This is a quick check, not a full profile.
 
 The baseline movement values are stored in resources/player/default_player_movement.tres and documented in player_controller.md. These values are initial tuning defaults, not measured performance or final gameplay balance.
 

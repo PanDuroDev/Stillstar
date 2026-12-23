@@ -32,9 +32,9 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 
 - **Source:** https://polyhaven.com (each asset at https://polyhaven.com/a/ID).
 - **License:** CC0 1.0, https://polyhaven.com/license.
-- **Terrain textures:** rocky_terrain_02, forest_ground_04, rock_face_03. Repacked by tools/pack_terrain_textures.gd into assets/terrain/.
+- **Terrain textures:** rocky_terrain_02, forest_ground_04, rock_face_03. Repainted and packed by tools/pack_terrain_textures.gd into assets/terrain/.
 - **Bark texture:** bark_brown_02, in assets/vegetation/bark/.
-- **Models:** grass_medium_02, fern_02, shrub_03, celandine_01, boulder_01, rock_moss_set_01, in assets/vegetation/polyhaven/.
+- **Models:** grass_medium_02, fern_02, shrub_03, celandine_01, boulder_01, rock_moss_set_01, in assets/vegetation/polyhaven/. Plants, bark, and rocks are recoloured by the shaders in resources/shaders/.
 
 ### Quaternius Universal Animation Library (Standard edition)
 
@@ -54,7 +54,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 ## Original Project Assets
 
 - Broadleaf trees, grass tufts, and the leaf texture from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
-- The foliage, sky/cloud, and anime character shaders in resources/shaders/.
+- The foliage, rock and bark, sky/cloud, and anime character shaders in resources/shaders/.
 - The validation_meadow heightfield, control map, and plant placement from tools/create_first_terrain_region.gd.
 
 **License:** Original project content. The other files in assets/vegetation/generated/ derive from the Poly Haven models above.

@@ -1,12 +1,16 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_diffuse.jpg" id="1_u607i"]
-[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_nor_gl.jpg" id="2_20pij"]
-[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_arm.jpg" id="3_gkr2r"]
+[ext_resource type="Shader" path="res://resources/shaders/stylized_prop.gdshader" id="1_y6sc1"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_diffuse.jpg" id="2_u607i"]
 
 [resource]
-albedo_texture = ExtResource("1_u607i")
-roughness_texture = ExtResource("3_gkr2r")
-roughness_texture_channel = 1
-normal_enabled = true
-normal_texture = ExtResource("2_20pij")
+render_priority = 0
+shader = ExtResource("1_y6sc1")
+shader_parameter/albedo_texture = ExtResource("2_u607i")
+shader_parameter/dark_color = Color(0.41960785, 0.2901961, 0.22745098, 1)
+shader_parameter/light_color = Color(0.65882355, 0.4862745, 0.34509805, 1)
+shader_parameter/luminance_range = null
+shader_parameter/detail_blur = null
+shader_parameter/top_color = null
+shader_parameter/top_coverage = 0.0
+shader_parameter/shade_tint = null
