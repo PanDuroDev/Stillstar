@@ -320,7 +320,7 @@ func _fit_animation(
 	var hips_track := result.add_track(Animation.TYPE_POSITION_3D)
 	result.track_set_path(hips_track, "Skeleton3D:J_Bip_C_Hips")
 
-	var frames := maxi(1, roundi(from.length * FRAME_RATE))
+	var frames := maxi(1, roundi(from.length * _frame_rate()))
 	for frame in range(frames + 1):
 		var time := from.length * frame / frames
 		var motion := _sample_pose(from, source, time)
@@ -347,6 +347,10 @@ func _fit_animation(
 			var local := _local_rotation(skeleton, pose, bone)
 			result.rotation_track_insert_key(tracks[bone], time, local)
 	return result
+
+
+func _frame_rate() -> float:
+	return FRAME_RATE
 
 
 func _local_rotation(skeleton: Skeleton3D, pose: Array[Transform3D], bone: int) -> Quaternion:

@@ -126,3 +126,14 @@ Run the project in the exact Godot 4.8 desktop build used for development and re
 12. Repeat at the project viewport (1600 × 900) and a smaller window size.
 
 Record automated and manual results separately. Do not describe headless checks as manual gameplay verification.
+
+## Hand-made animations (awaiting review)
+
+tools/character_motion/ holds 36 animations made for this character in Blender: replacements for the ten the game uses now, and ready poses, runs, and attacks for bare hands, a sword, a greatsword, a spear, a pistol, and a rifle. The game does not use them yet, and no combat behavior exists.
+
+- clips.py lists sparse key poses. Attacks follow wind-up, strike, follow-through, and recovery.
+- rig.py fills in the poses between them. It plants the feet, raises the heel when a leg cannot reach, bends elbows and knees as hinges, and keeps both hands on a two-handed weapon.
+- build_motion.py bakes one layered action per clip at 60 frames per second and builds simple display weapons.
+- tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
+
+Four clips move the hips forward as root motion that a future controller must consume: Sword_Finisher, Great_Finisher, Spear_Heavy, and Spear_Finisher. When the new gaits replace the current ones, set GAIT_SPEEDS in player_animator.gd to Walk 1.45, Jog_Fwd 4.4, Sprint 7.2, and Crouch_Fwd 1.9.

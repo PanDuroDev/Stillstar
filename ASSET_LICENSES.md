@@ -55,6 +55,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - Trees, palms, cacti, rocks, the wooden bridge, and the leaf, fir, bark, and rock textures from tools/build_blender_assets.py, in assets/models/ and, with materials, assets/vegetation/generated/.
 - Grass tufts from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
 - The foliage, rock and bark, water, underwater, waterfall, ice, sky/cloud, and anime character shaders in resources/shaders/.
+- The character animations and display weapons in tools/character_motion/.
 - The world heightfield, control map, water, and plant placement from scripts/world/landscape_builder.gd and tools/create_first_terrain_region.gd.
 
 **License:** Original project content. The grass_medium_02, fern_02, shrub_03, and celandine_01 files in assets/vegetation/generated/ derive from the Poly Haven models above.

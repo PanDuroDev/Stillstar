@@ -69,6 +69,12 @@ The finished assets are committed, so this is only needed after changing a build
 
     python tools/fetch_free_assets.py
     blender --background --factory-startup --python tools/build_blender_assets.py
+
+Build the hand-made character animations, then fit them to the character (needs the character files that tools/fetch_free_assets.py downloads):
+
+    blender --background --factory-startup --python tools/character_motion/build_motion.py
+
+    godot --headless --path . --script res://tools/fit_character_motion.gd -- output.scn
     godot --headless --path . --script res://tools/pack_terrain_textures.gd
     godot --headless --path . --import
     godot --headless --path . --script res://tools/build_vegetation_assets.gd
