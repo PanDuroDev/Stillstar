@@ -30,6 +30,15 @@ TERRAIN3D_SHA256 = (
     "51b78bc758f5759cbc8eaaab14e5cf4e8661717e265fdd760f5abf945f15b243"
 )
 
+PHANTOM_CAMERA_VERSION = "0.12.1.1"
+PHANTOM_CAMERA_COMMIT = "eca3b05b2124e6936b284b170eacd981b57da414"
+PHANTOM_CAMERA_URL = (
+    "https://codeload.github.com/ramokz/phantom-camera/zip/"
+    + PHANTOM_CAMERA_COMMIT
+)
+PHANTOM_CAMERA_SHA256 = (
+    "d92384b7d40e12e838a132dca2ab7bf462c8ac65cadca00156a8a2ca92c011d4"
+)
 PROTON_SCATTER_COMMIT = "7198cc00078ebde61307578137c3f35223c6e438"
 PROTON_SCATTER_URL = (
     "https://codeload.github.com/HungryProton/scatter/zip/"
@@ -73,7 +82,7 @@ def verify_sha256(path: Path, expected_digest: str) -> str:
     actual_digest = sha256_file(path)
     if actual_digest.lower() != expected_digest.lower():
         raise RuntimeError(
-            "Terrain3D archive SHA-256 mismatch. "
+            "Archive SHA-256 mismatch. "
             f"Expected {expected_digest}, received {actual_digest}. "
             "The download was not installed."
         )
@@ -289,6 +298,29 @@ def install_terrain3d(temp_root: Path) -> None:
     print(f"Installed Terrain3D {TERRAIN3D_VERSION}.")
 
 
+def install_phantom_camera(temp_root: Path) -> None:
+    archive_path = temp_root / "phantom_camera.zip"
+    extract_root = temp_root / "phantom_camera"
+
+    download_file(PHANTOM_CAMERA_URL, archive_path)
+    verify_sha256(archive_path, PHANTOM_CAMERA_SHA256)
+    safe_extract(archive_path, extract_root)
+
+    addon_source = find_addon_folder(
+        extract_root,
+        "phantom_camera",
+        ("plugin.cfg", "plugin.gd", "scripts/phantom_camera/phantom_camera_3d.gd"),
+    )
+    if addon_source is None:
+        raise RuntimeError(
+            "Could not locate Phantom Camera's phantom_camera add-on folder "
+            "with its plugin and camera scripts."
+        )
+
+    replace_directory(addon_source, ADDONS_DIR / "phantom_camera")
+    print(f"Installed Phantom Camera {PHANTOM_CAMERA_VERSION}.")
+
+
 def install_proton_scatter(temp_root: Path) -> None:
     archive_path = temp_root / "proton_scatter.zip"
     extract_root = temp_root / "proton_scatter"
@@ -317,7 +349,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--only",
-        choices=("all", "terrain3d", "proton-scatter"),
+        choices=("all", "terrain3d", "phantom-camera", "proton-scatter"),
         default="all",
         help="Install all add-ons or only one selected add-on.",
     )
@@ -335,12 +367,15 @@ def main() -> int:
             if args.only in ("all", "terrain3d"):
                 install_terrain3d(temp_root)
 
+            if args.only in ("all", "phantom-camera"):
+                install_phantom_camera(temp_root)
+
             if args.only in ("all", "proton-scatter"):
                 install_proton_scatter(temp_root)
 
         print()
         print("Add-on installation completed.")
-        print("Terrain3D is enabled by project.godot. Review Project > Project Settings > Plugins.")
+        print("Terrain3D and Phantom Camera are enabled by project.godot. Review Project > Project Settings > Plugins.")
         print("ProtonScatter remains optional; enable it only after validating it locally.")
         return 0
     except (OSError, RuntimeError, urllib.error.URLError, zipfile.BadZipFile) as error:

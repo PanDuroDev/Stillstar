@@ -50,8 +50,22 @@ jobs:
           echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
           "$GODOT_BIN" --version
 
-      - name: Install pinned Terrain3D 1.1.0
-        run: python3 tools/setup_editor_addons.py --only terrain3d
+      - name: Install pinned Terrain3D 1.1.0 and Phantom Camera 0.12.1.1
+        run: |
+          python3 tools/setup_editor_addons.py --only terrain3d
+          python3 tools/setup_editor_addons.py --only phantom-camera
+
+      - name: Import project and enabled editor plugins
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/godot-editor-import.log"
+          "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to load GDExtension" "$LOG_FILE"; then
+            echo "Godot reported a script, editor-plugin, or native-extension loading error."
+            exit 1
+          fi
 
       - name: Verify Terrain3D native GDExtension
         shell: bash
@@ -80,18 +94,6 @@ jobs:
 
       - name: Validate repository structure and region resources
         run: python3 tools/validate_project.py
-
-      - name: Import project and enabled editor plugins
-        shell: bash
-        run: |
-          set -euo pipefail
-          LOG_FILE="$RUNNER_TEMP/godot-editor-import.log"
-          "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee "$LOG_FILE"
-
-          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to load GDExtension" "$LOG_FILE"; then
-            echo "Godot reported a script, editor-plugin, or native-extension loading error."
-            exit 1
-          fi
 
       - name: Run World Region Builder headless tests
         shell: bash

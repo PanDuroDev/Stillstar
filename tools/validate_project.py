@@ -135,6 +135,7 @@ def main() -> int:
     plugin_path = "res://addons/world_region_builder/plugin.cfg"
     terrain_plugin_path = "res://addons/terrain_3d/plugin.cfg"
     procedural_terrain_plugin_path = "res://addons/procedural_terrain_generator/plugin.cfg"
+    phantom_camera_plugin_path = "res://addons/phantom_camera/plugin.cfg"
     enabled_plugins = re.search(
         r"^enabled=PackedStringArray\((.*?)\)$",
         project_text,
@@ -146,6 +147,10 @@ def main() -> int:
         return fail("Terrain3D is not enabled in project.godot.")
     if procedural_terrain_plugin_path not in enabled_plugins.group(1):
         return fail("Procedural Terrain Generator is not enabled in project.godot.")
+    if phantom_camera_plugin_path not in enabled_plugins.group(1):
+        return fail("Phantom Camera is not enabled in project.godot.")
+    if "PhantomCameraManager=\"*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd\"" not in project_text:
+        return fail("The Phantom Camera manager autoload is missing from project.godot.")
 
     input_error = validate_input_actions(project_text)
     if input_error is not None:
@@ -207,7 +212,9 @@ def main() -> int:
         'path="res://resources/player/default_player_movement.tres"',
         'name="CollisionShape3D"',
         'name="CameraRig"',
-        'type="SpringArm3D"',
+        'path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd"',
+        'name="PhantomCamera3D"',
+        'name="PhantomCameraHost"',
     ):
         if required_fragment not in player_scene:
             return fail(f"The player scene is missing required component: {required_fragment}")

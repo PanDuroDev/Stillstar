@@ -145,6 +145,42 @@ class AddonSetupTests(unittest.TestCase):
                     setup.install_terrain3d(Path(download_directory))
         self.assertEqual(marker.read_text(encoding="utf-8"), "keep me")
 
+    def test_phantom_camera_install_replaces_addon_and_rejects_missing_markers(self) -> None:
+        archive_path = self.root / "phantom.zip"
+        self._write_zip(
+            archive_path,
+            {
+                "phantom/addons/phantom_camera/plugin.cfg": "[plugin]",
+                "phantom/addons/phantom_camera/plugin.gd": "extends EditorPlugin",
+                "phantom/addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd": "extends Node3D",
+            },
+        )
+        digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+
+        def copy_archive(_url: str, destination: Path) -> None:
+            destination.write_bytes(archive_path.read_bytes())
+
+        with (
+            mock.patch.object(setup, "ADDONS_DIR", self.addons_dir),
+            mock.patch.object(setup, "PHANTOM_CAMERA_SHA256", digest),
+            mock.patch.object(setup, "download_file", side_effect=copy_archive),
+        ):
+            with tempfile.TemporaryDirectory() as download_directory:
+                setup.install_phantom_camera(Path(download_directory))
+                self._write_zip(
+                    archive_path, {"phantom/addons/phantom_camera/plugin.cfg": "[plugin]"}
+                )
+                digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+                with mock.patch.object(setup, "PHANTOM_CAMERA_SHA256", digest):
+                    with tempfile.TemporaryDirectory() as broken_directory:
+                        with self.assertRaisesRegex(
+                            RuntimeError, "Could not locate Phantom Camera"
+                        ):
+                            setup.install_phantom_camera(Path(broken_directory))
+
+        installed = self.addons_dir / "phantom_camera"
+        self.assertTrue((installed / "scripts/phantom_camera/phantom_camera_3d.gd").is_file())
+
     def test_terrain3d_godot_48_editor_settings_patch_is_idempotent(self) -> None:
         addon = self.addons_dir / "terrain_3d"
         slider = addon / "src" / "double_slider.gd"

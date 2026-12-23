@@ -78,6 +78,11 @@ func _generate() -> void:
 	terrain.set("vertex_spacing", 1.0)
 	terrain.set("free_editor_textures", false)
 	terrain.set("data_directory", DATA_DIRECTORY)
+	# Terrain3D needs an active camera for clipmap updates, and its collision
+	# mode only applies once the node is inside the tree.
+	var generation_camera := Camera3D.new()
+	root.add_child(generation_camera)
+	generation_camera.current = true
 	var terrain_node: Node = terrain as Node
 	terrain_node.name = "Terrain3D"
 	region_root.get_node("TerrainRoot").add_child(terrain_node, true)
@@ -86,6 +91,10 @@ func _generate() -> void:
 	root.add_child(region_root)
 	current_scene = region_root
 	await process_frame
+
+	# Full/Game collision: the single validation region must be walkable before
+	# the camera-centered dynamic collision radius reaches it.
+	terrain.set("collision_mode", 3)
 
 	var assets: Object = terrain.get("assets") as Object
 	var material: Object = terrain.get("material") as Object

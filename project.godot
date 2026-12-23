@@ -9,6 +9,10 @@ config/name="Stylized Open World"
 run/main_scene="res://scenes/world/world.tscn"
 config/features=PackedStringArray("4.8")
 
+[autoload]
+
+PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
+
 [display]
 
 window/size/viewport_width=1600
@@ -94,4 +98,4 @@ environment/defaults/default_clear_color=Color(0.55, 0.72, 0.82, 1)
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/world_region_builder/plugin.cfg", "res://addons/procedural_terrain_generator/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
+enabled=PackedStringArray("res://addons/world_region_builder/plugin.cfg", "res://addons/procedural_terrain_generator/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")

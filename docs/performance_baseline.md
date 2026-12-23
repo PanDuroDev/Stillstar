@@ -22,7 +22,7 @@ The generator prints the actual loaded region count, height range, and created t
 
 ## Player Prototype
 
-The player uses a single CharacterBody3D and one SpringArm3D camera rig. The placeholder capsule, camera collision shape, and current movement configuration are intentionally small. This milestone adds no production character assets, animation system, or additional runtime framework.
+The player uses a single CharacterBody3D and one Phantom Camera rig. The placeholder capsule, camera collision shape, and current movement configuration are intentionally small. This milestone adds no production character assets, animation system, or additional runtime framework.
 
 The baseline movement values are stored in resources/player/default_player_movement.tres and documented in player_controller.md. These values are initial tuning defaults, not measured performance or final gameplay balance.
 

@@ -34,7 +34,6 @@ shadow_enabled = true
 [node name="WorldPreviewCamera" type="Camera3D" parent="."]
 position = Vector3(128, 150, 340)
 rotation_degrees = Vector3(-23, 0, 0)
-current = true
 fov = 60.0
 
 [node name="Regions" type="Node3D" parent="."]

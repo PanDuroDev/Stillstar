@@ -54,7 +54,7 @@ The player is a dedicated CharacterBody3D scene at scenes/player/player.tscn:
 - CollisionShape3D and a simple capsule placeholder define a replaceable visual/collision baseline.
 - scripts/player/player_controller.gd owns movement, gravity, jumping, crouching, floor behavior, and movement-facing direction.
 - resources/player/default_player_movement.tres stores tuning values separately from movement logic.
-- CameraRig is a separate scene component with its own typed script. It follows the player, orbits independently, and uses SpringArm3D for camera collision.
+- CameraRig is a separate scene component with its own typed script. It feeds orbit input to Phantom Camera, which owns follow behavior and camera collision.
 - The camera rig is top-level so its world-space smoothing does not inherit the player's visual rotation. It explicitly excludes the player body from its collision query.
 
 The controller and camera communicate through a narrow movement-basis method. Camera input and collision behavior do not live in the movement controller.
@@ -81,7 +81,7 @@ Named input actions are defined in project.godot. See input_map.md and player_co
 - Terrain3D owns editable terrain, terrain material layers, terrain data storage, terrain foliage instancing, and its configured collision generation.
 - ProtonScatter is optional for general packed-scene placement. It must not duplicate Terrain3D's foliage workflow without a demonstrated need.
 - Godot's built-in Jolt Physics is the selected 3D physics backend.
-- The player uses Godot's built-in CharacterBody3D and SpringArm3D. No external controller or camera framework is introduced.
+- The player uses Godot's built-in CharacterBody3D. Phantom Camera 0.12.1.1 supplies third-person follow and camera collision; no external character controller is introduced.
 
 ## Future Region Alignment and Streaming
 

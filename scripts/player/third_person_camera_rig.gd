@@ -1,9 +1,10 @@
 class_name ThirdPersonCameraRig
 extends Node3D
-## Independent follow/orbit camera component for a replaceable player scene.
+## Orbit input for the Phantom Camera third-person rig. The camera node itself is
+## driven by PhantomCamera3D; this script only feeds rotation, spring length and
+## the movement basis used by the player controller.
 
 @export var target_path: NodePath = ^".."
-@export_range(1.0, 30.0, 0.5) var follow_speed: float = 14.0
 @export_range(0.0, 0.02, 0.0005) var mouse_sensitivity: float = 0.003
 @export_range(-85.0, -1.0, 1.0) var minimum_pitch_degrees: float = -55.0
 @export_range(1.0, 85.0, 1.0) var maximum_pitch_degrees: float = 35.0
@@ -13,80 +14,65 @@ extends Node3D
 @export_range(3.0, 12.0, 0.1) var maximum_distance: float = 8.0
 @export_range(0.1, 2.0, 0.05) var zoom_step: float = 0.75
 @export_range(0.5, 12.0, 0.5) var zoom_speed: float = 7.0
-@export_range(0.5, 2.5, 0.05) var target_height: float = 1.4
 
-@onready var _spring_arm: SpringArm3D = $SpringArm3D
-@onready var _camera: Camera3D = $SpringArm3D/Camera3D
+@onready var _phantom_camera: Node3D = $PhantomCamera3D
 
-var _target: Node3D
 var _yaw: float = 0.0
-var _pitch: float = 0.0
+var _pitch: float = -12.0
 var _target_distance: float = 4.5
+var _applied_distance: float = 4.5
+var _follow_target: Node3D
 
 
-static func clamp_pitch_degrees(
-	pitch_degrees: float,
-	minimum_degrees: float,
-	maximum_degrees: float
+static func clamp_pitch_degrees(pitch: float, minimum: float, maximum: float) -> float:
+	return clampf(pitch, minimum, maximum)
+
+
+## Mouse-wheel zoom actions arrive as one-frame press events, so each event
+## moves the target distance by a whole step instead of a per-frame amount.
+static func step_zoom_distance(
+	distance: float,
+	direction: float,
+	step: float,
+	minimum: float,
+	maximum: float
 ) -> float:
-	return clampf(pitch_degrees, minimum_degrees, maximum_degrees)
+	return clampf(distance + signf(direction) * step, minimum, maximum)
 
 
 func _ready() -> void:
-	_target = get_node_or_null(target_path) as Node3D
-	if _target == null:
-		push_error("CameraRig target could not be found. Check target_path.")
-		set_process(false)
-		set_process_unhandled_input(false)
-		return
-
-	var target_body := _target as CollisionObject3D
-	if target_body != null:
-		_spring_arm.add_excluded_object(target_body.get_rid())
-
-	_yaw = _target.global_rotation.y
-	_pitch = deg_to_rad(
-		clamp_pitch_degrees(
-			default_pitch_degrees,
-			minimum_pitch_degrees,
-			maximum_pitch_degrees
-		)
-	)
+	_follow_target = get_node_or_null(target_path) as Node3D
+	if _follow_target != null:
+		_yaw = rad_to_deg(_follow_target.global_rotation.y)
+	_pitch = clamp_pitch_degrees(default_pitch_degrees, minimum_pitch_degrees, maximum_pitch_degrees)
 	_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
-	_spring_arm.spring_length = _target_distance
-	global_position = _desired_follow_position()
+	_applied_distance = _target_distance
+	_apply_follow_target()
 	_apply_orbit_rotation()
-	_camera.make_current()
+	_apply_spring()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:
-	if _target == null:
-		return
-
-	if Input.is_action_just_pressed("camera_zoom_in"):
-		_target_distance = maxf(minimum_distance, _target_distance - zoom_step)
-	if Input.is_action_just_pressed("camera_zoom_out"):
-		_target_distance = minf(maximum_distance, _target_distance + zoom_step)
 	if Input.is_action_just_pressed("camera_reset"):
-		_yaw = _target.global_rotation.y
-		_pitch = deg_to_rad(
-			clamp_pitch_degrees(
-				default_pitch_degrees,
-				minimum_pitch_degrees,
-				maximum_pitch_degrees
-			)
-		)
+		if _follow_target != null:
+			_yaw = rad_to_deg(_follow_target.global_rotation.y)
+		_pitch = clamp_pitch_degrees(default_pitch_degrees, minimum_pitch_degrees, maximum_pitch_degrees)
 		_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
-
-	var follow_weight := 1.0 - exp(-follow_speed * delta)
-	global_position = global_position.lerp(_desired_follow_position(), follow_weight)
-	_spring_arm.spring_length = move_toward(
-		_spring_arm.spring_length,
-		_target_distance,
-		zoom_speed * delta
-	)
+		_apply_orbit_rotation()
+	_applied_distance = move_toward(_applied_distance, _target_distance, zoom_speed * delta)
+	_apply_follow_target()
+	_apply_spring()
 	_apply_orbit_rotation()
+
+
+## Phantom Camera reparents itself under its third-person shape cast, so a scene
+## NodePath can resolve to nothing; bind the follow target directly instead.
+func _apply_follow_target() -> void:
+	if _phantom_camera == null or _follow_target == null:
+		return
+	if _phantom_camera.get("follow_target") != _follow_target:
+		_phantom_camera.call("set_follow_target", _follow_target)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -94,27 +80,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 		return
-
-	if (
-		event is InputEventMouseButton
-		and event.pressed
-		and event.button_index == MOUSE_BUTTON_LEFT
-		and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
-	):
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("camera_zoom_in") or event.is_action_pressed("camera_zoom_out"):
+		var direction := -1.0 if event.is_action_pressed("camera_zoom_in") else 1.0
+		_target_distance = step_zoom_distance(
+			_target_distance, direction, zoom_step, minimum_distance, maximum_distance
+		)
 		get_viewport().set_input_as_handled()
 		return
-
+	if event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if (
+			button.button_index == MOUSE_BUTTON_LEFT
+			and button.pressed
+			and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+		):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var mouse_motion := event as InputEventMouseMotion
-		_yaw -= mouse_motion.relative.x * mouse_sensitivity
-		var pitch_degrees := rad_to_deg(_pitch) - mouse_motion.relative.y * rad_to_deg(mouse_sensitivity)
-		_pitch = deg_to_rad(
-			clamp_pitch_degrees(
-				pitch_degrees,
-				minimum_pitch_degrees,
-				maximum_pitch_degrees
-			)
+		var motion := event as InputEventMouseMotion
+		_yaw -= rad_to_deg(motion.relative.x * mouse_sensitivity)
+		_pitch = clamp_pitch_degrees(
+			_pitch - rad_to_deg(motion.relative.y * mouse_sensitivity),
+			minimum_pitch_degrees,
+			maximum_pitch_degrees
 		)
 		_apply_orbit_rotation()
 
@@ -125,13 +114,18 @@ func _notification(what: int) -> void:
 
 
 func get_movement_basis() -> Basis:
-	return Basis(Vector3.UP, _yaw)
+	return Basis(Vector3.UP, deg_to_rad(_yaw))
 
 
-func _desired_follow_position() -> Vector3:
-	return _target.global_position + Vector3.UP * target_height
-
-
+## Phantom Camera creates its third-person shape cast one frame after entering
+## the tree, so the first applications may be skipped until it exists.
 func _apply_orbit_rotation() -> void:
-	rotation.y = _yaw
-	_spring_arm.rotation.x = _pitch
+	if _phantom_camera == null or _phantom_camera.get("_follow_third_person_shape_cast") == null:
+		return
+	_phantom_camera.call("set_third_person_rotation_degrees", Vector3(_pitch, _yaw, 0.0))
+
+
+func _apply_spring() -> void:
+	if _phantom_camera == null or _phantom_camera.get("_follow_third_person_shape_cast") == null:
+		return
+	_phantom_camera.call("set_spring_length", _applied_distance)
