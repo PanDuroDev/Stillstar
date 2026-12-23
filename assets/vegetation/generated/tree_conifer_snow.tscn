@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_snow_lod0.res" id="1_5ysg7"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_snow_lod1.res" id="2_7mffb"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_snow_lod2.res" id="3_grekw"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_snow_lod3.res" id="4_01tkk"]
+
+[node name="TreeConiferSnow" type="Node3D" unique_id=2050238310]
+
+[node name="TreeConiferSnowLOD0" type="MeshInstance3D" parent="." unique_id=815337011]
+mesh = ExtResource("1_5ysg7")
+
+[node name="TreeConiferSnowLOD1" type="MeshInstance3D" parent="." unique_id=450873329]
+mesh = ExtResource("2_7mffb")
+
+[node name="TreeConiferSnowLOD2" type="MeshInstance3D" parent="." unique_id=1809620104]
+mesh = ExtResource("3_grekw")
+
+[node name="TreeConiferSnowLOD3" type="MeshInstance3D" parent="." unique_id=2097843969]
+mesh = ExtResource("4_01tkk")

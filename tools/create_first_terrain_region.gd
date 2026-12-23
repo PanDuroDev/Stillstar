@@ -1,5 +1,5 @@
 extends SceneTree
-## Deterministically creates the first editable Terrain3D validation region.
+## Deterministically creates the world: the validation meadow and the land around it.
 ## Run after installing Terrain3D 1.1.0:
 ## godot --headless --path . --script res://tools/create_first_terrain_region.gd
 
@@ -16,43 +16,79 @@ const VEGETATION_ROOT := "res://assets/vegetation/generated"
 const LAYER_GRASS := 0
 const LAYER_SOIL := 1
 const LAYER_ROCK := 2
+const LAYER_SNOW := 3
+const LAYER_SAND := 4
+const LAYER_RED_ROCK := 5
 ## Poly Haven texture id, name, UV scale, and albedo tint for each layer.
 const TERRAIN_LAYERS := [
 	["rocky_terrain_02", "Meadow Grass", 0.22, Color(1.0, 1.0, 1.0)],
 	["forest_ground_04", "Exposed Soil", 0.25, Color(1.0, 0.96, 0.9)],
 	["rock_face_03", "Weathered Rock", 0.16, Color(0.85, 0.87, 0.88)],
+	["painted_snow", "Snow", 0.2, Color(1.0, 1.0, 1.0)],
+	["painted_sand", "Sand", 0.18, Color(1.0, 1.0, 1.0)],
+	["painted_red_rock", "Red Rock", 0.12, Color(1.0, 1.0, 1.0)],
 ]
 const ROCK_SLOPE_START := 13.0
 const ROCK_SLOPE_FULL := 21.0
+## Beyond the meadow, hills stay green on much steeper ground.
+const WORLD_ROCK_SLOPE_START := 29.0
+const WORLD_ROCK_SLOPE_FULL := 38.0
 
 ## Mesh asset ids. Draw ranges are in metres, one per level of detail.
 const MESH_GRASS := 0
 const MESH_TREE_FIRST := 1
 const TREE_VARIANTS := 3
 const MESH_DETAIL_FIRST := 4
+const MESH_CONIFER_FIRST := 8
+const MESH_SNOWY_CONIFER := 10
+const MESH_CACTUS := 11
+const MESH_PALM := 12
+const TREE_RANGES := [30.0, 75.0, 170.0, 650.0]
 const MESH_ASSETS := [
 	["grass_clump", [18.0, 75.0], false],
-	["tree_broadleaf_a", [35.0, 90.0, 420.0], true],
-	["tree_broadleaf_b", [35.0, 90.0, 420.0], true],
-	["tree_broadleaf_c", [35.0, 90.0, 420.0], true],
+	["tree_broadleaf_a", TREE_RANGES, true],
+	["tree_broadleaf_b", TREE_RANGES, true],
+	["tree_broadleaf_c", TREE_RANGES, true],
 	["grass_medium_02", [40.0], false],
 	["fern_02", [60.0], true],
 	["shrub_03", [60.0], true],
 	["celandine_01", [30.0], false],
+	["tree_conifer_a", TREE_RANGES, true],
+	["tree_conifer_b", TREE_RANGES, true],
+	["tree_conifer_snow", TREE_RANGES, true],
+	["cactus", [50.0, 300.0], true],
+	["tree_palm", [40.0, 110.0, 500.0], true],
 ]
 ## Target counts for the sparse detail meshes, in MESH_ASSETS order.
 const DETAIL_COUNTS := [1400, 160, 320, 700]
 const TREE_COUNT := 130
 const TREE_SPACING := 6.0
+## Must be at least the largest distance _nearest_tree_distance() is compared with.
+const TREE_BUCKET := 8.0
 const ROCKS := ["rock_boulder", "rock_mossy_a", "rock_mossy_b", "rock_mossy_c"]
 const ROCK_COUNT := 26
 const SCATTER_SEED := 20261223
+## One wild tree is tried in every cell of this size, in metres.
+const WILD_TREE_CELL := 8
+const WILD_GRASS_CHANCE := 0.3
+const WILD_ROCK_COUNT := 420
+## Share of forest and desert covered: tries per 100 square metres for each detail mesh.
+const WILD_DETAIL_CHANCES := [0.02, 0.012, 0.02, 0.012]
+## River index and the world z where a bridge crosses it.
+const BRIDGES := [[1, 80.0], [1, 540.0], [3, 120.0], [3, 520.0]]
+const GIANT_TREE_POSITION := Vector2(-545.0, 185.0)
+const GIANT_TREE_SCALE := 3.4
 const SPAWN_POSITION := Vector2(112.64, 128.0)
 const BACKUP_RESOURCE_ROOT_PREFIX := "res://resources/terrain/validation_meadow.backup"
 const BACKUP_SCENE_PATH_PREFIX := REGION_SCENE_PATH + ".backup"
 const TerrainGeneratorCore = preload("res://addons/procedural_terrain_generator/procedural_terrain_generator_core.gd")
+const Landscape = preload("res://scripts/world/landscape_builder.gd")
+const WATER_SHADER = preload("res://resources/shaders/water.gdshader")
+const WATERFALL_SHADER = preload("res://resources/shaders/waterfall.gdshader")
 
 const REGION_SIZE := 256
+const WORLD_SIZE := Landscape.SIZE
+const WORLD_ORIGIN := Landscape.ORIGIN
 
 var _owns_resource_directory := false
 var _owns_scene_file := false
@@ -62,6 +98,17 @@ var _backup_resource_root := ""
 var _backup_scene_path := ""
 var _generation_result: Dictionary = {}
 var _tree_positions: Array[Vector3] = []
+## Tree positions by TREE_BUCKET cell, for quick distance checks.
+var _tree_buckets := {}
+## Trunk foot in x, y, z and tree scale in w.
+var _trunks := PackedVector4Array()
+var _landscape: Landscape
+## World grids in row order, one value per metre.
+var _heights: PackedFloat32Array
+var _water: PackedFloat32Array
+var _slopes: PackedFloat32Array
+var _snow: PackedFloat32Array
+var _desert: PackedFloat32Array
 
 
 func _initialize() -> void:
@@ -156,14 +203,13 @@ func _generate() -> void:
 
 	material.set(
 		"world_background",
-		ClassDB.class_get_integer_constant("Terrain3DMaterial", "NOISE")
+		ClassDB.class_get_integer_constant("Terrain3DMaterial", "NONE")
 	)
-	# Distant hills beyond the playable region; they are visual only.
-	material.call("set_shader_param", "world_noise_height", 45.0)
-	material.call("set_shader_param", "world_noise_scale", 4.0)
+	# Cliffs would stretch a texture projected only from above.
+	material.set("projection_enabled", true)
 	material.set("macro_variation_enabled", true)
-	material.call("set_shader_param", "macro_variation1", Color(0.94, 1.0, 0.8))
-	material.call("set_shader_param", "macro_variation2", Color(0.86, 0.97, 0.95))
+	material.call("set_shader_param", "macro_variation1", Color(1.0, 0.98, 0.93))
+	material.call("set_shader_param", "macro_variation2", Color(0.92, 0.97, 1.0))
 	material.set("auto_shader_enabled", false)
 	material.call("set_shader_param", "blend_sharpness", 0.7)
 	var material_resource: Resource = material as Resource
@@ -174,19 +220,24 @@ func _generate() -> void:
 	material_resource.take_over_path(MATERIAL_PATH)
 	terrain.set("material", material_resource)
 
-	var height_map := _create_height_map()
+	_create_world_maps(_create_height_map())
 	# Height samples are already expressed in metres. Do not apply an extra height multiplier.
 	data.call(
 		"import_images",
-		[height_map, null, null],
-		Vector3.ZERO,
+		[
+			Image.create_from_data(
+				WORLD_SIZE, WORLD_SIZE, false, Image.FORMAT_RF, _heights.to_byte_array()
+			),
+			_create_control_map(), null
+		],
+		Vector3(WORLD_ORIGIN, 0.0, WORLD_ORIGIN),
 		0.0,
 		1.0
 	)
-	_paint_control_map(data)
 	data.call("calc_height_range", true)
 
-	var vegetation_count := _scatter_vegetation(data, instancer)
+	var vegetation_count := _scatter_vegetation(instancer)
+	vegetation_count += _scatter_wild_plants(instancer)
 	data.call("save_directory", DATA_DIRECTORY)
 
 	if not _directory_has_resource(DATA_DIRECTORY):
@@ -194,8 +245,10 @@ func _generate() -> void:
 		return
 
 	_add_tree_colliders(region_root)
-	if not _add_rocks(region_root, data):
+	if not _add_rocks(region_root):
 		return
+	_add_water(region_root)
+	_add_bridges(region_root)
 
 	var packed_scene := PackedScene.new()
 	var pack_error: Error = packed_scene.pack(region_root)
@@ -211,7 +264,7 @@ func _generate() -> void:
 
 	var height_range: Vector2 = data.call("get_height_range")
 	print(
-		"GENERATED_TERRAIN_REGION name=validation_meadow dimensions=256x256m ",
+		"GENERATED_TERRAIN_REGION name=validation_meadow dimensions=%dx%dm " % [WORLD_SIZE, WORLD_SIZE],
 		"region_count=", data.call("get_region_count"),
 		" texture_layers=", assets.call("get_texture_count"),
 		" vegetation_instances=", vegetation_count,
@@ -236,43 +289,120 @@ func _create_height_map() -> Image:
 	return _generation_result["height_map"]
 
 
-## Grass is the base everywhere; rock replaces soil as the overlay on steep ground.
-func _paint_control_map(data: Object) -> void:
-	var soil_blend: PackedFloat32Array = _generation_result["soil_blend"]
-	for z in range(REGION_SIZE):
-		for x in range(REGION_SIZE):
-			var position := Vector3(float(x), 0.0, float(z))
-			var rock := smoothstep(ROCK_SLOPE_START, ROCK_SLOPE_FULL, _slope_degrees(data, position))
-			var soil: float = soil_blend[z * REGION_SIZE + x]
-			data.call("set_control_base_id", position, LAYER_GRASS)
-			data.call("set_control_overlay_id", position, LAYER_ROCK if rock > soil else LAYER_SOIL)
-			data.call("set_control_blend", position, maxf(rock, soil))
-			data.call("set_control_auto", position, false)
+func _create_world_maps(meadow_heights: Image) -> void:
+	_landscape = Landscape.new(meadow_heights)
+	_heights = _landscape.build_heights()
+	_water = _landscape.build_grid(_landscape.water_level_at)
+	_snow = _landscape.build_grid(_landscape.snow_at)
+	_desert = _landscape.build_grid(_landscape.desert_at)
+	_slopes = _landscape.build_grid(_measure_slope)
 
-	data.call(
-		"update_maps",
-		ClassDB.class_get_integer_constant("Terrain3DRegion", "TYPE_CONTROL"),
-		true,
-		false
+
+func _measure_slope(x: float, z: float) -> float:
+	var step_x := Vector2(1.0, 0.0)
+	var step_z := Vector2(0.0, 1.0)
+	var here := Vector2(x, z)
+	return rad_to_deg(atan(0.5 * Vector2(
+		_height_at(here + step_x) - _height_at(here - step_x),
+		_height_at(here + step_z) - _height_at(here - step_z)
+	).length()))
+
+
+static func _grid_index(x: float, z: float) -> int:
+	var column := clampi(roundi(x) - WORLD_ORIGIN, 0, WORLD_SIZE - 1)
+	return clampi(roundi(z) - WORLD_ORIGIN, 0, WORLD_SIZE - 1) * WORLD_SIZE + column
+
+
+func _height_at(point: Vector2) -> float:
+	return _heights[_grid_index(point.x, point.y)]
+
+
+## Height between vertices, matching the triangles closely enough to plant on.
+func _surface_height(x: float, z: float) -> float:
+	var corner := Vector2(floorf(x), floorf(z))
+	var weight := Vector2(x, z) - corner
+	return lerpf(
+		lerpf(_height_at(corner), _height_at(corner + Vector2(1, 0)), weight.x),
+		lerpf(_height_at(corner + Vector2(0, 1)), _height_at(corner + Vector2(1, 1)), weight.x),
+		weight.y
 	)
 
 
-func _slope_degrees(data: Object, position: Vector3) -> float:
-	var step := Vector3(1.0, 0.0, 0.0)
-	var limit := float(REGION_SIZE - 1)
-	var gradient := Vector2.ZERO
-	for axis in range(2):
-		var low := (position - step).clamp(Vector3.ZERO, Vector3(limit, 0.0, limit))
-		var high := (position + step).clamp(Vector3.ZERO, Vector3(limit, 0.0, limit))
-		gradient[axis] = (
-			float(data.call("get_height", high)) - float(data.call("get_height", low))
-		) / maxf(low.distance_to(high), 0.001)
-		step = Vector3(0.0, 0.0, 1.0)
-	return rad_to_deg(atan(gradient.length()))
+func _slope_degrees(position: Vector3) -> float:
+	return _slopes[_grid_index(position.x, position.z)]
+
+
+## Metres outside the original meadow, or 0 within it.
+static func _outside_meadow(x: float, z: float) -> float:
+	var last := float(REGION_SIZE - 1)
+	return Vector2(
+		maxf(maxf(-x, x - last), 0.0), maxf(maxf(-z, z - last), 0.0)
+	).length()
+
+
+## Encodes Terrain3D control pixels: base layer, overlay layer, and overlay blend.
+func _create_control_map() -> Image:
+	var soil_noise := FastNoiseLite.new()
+	soil_noise.seed = SCATTER_SEED + 2
+	soil_noise.frequency = 0.02
+	var controls := _landscape.build_grid(_paint.bind(soil_noise))
+	return Image.create_from_data(
+		WORLD_SIZE, WORLD_SIZE, false, Image.FORMAT_RF, controls.to_byte_array()
+	)
+
+
+## Grass is the base everywhere green; steep ground shows rock instead of soil.
+func _paint(x: float, z: float, soil_noise: FastNoiseLite) -> float:
+	var index := _grid_index(x, z)
+	var height := _heights[index]
+	var slope := _slopes[index]
+	var desert := _desert[index]
+	var outside := _outside_meadow(x, z)
+	var wild := smoothstep(0.0, 40.0, outside)
+	var rock := smoothstep(
+		lerpf(ROCK_SLOPE_START, WORLD_ROCK_SLOPE_START, wild),
+		lerpf(ROCK_SLOPE_FULL, WORLD_ROCK_SLOPE_FULL, wild), slope
+	)
+	var noise := soil_noise.get_noise_2d(x, z)
+	# High peaks are white everywhere but in the desert.
+	var snow := maxf(_snow[index], smoothstep(80.0, 100.0, height + noise * 20.0) * (1.0 - desert))
+	if snow > 0.0:
+		var cliff := smoothstep(36.0, 46.0, slope)
+		if snow >= 1.0:
+			return _control(LAYER_SNOW, LAYER_ROCK, cliff)
+		return _control(LAYER_ROCK if rock > 0.5 else LAYER_GRASS, LAYER_SNOW, snow * (1.0 - cliff))
+	if desert >= 1.0:
+		return _control(LAYER_SAND, LAYER_RED_ROCK, rock)
+	if desert > 0.0:
+		if rock > 0.5:
+			return _control(LAYER_ROCK, LAYER_RED_ROCK, smoothstep(0.0, 0.25, desert))
+		return _control(LAYER_GRASS, LAYER_SAND, desert)
+	if rock > 0.0 and wild > 0.0:
+		return _control(LAYER_GRASS, LAYER_ROCK, rock)
+	if outside == 0.0 or height < _water[index] + 2.0:
+		var above := height - _water[index]
+		if outside > 0.0:
+			var by_sea := _water[index] <= Landscape.SEA_LEVEL
+			return _control(
+				LAYER_GRASS, LAYER_SAND if by_sea else LAYER_SOIL,
+				smoothstep(2.0, 1.0, above) if by_sea else smoothstep(0.9, 0.3, above)
+			)
+	var soil := smoothstep(0.35, 0.65, noise) * 0.55 * wild
+	if outside < 25.0:
+		var soil_blend: PackedFloat32Array = _generation_result["soil_blend"]
+		var column := clampi(roundi(x), 0, REGION_SIZE - 1)
+		var meadow := soil_blend[clampi(roundi(z), 0, REGION_SIZE - 1) * REGION_SIZE + column]
+		soil = maxf(soil, meadow * (1.0 - outside / 25.0))
+	return _control(LAYER_GRASS, LAYER_ROCK if rock > soil else LAYER_SOIL, maxf(rock, soil))
+
+
+static func _control(base: int, overlay: int, blend: float) -> float:
+	var bits := PackedInt32Array([base << 27 | overlay << 22 | roundi(blend * 255.0) << 14])
+	return bits.to_byte_array().to_float32_array()[0]
 
 
 ## Plants everything through Terrain3D's instancer and returns the instance count.
-func _scatter_vegetation(data: Object, instancer: Object) -> int:
+func _scatter_vegetation(instancer: Object) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SCATTER_SEED
 	var grove_noise := FastNoiseLite.new()
@@ -291,12 +421,11 @@ func _scatter_vegetation(data: Object, instancer: Object) -> int:
 		var chance := smoothstep(-0.05, 0.35, grove_noise.get_noise_2d(position.x, position.z)) + 0.04
 		if rng.randf() > chance or not _is_open_ground(position, 14.0):
 			continue
-		if _nearest_tree_distance(position) < TREE_SPACING or _slope_degrees(data, position) > 18.0:
+		if _nearest_tree_distance(position) < TREE_SPACING or _slope_degrees(position) > 18.0:
 			continue
-		position.y = float(data.call("get_surface_height", position))
-		_tree_positions.append(position)
+		position.y = _surface_height(position.x, position.z)
 		var variant := rng.randi_range(0, TREE_VARIANTS - 1)
-		(trees[variant] as Array[Transform3D]).append(_upright(rng, position, 0.8, 1.2))
+		(trees[variant] as Array[Transform3D]).append(_plant_tree(rng, position, 0.8, 1.2))
 	for variant in range(TREE_VARIANTS):
 		instancer.call("add_transforms", MESH_TREE_FIRST + variant, trees[variant])
 	total += _tree_positions.size()
@@ -309,11 +438,11 @@ func _scatter_vegetation(data: Object, instancer: Object) -> int:
 			)
 			var bare := maxf(
 				soil_blend[z * REGION_SIZE + x],
-				smoothstep(ROCK_SLOPE_START, ROCK_SLOPE_FULL, _slope_degrees(data, position))
+				smoothstep(ROCK_SLOPE_START, ROCK_SLOPE_FULL, _slope_degrees(position))
 			)
 			if rng.randf() < smoothstep(0.25, 0.7, bare):
 				continue
-			position.y = float(data.call("get_surface_height", position))
+			position.y = _surface_height(position.x, position.z)
 			grass.append(_upright(rng, position, 0.7, 1.35))
 	instancer.call("add_transforms", MESH_GRASS, grass)
 	total += grass.size()
@@ -328,13 +457,121 @@ func _scatter_vegetation(data: Object, instancer: Object) -> int:
 			var position := Vector3(rng.randf_range(2.0, 253.0), 0.0, rng.randf_range(2.0, 253.0))
 			if near_trees and _nearest_tree_distance(position) > 7.0:
 				continue
-			if _slope_degrees(data, position) > ROCK_SLOPE_FULL:
+			if _slope_degrees(position) > ROCK_SLOPE_FULL:
 				continue
-			position.y = float(data.call("get_surface_height", position))
+			position.y = _surface_height(position.x, position.z)
 			transforms.append(_upright(rng, position, 0.8, 1.5))
 		instancer.call("add_transforms", MESH_DETAIL_FIRST + detail, transforms)
 		total += transforms.size()
 	return total
+
+
+## Plants the land around the meadow, area by area.
+func _scatter_wild_plants(instancer: Object) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SCATTER_SEED + 3
+	var grove_noise := FastNoiseLite.new()
+	grove_noise.seed = SCATTER_SEED + 4
+	grove_noise.frequency = 0.012
+	var plants := []
+	for mesh_id in range(MESH_ASSETS.size()):
+		plants.append([] as Array[Transform3D])
+
+	var giant := Vector3(GIANT_TREE_POSITION.x, 0.0, GIANT_TREE_POSITION.y)
+	giant.y = _surface_height(giant.x, giant.z) - 0.5
+	(plants[MESH_TREE_FIRST + 2] as Array[Transform3D]).append(
+		_plant_tree(rng, giant, GIANT_TREE_SCALE, GIANT_TREE_SCALE)
+	)
+	var last := WORLD_ORIGIN + WORLD_SIZE - 4
+	for z in range(WORLD_ORIGIN + 4, last, WILD_TREE_CELL):
+		for x in range(WORLD_ORIGIN + 4, last, WILD_TREE_CELL):
+			var position := Vector3(
+				x + rng.randf() * WILD_TREE_CELL, 0.0, z + rng.randf() * WILD_TREE_CELL
+			)
+			var grove := grove_noise.get_noise_2d(position.x, position.z)
+			var mesh_id := _wild_tree_at(position, grove, rng)
+			if mesh_id >= 0 and _nearest_tree_distance(position) > 4.5:
+				position.y = _surface_height(position.x, position.z) - 0.1
+				(plants[mesh_id] as Array[Transform3D]).append(_plant_tree(rng, position, 0.75, 1.45))
+
+	for z in range(WORLD_ORIGIN + 2, last):
+		for x in range(WORLD_ORIGIN + 2, last):
+			var index := _grid_index(x, z)
+			var roll := rng.randf()
+			if roll > WILD_GRASS_CHANCE or not _is_green(index, x, z):
+				continue
+			var position := Vector3(x + rng.randf() - 0.5, 0.0, z + rng.randf() - 0.5)
+			position.y = _surface_height(position.x, position.z)
+			(plants[MESH_GRASS] as Array[Transform3D]).append(_upright(rng, position, 0.95, 1.7))
+			for detail in range(WILD_DETAIL_CHANCES.size()):
+				if rng.randf() > float(WILD_DETAIL_CHANCES[detail]):
+					continue
+				var near_trees := detail == 1 or detail == 2
+				if near_trees and _nearest_tree_distance(position) > 7.0:
+					continue
+				(plants[MESH_DETAIL_FIRST + detail] as Array[Transform3D]).append(
+					_upright(rng, position, 0.8, 1.6)
+				)
+
+	var total := 0
+	for mesh_id in range(plants.size()):
+		instancer.call("add_transforms", mesh_id, plants[mesh_id])
+		total += (plants[mesh_id] as Array).size()
+	return total
+
+
+## Picks the tree mesh that grows at a position, or -1 for open ground.
+func _wild_tree_at(position: Vector3, grove: float, rng: RandomNumberGenerator) -> int:
+	var x := position.x
+	var z := position.z
+	var index := _grid_index(x, z)
+	var height := _heights[index]
+	if (
+		_outside_meadow(x, z) < 4.0 or _slopes[index] > 34.0 or height < _water[index] + 1.0
+		or Vector2(x, z).distance_to(Landscape.TOWN_CENTER) < Landscape.TOWN_RADIUS + 15.0
+		or Vector2(x, z).distance_to(GIANT_TREE_POSITION) < 26.0
+	):
+		return -1
+	# Neighbours in a map cell share a kind, which keeps draw calls low.
+	var kind := absi(hash(Vector2i(floori(x / 64.0), floori(z / 64.0))))
+	if _snow[index] > 0.4 or height > 85.0:
+		var open := height > 120.0 or rng.randf() > 0.05 + smoothstep(0.0, 0.3, grove) * 0.4
+		return -1 if open else MESH_SNOWY_CONIFER
+	if _desert[index] > 0.3:
+		if height < _water[index] + 5.0 and rng.randf() < 0.5:
+			return MESH_PALM
+		return MESH_CACTUS if _slopes[index] < 22.0 and rng.randf() < 0.05 else -1
+	if _water[index] <= Landscape.SEA_LEVEL and height < Landscape.SEA_LEVEL + 3.5:
+		return MESH_PALM if rng.randf() < 0.12 else -1
+	var forest := _landscape.forest_at(x, z)
+	var chance := lerpf(
+		0.02 + smoothstep(0.1, 0.4, grove) * 0.45, 0.5 + smoothstep(-0.3, 0.1, grove) * 0.4, forest
+	)
+	if rng.randf() > chance:
+		return -1
+	var conifers := z < -260.0 or height > 30.0 or (forest > 0.5 and kind % 5 < 3)
+	return MESH_CONIFER_FIRST + kind % 2 if conifers else MESH_TREE_FIRST + kind % TREE_VARIANTS
+
+
+## True where the ground is grass: dry, gentle, and outside the snow and the desert.
+func _is_green(index: int, x: int, z: int) -> bool:
+	return (
+		_snow[index] < 0.35 and _desert[index] < 0.35 and _slopes[index] < 33.0
+		and _heights[index] > _water[index] + (1.6 if _water[index] <= Landscape.SEA_LEVEL else 0.7)
+		and _heights[index] < 80.0 and _outside_meadow(x, z) > 0.0
+	)
+
+
+## Records a tree for spacing and collision, and returns its transform.
+func _plant_tree(
+	rng: RandomNumberGenerator, position: Vector3, minimum_scale: float, maximum_scale: float
+) -> Transform3D:
+	_tree_positions.append(position)
+	var bucket := Vector2i(floori(position.x / TREE_BUCKET), floori(position.z / TREE_BUCKET))
+	(_tree_buckets.get_or_add(bucket, []) as Array).append(Vector2(position.x, position.z))
+	var planted := _upright(rng, position, minimum_scale, maximum_scale)
+	_trunks.append(Vector4(position.x, position.y, position.z, planted.basis.x.length()))
+	return planted
 
 
 func _upright(
@@ -351,32 +588,28 @@ func _is_open_ground(position: Vector3, spawn_clearance: float) -> bool:
 	return Vector2(position.x, position.z).distance_to(SPAWN_POSITION) > spawn_clearance
 
 
+## Exact up to TREE_BUCKET metres; farther trees may be reported as INF.
 func _nearest_tree_distance(position: Vector3) -> float:
 	var nearest := INF
-	for tree in _tree_positions:
-		nearest = minf(nearest, Vector2(tree.x - position.x, tree.z - position.z).length())
+	var here := Vector2(position.x, position.z)
+	var center := Vector2i(floori(here.x / TREE_BUCKET), floori(here.y / TREE_BUCKET))
+	for row in range(-1, 2):
+		for column in range(-1, 2):
+			for tree: Vector2 in _tree_buckets.get(center + Vector2i(column, row), []):
+				nearest = minf(nearest, tree.distance_to(here))
 	return nearest
 
 
 ## Terrain3D instances have no collision, so trunks get simple shared cylinders.
 func _add_tree_colliders(region_root: Node3D) -> void:
-	var body := StaticBody3D.new()
-	body.name = "TreeColliders"
-	region_root.get_node("VegetationRoot").add_child(body)
-	body.owner = region_root
-	var trunk := CylinderShape3D.new()
-	trunk.radius = 0.3
-	trunk.height = 4.0
-	for index in range(_tree_positions.size()):
-		var collision := CollisionShape3D.new()
-		collision.name = "Trunk%03d" % index
-		collision.shape = trunk
-		collision.position = _tree_positions[index] + Vector3.UP * 1.8
-		body.add_child(collision)
-		collision.owner = region_root
+	var colliders := TreeColliders.new()
+	colliders.name = "TreeColliders"
+	colliders.trunks = _trunks
+	region_root.get_node("VegetationRoot").add_child(colliders)
+	colliders.owner = region_root
 
 
-func _add_rocks(region_root: Node3D, data: Object) -> bool:
+func _add_rocks(region_root: Node3D) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SCATTER_SEED + 1
 	var scenes: Array[PackedScene] = []
@@ -393,14 +626,180 @@ func _add_rocks(region_root: Node3D, data: Object) -> bool:
 		var position := Vector3(rng.randf_range(6.0, 249.0), 0.0, rng.randf_range(6.0, 249.0))
 		if not _is_open_ground(position, 10.0) or _nearest_tree_distance(position) < 2.5:
 			continue
-		position.y = float(data.call("get_surface_height", position))
-		var rock := scenes[placed % scenes.size()].instantiate() as Node3D
-		rock.name = "Rock%02d" % placed
-		rock.transform = _upright(rng, position, 0.6, 1.3)
-		region_root.get_node("PropsRoot").add_child(rock)
-		rock.owner = region_root
+		_place_rock(region_root, scenes[placed % scenes.size()], placed, _upright(rng, position, 0.6, 1.3))
+		placed += 1
+	var limit := float(WORLD_SIZE) * 0.5 - 40.0
+	while placed < ROCK_COUNT + WILD_ROCK_COUNT:
+		var position := Vector3(rng.randf_range(-limit, limit), 0.0, rng.randf_range(-limit, limit))
+		var here := Vector2(position.x, position.z)
+		if (
+			_outside_meadow(here.x, here.y) < 8.0 or _nearest_tree_distance(position) < 4.0
+			or _slope_degrees(position) > 40.0
+			or _height_at(here) < Landscape.SEA_LEVEL - 1.5
+			or here.distance_to(Landscape.TOWN_CENTER) < Landscape.TOWN_RADIUS + 10.0
+		):
+			continue
+		# Most are boulders; a few are landmarks.
+		var largest := 6.0 if rng.randf() < 0.12 else 2.4
+		_place_rock(
+			region_root, scenes[placed % scenes.size()], placed, _upright(rng, position, 0.8, largest)
+		)
 		placed += 1
 	return true
+
+
+func _place_rock(region_root: Node3D, scene: PackedScene, number: int, placement: Transform3D) -> void:
+	placement.origin.y = _surface_height(placement.origin.x, placement.origin.z)
+	var rock := scene.instantiate() as Node3D
+	rock.name = "Rock%03d" % number
+	rock.transform = placement
+	region_root.get_node("PropsRoot").add_child(rock)
+	rock.owner = region_root
+
+
+## Adds the sea, lakes, rivers, waterfalls and their mist, and the town marker.
+func _add_water(region_root: Node3D) -> void:
+	var effects := region_root.get_node("EnvironmentEffectsRoot")
+	var falls := PackedVector4Array()
+	for foot in _landscape.waterfall_feet():
+		falls.append(foot)
+
+	var still := ShaderMaterial.new()
+	still.shader = WATER_SHADER
+	still.set_shader_parameter("waterfalls", falls)
+	still.set_shader_parameter("waterfall_count", falls.size())
+	var flowing := still.duplicate() as ShaderMaterial
+	flowing.set_shader_parameter("flows_along_uv", true)
+	flowing.set_shader_parameter("flow_speed", 0.7)
+	flowing.set_shader_parameter("pattern_scale", 0.6)
+	flowing.set_shader_parameter("depth_range", 2.5)
+	var falling := ShaderMaterial.new()
+	falling.shader = WATERFALL_SHADER
+
+	# The sea lies under the whole land, so it also closes the horizon behind the mountains.
+	var sea := PlaneMesh.new()
+	sea.size = Vector2.ONE * WORLD_SIZE * 4.0
+	_add_surface(effects, region_root, "Sea", sea, still, Vector3(0.0, Landscape.SEA_LEVEL, 0.0), INF)
+	for index in range(Landscape.LAKES.size()):
+		var lake := Landscape.LAKES[index]
+		var radius := lake.z * Landscape.LAKE_REACH
+		var disc := CylinderMesh.new()
+		disc.top_radius = radius
+		disc.bottom_radius = radius
+		disc.height = 0.001
+		disc.radial_segments = 48
+		disc.rings = 0
+		disc.cap_bottom = false
+		_add_surface(
+			effects, region_root, "Lake%d" % index, disc, still, Vector3(lake.x, lake.w, lake.y), radius
+		)
+	for pair in [
+		["Rivers", _landscape.build_river_mesh(), flowing],
+		["Waterfalls", _landscape.build_waterfall_mesh(), falling],
+	]:
+		var ribbon := MeshInstance3D.new()
+		ribbon.name = pair[0]
+		ribbon.mesh = pair[1]
+		ribbon.material_override = pair[2]
+		ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		effects.add_child(ribbon)
+		ribbon.owner = region_root
+	for index in range(falls.size()):
+		var mist := _create_mist(falls[index].w)
+		mist.name = "Mist%d" % index
+		mist.position = Vector3(falls[index].x, falls[index].y, falls[index].z)
+		effects.add_child(mist)
+		mist.owner = region_root
+
+	var town := Marker3D.new()
+	town.name = "TownSite"
+	town.gizmo_extents = 20.0
+	town.position = Vector3(
+		Landscape.TOWN_CENTER.x, Landscape.TOWN_HEIGHT, Landscape.TOWN_CENTER.y
+	)
+	region_root.get_node("StructuresRoot").add_child(town)
+	town.owner = region_root
+
+
+func _add_bridges(region_root: Node3D) -> void:
+	var scene := load(VEGETATION_ROOT + "/wooden_bridge.tscn") as PackedScene
+	for index in range(BRIDGES.size()):
+		var crossing := _landscape.river_crossing(BRIDGES[index][0], BRIDGES[index][1])
+		var bridge := scene.instantiate() as Node3D
+		bridge.name = "Bridge%d" % index
+		# The model spans local X, so X points across the stream.
+		var along := Vector3(-crossing.basis.z.z, 0.0, crossing.basis.z.x)
+		var ends := [crossing.origin + along * 9.8, crossing.origin - along * 9.8]
+		var ground := maxf(
+			_surface_height(ends[0].x, ends[0].z), _surface_height(ends[1].x, ends[1].z)
+		)
+		bridge.transform = Transform3D(
+			Basis(along, Vector3.UP, along.cross(Vector3.UP)),
+			Vector3(crossing.origin.x, ground, crossing.origin.z)
+		)
+		region_root.get_node("StructuresRoot").add_child(bridge)
+		bridge.owner = region_root
+
+
+func _add_surface(
+	parent: Node, region_root: Node3D, surface_name: String, mesh: Mesh, material: Material,
+	position: Vector3, radius: float
+) -> void:
+	var surface := WaterSurface.new()
+	surface.name = surface_name
+	surface.mesh = mesh
+	surface.material_override = material
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.position = position
+	surface.radius = radius
+	parent.add_child(surface)
+	surface.owner = region_root
+
+
+func _create_mist(drop: float) -> GPUParticles3D:
+	var size := 3.0 + drop * 0.12
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(4.0, 0.4, 2.5)
+	process.direction = Vector3.UP
+	process.spread = 60.0
+	process.initial_velocity_min = 1.0
+	process.initial_velocity_max = 2.5
+	process.gravity = Vector3(0.0, -0.6, 0.0)
+	process.scale_min = 0.5
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	process.color_ramp = ramp
+	var puff := GradientTexture2D.new()
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(0.5, 0.0)
+	puff.gradient = Gradient.new()
+	puff.gradient.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	puff.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.6), Color(1, 1, 1, 0)])
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = puff
+	material.proximity_fade_enabled = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	quad.material = material
+	var mist := GPUParticles3D.new()
+	mist.amount = 24
+	mist.lifetime = 3.0
+	mist.preprocess = 3.0
+	mist.process_material = process
+	mist.draw_pass_1 = quad
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mist.visibility_aabb = AABB(Vector3(-12, -4, -12), Vector3(24, 16, 24))
+	mist.visibility_range_end = 260.0
+	return mist
 
 
 func _prepare_output_paths() -> bool:

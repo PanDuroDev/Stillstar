@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_controller"]
 [ext_resource type="Resource" path="res://resources/player/default_player_movement.tres" id="2_movement"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_phantom_camera_host"]
 [ext_resource type="PackedScene" path="res://assets/characters/anime_girl/anime_girl.scn" id="6_character"]
 [ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="8_animator"]
+[ext_resource type="Script" path="res://scripts/player/fly_mode.gd" id="9_fly_mode"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
 radius = 0.35
@@ -39,6 +40,9 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
 [node name="PlayerAnimator" type="Node" parent="."]
 script = ExtResource("8_animator")
+
+[node name="FlyMode" type="Node" parent="."]
+script = ExtResource("9_fly_mode")
 
 [node name="CameraRig" type="Node3D" parent="."]
 top_level = true

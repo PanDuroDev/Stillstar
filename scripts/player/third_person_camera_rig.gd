@@ -156,6 +156,11 @@ func get_movement_basis() -> Basis:
 	return Basis(Vector3.UP, deg_to_rad(_yaw))
 
 
+## Full view orientation, including pitch, for free flight.
+func get_view_basis() -> Basis:
+	return Basis.from_euler(Vector3(deg_to_rad(_pitch), deg_to_rad(_yaw), 0.0))
+
+
 ## Phantom Camera creates its third-person shape cast one frame after entering
 ## the tree, so the first applications may be skipped until it exists.
 func _apply_orbit_rotation() -> void:

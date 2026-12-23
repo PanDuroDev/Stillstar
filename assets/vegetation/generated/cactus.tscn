@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/cactus_lod0.res" id="1_yb2od"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/cactus_lod1.res" id="2_x82ic"]
+
+[node name="Cactus" type="Node3D" unique_id=325342532]
+
+[node name="CactusLOD0" type="MeshInstance3D" parent="." unique_id=759301248]
+mesh = ExtResource("1_yb2od")
+
+[node name="CactusLOD1" type="MeshInstance3D" parent="." unique_id=1398316044]
+mesh = ExtResource("2_x82ic")

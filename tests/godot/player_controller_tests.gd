@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_camera_pitch_clamp()
 	_test_animation_selection()
 	_test_jump_forgiveness_and_gravity_curve()
+	_test_swimming_rules()
 	_test_player_scene_contract()
 	await _test_world_composition_and_runtime_movement()
 
@@ -177,6 +178,8 @@ func _test_animation_selection() -> void:
 	_expect(Animator.select_animation(0.0, true, false) == &"Crouch_Idle", "Crouching still must play crouch idle.")
 	_expect(Animator.select_animation(2.2, true, false) == &"Crouch_Fwd", "Crouch movement must play crouch walk.")
 	_expect(Animator.select_animation(7.0, false, true) == &"Jump", "Being airborne must play the jump pose.")
+	_expect(Animator.select_animation(3.0, false, true, true) == &"Swim_Fwd", "Moving in deep water must play the swim stroke.")
+	_expect(Animator.select_animation(0.0, false, true, true) == &"Swim_Idle", "Resting in deep water must tread water.")
 	_expect(is_equal_approx(Animator.playback_speed(&"Idle", 3.0), 1.0), "Idle must play at normal speed.")
 	_expect(Animator.playback_speed(&"Sprint", 7.0) < 1.0, "Gaits must scale to the actual ground speed.")
 
@@ -258,6 +261,89 @@ func _test_jump_forgiveness_and_gravity_curve() -> void:
 	)
 
 
+func _test_swimming_rules() -> void:
+	_expect(PlayerController.resolve_swimming(false, 1.4, 1.35, true), "Deep water must lift the player off the ground.")
+	_expect(not PlayerController.resolve_swimming(false, 1.2, 1.35, false), "Shallow water must be waded.")
+	_expect(PlayerController.resolve_swimming(true, 1.2, 1.35, false), "Bobbing must not interrupt swimming.")
+	_expect(not PlayerController.resolve_swimming(true, 1.2, 1.35, true), "Reaching the shore must end swimming.")
+	_expect(not PlayerController.resolve_swimming(true, -INF, 1.35, false), "Dry land must end swimming.")
+	_expect(PlayerController.calculate_buoyancy(-8.0, 3.0, 1.35, 0.1) > -8.0, "Water must slow a fall.")
+	_expect(PlayerController.calculate_buoyancy(0.0, 1.0, 1.35, 0.1) < 0.0, "A swimmer above the floating depth must sink.")
+
+
+func _test_fly_mode(
+	player: CharacterBody3D, terrain_data: Object, camera_rig: ThirdPersonCameraRig
+) -> void:
+	_place_player_on_surface(player, terrain_data, SPAWN_X, SPAWN_Z)
+	camera_rig.set("_yaw", 0.0)
+	camera_rig.set("_pitch", 0.0)
+	camera_rig.call("_apply_orbit_rotation")
+	var fly_mode := player.get_node("FlyMode") as FlyMode
+	var start := player.global_position
+	var shortcut := InputEventKey.new()
+	shortcut.physical_keycode = KEY_G
+	shortcut.pressed = true
+	_expect(not shortcut.is_action_pressed("toggle_fly_mode", false, true), "G alone must not start flying.")
+	shortcut.ctrl_pressed = true
+	Input.parse_input_event(shortcut)
+	await _wait_physics_frames(3)
+	_expect(fly_mode.is_flying(), "Ctrl + G must start flying.")
+	Input.action_press("move_forward")
+	Input.action_press("jump")
+	await _wait_physics_frames(60)
+	Input.action_release("move_forward")
+	Input.action_release("jump")
+	_expect(player.global_position.y > start.y + 15.0, "Holding jump must climb while flying.")
+	_expect(player.global_position.z < start.z - 15.0, "Flying must follow the view direction.")
+	Input.action_press("crouch")
+	await _wait_physics_frames(120)
+	Input.action_release("crouch")
+	_expect(_ground_error(player, terrain_data) > -0.05, "Flying must stay above the terrain.")
+	fly_mode.toggle()
+	await _wait_physics_frames(30)
+	_expect(not fly_mode.is_flying() and player.is_on_floor(), "Ending flight must return to walking.")
+
+
+## Swims from one shore of a pond to the other, then crosses a bridge on foot.
+func _test_water_and_bridge(
+	world: Node3D, player: CharacterBody3D, terrain_data: Object, camera_rig: ThirdPersonCameraRig
+) -> void:
+	var region := world.get_node("Regions/ValidationMeadow")
+	var pond := region.get_node("EnvironmentEffectsRoot/Lake2") as WaterSurface
+	_place_player_on_surface(player, terrain_data, pond.position.x - 36.0, pond.position.z)
+	camera_rig.set("_yaw", -90.0)
+	camera_rig.call("_apply_orbit_rotation")
+	var swam := false
+	var deepest := 0.0
+	Input.action_press("move_forward")
+	for _frame in range(1500):
+		await physics_frame
+		swam = swam or player.is_swimming()
+		deepest = maxf(deepest, pond.global_position.y - player.global_position.y)
+		if player.global_position.x > pond.position.x + 36.0:
+			break
+	Input.action_release("move_forward")
+	_expect(swam, "Crossing a pond must start swimming.")
+	_expect(deepest < 1.7, "A swimmer must stay at the surface.")
+	_expect(player.global_position.x > pond.position.x + 34.0, "The player must be able to leave the water on the far shore.")
+	_expect(not player.is_swimming(), "Leaving the water must end swimming.")
+
+	var bridge := region.get_node("StructuresRoot/Bridge0") as Node3D
+	var across := bridge.global_basis.x
+	var start := bridge.global_position - across * 14.0
+	_place_player_on_surface(player, terrain_data, start.x, start.z)
+	camera_rig.set("_yaw", rad_to_deg(atan2(-across.x, -across.z)))
+	camera_rig.call("_apply_orbit_rotation")
+	var highest := -INF
+	Input.action_press("move_forward")
+	for _frame in range(480):
+		await physics_frame
+		highest = maxf(highest, bridge.to_local(player.global_position).y)
+	Input.action_release("move_forward")
+	_expect(bridge.to_local(player.global_position).x > 10.0, "The player must be able to walk across a bridge.")
+	_expect(highest > 1.0, "The player must walk on the bridge deck, not through it.")
+
+
 func _test_player_scene_contract() -> void:
 	var player_scene := ResourceLoader.load(PLAYER_SCENE_PATH) as PackedScene
 	_expect(player_scene != null, "The player scene must load as a PackedScene.")
@@ -281,7 +367,7 @@ func _test_player_scene_contract() -> void:
 	var animations := player.get_node_or_null("VisualRoot/Character/AnimationPlayer") as AnimationPlayer
 	_expect(animations != null, "The character must provide its animation player.")
 	if animations != null:
-		for animation in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd", "Jump", "Jump_Land"]:
+		for animation in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd", "Jump", "Jump_Land", "Swim_Fwd", "Swim_Idle"]:
 			_expect(animations.has_animation(animation), "Missing character animation: " + animation)
 			if animations.has_animation(animation):
 				var looped := animations.get_animation(animation).loop_mode == Animation.LOOP_LINEAR
@@ -361,19 +447,19 @@ func _test_world_composition_and_runtime_movement() -> void:
 	_expect(semi_flat_slope_b <= 5.0, "The second semi-flat region must remain walkable (<=5 degrees).")
 
 	for boundary_point in [
-		Vector2(1.0, 128.0),
-		Vector2(255.0, 128.0),
-		Vector2(128.0, 1.0),
-		Vector2(128.0, 255.0),
+		Vector2(-1022.0, 128.0),
+		Vector2(1021.0, 128.0),
+		Vector2(128.0, -1022.0),
+		Vector2(128.0, 1021.0),
 	]:
 		_expect(
 			is_finite(_surface_height(terrain_data, boundary_point.x, boundary_point.y)),
-			"The saved terrain surface must be queryable near every region boundary."
+			"The saved terrain surface must be queryable near every world boundary."
 		)
 	_expect(
-		not is_finite(_surface_height(terrain_data, -1.0, 128.0))
-		and not is_finite(_surface_height(terrain_data, 257.0, 128.0)),
-		"Terrain height queries outside the saved region must be rejected."
+		not is_finite(_surface_height(terrain_data, -1026.0, 128.0))
+		and not is_finite(_surface_height(terrain_data, 1026.0, 128.0)),
+		"Terrain height queries outside the saved world must be rejected."
 	)
 
 	var expected_spawn_y: float = spawn_surface + float(player.movement_config.spawn_clearance)
@@ -542,6 +628,8 @@ func _test_world_composition_and_runtime_movement() -> void:
 			"Floor snap must keep the player attached to the uneven terrain while moving downhill."
 		)
 
+	await _test_water_and_bridge(world, player, terrain_data, camera_rig)
+
 	# Force an obstruction along the Phantom Camera spring path and verify recovery.
 	camera_rig.set("_yaw", 0.0)
 	camera_rig.call("_apply_orbit_rotation")
@@ -577,19 +665,22 @@ func _test_world_composition_and_runtime_movement() -> void:
 		"Phantom Camera must restore camera distance after the obstruction is removed."
 	)
 
-	# The invisible world bounds must stop the player at the region edge.
-	camera_rig.set("_yaw", -90.0)
+	await _test_fly_mode(player, terrain_data, camera_rig)
+
+	# The invisible world bounds must stop a swimmer at the edge of the sea.
+	camera_rig.set("_yaw", 180.0)
 	camera_rig.call("_apply_orbit_rotation")
-	_place_player_on_surface(player, terrain_data, 250.0, SPAWN_Z)
+	_place_player_on_surface(player, terrain_data, 0.0, 1015.0)
+	player.global_position.y = -7.0
 	await _wait_physics_frames(12)
 	Input.action_press("sprint")
 	Input.action_press("move_forward")
 	await _wait_physics_frames(150)
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	_expect(player.global_position.x > 252.0, "Sprinting east must reach the region edge.")
-	_expect(player.global_position.x < 255.0, "The world bounds must keep the player inside the region.")
-	_expect(player.global_position.y > -1.0, "The player must stay on the terrain at the region edge.")
+	_expect(player.global_position.z > 1019.0, "Swimming south must reach the world edge.")
+	_expect(player.global_position.z < 1021.5, "The world bounds must keep the player inside the world.")
+	_expect(player.is_swimming(), "The player must stay afloat at the world edge.")
 
 	# Falling out of the world must return the player to the spawn point.
 	player.velocity = Vector3.ZERO

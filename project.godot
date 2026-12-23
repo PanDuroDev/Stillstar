@@ -60,6 +60,10 @@ secondary_action={
 "deadzone": 0.2,
 "events": [Object(InputEventMouseButton,"button_index":2)]
 }
+toggle_fly_mode={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"ctrl_pressed":true,"physical_keycode":71)]
+}
 pause_game={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6,"pressed":true)]

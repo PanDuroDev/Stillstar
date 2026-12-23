@@ -31,8 +31,8 @@ _shader_parameters = {
 &"general_uniforms": null,
 &"ground_level": null,
 &"macro_variation": null,
-&"macro_variation1": Color(0.94, 1.0, 0.8, 1),
-&"macro_variation2": Color(0.86, 0.97, 0.95, 1),
+&"macro_variation1": Color(1, 0.98, 0.93, 1),
+&"macro_variation2": Color(0.92, 0.97, 1, 1),
 &"macro_variation_slope": null,
 &"mipmap_bias": null,
 &"mipmaps": null,
@@ -42,15 +42,8 @@ _shader_parameters = {
 &"noise2_scale": null,
 &"noise_texture": SubResource("NoiseTexture2D_bwfns"),
 &"private": null,
-&"region_blend": null,
-&"world_background_noise": null,
-&"world_noise_fragment_normals": null,
-&"world_noise_height": 45.0,
-&"world_noise_lod_distance": null,
-&"world_noise_max_octaves": null,
-&"world_noise_min_octaves": null,
-&"world_noise_offset": null,
-&"world_noise_scale": 4.0
+&"region_blend": null
 }
-world_background = 2
+world_background = 0
 macro_variation_enabled = true
+projection_enabled = true

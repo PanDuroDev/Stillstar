@@ -24,6 +24,7 @@ const ANIMATIONS := {
 	"Idle": "Idle_Loop", "Walk": "Walk_Loop", "Jog_Fwd": "Jog_Fwd_Loop", "Sprint": "Sprint_Loop",
 	"Crouch_Idle": "Crouch_Idle_Loop", "Crouch_Fwd": "Crouch_Fwd_Loop",
 	"Jump": "Jump_Loop", "Jump_Land": "Jump_Land",
+	"Swim_Fwd": "Swim_Fwd_Loop", "Swim_Idle": "Swim_Idle_Loop",
 }
 ## Character bone -> animation bone; SIDE expands to L and R.
 const BONES := {

@@ -10,6 +10,8 @@ const Builder = preload("res://scripts/vegetation/procedural_vegetation_builder.
 const FOLIAGE_SHADER = preload("res://resources/shaders/foliage_wind.gdshader")
 const OUTPUT := "res://assets/vegetation/generated"
 const PROP_SHADER = preload("res://resources/shaders/stylized_prop.gdshader")
+const FIR_TEXTURE := OUTPUT + "/fir_skirt.png"
+const PROPS := "res://assets/props"
 const LEAF_TEXTURE := OUTPUT + "/leaf_twig.png"
 const BARK := "res://assets/vegetation/bark/bark_brown_02/bark_brown_02_"
 const POLYHAVEN := "res://assets/vegetation/polyhaven"
@@ -35,7 +37,15 @@ const TREES := [
 	["tree_broadleaf_c", 9311, 13.5, 0.33],
 ]
 ## Radial sides, leaf fraction, and deepest branch level with bark, per level of detail.
-const TREE_LODS := [[10, 0.55, 3], [6, 0.26, 2], [4, 0.12, 1]]
+const TREE_LODS := [[10, 0.55, 3], [6, 0.26, 2], [4, 0.12, 1], [3, 0.045, 0]]
+## Name, seed, height, trunk radius, dark and light needle colours.
+const CONIFERS := [
+	["tree_conifer_a", 6101, 15.0, 0.26, Color("2f7a5c"), Color("6fae68")],
+	["tree_conifer_b", 6203, 11.0, 0.2, Color("2f7a5c"), Color("6fae68")],
+	["tree_conifer_snow", 6311, 13.0, 0.24, Color("4f8390"), Color("f4f9ff")],
+]
+## Radial sides and tiers per level of detail.
+const CONIFER_LODS := [[16, 8], [12, 8], [8, 6], [6, 4]]
 
 var _failed := false
 
@@ -44,9 +54,12 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	if OS.get_cmdline_user_args().has("--textures"):
 		_check(Builder.build_leaf_image(515, 512).save_png(LEAF_TEXTURE), LEAF_TEXTURE)
+		_check(Builder.build_fir_image(616, 512).save_png(FIR_TEXTURE), FIR_TEXTURE)
 	else:
 		_build_grass()
 		_build_trees()
+		_build_cactus()
+		_build_blender_props()
 		_build_detail_models()
 		_build_rocks()
 	quit(1 if _failed else 0)
@@ -80,6 +93,52 @@ func _build_trees() -> void:
 				Builder.build_tree(tree[1], tree[2], tree[3], lod[0], lod[1], lod[2]), [bark, leaves]
 			))
 		_save_scene(tree[0], lods)
+
+	for tree: Array in CONIFERS:
+		var needles := leaves.duplicate() as ShaderMaterial
+		needles.set_shader_parameter("albedo_texture", _texture(FIR_TEXTURE))
+		_set_palette(needles, tree[4], tree[5], Vector2(0.0, 0.8))
+		_save(needles, OUTPUT + "/%s_material.tres" % tree[0])
+		var lods: Array[Mesh] = []
+		for lod: Array in CONIFER_LODS:
+			lods.append(_with_materials(
+				Builder.build_conifer(tree[1], tree[2], tree[3], lod[0], lod[1]), [bark, needles]
+			))
+		_save_scene(tree[0], lods)
+
+
+func _build_cactus() -> void:
+	var material := _foliage_material(0.0, 3.0)
+	material.set_shader_parameter("albedo_tint", Color("5fa06a"))
+	material.set_shader_parameter("height_shade", 0.4)
+	_save(material, OUTPUT + "/cactus_material.tres")
+	_save_scene("cactus", [
+		_with_materials(Builder.build_cactus(12), [material]),
+		_with_materials(Builder.build_cactus(5), [material]),
+	])
+
+
+## Gives the models from tools/build_blender_props.py the project's materials.
+func _build_blender_props() -> void:
+	var bark := load(OUTPUT + "/bark_material.tres") as Material
+	var fronds := _foliage_material(0.18, 8.0)
+	fronds.set_shader_parameter("albedo_tint", Color("6fb35a"))
+	fronds.set_shader_parameter("color_variation", 0.3)
+	_save(fronds, OUTPUT + "/palm_material.tres")
+	var palm := (load(PROPS + "/palm.glb") as PackedScene).instantiate()
+	var lods: Array[Mesh] = []
+	for lod in range(3):
+		var node := palm.find_child("PalmLOD%d" % lod, true, false) as MeshInstance3D
+		lods.append(_with_materials(node.mesh.duplicate(), [bark, fronds]))
+	_save_scene("tree_palm", lods)
+	palm.free()
+
+	var source := (load(PROPS + "/wooden_bridge.glb") as PackedScene).instantiate()
+	var mesh := (source.find_child("Bridge", true, false) as MeshInstance3D).mesh.duplicate() as Mesh
+	source.free()
+	var wood := _prop_material(BARK + "diffuse.jpg", Color("8a5a3a"), Color("cf9c66"), 0.0)
+	_save(wood, OUTPUT + "/wood_material.tres")
+	_save_static_body("wooden_bridge", _with_materials(mesh, [wood]), mesh.create_trimesh_shape())
 
 
 func _build_detail_models() -> void:
@@ -128,28 +187,30 @@ func _build_rocks() -> void:
 		)
 		_save(material, OUTPUT + "/%s_material.tres" % rock_name)
 		mesh.surface_set_material(0, material)
-		_save(mesh, OUTPUT + "/%s_mesh.res" % rock_name)
-		var shape := mesh.create_convex_shape(true, true)
-		_save(shape, OUTPUT + "/%s_shape.res" % rock_name)
-
-		var body := StaticBody3D.new()
-		body.name = rock_name.to_pascal_case()
-		var visual := MeshInstance3D.new()
-		visual.name = "Mesh"
-		visual.mesh = mesh
-		body.add_child(visual)
-		visual.owner = body
-		var collision := CollisionShape3D.new()
-		collision.name = "CollisionShape3D"
-		collision.shape = shape
-		body.add_child(collision)
-		collision.owner = body
-		var scene := PackedScene.new()
-		scene.pack(body)
-		_save(scene, OUTPUT + "/%s.tscn" % rock_name)
-		body.free()
+		_save_static_body(rock_name, mesh, mesh.create_convex_shape(true, true))
 		source.free()
-		print("Built ", rock_name)
+
+
+func _save_static_body(asset_name: String, mesh: Mesh, shape: Shape3D) -> void:
+	_save(mesh, OUTPUT + "/%s_mesh.res" % asset_name)
+	_save(shape, OUTPUT + "/%s_shape.res" % asset_name)
+	var body := StaticBody3D.new()
+	body.name = asset_name.to_pascal_case()
+	var visual := MeshInstance3D.new()
+	visual.name = "Mesh"
+	visual.mesh = mesh
+	body.add_child(visual)
+	visual.owner = body
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	collision.shape = shape
+	body.add_child(collision)
+	collision.owner = body
+	var scene := PackedScene.new()
+	scene.pack(body)
+	_save(scene, OUTPUT + "/%s.tscn" % asset_name)
+	body.free()
+	print("Built ", asset_name)
 
 
 func _foliage_material(wind_strength: float, sway_height: float) -> ShaderMaterial:

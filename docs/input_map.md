@@ -15,6 +15,7 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | jump | Space / A | Jump while grounded |
 | sprint | Left or Right Shift / Left stick click | Sprint modifier |
 | crouch | Left or Right Ctrl / B | Crouch modifier |
+| toggle_fly_mode | Ctrl + G | Debug builds only: fly through the world. Jump climbs, crouch descends, and sprint flies faster |
 
 ## Interaction
 

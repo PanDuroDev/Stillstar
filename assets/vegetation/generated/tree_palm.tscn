@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_palm_lod0.res" id="1_1eowd"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_palm_lod1.res" id="2_qnodr"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_palm_lod2.res" id="3_a11sm"]
+
+[node name="TreePalm" type="Node3D" unique_id=232846844]
+
+[node name="TreePalmLOD0" type="MeshInstance3D" parent="." unique_id=787938112]
+mesh = ExtResource("1_1eowd")
+
+[node name="TreePalmLOD1" type="MeshInstance3D" parent="." unique_id=1336219237]
+mesh = ExtResource("2_qnodr")
+
+[node name="TreePalmLOD2" type="MeshInstance3D" parent="." unique_id=546948872]
+mesh = ExtResource("3_a11sm")

@@ -24,13 +24,30 @@ func _initialize() -> void:
 	_expect(grass.get_aabb().end.y <= 0.37, "Grass must respect its maximum height.")
 
 	for tree_name in ["tree_broadleaf_a", "tree_broadleaf_b", "tree_broadleaf_c"]:
-		_expect_shrinking_lods(tree_name, 3)
+		_expect_shrinking_lods(tree_name, 4)
+	for conifer_name in ["tree_conifer_a", "tree_conifer_b", "tree_conifer_snow"]:
+		_expect_shrinking_lods(conifer_name, 4)
+	_expect_shrinking_lods("tree_palm", 3)
+	_expect_shrinking_lods("cactus", 2)
 	_expect_shrinking_lods("grass_clump", 2)
 	for rock_name in ["rock_boulder", "rock_mossy_a", "rock_mossy_b", "rock_mossy_c"]:
 		var rock := (load(GENERATED.path_join(rock_name + ".tscn")) as PackedScene).instantiate()
 		var shape := rock.get_node("CollisionShape3D") as CollisionShape3D
 		_expect(shape.shape is ConvexPolygonShape3D, rock_name + " must be solid.")
 		rock.free()
+
+	var conifer := Builder.build_conifer(6101, 15.0, 0.26, 16, 8)
+	_expect(
+		conifer.get_faces() == Builder.build_conifer(6101, 15.0, 0.26, 16, 8).get_faces(),
+		"The same seed must rebuild the same conifer."
+	)
+	_expect(absf(conifer.get_aabb().end.y - 15.0) < 1.0, "Conifer height must stay near its target.")
+	var bridge := (load(GENERATED + "/wooden_bridge.tscn") as PackedScene).instantiate()
+	_expect(
+		(bridge.get_node("CollisionShape3D") as CollisionShape3D).shape is ConcavePolygonShape3D,
+		"The bridge must be solid along its arched deck."
+	)
+	bridge.free()
 
 	print("Vegetation tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)

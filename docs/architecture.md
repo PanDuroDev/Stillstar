@@ -4,7 +4,7 @@
 
 The project contains a small Terrain3D authoring validation region and the first replaceable player prototype. This is a technical foundation, not a finished playable level or production open world.
 
-The first representative region is scenes/world/regions/validation_meadow.tscn. It is a 256 m × 256 m Terrain3D validation scene, not a production biome or completed world.
+The first representative region is scenes/world/regions/validation_meadow.tscn. It began as a 256 m × 256 m validation meadow and now holds the whole 2 km × 2 km world built around it.
 
 ## Scene Structure
 
@@ -37,10 +37,12 @@ The in-house World Region Builder creates scenes from this template and validate
 validation_meadow is the initial Terrain3D authoring proof:
 
 - A real Terrain3D 1.1.0 node under TerrainRoot.
-- A 256 × 256 vertex terrain region at 1 m vertex spacing, aligned to the project grid origin.
-- Generated height data with hills and slopes.
-- Three controlled texture layers: grass, soil, and rock on steep ground.
-- Terrain3D-instanced trees, grass, ferns, shrubs, and flowers, with shared trunk colliders under VegetationRoot.
+- 64 terrain regions of 256 × 256 vertices at 1 m vertex spacing, aligned to the project grid origin and covering -1024 m to 1023 m on X and Z. The original meadow is unchanged at 0 m to 255 m.
+- Generated height data. scripts/world/landscape_builder.gd shapes everything outside the meadow; the Procedural Terrain Generator still owns the meadow.
+- Six controlled texture layers: grass, soil, rock, snow, sand, and red rock.
+- Terrain3D-instanced trees, grass, ferns, shrubs, and flowers, with trunk colliders that scripts/world/tree_colliders.gd builds on load.
+- The sea, lakes, rivers, waterfalls, and mist under EnvironmentEffectsRoot. Lakes and the sea are WaterSurface nodes, which the player can swim in; rivers are shallow enough to wade.
+- Bridges and the TownSite marker under StructuresRoot. The ground within 135 m of the marker is level and free of trees and rocks.
 - Solid rocks under PropsRoot.
 
 Terrain map data, the asset list, the material, and source textures are stored under resources/terrain/validation_meadow/; see world_regions.md for the full authoring convention.
@@ -85,7 +87,7 @@ Named input actions are defined in project.godot. See input_map.md and player_co
 
 ## Future Region Alignment and Streaming
 
-Use the grid and origin rules in world_regions.md. Future 256 m regions should align to integer multiples of the same grid and vertex spacing. Do not implement streaming, world partitioning, cross-region blending, or automatic edge stitching in this milestone.
+Use the grid and origin rules in world_regions.md. Further 256 m regions should align to integer multiples of the same grid and vertex spacing. Do not implement streaming, world partitioning, cross-region blending, or automatic edge stitching in this milestone.
 
 Profile multiple representative regions first. Add streaming only when memory, scene-load time, and frame-time measurements show it is needed.
 

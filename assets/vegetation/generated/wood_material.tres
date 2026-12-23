@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/stylized_prop.gdshader" id="1_q4rd8"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_diffuse.jpg" id="2_3e6ny"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_q4rd8")
+shader_parameter/albedo_texture = ExtResource("2_3e6ny")
+shader_parameter/dark_color = Color(0.5411765, 0.3529412, 0.22745098, 1)
+shader_parameter/light_color = Color(0.8117647, 0.6117647, 0.4, 1)
+shader_parameter/luminance_range = null
+shader_parameter/detail_blur = null
+shader_parameter/top_color = null
+shader_parameter/top_coverage = 0.0
+shader_parameter/shade_tint = null

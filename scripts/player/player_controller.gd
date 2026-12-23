@@ -11,9 +11,13 @@ extends CharacterBody3D
 @onready var _visual_root: Node3D = $VisualRoot
 @onready var _camera_rig: ThirdPersonCameraRig = get_node_or_null(camera_rig_path) as ThirdPersonCameraRig
 
+## The swim stroke lies flat, so the body is raised to keep the back at the surface.
+const SWIM_STROKE_LIFT := 0.3
+
 var _capsule_shape: CapsuleShape3D
 var _current_height: float = 1.8
 var _is_crouched: bool = false
+var _is_swimming: bool = false
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 
@@ -68,6 +72,23 @@ static func calculate_vertical_velocity(
 	return vertical_velocity - maxf(effective_gravity, 0.0) * maxf(delta, 0.0)
 
 
+## Floating starts once the water carries the player and ends when wading depth returns.
+static func resolve_swimming(
+	was_swimming: bool, water_depth: float, float_depth: float, is_grounded: bool
+) -> bool:
+	if water_depth > float_depth:
+		return true
+	return was_swimming and not is_grounded and water_depth > float_depth - 0.3
+
+
+## Eases the player up or down to the floating depth.
+static func calculate_buoyancy(
+	vertical_velocity: float, water_depth: float, float_depth: float, delta: float
+) -> float:
+	var target := clampf((water_depth - float_depth) * 4.0, -2.5, 2.5)
+	return move_toward(vertical_velocity, target, 24.0 * maxf(delta, 0.0))
+
+
 static func should_respawn(height: float, respawn_height: float) -> bool:
 	return height < respawn_height
 
@@ -114,7 +135,24 @@ func is_crouching() -> bool:
 	return _is_crouched
 
 
+func is_swimming() -> bool:
+	return _is_swimming
+
+
+## Depth of the player's feet below the highest water surface here; negative when dry.
+func _water_depth() -> float:
+	var depth := -INF
+	for surface: WaterSurface in get_tree().get_nodes_in_group(WaterSurface.GROUP):
+		if surface.covers(global_position):
+			depth = maxf(depth, surface.global_position.y - global_position.y)
+	return depth
+
+
 func _physics_process(delta: float) -> void:
+	var water_depth := _water_depth()
+	_is_swimming = resolve_swimming(
+		_is_swimming, water_depth, movement_config.float_depth, is_on_floor()
+	)
 	_update_crouch_state()
 	_update_capsule_height(delta)
 
@@ -132,6 +170,8 @@ func _physics_process(delta: float) -> void:
 	var wish_direction := movement_basis * Vector3(move_input.x, 0.0, move_input.y)
 	var is_sprinting := Input.is_action_pressed("sprint") and not _is_crouched
 	var target_speed := movement_config.speed_for(_is_crouched, is_sprinting)
+	if _is_swimming:
+		target_speed = movement_config.swim_speed
 	var horizontal_velocity := calculate_horizontal_velocity(
 		velocity,
 		wish_direction,
@@ -149,12 +189,13 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_left = movement_config.jump_buffer_time
 	var jump_requested := resolve_jump_requested(
-		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched
+		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched or _is_swimming
 	)
 	if jump_requested:
 		_jump_buffer_left = 0.0
 		_coyote_time_left = 0.0
 
+	var previous_vertical_velocity := velocity.y
 	velocity.x = horizontal_velocity.x
 	velocity.z = horizontal_velocity.z
 	velocity.y = calculate_vertical_velocity(
@@ -169,6 +210,10 @@ func _physics_process(delta: float) -> void:
 		Input.is_action_just_released("jump"),
 		movement_config.jump_cut_multiplier
 	)
+	if _is_swimming:
+		velocity.y = calculate_buoyancy(
+			previous_vertical_velocity, water_depth, movement_config.float_depth, delta
+		)
 
 	if is_on_floor() and velocity.y <= 0.0:
 		_try_step_up(horizontal_velocity * delta)
@@ -178,14 +223,31 @@ func _physics_process(delta: float) -> void:
 		_place_at_spawn()
 		return
 
+	var is_stroking := _is_swimming and wish_direction.length_squared() > 0.001
+	_visual_root.position.y = move_toward(
+		_visual_root.position.y, SWIM_STROKE_LIFT if is_stroking else 0.0, delta
+	)
 	if wish_direction.length_squared() > 0.001:
-		var facing_direction := wish_direction.normalized()
-		var target_yaw := atan2(-facing_direction.x, -facing_direction.z)
-		_visual_root.rotation.y = lerp_angle(
-			_visual_root.rotation.y,
-			target_yaw,
-			1.0 - exp(-movement_config.rotation_speed * delta)
-		)
+		face_direction(wish_direction, delta)
+
+
+## Turns the visible character towards a direction without rotating the body.
+func face_direction(direction: Vector3, delta: float) -> void:
+	_visual_root.rotation.y = lerp_angle(
+		_visual_root.rotation.y,
+		atan2(-direction.x, -direction.z),
+		1.0 - exp(-movement_config.rotation_speed * delta)
+	)
+
+
+## Terrain height below a position, or -INF outside the terrain.
+func ground_height_at(point: Vector3) -> float:
+	var terrain := get_node_or_null(terrain_path)
+	var terrain_data: Object = terrain.get("data") as Object if terrain != null else null
+	if terrain_data == null:
+		return -INF
+	var height: float = terrain_data.call("get_surface_height", point)
+	return height if is_finite(height) else -INF
 
 
 func _try_step_up(horizontal_motion: Vector3) -> bool:

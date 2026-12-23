@@ -1,16 +1,20 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod0.res" id="1_l7yqv"]
-[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod1.res" id="2_l8jii"]
-[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod2.res" id="3_de6sr"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod0.res" id="1_l8jii"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod1.res" id="2_de6sr"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod2.res" id="3_lvwda"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod3.res" id="4_v468a"]
 
-[node name="TreeBroadleafC" type="Node3D" unique_id=1578808978]
+[node name="TreeBroadleafC" type="Node3D" unique_id=1127033279]
 
-[node name="TreeBroadleafCLOD0" type="MeshInstance3D" parent="." unique_id=662546441]
-mesh = ExtResource("1_l7yqv")
+[node name="TreeBroadleafCLOD0" type="MeshInstance3D" parent="." unique_id=477318232]
+mesh = ExtResource("1_l8jii")
 
-[node name="TreeBroadleafCLOD1" type="MeshInstance3D" parent="." unique_id=1465385380]
-mesh = ExtResource("2_l8jii")
+[node name="TreeBroadleafCLOD1" type="MeshInstance3D" parent="." unique_id=198621692]
+mesh = ExtResource("2_de6sr")
 
-[node name="TreeBroadleafCLOD2" type="MeshInstance3D" parent="." unique_id=1061488588]
-mesh = ExtResource("3_de6sr")
+[node name="TreeBroadleafCLOD2" type="MeshInstance3D" parent="." unique_id=1926105093]
+mesh = ExtResource("3_lvwda")
+
+[node name="TreeBroadleafCLOD3" type="MeshInstance3D" parent="." unique_id=1528475732]
+mesh = ExtResource("4_v468a")

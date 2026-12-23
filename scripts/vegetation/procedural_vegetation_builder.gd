@@ -88,6 +88,103 @@ static func build_tree(
 	return mesh
 
 
+## Builds a conifer: surface 0 is the trunk, surface 1 is stacked, drooping skirts.
+static func build_conifer(
+	seed_value: int, height: float, trunk_radius: float, sides: int, tiers: int
+) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var tree := {
+		"vertices": PackedVector3Array(), "normals": PackedVector3Array(),
+		"uvs": PackedVector2Array(), "indices": PackedInt32Array(),
+	}
+	var trunk: Array[Vector3] = [Vector3(0.0, -0.4, 0.0), Vector3.UP * height * 0.5, Vector3.UP * height * 0.95]
+	_add_tube(tree, trunk, trunk_radius, trunk_radius * 0.15, maxi(sides / 2, 3), true)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for tier in range(tiers):
+		var t := float(tier) / float(tiers)
+		var reach := height * 0.25 * pow(1.0 - t, 0.8) + 0.25
+		var top := height * lerpf(0.14, 1.0, t) + height * 0.95 / float(tiers)
+		top = minf(top, height * 1.02)
+		var drop := height * 1.25 / float(tiers) * lerpf(1.0, 0.8, t)
+		var turn := rng.randf_range(0.0, TAU)
+		var center := Vector3(rng.randf_range(-0.1, 0.1), top, rng.randf_range(-0.1, 0.1))
+		for side in range(sides):
+			var first := vertices.size()
+			for ring: Array in [[0.03, 0.0], [0.55, 0.42], [1.0, 1.0]]:
+				for corner in range(2):
+					var edge := side + corner
+					var angle := turn + TAU * float(edge % sides) / float(sides)
+					var outward := Vector3(cos(angle), 0.0, sin(angle))
+					# Every other rib is longer, which breaks up the round rim.
+					var rib := 1.0 if edge % 2 == 0 else 0.84
+					vertices.append(
+						center + outward * reach * float(ring[0]) * rib + Vector3.DOWN * drop * float(ring[1]) * rib
+					)
+					normals.append((outward + Vector3.UP * 0.55).normalized())
+					uvs.append(Vector2(float(side % 4 + corner) * 0.25, float(ring[1])))
+			for ring in range(2):
+				var a := first + ring * 2
+				indices.append_array([a, a + 1, a + 3, a, a + 3, a + 2])
+	var mesh := ArrayMesh.new()
+	_add_surface(
+		mesh, tree["vertices"], tree["normals"], tree["uvs"], tree["indices"],
+		PackedColorArray(), true
+	)
+	_add_surface(mesh, vertices, normals, uvs, indices, PackedColorArray(), false)
+	return mesh
+
+
+## Paints overlapping rows of hanging fir boughs; the tips are light and the rim is ragged.
+static func build_fir_image(seed_value: int, size: int) -> Image:
+	const ROWS := 7
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var image := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.4, 0.4, 0.4, 0.0))
+	image.fill_rect(Rect2i(0, 0, size, int(size * 0.72)), Color(0.28, 0.28, 0.28, 1.0))
+	for row in range(ROWS - 1, -1, -1):
+		var top := size * (float(row) / ROWS * 0.86 - 0.06)
+		for column in range(13):
+			var x := size * (float(column) + (0.5 if row % 2 == 0 else 0.0)) / 13.0
+			x += rng.randf_range(-0.015, 0.015) * size
+			var length := size * rng.randf_range(0.2, 0.25)
+			var angle := PI + rng.randf_range(-0.16, 0.16)
+			var tone := rng.randf_range(0.52, 0.7)
+			# Copies past both edges let the texture wrap around the tree.
+			for shift in [-size, 0, size]:
+				_paint_leaf(image, Vector2(x + shift, top), angle, length, length * 0.2, Color(tone, tone, tone))
+				_paint_leaf(
+					image, Vector2(x + shift, top + length * 0.4), angle, length * 0.58, length * 0.09,
+					Color.WHITE * (tone + 0.22)
+				)
+	return image
+
+
+## Builds a branched cactus from capsules.
+static func build_cactus(radial_sides: int) -> ArrayMesh:
+	# Radius, length, position, and tilt around Z in degrees.
+	const PARTS := [
+		[0.3, 3.4, Vector3(0.0, 1.5, 0.0), 0.0],
+		[0.19, 1.1, Vector3(0.45, 1.5, 0.0), 90.0], [0.19, 1.4, Vector3(0.85, 1.95, 0.0), 0.0],
+		[0.17, 1.0, Vector3(-0.4, 1.95, 0.0), 90.0], [0.17, 1.1, Vector3(-0.75, 2.3, 0.0), 0.0],
+	]
+	var tool := SurfaceTool.new()
+	for part: Array in PARTS:
+		var capsule := CapsuleMesh.new()
+		capsule.radius = part[0]
+		capsule.height = part[1]
+		capsule.radial_segments = radial_sides
+		capsule.rings = 2
+		tool.append_from(capsule, 0, Transform3D(
+			Basis(Vector3.BACK, deg_to_rad(part[3])), part[2]
+		))
+	return tool.commit()
+
+
 ## Paints a round cluster of broad leaves; brightness is the tone the leaf material colours.
 static func build_leaf_image(seed_value: int, size: int) -> Image:
 	var rng := RandomNumberGenerator.new()

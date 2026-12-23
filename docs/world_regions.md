@@ -19,6 +19,8 @@ The first validation region establishes a modest default tile of **256 m × 256 
 - Grid coordinate: (floor(world_x / 256), floor(world_z / 256)).
 - Logical region ownership uses half-open bounds: [min_x, max_x) × [min_z, max_z). This assigns a shared boundary to exactly one logical region and avoids duplicate placement. Terrain3D retains control of its own heightmap edge representation.
 
+The world extends the meadow with 63 more tiles in the same Terrain3D node, from grid coordinate (-4, -4) to (3, 3). Its areas, lakes, river courses, sea level, and town site are constants at the top of scripts/world/landscape_builder.gd: change them there, then regenerate the world.
+
 Future regions must use integer multiples of the same grid spacing and must align their origin and vertex spacing. Do not rotate terrain tiles to connect them.
 
 ## Terrain Data and Resources

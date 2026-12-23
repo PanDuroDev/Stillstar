@@ -2,6 +2,7 @@ extends SceneTree
 ## Opens the validation region and verifies saved Terrain3D maps and instancer data.
 
 
+const Landscape = preload("res://scripts/world/landscape_builder.gd")
 const EXTENSION_PATH := "res://addons/terrain_3d/terrain.gdextension"
 
 
@@ -63,13 +64,19 @@ func _run() -> void:
 		return
 
 	var region_count: int = data.call("get_region_count")
-	if region_count < 1:
-		push_error("The Terrain3D node did not load any persisted terrain regions.")
+	if region_count != 64:
+		push_error("The world must load 64 terrain regions. Found: " + str(region_count))
 		quit(1)
 		return
 
-	var height_range: Vector2 = data.call("get_height_range")
-	var measured_relief := absf(height_range.y - height_range.x)
+	var lowest := INF
+	var highest := -INF
+	for z in range(0, 256, 2):
+		for x in range(0, 256, 2):
+			var height := float(data.call("get_height", Vector3(x, 0.0, z)))
+			lowest = minf(lowest, height)
+			highest = maxf(highest, height)
+	var measured_relief := highest - lowest
 	if measured_relief < 8.0 or measured_relief > 12.0:
 		push_error(
 			"The persisted meadow must have 8-12 m relief. Measured: "
@@ -104,19 +111,19 @@ func _run() -> void:
 		return
 
 	var texture_count: int = assets.call("get_texture_count")
-	if texture_count < 3:
-		push_error("The Terrain3D asset list must contain grass, soil, and rock layers.")
+	if texture_count < 6:
+		push_error("The asset list must contain grass, soil, rock, snow, sand, and red rock layers.")
 		quit(1)
 		return
 
 	var mesh_count: int = assets.call("get_mesh_count")
-	if mesh_count < 8:
+	if mesh_count < 13:
 		push_error("The Terrain3D asset list is missing vegetation mesh assets.")
 		quit(1)
 		return
 
 	var saved_vegetation_instances := _count_saved_instances(data, 0)
-	if saved_vegetation_instances < 20000:
+	if saved_vegetation_instances < 200000:
 		push_error(
 			"The Terrain3D region did not reload the expected saved foliage transforms. "
 			+ "Found: " + str(saved_vegetation_instances)
@@ -124,13 +131,28 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# Mesh ids 1 to 3 are the tree variants; every trunk needs a collider.
+	# Every trunk needs a collider: broadleaf trees, conifers, cacti, and palms.
 	var tree_count := 0
-	for mesh_id in range(1, 4):
-		tree_count += _count_saved_instances(data, mesh_id)
-	var tree_colliders := region_root_node(terrain).get_node_or_null("VegetationRoot/TreeColliders")
-	if tree_count < 60 or tree_colliders == null or tree_colliders.get_child_count() != tree_count:
+	for mesh_id in [1, 2, 3, 8, 9, 10, 11, 12]:
+		var count := _count_saved_instances(data, mesh_id)
+		if count < 10:
+			push_error("Tree mesh %d is missing from the world." % mesh_id)
+			quit(1)
+			return
+		tree_count += count
+	var tree_colliders := region_root.get_node_or_null("VegetationRoot/TreeColliders") as TreeColliders
+	var solid_count := 0
+	if tree_colliders != null:
+		for body: StaticBody3D in tree_colliders.get_children():
+			solid_count += body.get_shape_owners().size()
+	if tree_count < 3000 or solid_count != tree_count:
 		push_error("Trees and trunk colliders do not match. Trees: " + str(tree_count))
+		quit(1)
+		return
+
+	var problem := _check_landscape(region_root, data)
+	if not problem.is_empty():
+		push_error(problem)
 		quit(1)
 		return
 
@@ -164,8 +186,54 @@ func _run() -> void:
 	quit(0)
 
 
-func region_root_node(terrain: Object) -> Node:
-	return (terrain as Node).get_parent().get_parent()
+## Checks the areas around the meadow. Returns the first problem, or an empty string.
+func _check_landscape(region_root: Node3D, data: Object) -> String:
+	const GRASS := 0
+	const SNOW := 3
+	const SAND := 4
+	for area in [
+		["snowfield", Vector3(-100, 0, -640), SNOW], ["desert", Vector3(700, 0, 480), SAND],
+		["town site", Vector3(60, 0, 530), GRASS],
+	]:
+		if int(data.call("get_control_base_id", area[1])) != area[2]:
+			return "The %s is painted with the wrong ground layer." % area[0]
+
+	for angle in range(0, 360, 15):
+		for distance in [0.0, 60.0, Landscape.TOWN_RADIUS]:
+			var offset := Vector2.from_angle(deg_to_rad(angle)) * float(distance)
+			var point := Landscape.TOWN_CENTER + offset
+			var height := float(data.call("get_height", Vector3(point.x, 0.0, point.y)))
+			if absf(height - Landscape.TOWN_HEIGHT) > 0.5:
+				return "The town site must stay level."
+	for prop: Node3D in region_root.get_node("PropsRoot").get_children():
+		if Vector2(prop.position.x, prop.position.z).distance_to(Landscape.TOWN_CENTER) < Landscape.TOWN_RADIUS:
+			return "The town site must stay free of rocks."
+
+	var effects := region_root.get_node("EnvironmentEffectsRoot")
+	for lake in Landscape.LAKES:
+		if float(data.call("get_height", Vector3(lake.x, 0.0, lake.y))) > lake.w - 2.0:
+			return "Every lake must be deep enough to swim in."
+	if effects.find_children("Lake*", "WaterSurface", false, true).size() != Landscape.LAKES.size():
+		return "Every lake needs a water surface."
+	if effects.get_node_or_null("Sea") == null or effects.get_node_or_null("Rivers") == null:
+		return "The sea or the rivers are missing."
+	if float(data.call("get_height", Vector3(0, 0, 1015))) > Landscape.SEA_LEVEL - 5.0:
+		return "The southern edge must be open sea."
+
+	var falls := 0
+	for course: Array in Landscape.RIVERS:
+		for index in range(1, course.size()):
+			var before: Vector3 = course[index - 1]
+			var here: Vector3 = course[index]
+			if here.y > before.y:
+				return "Rivers must never run uphill."
+			falls += int(before.y - here.y >= Landscape.WATERFALL_MINIMUM_DROP)
+			var bed := float(data.call("get_height", Vector3(here.x, 0.0, here.z)))
+			if bed > here.y:
+				return "The river bed must lie below the water at %s." % here
+	if effects.find_children("Mist*", "GPUParticles3D", false, true).size() != falls:
+		return "Every waterfall needs mist."
+	return ""
 
 
 func _count_saved_instances(data: Object, mesh_id: int) -> int:

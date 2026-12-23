@@ -24,16 +24,16 @@ glow_intensity = 0.35
 glow_bloom = 0.05
 fog_enabled = true
 fog_light_color = Color(0.62, 0.84, 0.97, 1)
-fog_density = 0.0013
+fog_density = 0.0009
 fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_saturation = 1.08
 
 [sub_resource type="BoxShape3D" id="BoundsWallX"]
-size = Vector3(2, 120, 260)
+size = Vector3(2, 700, 2060)
 
 [sub_resource type="BoxShape3D" id="BoundsWallZ"]
-size = Vector3(260, 120, 2)
+size = Vector3(2060, 700, 2)
 
 [node name="WorldRoot" type="Node3D"]
 
@@ -54,19 +54,19 @@ fov = 60.0
 [node name="WorldBounds" type="StaticBody3D" parent="."]
 
 [node name="West" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(-1, 40, 127.5)
+position = Vector3(-1023, 200, 0)
 shape = SubResource("BoundsWallX")
 
 [node name="East" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(256, 40, 127.5)
+position = Vector3(1022, 200, 0)
 shape = SubResource("BoundsWallX")
 
 [node name="North" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(127.5, 40, -1)
+position = Vector3(0, 200, -1023)
 shape = SubResource("BoundsWallZ")
 
 [node name="South" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(127.5, 40, 256)
+position = Vector3(0, 200, 1022)
 shape = SubResource("BoundsWallZ")
 
 [node name="Regions" type="Node3D" parent="."]

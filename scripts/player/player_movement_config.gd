@@ -19,6 +19,11 @@ extends Resource
 @export_range(0.0, 0.5, 0.01) var jump_buffer_time: float = 0.12
 @export_range(0.0, 1.0, 0.05) var air_control: float = 0.7
 
+@export_group("Swimming")
+@export_range(0.1, 15.0, 0.1) var swim_speed: float = 3.4
+## Water above the feet at which the player floats instead of wading.
+@export_range(0.5, 2.0, 0.05) var float_depth: float = 1.35
+
 @export_group("Collision")
 @export_range(0.7, 3.0, 0.05) var standing_height: float = 1.8
 @export_range(0.7, 2.0, 0.05) var crouching_height: float = 1.15
@@ -55,6 +60,8 @@ func is_valid() -> bool:
 		and coyote_time >= 0.0 and coyote_time <= 0.5
 		and jump_buffer_time >= 0.0 and jump_buffer_time <= 0.5
 		and air_control >= 0.0 and air_control <= 1.0
+		and swim_speed > 0.0
+		and float_depth > 0.0
 		and respawn_height < 0.0
 		and standing_height >= 0.7
 		and crouching_height >= 0.7

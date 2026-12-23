@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_b_lod0.res" id="1_65d3u"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_b_lod1.res" id="2_my54c"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_b_lod2.res" id="3_v7bcs"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_b_lod3.res" id="4_kxang"]
+
+[node name="TreeConiferB" type="Node3D" unique_id=2108456159]
+
+[node name="TreeConiferBLOD0" type="MeshInstance3D" parent="." unique_id=922462945]
+mesh = ExtResource("1_65d3u")
+
+[node name="TreeConiferBLOD1" type="MeshInstance3D" parent="." unique_id=394730881]
+mesh = ExtResource("2_my54c")
+
+[node name="TreeConiferBLOD2" type="MeshInstance3D" parent="." unique_id=773944777]
+mesh = ExtResource("3_v7bcs")
+
+[node name="TreeConiferBLOD3" type="MeshInstance3D" parent="." unique_id=121797109]
+mesh = ExtResource("4_kxang")

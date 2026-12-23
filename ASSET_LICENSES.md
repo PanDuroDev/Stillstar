@@ -32,7 +32,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 
 - **Source:** https://polyhaven.com (each asset at https://polyhaven.com/a/ID).
 - **License:** CC0 1.0, https://polyhaven.com/license.
-- **Terrain textures:** rocky_terrain_02, forest_ground_04, rock_face_03. Repainted and packed by tools/pack_terrain_textures.gd into assets/terrain/.
+- **Terrain textures:** rocky_terrain_02, forest_ground_04, rock_face_03. The snow, sand, and red-rock layers are repaints of the first and last. Repainted and packed by tools/pack_terrain_textures.gd into assets/terrain/.
 - **Bark texture:** bark_brown_02, in assets/vegetation/bark/.
 - **Models:** grass_medium_02, fern_02, shrub_03, celandine_01, boulder_01, rock_moss_set_01, in assets/vegetation/polyhaven/. Plants, bark, and rocks are recoloured by the shaders in resources/shaders/.
 
@@ -41,7 +41,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - **Creator:** Quaternius, https://quaternius.com/packs/universalanimationlibrary.html.
 - **License:** CC0 1.0.
 - **Downloaded from:** https://github.com/J-Ponzo/gltf-universal-animation-library, commit e24c23cf2a1323488a3faa226ea7ea21f644b73e.
-- **Files:** Eight animations, fitted to the player character by tools/build_character_assets.gd and stored in assets/characters/anime_girl/anime_girl.scn.
+- **Files:** Ten animations, fitted to the player character by tools/build_character_assets.gd and stored in assets/characters/anime_girl/anime_girl.scn.
 
 ### VRM1_Constraint_Twist_Sample (player character)
 
@@ -53,9 +53,10 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 
 ## Original Project Assets
 
-- Broadleaf trees, grass tufts, and the leaf texture from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
-- The foliage, rock and bark, sky/cloud, and anime character shaders in resources/shaders/.
-- The validation_meadow heightfield, control map, and plant placement from tools/create_first_terrain_region.gd.
+- Palms and the wooden bridge from tools/build_blender_props.py, in assets/props/.
+- Broadleaf trees, conifers, cacti, grass tufts, and the leaf and fir textures from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
+- The foliage, rock and bark, water, waterfall, sky/cloud, and anime character shaders in resources/shaders/.
+- The world heightfield, control map, water, and plant placement from scripts/world/landscape_builder.gd and tools/create_first_terrain_region.gd.
 
 **License:** Original project content. The other files in assets/vegetation/generated/ derive from the Poly Haven models above.
 

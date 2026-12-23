@@ -43,12 +43,15 @@
 - [ ] Complete the target desktop interactive movement/camera verification.
 - [x] Add a rigged, clothed, animated character.
 - [x] Replace the mannequin with an anime character that has a face and moving hair.
+- [x] Add swimming in lakes and the sea.
 - [ ] Add animation and world interaction systems using the named Input Map actions.
 - [ ] Add save data and basic gameplay state.
 - [ ] Test the player against additional representative terrain and region setups.
 
 ## Phase 4: Open-World Systems
 
+- [x] Extend the world to 2 km × 2 km with snow, desert, forest, meadow, river, and sea areas.
+- [ ] Build a small town on the reserved town site.
 - [ ] Design the exploration loop and points of interest.
 - [ ] Add quests and progression.
 - [ ] Add NPCs and world interactions.

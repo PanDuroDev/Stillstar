@@ -6,7 +6,7 @@ render_mode use_half_res_pass;
 
 uniform vec4 zenith_color : source_color = vec4(0.13, 0.42, 0.86, 1.0);
 uniform vec4 horizon_color : source_color = vec4(0.66, 0.88, 0.98, 1.0);
-uniform vec4 ground_color : source_color = vec4(0.42, 0.56, 0.40, 1.0);
+uniform vec4 ground_color : source_color = vec4(0.50, 0.74, 0.86, 1.0);
 uniform vec4 cloud_lit_color : source_color = vec4(1.0, 0.99, 0.96, 1.0);
 uniform vec4 cloud_shadow_color : source_color = vec4(0.62, 0.74, 0.93, 1.0);
 uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.34;

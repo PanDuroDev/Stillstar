@@ -25,8 +25,10 @@ var _was_airborne: bool = false
 
 
 static func select_animation(
-	ground_speed: float, is_crouching: bool, is_airborne: bool
+	ground_speed: float, is_crouching: bool, is_airborne: bool, is_swimming: bool = false
 ) -> StringName:
+	if is_swimming:
+		return &"Swim_Fwd" if ground_speed > IDLE_LIMIT else &"Swim_Idle"
 	if is_airborne:
 		return &"Jump"
 	if is_crouching:
@@ -53,12 +55,16 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_airborne_time = 0.0 if _controller.is_on_floor() else _airborne_time + delta
-	var is_airborne := _airborne_time > airborne_delay
+	var is_swimming := _controller.is_swimming()
+	_airborne_time = 0.0 if _controller.is_on_floor() or is_swimming else _airborne_time + delta
+	# The controller is paused while the developer fly mode moves the player.
+	var is_airborne := _airborne_time > airborne_delay or not _controller.is_physics_processing()
 	# Real velocity stops the legs when a wall stops the body.
 	var motion := _controller.get_real_velocity()
 	var ground_speed := Vector2(motion.x, motion.z).length()
-	var animation := select_animation(ground_speed, _controller.is_crouching(), is_airborne)
+	var animation := select_animation(
+		ground_speed, _controller.is_crouching(), is_airborne, is_swimming
+	)
 
 	if animation == &"Idle":
 		if _was_airborne:

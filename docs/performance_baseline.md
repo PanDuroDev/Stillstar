@@ -10,12 +10,12 @@ The first representative terrain sample is intentionally small and is a content/
 | Terrain extension | Terrain3D 1.1.0 stable |
 | Renderer setting | Forward+ (forward_plus) |
 | Project viewport | 1600 × 900 |
-| Terrain footprint | 256 m × 256 m |
+| Terrain footprint | 2,048 m × 2,048 m (64 regions) |
 | Terrain region size | 256 vertices |
 | Vertex spacing | 1 m |
-| Terrain texture layers | 3 painted 1K layers |
-| Vegetation test | 8 instanced meshes; 130 trees and about 63,700 total instances |
-| Structure/prop test | 26 rocks with convex colliders |
+| Terrain texture layers | 6 painted 1K layers |
+| Vegetation test | 13 instanced meshes; 10,603 trees and about 592,000 total instances |
+| Structure/prop test | 446 rocks with convex colliders and 4 bridges |
 | Terrain storage | One region data directory under resources/terrain/validation_meadow/data/ |
 
 The generator prints the actual loaded region count, height range, and created transform count. The headless region test independently checks persisted region data, elevation variation, three texture assets, and the loaded instancer count. Use the CI log as the recorded source for those values rather than copying estimates into this document.
@@ -24,11 +24,11 @@ The generator prints the actual loaded region count, height range, and created t
 
 The player uses a single CharacterBody3D and one Phantom Camera rig. The character has 36.5k triangles in three skinned meshes, drawn again for its outlines, plus 22 spring-bone chains.
 
-A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off, standing at the spawn point) measured 80 to 97 frames per second over three 60-frame views, with about 2.5 million primitives and 355 draw calls at most. This is a quick check, not a full profile.
+A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off) measured 95 frames per second at the spawn point, 83 inside the forest, 113 by a river bridge, and 69 looking over the whole forest, the heaviest view, with about 2.6 million primitives and 1,000 draw calls. The world takes about 7 s to load, of which roughly 3 s is terrain collision, and uses about 730 MB of memory and 545 MB of video memory. This is a quick check, not a full profile.
 
 The baseline movement values are stored in resources/player/default_player_movement.tres and documented in player_controller.md. These values are initial tuning defaults, not measured performance or final gameplay balance.
 
-The player prototype is integrated with the 256 m validation meadow. Its spawn marker is placed at the center of the designated near-flat plain; Terrain3D height data determines the vertical spawn coordinate. The region's game collision mode is configured for all saved terrain regions so the single validation tile does not depend on camera-centered collision streaming when the player first appears.
+The player prototype starts in the 256 m validation meadow. Its spawn marker is placed at the center of the designated near-flat plain; Terrain3D height data determines the vertical spawn coordinate. The region's game collision mode is configured for all saved terrain regions so the world does not depend on camera-centered collision streaming when the player first appears.
 
 ## Procedural generation measurement (2026-12-11)
 

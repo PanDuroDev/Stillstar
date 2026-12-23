@@ -7,11 +7,20 @@ extends SceneTree
 
 const CACHE_ROOT := "res://.asset_cache/terrain"
 const OUTPUT_ROOT := "res://assets/terrain"
-## Poly Haven id -> dark, middle, and light paint colours.
+## Layer name (a Poly Haven id, unless listed in SOURCES) -> dark, middle, and light paint colours.
 const PALETTES := {
 	"rocky_terrain_02": [Color("5f9a4c"), Color("74ac55"), Color("8cbd60")],
 	"forest_ground_04": [Color("a57c50"), Color("c09a68"), Color("d9ba88")],
 	"rock_face_03": [Color("6f7890"), Color("949cae"), Color("bcc1ca")],
+	"painted_snow": [Color("c4d3e8"), Color("d6e1f0"), Color("e8f0f8")],
+	"painted_sand": [Color("e0bd84"), Color("ecd09a"), Color("f6e2b4")],
+	"painted_red_rock": [Color("a8604a"), Color("c67e5c"), Color("e0a47a")],
+}
+## Layers painted from another layer's photograph.
+const SOURCES := {
+	"painted_snow": "rocky_terrain_02",
+	"painted_sand": "rocky_terrain_02",
+	"painted_red_rock": "rock_face_03",
 }
 ## Photographic detail is blurred down to this many pixels before painting.
 const PAINT_RESOLUTION := 112
@@ -45,7 +54,8 @@ func _initialize() -> void:
 
 
 func _pack(texture_id: String) -> bool:
-	var source := CACHE_ROOT.path_join(texture_id).path_join(texture_id)
+	var source_id: String = SOURCES.get(texture_id, texture_id)
+	var source := CACHE_ROOT.path_join(source_id).path_join(source_id)
 	var albedo := _load(source + "_diffuse.jpg")
 	var height := _load(source + "_displacement.png")
 	var normal := _load(source + "_nor_gl.jpg")
