@@ -110,6 +110,10 @@ func _ready() -> void:
 	call_deferred("_place_at_spawn")
 
 
+func is_crouching() -> bool:
+	return _is_crouched
+
+
 func _physics_process(delta: float) -> void:
 	_update_crouch_state()
 	_update_capsule_height(delta)
@@ -256,7 +260,6 @@ func _apply_body_height() -> void:
 		return
 	_capsule_shape.height = _current_height
 	_collision_shape.position.y = _current_height * 0.5
-	_visual_root.scale.y = _current_height / movement_config.standing_height
 
 
 func _can_stand_up() -> bool:

@@ -41,7 +41,8 @@
 - [x] Add gamepad bindings for movement, jump, sprint, crouch, and analog camera orbit.
 - [x] Keep the player inside the validation region with world bounds and fall recovery.
 - [ ] Complete the target desktop interactive movement/camera verification.
-- [ ] Select and rig the final player character.
+- [x] Add a rigged, clothed, animated character.
+- [x] Replace the mannequin with an anime character that has a face and moving hair.
 - [ ] Add animation and world interaction systems using the named Input Map actions.
 - [ ] Add save data and basic gameplay state.
 - [ ] Test the player against additional representative terrain and region setups.

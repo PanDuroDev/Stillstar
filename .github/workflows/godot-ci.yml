@@ -131,6 +131,18 @@ jobs:
             exit 1
           fi
 
+      - name: Run vegetation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/vegetation-tests.log"
+          "$GODOT_BIN" --headless --path . --script res://tests/godot/vegetation_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Vegetation tests reported an error."
+            exit 1
+          fi
+
       - name: Start main world scene headlessly
         run: '"$GODOT_BIN" --headless --path . --quit-after 2'
 

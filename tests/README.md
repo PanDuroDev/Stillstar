@@ -18,14 +18,16 @@ Run:
     godot --headless --path . --script res://tests/godot/procedural_terrain_generator_tests.gd
     godot --headless --path . --script res://tests/godot/procedural_terrain_visual_diagnostics.gd
     godot --headless --path . --script res://tests/godot/player_controller_tests.gd
+    godot --headless --path . --script res://tests/godot/vegetation_tests.gd
 
 The suites cover:
 
 - World Region Builder naming, destination collisions, template validity, and Regions-container validation.
 - Terrain3D native class registration, instantiation, and reported 1.1.0 version.
-- The committed validation region's persisted Terrain3D data, controlled 8–12 m relief, p95/gentle-slope limits, two texture layers, and loaded foliage-instancer records.
+- The committed validation region's persisted Terrain3D data, controlled 8–12 m relief, p95/gentle-slope limits, three texture layers, saved grass and tree instances, and matching trunk colliders.
 - Procedural generator determinism, seed variation, finite samples, controlled relief and slopes, near-flat/semi-flat coverage, largest connected landform components, per-area maximum/p95 slopes, local extrema, adjacent-region border consistency, terrain-profile validity, terracing and talus-relaxation invariants, a bounded editor-dock minimum height, and before/after heightfield plus landform/slope diagnostics.
-- Player movement tuning, deterministic movement helpers, jump forgiveness and fall-gravity curves, camera pitch limits, player scene contracts, near-flat/semi-flat terrain grades, in-region and out-of-region boundary queries, rendered-surface spawn placement, Terrain3D physics raycast, grounded contact/floor snapping, walk-versus-sprint travel, jump/landing, crouch/stand, low-step traversal, movement on a natural slope, and Phantom Camera spring obstruction/recovery.
+- Procedural vegetation determinism, tree and grass bounds, levels of detail, and solid rocks.
+- Animation selection and playback, player movement tuning, deterministic movement helpers, jump forgiveness and fall-gravity curves, camera pitch limits, player scene contracts, near-flat/semi-flat terrain grades, in-region and out-of-region boundary queries, rendered-surface spawn placement, Terrain3D physics raycast, grounded contact/floor snapping, walk-versus-sprint travel, jump/landing, crouch/stand, low-step traversal, movement on a natural slope, and Phantom Camera spring obstruction/recovery.
 
 The procedural visual diagnostics write heightfield-before/after, slope, and top-down landform-classification PNGs to artifacts/. Green identifies the near-flat plain, blue the semi-flat areas, and dark pixels the surrounding terrain.
 

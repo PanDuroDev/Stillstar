@@ -5,17 +5,10 @@
 [ext_resource type="Script" path="res://scripts/player/third_person_camera_rig.gd" id="3_camera_rig"]
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_3d.gd" id="4_phantom_camera"]
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_phantom_camera_host"]
+[ext_resource type="PackedScene" path="res://assets/characters/anime_girl/anime_girl.scn" id="6_character"]
+[ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="8_animator"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
-radius = 0.35
-height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="PlaceholderMaterial"]
-albedo_color = Color(0.22, 0.48, 0.68, 1)
-roughness = 0.78
-
-[sub_resource type="CapsuleMesh" id="PlaceholderCapsule"]
-material = SubResource("PlaceholderMaterial")
 radius = 0.35
 height = 1.8
 
@@ -41,9 +34,11 @@ shape = SubResource("PlayerCapsuleShape")
 
 [node name="VisualRoot" type="Node3D" parent="."]
 
-[node name="PlaceholderBody" type="MeshInstance3D" parent="VisualRoot"]
-position = Vector3(0, 0.9, 0)
-mesh = SubResource("PlaceholderCapsule")
+[node name="Character" parent="VisualRoot" instance=ExtResource("6_character")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="PlayerAnimator" type="Node" parent="."]
+script = ExtResource("8_animator")
 
 [node name="CameraRig" type="Node3D" parent="."]
 top_level = true

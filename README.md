@@ -12,12 +12,14 @@ The repository now contains the initial world-authoring foundation and a baselin
 - A world root with shared sky, sunlight, a region container, and a separate Actors container.
 - A reusable World Region Builder template and editor dock.
 - Terrain3D 1.1.0 stable as the primary terrain authoring dependency, supported by an in-house deterministic Procedural Terrain Generator editor add-on with explicit broad plain and semi-flat landform controls.
-- One 256 m × 256 m Terrain3D validation meadow with saved height/control data, two procedural texture layers, and a small foliage-instancing sample.
+- One 256 m × 256 m Terrain3D validation meadow with saved height/control data, grass, soil, and rock photo-scanned layers, 130 trees, about 60,000 grass tufts, shrubs, flowers, rocks, and distant hills.
+- A cel-shaded anime character with spring-bone hair (idle, walk, jog, sprint, crouch, jump, and landing) driven by a separate animator script.
+- A sky shader with drifting, sun-lit clouds, and wind-animated foliage.
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, and crouching behavior.
 - A separate third-person camera rig built on Phantom Camera 0.12.1.1 with spring collision, zoom, reset, pitch limits, and explicit mouse capture/release behavior.
 - Player jump feel controls: coyote time, jump buffering, variable jump height, heavier fall gravity, and reduced air steering.
 - Keyboard/mouse and gamepad bindings for every movement and camera action, invisible world bounds around the region, and automatic fall recovery to the spawn point.
-- A stylized world environment with soft distance fog, ambient occlusion, gentle glow, and a slight saturation lift.
+- A world environment with soft distance fog, ambient occlusion, gentle glow.
 - A documented region authoring convention and player controller/camera guide.
 - Optional ProtonScatter setup support; it is not enabled as a project dependency.
 - Python behavior tests, Godot headless tests, and GitHub Actions checks for the terrain extension, project resources, player scene, and project startup.
@@ -58,7 +60,22 @@ Read docs/world_regions.md before adding another region. It defines naming, dime
 
 ## Player Prototype
 
-Read docs/player_controller.md for the controller/camera boundaries, tuning resource, controls, and manual verification checklist. The placeholder capsule is intentionally replaceable and is not a final character asset.
+Read docs/player_controller.md for the controller/camera boundaries, tuning resource, controls, and manual verification checklist. The character model is replaceable.
+
+## Rebuilding the Art Assets
+
+The finished assets are committed, so this is only needed after changing a builder or an asset list:
+
+    python tools/fetch_free_assets.py
+    godot --headless --path . --script res://tools/pack_terrain_textures.gd
+    godot --headless --path . --script res://tools/build_vegetation_assets.gd -- --textures
+    godot --headless --path . --import
+    godot --headless --path . --script res://tools/build_vegetation_assets.gd
+    godot --headless --path . --script res://tools/build_character_assets.gd -- --textures
+    godot --headless --path . --import
+    godot --headless --path . --script res://tools/build_character_assets.gd
+
+Regenerate the validation region afterwards.
 
 ## Regenerating the Validation Region
 
@@ -86,6 +103,7 @@ Run the Godot headless suites:
     godot --headless --path . --script res://tests/godot/terrain3d_region_tests.gd
     godot --headless --path . --script res://tests/godot/procedural_terrain_generator_tests.gd
     godot --headless --path . --script res://tests/godot/player_controller_tests.gd
+    godot --headless --path . --script res://tests/godot/vegetation_tests.gd
 
 GitHub Actions also imports the enabled editor plugins, starts the main scene, and evaluates the optional ProtonScatter add-on separately. Headless simulation and desktop interactive verification are reported separately; see tests/README.md and docs/player_controller.md.
 

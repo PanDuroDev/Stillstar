@@ -13,16 +13,18 @@ The first representative terrain sample is intentionally small and is a content/
 | Terrain footprint | 256 m × 256 m |
 | Terrain region size | 256 vertices |
 | Vertex spacing | 1 m |
-| Terrain texture layers | 2 procedural placeholder layers |
-| Vegetation test | 1 generated mesh-card asset; 81 intended transforms |
-| Structure/prop test | 1 simple scale marker |
+| Terrain texture layers | 3 photo-scanned 1K layers |
+| Vegetation test | 8 instanced meshes; 130 trees and about 63,700 total instances |
+| Structure/prop test | 26 rocks with convex colliders |
 | Terrain storage | One region data directory under resources/terrain/validation_meadow/data/ |
 
-The generator prints the actual loaded region count, height range, and created transform count. The headless region test independently checks persisted region data, elevation variation, two texture assets, and the loaded instancer count. Use the CI log as the recorded source for those values rather than copying estimates into this document.
+The generator prints the actual loaded region count, height range, and created transform count. The headless region test independently checks persisted region data, elevation variation, three texture assets, and the loaded instancer count. Use the CI log as the recorded source for those values rather than copying estimates into this document.
 
 ## Player Prototype
 
-The player uses a single CharacterBody3D and one Phantom Camera rig. The placeholder capsule, camera collision shape, and current movement configuration are intentionally small. This milestone adds no production character assets, animation system, or additional runtime framework.
+The player uses a single CharacterBody3D and one Phantom Camera rig. The character has 36.5k triangles in three skinned meshes, drawn again for its outlines, plus 22 spring-bone chains.
+
+A short desktop capture on a GeForce GTX 1660 SUPER (1600 x 900, MSAA 2x, vsync off, standing at the spawn point) measured 71 to 78 frames per second over three 60-frame views, with about 2.5 million primitives and 325 draw calls at most. This is a quick check, not a full profile.
 
 The baseline movement values are stored in resources/player/default_player_movement.tres and documented in player_controller.md. These values are initial tuning defaults, not measured performance or final gameplay balance.
 
@@ -52,7 +54,7 @@ Measured by the dedicated GitHub Actions job on an Ubuntu 24.04 headless runner 
 | Isolated pit / peak detector count | 0 / 0 |
 | Maximum neighboring height-sample delta | 0.7844 m |
 
-The persisted Terrain3D resource reload test independently measured 10.2886 m height span, 10.9443° p95 slope on its own coarser sample grid, 98.231% samples at or below 15°, two texture layers, one loaded Terrain3D region, and 81 saved vegetation transforms. The generator and persisted-region p95 slope numbers use different sampling grids and must not be treated as contradictory.
+The persisted Terrain3D resource reload test independently measured 10.2886 m height span, 10.9443° p95 slope on its own coarser sample grid, 98.231% samples at or below 15°, two texture layers, one loaded Terrain3D region, and 81 saved vegetation transforms. Those counts predate the current vegetation. The generator and persisted-region p95 slope numbers use different sampling grids and must not be treated as contradictory.
 
 These CPU time and memory values are specific to the hosted CI runner and this generation script. They do not predict performance on the target desktop or for larger/multiple regions.
 

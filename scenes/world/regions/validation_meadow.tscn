@@ -1,39 +1,634 @@
 [gd_scene format=3]
 
-[ext_resource type="Terrain3DMaterial" path="res://resources/terrain/validation_meadow/material.tres" id="1_jc4xy"]
-[ext_resource type="Terrain3DAssets" path="res://resources/terrain/validation_meadow/assets.tres" id="2_vhbjl"]
+[ext_resource type="Terrain3DMaterial" path="res://resources/terrain/validation_meadow/material.tres" id="1_5dyij"]
+[ext_resource type="Terrain3DAssets" path="res://resources/terrain/validation_meadow/assets.tres" id="2_udcyn"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/rock_boulder.tscn" id="3_bfx23"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/rock_mossy_a.tscn" id="4_fnfk3"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/rock_mossy_b.tscn" id="5_fmptu"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/rock_mossy_c.tscn" id="6_bavx5"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_judku"]
-albedo_color = Color(0.39, 0.37, 0.32, 1)
-roughness = 0.92
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ktol0"]
+height = 4.0
+radius = 0.3
 
-[sub_resource type="SphereMesh" id="SphereMesh_ew7a3"]
-radius = 0.65
-height = 1.3
+[node name="ValidationMeadow" type="Node3D" unique_id=848089686]
 
-[node name="ValidationMeadow" type="Node3D" unique_id=168948909]
+[node name="TerrainRoot" type="Node3D" parent="." unique_id=385660767]
 
-[node name="TerrainRoot" type="Node3D" parent="." unique_id=379240820]
-
-[node name="Terrain3D" type="Terrain3D" parent="TerrainRoot" unique_id=1576443429]
+[node name="Terrain3D" type="Terrain3D" parent="TerrainRoot" unique_id=138327923]
 data_directory = "res://resources/terrain/validation_meadow/data"
-material = ExtResource("1_jc4xy")
-assets = ExtResource("2_vhbjl")
+material = ExtResource("1_5dyij")
+assets = ExtResource("2_udcyn")
 collision_mode = 3
 displacement_sharpness = 0.5
 free_editor_textures = false
 top_level = true
 metadata/_edit_lock_ = true
 
-[node name="VegetationRoot" type="Node3D" parent="." unique_id=1805969703]
+[node name="VegetationRoot" type="Node3D" parent="." unique_id=599744859]
 
-[node name="StructuresRoot" type="Node3D" parent="." unique_id=1914043818]
+[node name="TreeColliders" type="StaticBody3D" parent="VegetationRoot" unique_id=1925610182]
 
-[node name="PropsRoot" type="Node3D" parent="." unique_id=1578418864]
+[node name="Trunk000" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=753651763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 203.21803, 2.2772152, 111.13585)
+shape = SubResource("CylinderShape3D_ktol0")
 
-[node name="ScaleMarker" type="MeshInstance3D" parent="PropsRoot" unique_id=1234639307]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 0.86326754, 128)
-material_override = SubResource("StandardMaterial3D_judku")
-mesh = SubResource("SphereMesh_ew7a3")
+[node name="Trunk001" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1691944728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.198822, -1.2920575, 31.97541)
+shape = SubResource("CylinderShape3D_ktol0")
 
-[node name="EnvironmentEffectsRoot" type="Node3D" parent="." unique_id=2138911217]
+[node name="Trunk002" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=441981338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103.85945, -1.4125166, 239.5147)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk003" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=2125813686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 173.52281, 2.0399513, 108.181366)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk004" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=537313584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 102.51363, 1.9614179, 156.03392)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk005" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=88400244]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 231.7395, 0.09956145, 41.54039)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk006" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=562190549]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.539505, -1.098527, 244.601)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk007" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1749800642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.691704, 1.9058158, 184.02759)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk008" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1593613532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.8544, 1.8216192, 144.2491)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk009" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1352854405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182.43015, 1.7291837, 9.7095585)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk010" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1398236374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.53847, 2.028393, 175.58015)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk011" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=449046296]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182.10344, 2.2623796, 128.56314)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk012" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=646977088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 237.43654, 1.3437002, 137.88405)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk013" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1606298907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89.511284, 1.2351248, 77.32194)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk014" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1739837718]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.91285, 1.8590854, 190.08177)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk015" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=398566638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89.96805, 1.7135094, 135.73212)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk016" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=529317550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.879135, 1.6361235, 126.99727)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk017" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=142409369]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.376177, 1.3943968, 143.96887)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk018" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1125124807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.26628, 1.1642866, 73.674995)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk019" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=612557043]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101.32589, 2.2072008, 187.19556)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk020" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1512339642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185.75525, 1.6378065, 17.576813)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk021" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=890835730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.62103, 1.7846298, 164.99643)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk022" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=837915239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.871086, 0.94374144, 60.00784)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk023" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=802998087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101.45093, 0.6398723, 44.83713)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk024" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1373359032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.255703, 2.3968515, 203.68419)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk025" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1900438041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 109.35433, 1.291646, 68.19821)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk026" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1635990389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 248.42326, 3.1006298, 211.61581)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk027" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1134693071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.87766, 1.317885, 60.161064)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk028" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=2104548685]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.93268, 1.8180482, 193.45369)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk029" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=929068726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.89614, -1.0315931, 222.43668)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk030" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1572275329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111.75892, 1.9123191, 142.51436)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk031" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1563262468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164.17348, 1.4115174, 206.7814)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk032" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=2036606998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.40137, 2.0405943, 181.23929)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk033" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=933720366]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144.14864, 1.6358007, 82.309326)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk034" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1510242339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 132.10812, 1.9147036, 126.328896)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk035" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1238020385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.440823, -1.522691, 87.40843)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk036" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=74795282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 156.40193, 1.7221948, 83.00221)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk037" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=282290869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.95174, 1.0335023, 70.77211)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk038" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1509126088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 240.0049, 1.3953267, 239.60664)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk039" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1952515371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 199.48787, 2.4685829, 139.95505)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk040" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1041051943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212.25125, 2.0062485, 123.30811)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk041" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=75076634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 158.1402, 0.5534822, 222.01207)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk042" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1092884441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 218.81491, 1.3488661, 68.00934)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk043" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=200843717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.6262, 1.6313604, 74.898735)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk044" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=283433340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 242.2546, 2.202143, 217.7106)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk045" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1744503664]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 193.60806, 2.2622304, 119.22854)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk046" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1830420829]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 148.8312, -0.12250829, 230.23404)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk047" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=71834458]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 97.38632, 1.1380851, 62.408485)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk048" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=857547002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.029236, 0.48665333, 200.71864)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk049" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=878465286]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110.099785, -1.3165193, 238.67078)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk050" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=879759327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106.31031, -1.1957045, 212.48224)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk051" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1479666417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 222.66435, 1.3019328, 174.82751)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk052" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=949278604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 176.07474, 1.7459682, 204.12991)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk053" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1268808485]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111.36342, 2.106859, 166.73814)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk054" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1448678785]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 221.86188, 2.3518534, 207.66856)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk055" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1165878088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.38301, 1.4969115, 150.89104)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk056" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1886828629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235.01941, -0.4047625, 27.211325)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk057" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1511436919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.352002, 5.695918, 191.30913)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk058" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1647952489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 129.86447, 2.3228924, 178.30074)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk059" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=831914291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.546288, 3.9956517, 188.36592)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk060" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1178136921]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.55296, -1.3708806, 31.055056)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk061" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=929360820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 194.59303, 1.077055, 10.668798)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk062" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1931246850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 232.69044, 1.2555361, 141.63017)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk063" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=944170810]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.66188, 1.5182948, 151.98032)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk064" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=403959673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.59558, 0.42604995, 50.948578)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk065" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=815692007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141.55045, 3.8059444, 25.803188)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk066" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=331432815]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.0484, 1.04796, 37.31797)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk067" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1759796376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.215063, 0.62364435, 99.72887)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk068" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1687063924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5589056, 7.036072, 232.16045)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk069" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=182101051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 206.91249, 2.4571035, 200.39706)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk070" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=377587580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235.08942, 0.11082518, 48.298462)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk071" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1176211177]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.54795, 2.0717056, 171.17696)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk072" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1938041420]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 230.46283, 1.0823716, 147.67245)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk073" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=262420078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.22498, 1.9644213, 163.11496)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk074" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=522124176]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 222.5152, -0.1447916, 14.260554)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk075" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=935693727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.126842, 1.7498149, 165.97754)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk076" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1637771528]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 228.54044, 0.96872276, 69.25315)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk077" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=759027417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 226.05296, 2.476777, 180.87999)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk078" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1274136573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108.664825, 1.940119, 148.43575)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk079" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=710797397]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.16711, 1.7577269, 171.7758)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk080" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1956266998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 233.4523, 0.99158573, 176.99323)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk081" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=140046697]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91.87378, -1.2319725, 220.16553)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk082" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=41648779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.3549, 1.8692262, 174.79669)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk083" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1805691173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.506744, 1.9101729, 186.49753)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk084" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=375541912]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200.393, 1.8461071, 155.03148)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk085" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1818416692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.2112, 3.5003247, 248.5825)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk086" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=245150334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 136.11923, 1.8734386, 118.01044)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk087" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1781583475]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.79463, 2.3682523, 195.13206)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk088" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=197491237]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100.29163, 1.321229, 79.17196)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk089" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1026275882]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 127.6944, 1.7405651, 60.186665)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk090" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=693990225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187.16039, 2.3488445, 135.0922)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk091" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1157307405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.209982, 1.3401175, 142.9094)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk092" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=788517348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9019237, 0.73229194, 106.987625)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk093" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1614078922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.996704, -0.0033203363, 203.2516)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk094" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=2071781389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 171.06639, 2.5001209, 166.7125)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk095" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1559952781]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.32995, 1.8970603, 154.75319)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk096" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1789207009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.271664, 2.1189775, 176.97005)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk097" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=887854710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 176.27464, 2.643966, 71.979065)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk098" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=669901355]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 236.4931, 0.9125602, 165.20273)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk099" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1268466969]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.81817, 1.7948463, 153.94536)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk100" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1875563026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.603367, 2.8636346, 185.67236)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk101" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=2052406960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115.509415, -0.8971343, 202.8443)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk102" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1803740527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.72126, 1.1139743, 76.842)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk103" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=282946968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.12277, 1.6206961, 138.77878)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk104" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1043344651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.16995, 1.3877015, 195.5735)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk105" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1308218499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 217.12155, 2.8477178, 196.0295)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk106" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1875657727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 198.62505, 0.82314616, 166.04446)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk107" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=335260364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.635857, -1.699393, 21.993322)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk108" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1154774386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.01361, 2.1902106, 167.54556)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk109" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=866807651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.259906, 1.6411854, 116.058464)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk110" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=936966180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.34804, 1.084077, 66.83198)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk111" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=46365976]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 178.4604, 3.1033082, 65.79631)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk112" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1130956610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.493515, 2.1738415, 179.72177)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk113" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1214770117]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.6703, 1.6874069, 128.71704)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk114" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=749596150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 177.70607, 2.2735877, 194.04395)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk115" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1728972900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140.0494, 1.569576, 77.49167)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk116" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=290373511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 207.1629, 1.8648785, 143.19897)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk117" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=960745952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225.60617, 0.7381294, 244.3634)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk118" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1088553296]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.492336, 1.2623949, 122.796776)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk119" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1918202203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157.90685, 3.171898, 19.239502)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk120" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1775132980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.05835, -1.9025288, 14.2362385)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk121" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=219851500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 208.21686, 2.0828285, 133.27647)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk122" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1826922742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139.54892, -0.7190709, 231.51837)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk123" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1254668491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.91674, 0.5494746, 49.86194)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk124" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=450863864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.80424, 1.0560081, 64.55965)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk125" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1275994218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.59975, 1.0642209, 69.87734)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk126" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1096408246]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.361132, -2.5770485, 63.99546)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk127" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1394460039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.7278, 3.310057, 180.8905)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk128" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=363011141]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186.08563, 2.1635797, 199.14929)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="Trunk129" type="CollisionShape3D" parent="VegetationRoot/TreeColliders" unique_id=1945591221]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 221.28517, 1.7629378, 87.57537)
+shape = SubResource("CylinderShape3D_ktol0")
+
+[node name="StructuresRoot" type="Node3D" parent="." unique_id=1395707612]
+
+[node name="PropsRoot" type="Node3D" parent="." unique_id=1135808782]
+
+[node name="Rock00" type="StaticBody3D" parent="PropsRoot" unique_id=1770236023 instance=ExtResource("3_bfx23")]
+transform = Transform3D(0.9911224, 0, 0.82020175, 0, 1.2864892, 0, -0.82020175, 0, 0.9911224, 18.789524, -0.6709442, 113.658134)
+
+[node name="Rock01" type="StaticBody3D" parent="PropsRoot" unique_id=1236643074 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(1.147969, 0, -0.32345873, 0, 1.1926686, 0, 0.32345873, 0, 1.147969, 169.29553, 0.37704933, 128.45006)
+
+[node name="Rock02" type="StaticBody3D" parent="PropsRoot" unique_id=391860310 instance=ExtResource("5_fmptu")]
+transform = Transform3D(1.2179971, 0, -0.23899357, 0, 1.2412231, 0, 0.23899357, 0, 1.2179971, 197.1409, 0.5043172, 121.53899)
+
+[node name="Rock03" type="StaticBody3D" parent="PropsRoot" unique_id=795972570 instance=ExtResource("6_bavx5")]
+transform = Transform3D(0.9612473, 0, -0.22984104, 0, 0.9883438, 0, 0.22984104, 0, 0.9612473, 80.7343, -0.41046742, 103.40178)
+
+[node name="Rock04" type="StaticBody3D" parent="PropsRoot" unique_id=1254727719 instance=ExtResource("3_bfx23")]
+transform = Transform3D(0.29919904, 0, -0.9954831, 0, 1.0394742, 0, 0.9954831, 0, 0.29919904, 153.4897, -1.6318471, 226.6888)
+
+[node name="Rock05" type="StaticBody3D" parent="PropsRoot" unique_id=1657395638 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(0.7679567, 0, -0.61274034, 0, 0.98245007, 0, 0.61274034, 0, 0.7679567, 188.11327, 0.23700488, 38.236557)
+
+[node name="Rock06" type="StaticBody3D" parent="PropsRoot" unique_id=1459406931 instance=ExtResource("5_fmptu")]
+transform = Transform3D(0.82604474, 0, 0.7589531, 0, 1.1217663, 0, -0.7589531, 0, 0.82604474, 127.60314, -3.019439, 229.57047)
+
+[node name="Rock07" type="StaticBody3D" parent="PropsRoot" unique_id=1167325505 instance=ExtResource("6_bavx5")]
+transform = Transform3D(-0.1423804, 0, 0.58702666, 0, 0.60404676, 0, -0.58702666, 0, -0.1423804, 228.29303, -0.4880002, 134.05907)
+
+[node name="Rock08" type="StaticBody3D" parent="PropsRoot" unique_id=371855521 instance=ExtResource("3_bfx23")]
+transform = Transform3D(0.84937876, 0, -0.25871205, 0, 0.88790554, 0, 0.25871205, 0, 0.84937876, 204.34042, -1.3181484, 7.8798857)
+
+[node name="Rock09" type="StaticBody3D" parent="PropsRoot" unique_id=366765547 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(0.29336092, 0, -0.5520077, 0, 0.6251185, 0, 0.5520077, 0, 0.29336092, 207.82982, -0.7547512, 153.53424)
+
+[node name="Rock10" type="StaticBody3D" parent="PropsRoot" unique_id=131362551 instance=ExtResource("5_fmptu")]
+transform = Transform3D(-1.184419, 0, -0.04299892, 0, 1.1851993, 0, 0.04299892, 0, -1.184419, 27.024845, 0.967486, 175.79698)
+
+[node name="Rock11" type="StaticBody3D" parent="PropsRoot" unique_id=2021466796 instance=ExtResource("6_bavx5")]
+transform = Transform3D(-0.030494759, 0, -1.0746102, 0, 1.0750428, 0, 1.0746102, 0, -0.030494759, 36.788116, 3.2732208, 197.35341)
+
+[node name="Rock12" type="StaticBody3D" parent="PropsRoot" unique_id=1650711857 instance=ExtResource("3_bfx23")]
+transform = Transform3D(1.211207, 0, 0.0877098, 0, 1.2143786, 0, -0.0877098, 0, 1.211207, 69.2463, -1.1614267, 216.66241)
+
+[node name="Rock13" type="StaticBody3D" parent="PropsRoot" unique_id=2116585112 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(-0.04952051, 0, -1.000534, 0, 1.0017588, 0, 1.000534, 0, -0.04952051, 129.47467, -3.8544855, 213.6851)
+
+[node name="Rock14" type="StaticBody3D" parent="PropsRoot" unique_id=1571534899 instance=ExtResource("5_fmptu")]
+transform = Transform3D(0.1678652, 0, 1.0862824, 0, 1.0991762, 0, -1.0862824, 0, 0.1678652, 89.33875, 0.0075644106, 147.79843)
+
+[node name="Rock15" type="StaticBody3D" parent="PropsRoot" unique_id=971879920 instance=ExtResource("6_bavx5")]
+transform = Transform3D(0.61225873, 0, -0.029537816, 0, 0.6129708, 0, 0.029537816, 0, 0.61225873, 133.02908, 1.4612725, 30.903374)
+
+[node name="Rock16" type="StaticBody3D" parent="PropsRoot" unique_id=489950280 instance=ExtResource("3_bfx23")]
+transform = Transform3D(0.63190997, 0, 0.74227804, 0, 0.9748266, 0, -0.74227804, 0, 0.63190997, 103.49547, 0.22968899, 163.62744)
+
+[node name="Rock17" type="StaticBody3D" parent="PropsRoot" unique_id=1734434174 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(0.2414147, 0, 1.0905752, 0, 1.116976, 0, -1.0905752, 0, 0.2414147, 141.08081, 0.429754, 157.77382)
+
+[node name="Rock18" type="StaticBody3D" parent="PropsRoot" unique_id=965480687 instance=ExtResource("5_fmptu")]
+transform = Transform3D(0.9486261, 0, -0.4757145, 0, 1.0612237, 0, 0.4757145, 0, 0.9486261, 123.11712, 0.17551619, 141.08182)
+
+[node name="Rock19" type="StaticBody3D" parent="PropsRoot" unique_id=2006819185 instance=ExtResource("6_bavx5")]
+transform = Transform3D(0.59904265, 0, -1.1065634, 0, 1.2583064, 0, 1.1065634, 0, 0.59904265, 28.164316, 4.5670724, 245.4801)
+
+[node name="Rock20" type="StaticBody3D" parent="PropsRoot" unique_id=1027535988 instance=ExtResource("3_bfx23")]
+transform = Transform3D(-0.85398984, 0, -0.08810276, 0, 0.8585224, 0, 0.08810276, 0, -0.85398984, 17.093372, -4.124348, 52.609585)
+
+[node name="Rock21" type="StaticBody3D" parent="PropsRoot" unique_id=1257460258 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(0.4469963, 0, 0.6437402, 0, 0.78371364, 0, -0.6437402, 0, 0.4469963, 105.937996, -3.2896981, 234.06963)
+
+[node name="Rock22" type="StaticBody3D" parent="PropsRoot" unique_id=636749313 instance=ExtResource("5_fmptu")]
+transform = Transform3D(-0.45040408, 0, 0.84569174, 0, 0.9581536, 0, -0.84569174, 0, -0.45040408, 155.70215, 1.4513506, 13.548895)
+
+[node name="Rock23" type="StaticBody3D" parent="PropsRoot" unique_id=118105749 instance=ExtResource("6_bavx5")]
+transform = Transform3D(-0.11597784, 0, 0.6740951, 0, 0.6839993, 0, -0.6740951, 0, -0.11597784, 156.72896, 1.2432884, 9.773635)
+
+[node name="Rock24" type="StaticBody3D" parent="PropsRoot" unique_id=807830605 instance=ExtResource("3_bfx23")]
+transform = Transform3D(0.6555848, 0, -0.42575675, 0, 0.7817035, 0, 0.42575675, 0, 0.6555848, 229.38174, -1.2964623, 165.21938)
+
+[node name="Rock25" type="StaticBody3D" parent="PropsRoot" unique_id=1955855149 instance=ExtResource("4_fnfk3")]
+transform = Transform3D(-0.1531768, 0, 0.81954294, 0, 0.8337348, 0, -0.81954294, 0, -0.1531768, 109.40552, -0.45370185, 55.661034)
+
+[node name="EnvironmentEffectsRoot" type="Node3D" parent="." unique_id=535819709]

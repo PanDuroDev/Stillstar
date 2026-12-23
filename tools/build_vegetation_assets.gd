@@ -1,0 +1,205 @@
+extends SceneTree
+## Builds the meshes, materials, and Terrain3D mesh-asset scenes used by the meadow.
+## 1. python tools/fetch_free_assets.py
+## 2. godot --headless --path . --import
+## 3. godot --headless --path . --script res://tools/build_vegetation_assets.gd -- --textures
+## 4. godot --headless --path . --import
+## 5. godot --headless --path . --script res://tools/build_vegetation_assets.gd
+
+const Builder = preload("res://scripts/vegetation/procedural_vegetation_builder.gd")
+const FOLIAGE_SHADER = preload("res://resources/shaders/foliage_wind.gdshader")
+const OUTPUT := "res://assets/vegetation/generated"
+const LEAF_TEXTURE := OUTPUT + "/leaf_twig.png"
+const BARK := "res://assets/vegetation/bark/bark_brown_02/bark_brown_02_"
+const POLYHAVEN := "res://assets/vegetation/polyhaven"
+
+## Poly Haven id -> [source node, wind strength in metres, sway height in metres].
+const DETAIL_MODELS := {
+	"grass_medium_02": ["grass_medium_02_e", 0.05, 0.4],
+	"fern_02": ["fern_02_a", 0.05, 0.6],
+	"shrub_03": ["shrub_03_a", 0.06, 1.0],
+	"celandine_01": ["celandine_01_a_LOD0", 0.02, 0.2],
+}
+## Output name -> [Poly Haven id, source node].
+const ROCKS := {
+	"rock_boulder": ["boulder_01", "boulder_01"],
+	"rock_mossy_a": ["rock_moss_set_01", "rock_moss_set_01_rock01"],
+	"rock_mossy_b": ["rock_moss_set_01", "rock_moss_set_01_rock04"],
+	"rock_mossy_c": ["rock_moss_set_01", "rock_moss_set_01_rock06"],
+}
+## Name, seed, height, trunk radius.
+const TREES := [
+	["tree_broadleaf_a", 4101, 11.0, 0.26],
+	["tree_broadleaf_b", 7207, 8.5, 0.2],
+	["tree_broadleaf_c", 9311, 13.5, 0.33],
+]
+## Radial sides, leaf fraction, and deepest branch level with bark, per level of detail.
+const TREE_LODS := [[10, 1.0, 3], [6, 0.45, 2], [4, 0.18, 1]]
+
+var _failed := false
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
+	if OS.get_cmdline_user_args().has("--textures"):
+		_check(Builder.build_leaf_image(515, 512).save_png(LEAF_TEXTURE), LEAF_TEXTURE)
+	else:
+		_build_grass()
+		_build_trees()
+		_build_detail_models()
+		_build_rocks()
+	quit(1 if _failed else 0)
+
+
+func _build_grass() -> void:
+	var material := _foliage_material(0.07, 0.4)
+	material.set_shader_parameter("use_vertex_gradient", true)
+	_save(material, OUTPUT + "/grass_material.tres")
+	_save_scene("grass_clump", [
+		_with_materials(Builder.build_grass_clump(31, 120, 0.8, 0.12, 0.36, 0.016), [material]),
+		_with_materials(Builder.build_grass_clump(31, 42, 0.8, 0.16, 0.36, 0.034), [material]),
+	])
+
+
+func _build_trees() -> void:
+	var bark := StandardMaterial3D.new()
+	bark.albedo_texture = _texture(BARK + "diffuse.jpg")
+	bark.normal_enabled = true
+	bark.normal_texture = _texture(BARK + "nor_gl.jpg")
+	bark.roughness_texture = _texture(BARK + "arm.jpg")
+	bark.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	_save(bark, OUTPUT + "/bark_material.tres")
+	var leaves := _foliage_material(0.16, 9.0)
+	leaves.set_shader_parameter("use_albedo_texture", true)
+	leaves.set_shader_parameter("albedo_texture", _texture(LEAF_TEXTURE))
+	leaves.set_shader_parameter("flutter", 0.012)
+	leaves.set_shader_parameter("color_variation", 0.3)
+	_save(leaves, OUTPUT + "/leaf_material.tres")
+	for tree: Array in TREES:
+		var lods: Array[Mesh] = []
+		for lod: Array in TREE_LODS:
+			lods.append(_with_materials(
+				Builder.build_tree(tree[1], tree[2], tree[3], lod[0], lod[1], lod[2]), [bark, leaves]
+			))
+		_save_scene(tree[0], lods)
+
+
+func _build_detail_models() -> void:
+	for model_id: String in DETAIL_MODELS:
+		var settings: Array = DETAIL_MODELS[model_id]
+		var folder := POLYHAVEN.path_join(model_id)
+		var packed := load(folder.path_join(model_id + ".gltf")) as PackedScene
+		if packed == null:
+			_fail("Could not load the imported model " + model_id)
+			continue
+		var source := packed.instantiate()
+		var node := source.find_child(settings[0], true, false) as MeshInstance3D
+		if node == null:
+			_fail("Model %s has no mesh node %s." % [model_id, settings[0]])
+			source.free()
+			continue
+		var material := _foliage_material(settings[1], settings[2])
+		var texture_root := folder.path_join("textures").path_join(model_id)
+		material.set_shader_parameter("use_albedo_texture", true)
+		material.set_shader_parameter("albedo_texture", _texture(texture_root + "_diff_1k.jpg"))
+		material.set_shader_parameter("use_normal_texture", true)
+		material.set_shader_parameter("normal_texture", _texture(texture_root + "_nor_gl_1k.jpg"))
+		_save(material, OUTPUT + "/%s_material.tres" % model_id)
+		_save_scene(model_id, [_with_materials(node.mesh.duplicate(), [material])])
+		source.free()
+
+
+## Rocks are ordinary static bodies: Godot's imported mesh LODs handle distance.
+func _build_rocks() -> void:
+	for rock_name: String in ROCKS:
+		var model_id: String = ROCKS[rock_name][0]
+		var packed := load(POLYHAVEN.path_join(model_id).path_join(model_id + ".gltf")) as PackedScene
+		var source := packed.instantiate() if packed != null else Node3D.new()
+		var node := source.find_child(ROCKS[rock_name][1], true, false) as MeshInstance3D
+		if node == null:
+			_fail("Could not find rock " + rock_name)
+			source.free()
+			continue
+		var mesh := node.mesh.duplicate() as Mesh
+		var material := mesh.surface_get_material(0).duplicate() as Material
+		_save(material, OUTPUT + "/%s_material.tres" % rock_name)
+		mesh.surface_set_material(0, material)
+		_save(mesh, OUTPUT + "/%s_mesh.res" % rock_name)
+		var shape := mesh.create_convex_shape(true, true)
+		_save(shape, OUTPUT + "/%s_shape.res" % rock_name)
+
+		var body := StaticBody3D.new()
+		body.name = rock_name.to_pascal_case()
+		var visual := MeshInstance3D.new()
+		visual.name = "Mesh"
+		visual.mesh = mesh
+		body.add_child(visual)
+		visual.owner = body
+		var collision := CollisionShape3D.new()
+		collision.name = "CollisionShape3D"
+		collision.shape = shape
+		body.add_child(collision)
+		collision.owner = body
+		var scene := PackedScene.new()
+		scene.pack(body)
+		_save(scene, OUTPUT + "/%s.tscn" % rock_name)
+		body.free()
+		source.free()
+		print("Built ", rock_name)
+
+
+func _foliage_material(wind_strength: float, sway_height: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = FOLIAGE_SHADER
+	material.set_shader_parameter("wind_strength", wind_strength)
+	material.set_shader_parameter("sway_height", sway_height)
+	return material
+
+
+func _with_materials(mesh: Mesh, materials: Array) -> Mesh:
+	for surface in range(mesh.get_surface_count()):
+		mesh.surface_set_material(surface, materials[mini(surface, materials.size() - 1)])
+	return mesh
+
+
+## Terrain3D reads each MeshInstance3D named *LOD<n> as one level of detail.
+func _save_scene(asset_name: String, lods: Array) -> void:
+	var scene_root := Node3D.new()
+	scene_root.name = asset_name.to_pascal_case()
+	var triangles := PackedInt32Array()
+	for lod in range(lods.size()):
+		var mesh: Mesh = lods[lod]
+		_save(mesh, OUTPUT + "/%s_lod%d.res" % [asset_name, lod])
+		var instance := MeshInstance3D.new()
+		instance.name = "%sLOD%d" % [scene_root.name, lod]
+		instance.mesh = mesh
+		scene_root.add_child(instance)
+		instance.owner = scene_root
+		triangles.append(mesh.get_faces().size() / 3)
+	var packed := PackedScene.new()
+	packed.pack(scene_root)
+	_save(packed, OUTPUT + "/%s.tscn" % asset_name)
+	scene_root.free()
+	print("Built ", asset_name, " triangles per LOD: ", triangles)
+
+
+func _texture(path: String) -> Texture2D:
+	var texture := load(path) as Texture2D
+	if texture == null:
+		_fail("Missing imported texture " + path)
+	return texture
+
+
+func _save(resource: Resource, path: String) -> void:
+	_check(ResourceSaver.save(resource, path, ResourceSaver.FLAG_COMPRESS), path)
+	resource.take_over_path(path)
+
+
+func _check(error: Error, path: String) -> void:
+	if error != OK:
+		_fail("Could not save %s: %s" % [path, error_string(error)])
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	_failed = true

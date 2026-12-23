@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_a_lod0.res" id="1_qmugd"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_a_lod1.res" id="2_yw23p"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_a_lod2.res" id="3_2rsjb"]
+
+[node name="TreeBroadleafA" type="Node3D" unique_id=118974897]
+
+[node name="TreeBroadleafALOD0" type="MeshInstance3D" parent="." unique_id=301699220]
+mesh = ExtResource("1_qmugd")
+
+[node name="TreeBroadleafALOD1" type="MeshInstance3D" parent="." unique_id=2010982893]
+mesh = ExtResource("2_yw23p")
+
+[node name="TreeBroadleafALOD2" type="MeshInstance3D" parent="." unique_id=1711032324]
+mesh = ExtResource("3_2rsjb")

@@ -39,9 +39,9 @@ validation_meadow is the initial Terrain3D authoring proof:
 - A real Terrain3D 1.1.0 node under TerrainRoot.
 - A 256 × 256 vertex terrain region at 1 m vertex spacing, aligned to the project grid origin.
 - Generated height data with hills and slopes.
-- Two manually controlled texture layers using original procedural placeholder textures.
-- A modest Terrain3D instancer test using generated mesh-card vegetation placeholders.
-- One simple scale marker under PropsRoot.
+- Three controlled texture layers: grass, soil, and rock on steep ground.
+- Terrain3D-instanced trees, grass, ferns, shrubs, and flowers, with shared trunk colliders under VegetationRoot.
+- Solid rocks under PropsRoot.
 
 Terrain map data, the asset list, the material, and source textures are stored under resources/terrain/validation_meadow/; see world_regions.md for the full authoring convention.
 
@@ -51,7 +51,7 @@ The world Actors container keeps gameplay actors separate from region authoring.
 
 The player is a dedicated CharacterBody3D scene at scenes/player/player.tscn:
 
-- CollisionShape3D and a simple capsule placeholder define a replaceable visual/collision baseline.
+- CollisionShape3D and the Character model under VisualRoot form a replaceable visual/collision baseline. PlayerAnimator only reads controller state.
 - scripts/player/player_controller.gd owns movement, gravity, jumping, crouching, floor behavior, and movement-facing direction.
 - resources/player/default_player_movement.tres stores tuning values separately from movement logic.
 - CameraRig is a separate scene component with its own typed script. It feeds orbit input to Phantom Camera, which owns follow behavior and camera collision.

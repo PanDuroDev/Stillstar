@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_by0lg"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/generated/leaf_twig.png" id="2_wr41t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_by0lg")
+shader_parameter/use_albedo_texture = true
+shader_parameter/albedo_texture = ExtResource("2_wr41t")
+shader_parameter/albedo_tint = null
+shader_parameter/use_vertex_gradient = null
+shader_parameter/root_color = null
+shader_parameter/tip_color = null
+shader_parameter/use_normal_texture = null
+shader_parameter/roughness_value = null
+shader_parameter/alpha_scissor = null
+shader_parameter/translucency = null
+shader_parameter/volume_normals = null
+shader_parameter/color_variation = 0.3
+shader_parameter/wind_strength = 0.16
+shader_parameter/wind_speed = null
+shader_parameter/wind_direction = null
+shader_parameter/sway_height = 9.0
+shader_parameter/flutter = 0.012

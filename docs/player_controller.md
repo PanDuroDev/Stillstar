@@ -2,7 +2,8 @@
 
 ## Scene Boundaries
 
-- scenes/player/player.tscn is a replaceable CharacterBody3D scene. Its capsule mesh is a visual placeholder, not a final character asset.
+- scenes/player/player.tscn is a replaceable CharacterBody3D scene. VisualRoot/Character holds the anime character built by tools/build_character_assets.gd.
+- scripts/player/player_animator.gd selects and blends animations from the controller state and matches playback to ground speed.
 - scripts/player/player_controller.gd owns planar movement, gravity, jumping, crouching, floor response, low-step assistance, and facing direction.
 - scripts/player/third_person_camera_rig.gd owns camera orbit input, pitch limits, zoom/reset, and mouse capture/release. Camera follow and collision are driven by Phantom Camera 0.12.1.1 (`PhantomCamera3D` in third-person mode plus `PhantomCameraHost`).
 - resources/player/default_player_movement.tres stores movement values independently from controller logic.
@@ -110,7 +111,7 @@ Run the project in the exact Godot 4.8 desktop build used for development and re
 5. Jump from flat ground and a slope; confirm the player lands and remains grounded. Tap and hold jump to confirm the jump-cut and heavier fall feel. Step off a small ledge and jump within the coyote window; press jump shortly before landing and confirm the buffered jump.
 6. Sprint, release sprint, crouch, and stand again.
 7. Attempt to stand beneath a low obstruction; the capsule must remain crouched until there is clearance.
-8. Walk around the scale marker and any nearby geometry; confirm the capsule does not pass through them or jitter continuously.
+8. Walk around the trees and rocks; confirm the capsule does not pass through them or jitter continuously.
 9. Orbit in both directions and to the pitch limits; confirm there is no camera flipping.
 10. Move the camera behind terrain/props and verify the Phantom Camera spring shortens the arm instead of leaving the view inside geometry.
 11. Zoom in/out, reset with Home, capture with a left click, release with Escape, and verify focus loss releases the pointer.

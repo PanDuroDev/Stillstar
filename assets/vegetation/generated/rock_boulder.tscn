@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_boulder_mesh.res" id="1_gihlt"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_boulder_shape.res" id="2_en44c"]
+
+[node name="RockBoulder" type="StaticBody3D" unique_id=1770236023]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=765541758]
+mesh = ExtResource("1_gihlt")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1175613904]
+shape = ExtResource("2_en44c")

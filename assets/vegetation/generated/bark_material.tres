@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_diffuse.jpg" id="1_u607i"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_nor_gl.jpg" id="2_20pij"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/bark/bark_brown_02/bark_brown_02_arm.jpg" id="3_gkr2r"]
+
+[resource]
+albedo_texture = ExtResource("1_u607i")
+roughness_texture = ExtResource("3_gkr2r")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_20pij")

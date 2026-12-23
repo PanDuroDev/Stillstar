@@ -1,16 +1,15 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/regions/validation_meadow.tscn" id="1_validation_meadow"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Shader" path="res://resources/shaders/sky_clouds.gdshader" id="3_sky_clouds"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
-sky_top_color = Color(0.16, 0.32, 0.55, 1)
-sky_horizon_color = Color(0.68, 0.78, 0.82, 1)
-ground_bottom_color = Color(0.17, 0.22, 0.2, 1)
-ground_horizon_color = Color(0.48, 0.57, 0.48, 1)
-sun_angle_max = 18.0
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("3_sky_clouds")
 
 [sub_resource type="Sky" id="DefaultSky"]
+process_mode = 2
+radiance_size = 2
 sky_material = SubResource("SkyMaterial")
 
 [sub_resource type="Environment" id="WorldEnvironment"]
@@ -27,11 +26,11 @@ glow_enabled = true
 glow_intensity = 0.45
 glow_bloom = 0.05
 fog_enabled = true
-fog_light_color = Color(0.68, 0.78, 0.82, 1)
-fog_density = 0.0025
+fog_light_color = Color(0.6, 0.71, 0.82, 1)
+fog_density = 0.0011
 fog_sky_affect = 0.0
 adjustment_enabled = true
-adjustment_saturation = 1.12
+adjustment_saturation = 1.0
 
 [sub_resource type="BoxShape3D" id="BoundsWallX"]
 size = Vector3(2, 120, 260)

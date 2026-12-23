@@ -2,6 +2,7 @@ extends SceneTree
 ## Headless physics checks for the player on the persisted Procedural Terrain Generator region.
 
 const PlayerController = preload("res://scripts/player/player_controller.gd")
+const Animator = preload("res://scripts/player/player_animator.gd")
 const CameraRig = preload("res://scripts/player/third_person_camera_rig.gd")
 const MOVEMENT_CONFIG_PATH := "res://resources/player/default_player_movement.tres"
 const PLAYER_SCENE_PATH := "res://scenes/player/player.tscn"
@@ -22,6 +23,7 @@ func _run() -> void:
 	_test_movement_configuration()
 	_test_horizontal_velocity_math()
 	_test_camera_pitch_clamp()
+	_test_animation_selection()
 	_test_jump_forgiveness_and_gravity_curve()
 	_test_player_scene_contract()
 	await _test_world_composition_and_runtime_movement()
@@ -167,6 +169,18 @@ func _test_horizontal_velocity_math() -> void:
 	)
 
 
+func _test_animation_selection() -> void:
+	_expect(Animator.select_animation(0.0, false, false) == &"Idle", "Standing still must play idle.")
+	_expect(Animator.select_animation(1.5, false, false) == &"Walk", "Slow movement must play walk.")
+	_expect(Animator.select_animation(4.5, false, false) == &"Jog_Fwd", "Default movement must play jog.")
+	_expect(Animator.select_animation(7.0, false, false) == &"Sprint", "Sprinting must play sprint.")
+	_expect(Animator.select_animation(0.0, true, false) == &"Crouch_Idle", "Crouching still must play crouch idle.")
+	_expect(Animator.select_animation(2.2, true, false) == &"Crouch_Fwd", "Crouch movement must play crouch walk.")
+	_expect(Animator.select_animation(7.0, false, true) == &"Jump", "Being airborne must play the jump pose.")
+	_expect(is_equal_approx(Animator.playback_speed(&"Idle", 3.0), 1.0), "Idle must play at normal speed.")
+	_expect(Animator.playback_speed(&"Sprint", 7.0) < 1.0, "Gaits must scale to the actual ground speed.")
+
+
 func _test_camera_pitch_clamp() -> void:
 	_expect(
 		is_equal_approx(CameraRig.clamp_pitch_degrees(-90.0, -55.0, 35.0), -55.0),
@@ -260,7 +274,18 @@ func _test_player_scene_contract() -> void:
 	if collision != null:
 		_expect(collision.shape is CapsuleShape3D, "The player collider must be a capsule.")
 
-	_expect(player.get_node_or_null("VisualRoot/PlaceholderBody") is MeshInstance3D, "A replaceable visual placeholder must exist.")
+	for part in ["Body", "Face", "Hair"]:
+		var mesh := player.get_node_or_null("VisualRoot/Character/Skeleton3D/" + part) as MeshInstance3D
+		_expect(mesh != null and mesh.mesh != null and mesh.skin != null, "Missing skinned character part: " + part)
+	_expect(player.has_node("VisualRoot/Character/Skeleton3D/SpringBones"), "The character hair must have spring bones.")
+	var animations := player.get_node_or_null("VisualRoot/Character/AnimationPlayer") as AnimationPlayer
+	_expect(animations != null, "The character must provide its animation player.")
+	if animations != null:
+		for animation in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd", "Jump", "Jump_Land"]:
+			_expect(animations.has_animation(animation), "Missing character animation: " + animation)
+			if animations.has_animation(animation):
+				var looped := animations.get_animation(animation).loop_mode == Animation.LOOP_LINEAR
+				_expect(looped == (animation != "Jump_Land"), "Only the landing must play once: " + animation)
 	_expect(player.get_node_or_null("CameraRig/PhantomCamera3D") != null, "The follow camera must be driven by a Phantom Camera rig.")
 	_expect(
 		player.get_node_or_null("CameraRig/PhantomCamera3D").get_script().resource_path
@@ -409,6 +434,8 @@ func _test_world_composition_and_runtime_movement() -> void:
 	Input.action_press("sprint")
 	Input.action_press("move_forward")
 	await _wait_physics_frames(36)
+	var animations := player.get_node("VisualRoot/Character/AnimationPlayer") as AnimationPlayer
+	_expect(animations.current_animation == "Sprint", "Sprinting in the world must play the sprint animation.")
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
 	var sprint_distance := _horizontal_distance(sprint_start, player.global_position)

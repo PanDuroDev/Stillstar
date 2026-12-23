@@ -18,6 +18,7 @@
 - ProtonScatter is optional and pinned by the setup script. Verify it in the target Godot build before enabling or relying on it.
 - World Region Builder is an in-house editor plugin. Keep its scope limited to region scene creation and validation utilities.
 - Use Godot's built-in Jolt Physics. Do not add the legacy external Jolt extension.
+- Build the project's own plants with scripts/vegetation/procedural_vegetation_builder.gd and place them with Terrain3D's instancer.
 - Do not add overlapping terrain, foliage, or scattering plugins without a documented technical reason.
 
 ## Asset and License Rules

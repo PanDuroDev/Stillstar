@@ -10,16 +10,49 @@ const TERRAIN_RESOURCE_ROOT := "res://resources/terrain/validation_meadow"
 const DATA_DIRECTORY := TERRAIN_RESOURCE_ROOT + "/data"
 const ASSETS_PATH := TERRAIN_RESOURCE_ROOT + "/assets.tres"
 const MATERIAL_PATH := TERRAIN_RESOURCE_ROOT + "/material.tres"
-const GRASS_ALBEDO_PATH := TERRAIN_RESOURCE_ROOT + "/grass_albedo.tres"
-const GRASS_NORMAL_PATH := TERRAIN_RESOURCE_ROOT + "/grass_normal.tres"
-const SOIL_ALBEDO_PATH := TERRAIN_RESOURCE_ROOT + "/soil_albedo.tres"
-const SOIL_NORMAL_PATH := TERRAIN_RESOURCE_ROOT + "/soil_normal.tres"
+const TERRAIN_TEXTURE_ROOT := "res://assets/terrain"
+const VEGETATION_ROOT := "res://assets/vegetation/generated"
+
+const LAYER_GRASS := 0
+const LAYER_SOIL := 1
+const LAYER_ROCK := 2
+## Poly Haven texture id, name, UV scale, and albedo tint for each layer.
+const TERRAIN_LAYERS := [
+	["rocky_terrain_02", "Meadow Grass", 0.22, Color(1.0, 1.0, 1.0)],
+	["forest_ground_04", "Exposed Soil", 0.25, Color(1.0, 0.96, 0.9)],
+	["rock_face_03", "Weathered Rock", 0.16, Color(0.85, 0.87, 0.88)],
+]
+const ROCK_SLOPE_START := 13.0
+const ROCK_SLOPE_FULL := 21.0
+
+## Mesh asset ids. Draw ranges are in metres, one per level of detail.
+const MESH_GRASS := 0
+const MESH_TREE_FIRST := 1
+const TREE_VARIANTS := 3
+const MESH_DETAIL_FIRST := 4
+const MESH_ASSETS := [
+	["grass_clump", [18.0, 75.0], false],
+	["tree_broadleaf_a", [35.0, 90.0, 420.0], true],
+	["tree_broadleaf_b", [35.0, 90.0, 420.0], true],
+	["tree_broadleaf_c", [35.0, 90.0, 420.0], true],
+	["grass_medium_02", [40.0], false],
+	["fern_02", [60.0], true],
+	["shrub_03", [60.0], true],
+	["celandine_01", [30.0], false],
+]
+## Target counts for the sparse detail meshes, in MESH_ASSETS order.
+const DETAIL_COUNTS := [1400, 160, 320, 700]
+const TREE_COUNT := 130
+const TREE_SPACING := 6.0
+const ROCKS := ["rock_boulder", "rock_mossy_a", "rock_mossy_b", "rock_mossy_c"]
+const ROCK_COUNT := 26
+const SCATTER_SEED := 20261223
+const SPAWN_POSITION := Vector2(112.64, 128.0)
 const BACKUP_RESOURCE_ROOT_PREFIX := "res://resources/terrain/validation_meadow.backup"
 const BACKUP_SCENE_PATH_PREFIX := REGION_SCENE_PATH + ".backup"
 const TerrainGeneratorCore = preload("res://addons/procedural_terrain_generator/procedural_terrain_generator_core.gd")
 
 const REGION_SIZE := 256
-const TEXTURE_SIZE := 128
 
 var _owns_resource_directory := false
 var _owns_scene_file := false
@@ -28,6 +61,7 @@ var _backup_scene_file := false
 var _backup_resource_root := ""
 var _backup_scene_path := ""
 var _generation_result: Dictionary = {}
+var _tree_positions: Array[Vector3] = []
 
 
 func _initialize() -> void:
@@ -104,48 +138,16 @@ func _generate() -> void:
 		_fail("Terrain3D did not initialize its assets, material, data, or instancer objects.")
 		return
 
-	var grass_asset := _create_texture_asset(
-		"Meadow Grass",
-		Color(0.27, 0.43, 0.24, 1.0),
-		11,
-		GRASS_ALBEDO_PATH,
-		GRASS_NORMAL_PATH
-	)
-	if grass_asset == null:
-		return
-	grass_asset.set("uv_scale", 0.055)
-
-	var soil_asset := _create_texture_asset(
-		"Warm Exposed Soil",
-		Color(0.47, 0.34, 0.22, 1.0),
-		29,
-		SOIL_ALBEDO_PATH,
-		SOIL_NORMAL_PATH
-	)
-	if soil_asset == null:
-		return
-	soil_asset.set("uv_scale", 0.045)
-
-	assets.call("set_texture_asset", 0, grass_asset)
-	assets.call("set_texture_asset", 1, soil_asset)
-
-	var foliage_asset: Object = ClassDB.instantiate("Terrain3DMeshAsset")
-	if foliage_asset == null:
-		_fail("Terrain3DMeshAsset could not be instantiated.")
-		return
-	foliage_asset.set("name", "Meadow Tuft Placeholder")
-	foliage_asset.set(
-		"generated_type",
-		ClassDB.class_get_integer_constant("Terrain3DMeshAsset", "TYPE_TEXTURE_CARD")
-	)
-	foliage_asset.set("generated_size", Vector2(1.25, 1.9))
-	foliage_asset.set("height_offset", 0.85)
-	foliage_asset.set("lod0_range", 96.0)
-	var foliage_material := StandardMaterial3D.new()
-	foliage_material.albedo_color = Color(0.37, 0.57, 0.28, 1.0)
-	foliage_material.roughness = 0.92
-	foliage_asset.set("material_override", foliage_material)
-	assets.call("set_mesh_asset", 0, foliage_asset)
+	for layer in range(TERRAIN_LAYERS.size()):
+		var texture_asset := _create_texture_asset(TERRAIN_LAYERS[layer])
+		if texture_asset == null:
+			return
+		assets.call("set_texture_asset", layer, texture_asset)
+	for mesh_id in range(MESH_ASSETS.size()):
+		var mesh_asset := _create_mesh_asset(MESH_ASSETS[mesh_id])
+		if mesh_asset == null:
+			return
+		assets.call("set_mesh_asset", mesh_id, mesh_asset)
 
 	var assets_error: Error = assets.call("save", ASSETS_PATH)
 	if assets_error != OK:
@@ -154,10 +156,16 @@ func _generate() -> void:
 
 	material.set(
 		"world_background",
-		ClassDB.class_get_integer_constant("Terrain3DMaterial", "NONE")
+		ClassDB.class_get_integer_constant("Terrain3DMaterial", "NOISE")
 	)
+	# Distant hills beyond the playable region; they are visual only.
+	material.call("set_shader_param", "world_noise_height", 45.0)
+	material.call("set_shader_param", "world_noise_scale", 4.0)
+	material.set("macro_variation_enabled", true)
+	material.call("set_shader_param", "macro_variation1", Color(0.88, 0.92, 0.78))
+	material.call("set_shader_param", "macro_variation2", Color(0.84, 0.86, 0.8))
 	material.set("auto_shader_enabled", false)
-	material.call("set_shader_param", "blend_sharpness", 0.94)
+	material.call("set_shader_param", "blend_sharpness", 0.7)
 	var material_resource: Resource = material as Resource
 	var material_error: Error = ResourceSaver.save(material_resource, MATERIAL_PATH)
 	if material_error != OK:
@@ -175,28 +183,19 @@ func _generate() -> void:
 		0.0,
 		1.0
 	)
-	_paint_two_layer_control_map(data)
+	_paint_control_map(data)
 	data.call("calc_height_range", true)
 
-	var foliage_transforms: Array[Transform3D] = []
-	for z in range(64, 193, 16):
-		for x in range(64, 193, 16):
-			var position := Vector3(float(x), 0.0, float(z))
-			position.y = float(data.call("get_surface_height", position))
-			var variation := float((x * 13 + z * 7) % 31) / 31.0
-			var scale := 0.78 + variation * 0.42
-			var yaw := deg_to_rad(float((x * 5 + z * 11) % 360))
-			var basis := Basis().rotated(Vector3.UP, yaw).scaled(Vector3.ONE * scale)
-			foliage_transforms.append(Transform3D(basis, position))
-
-	instancer.call("add_transforms", 0, foliage_transforms)
+	var vegetation_count := _scatter_vegetation(data, instancer)
 	data.call("save_directory", DATA_DIRECTORY)
 
 	if not _directory_has_resource(DATA_DIRECTORY):
 		_fail("Terrain3D did not write any region data files.")
 		return
 
-	_add_scale_marker(region_root, data, Vector3(145.0, 0.0, 128.0))
+	_add_tree_colliders(region_root)
+	if not _add_rocks(region_root, data):
+		return
 
 	var packed_scene := PackedScene.new()
 	var pack_error: Error = packed_scene.pack(region_root)
@@ -214,9 +213,9 @@ func _generate() -> void:
 	print(
 		"GENERATED_TERRAIN_REGION name=validation_meadow dimensions=256x256m ",
 		"region_count=", data.call("get_region_count"),
-		"texture_layers=", assets.call("get_texture_count"),
-		"vegetation_instances=", foliage_transforms.size(),
-		"height_span_m=", absf(height_range.y - height_range.x)
+		" texture_layers=", assets.call("get_texture_count"),
+		" vegetation_instances=", vegetation_count,
+		" height_span_m=", absf(height_range.y - height_range.x)
 	)
 	print("Generated scene: ", REGION_SCENE_PATH)
 	print("Generated data directory: ", DATA_DIRECTORY)
@@ -237,15 +236,17 @@ func _create_height_map() -> Image:
 	return _generation_result["height_map"]
 
 
-func _paint_two_layer_control_map(data: Object) -> void:
+## Grass is the base everywhere; rock replaces soil as the overlay on steep ground.
+func _paint_control_map(data: Object) -> void:
 	var soil_blend: PackedFloat32Array = _generation_result["soil_blend"]
 	for z in range(REGION_SIZE):
 		for x in range(REGION_SIZE):
 			var position := Vector3(float(x), 0.0, float(z))
-			var index := z * REGION_SIZE + x
-			data.call("set_control_base_id", position, 0)
-			data.call("set_control_overlay_id", position, 1)
-			data.call("set_control_blend", position, soil_blend[index])
+			var rock := smoothstep(ROCK_SLOPE_START, ROCK_SLOPE_FULL, _slope_degrees(data, position))
+			var soil: float = soil_blend[z * REGION_SIZE + x]
+			data.call("set_control_base_id", position, LAYER_GRASS)
+			data.call("set_control_overlay_id", position, LAYER_ROCK if rock > soil else LAYER_SOIL)
+			data.call("set_control_blend", position, maxf(rock, soil))
 			data.call("set_control_auto", position, false)
 
 	data.call(
@@ -254,6 +255,152 @@ func _paint_two_layer_control_map(data: Object) -> void:
 		true,
 		false
 	)
+
+
+func _slope_degrees(data: Object, position: Vector3) -> float:
+	var step := Vector3(1.0, 0.0, 0.0)
+	var limit := float(REGION_SIZE - 1)
+	var gradient := Vector2.ZERO
+	for axis in range(2):
+		var low := (position - step).clamp(Vector3.ZERO, Vector3(limit, 0.0, limit))
+		var high := (position + step).clamp(Vector3.ZERO, Vector3(limit, 0.0, limit))
+		gradient[axis] = (
+			float(data.call("get_height", high)) - float(data.call("get_height", low))
+		) / maxf(low.distance_to(high), 0.001)
+		step = Vector3(0.0, 0.0, 1.0)
+	return rad_to_deg(atan(gradient.length()))
+
+
+## Plants everything through Terrain3D's instancer and returns the instance count.
+func _scatter_vegetation(data: Object, instancer: Object) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SCATTER_SEED
+	var grove_noise := FastNoiseLite.new()
+	grove_noise.seed = SCATTER_SEED
+	grove_noise.frequency = 0.013
+	var soil_blend: PackedFloat32Array = _generation_result["soil_blend"]
+	var total := 0
+
+	var trees: Array = []
+	for variant in range(TREE_VARIANTS):
+		trees.append([] as Array[Transform3D])
+	for attempt in range(TREE_COUNT * 40):
+		if _tree_positions.size() >= TREE_COUNT:
+			break
+		var position := Vector3(rng.randf_range(5.0, 250.0), 0.0, rng.randf_range(5.0, 250.0))
+		var chance := smoothstep(-0.05, 0.35, grove_noise.get_noise_2d(position.x, position.z)) + 0.04
+		if rng.randf() > chance or not _is_open_ground(position, 14.0):
+			continue
+		if _nearest_tree_distance(position) < TREE_SPACING or _slope_degrees(data, position) > 18.0:
+			continue
+		position.y = float(data.call("get_surface_height", position))
+		_tree_positions.append(position)
+		var variant := rng.randi_range(0, TREE_VARIANTS - 1)
+		(trees[variant] as Array[Transform3D]).append(_upright(rng, position, 0.8, 1.2))
+	for variant in range(TREE_VARIANTS):
+		instancer.call("add_transforms", MESH_TREE_FIRST + variant, trees[variant])
+	total += _tree_positions.size()
+
+	var grass: Array[Transform3D] = []
+	for z in range(1, REGION_SIZE - 2):
+		for x in range(1, REGION_SIZE - 2):
+			var position := Vector3(
+				float(x) + rng.randf_range(-0.45, 0.45), 0.0, float(z) + rng.randf_range(-0.45, 0.45)
+			)
+			var bare := maxf(
+				soil_blend[z * REGION_SIZE + x],
+				smoothstep(ROCK_SLOPE_START, ROCK_SLOPE_FULL, _slope_degrees(data, position))
+			)
+			if rng.randf() < smoothstep(0.25, 0.7, bare):
+				continue
+			position.y = float(data.call("get_surface_height", position))
+			grass.append(_upright(rng, position, 0.7, 1.35))
+	instancer.call("add_transforms", MESH_GRASS, grass)
+	total += grass.size()
+
+	for detail in range(DETAIL_COUNTS.size()):
+		var transforms: Array[Transform3D] = []
+		# Ferns and shrubs gather near trees; grass tufts and flowers grow anywhere.
+		var near_trees := detail == 1 or detail == 2
+		for attempt in range(int(DETAIL_COUNTS[detail]) * 12):
+			if transforms.size() >= int(DETAIL_COUNTS[detail]):
+				break
+			var position := Vector3(rng.randf_range(2.0, 253.0), 0.0, rng.randf_range(2.0, 253.0))
+			if near_trees and _nearest_tree_distance(position) > 7.0:
+				continue
+			if _slope_degrees(data, position) > ROCK_SLOPE_FULL:
+				continue
+			position.y = float(data.call("get_surface_height", position))
+			transforms.append(_upright(rng, position, 0.8, 1.5))
+		instancer.call("add_transforms", MESH_DETAIL_FIRST + detail, transforms)
+		total += transforms.size()
+	return total
+
+
+func _upright(
+	rng: RandomNumberGenerator, position: Vector3, minimum_scale: float, maximum_scale: float
+) -> Transform3D:
+	var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+	return Transform3D(
+		basis.scaled(Vector3.ONE * rng.randf_range(minimum_scale, maximum_scale)), position
+	)
+
+
+## Keeps solid objects away from the spawn point.
+func _is_open_ground(position: Vector3, spawn_clearance: float) -> bool:
+	return Vector2(position.x, position.z).distance_to(SPAWN_POSITION) > spawn_clearance
+
+
+func _nearest_tree_distance(position: Vector3) -> float:
+	var nearest := INF
+	for tree in _tree_positions:
+		nearest = minf(nearest, Vector2(tree.x - position.x, tree.z - position.z).length())
+	return nearest
+
+
+## Terrain3D instances have no collision, so trunks get simple shared cylinders.
+func _add_tree_colliders(region_root: Node3D) -> void:
+	var body := StaticBody3D.new()
+	body.name = "TreeColliders"
+	region_root.get_node("VegetationRoot").add_child(body)
+	body.owner = region_root
+	var trunk := CylinderShape3D.new()
+	trunk.radius = 0.3
+	trunk.height = 4.0
+	for index in range(_tree_positions.size()):
+		var collision := CollisionShape3D.new()
+		collision.name = "Trunk%03d" % index
+		collision.shape = trunk
+		collision.position = _tree_positions[index] + Vector3.UP * 1.8
+		body.add_child(collision)
+		collision.owner = region_root
+
+
+func _add_rocks(region_root: Node3D, data: Object) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SCATTER_SEED + 1
+	var scenes: Array[PackedScene] = []
+	for rock_name: String in ROCKS:
+		var scene := load(VEGETATION_ROOT.path_join(rock_name + ".tscn")) as PackedScene
+		if scene == null:
+			_fail("Missing rock scene %s. Run tools/build_vegetation_assets.gd." % rock_name)
+			return false
+		scenes.append(scene)
+	var placed := 0
+	for attempt in range(ROCK_COUNT * 20):
+		if placed >= ROCK_COUNT:
+			break
+		var position := Vector3(rng.randf_range(6.0, 249.0), 0.0, rng.randf_range(6.0, 249.0))
+		if not _is_open_ground(position, 10.0) or _nearest_tree_distance(position) < 2.5:
+			continue
+		position.y = float(data.call("get_surface_height", position))
+		var rock := scenes[placed % scenes.size()].instantiate() as Node3D
+		rock.name = "Rock%02d" % placed
+		rock.transform = _upright(rng, position, 0.6, 1.3)
+		region_root.get_node("PropsRoot").add_child(rock)
+		rock.owner = region_root
+		placed += 1
+	return true
 
 
 func _prepare_output_paths() -> bool:
@@ -321,94 +468,44 @@ func _restore_backups() -> void:
 		_backup_scene_file = false
 
 
-func _create_texture_asset(
-	asset_name: String,
-	base_color: Color,
-	seed_value: int,
-	albedo_path: String,
-	normal_path: String
-) -> Object:
-	var albedo_noise := FastNoiseLite.new()
-	albedo_noise.seed = seed_value
-	albedo_noise.frequency = 0.075
-
-	var albedo_image := Image.create_empty(
-		TEXTURE_SIZE,
-		TEXTURE_SIZE,
-		false,
-		Image.FORMAT_RGBA8
-	)
-	var normal_image := Image.create_empty(
-		TEXTURE_SIZE,
-		TEXTURE_SIZE,
-		false,
-		Image.FORMAT_RGBA8
-	)
-
-	for y in range(TEXTURE_SIZE):
-		for x in range(TEXTURE_SIZE):
-			var variation := albedo_noise.get_noise_2d(float(x), float(y)) * 0.055
-			var albedo := Color(
-				clampf(base_color.r + variation, 0.0, 1.0),
-				clampf(base_color.g + variation, 0.0, 1.0),
-				clampf(base_color.b + variation, 0.0, 1.0),
-				clampf(0.52 + variation, 0.0, 1.0)
-			)
-			albedo_image.set_pixel(x, y, albedo)
-
-			var nx := 0.5 + albedo_noise.get_noise_2d(float(x) + 17.0, float(y)) * 0.025
-			var ny := 0.5 + albedo_noise.get_noise_2d(float(x), float(y) + 31.0) * 0.025
-			normal_image.set_pixel(x, y, Color(nx, ny, 1.0, 0.84))
-
-	albedo_image.generate_mipmaps()
-	normal_image.generate_mipmaps()
-	var albedo_texture := _save_image_texture(albedo_image, albedo_path)
-	var normal_texture := _save_image_texture(normal_image, normal_path)
+func _create_texture_asset(layer: Array) -> Object:
+	var texture_id: String = layer[0]
+	var base := TERRAIN_TEXTURE_ROOT.path_join(texture_id).path_join(texture_id)
+	var albedo_texture := load(base + "_albedo_height.png") as Texture2D
+	var normal_texture := load(base + "_normal_rough.png") as Texture2D
 	if albedo_texture == null or normal_texture == null:
+		_fail("Missing terrain textures for %s. Import the project first." % texture_id)
 		return null
-
 	var asset: Object = ClassDB.instantiate("Terrain3DTextureAsset")
-	if asset == null:
-		_fail("Terrain3DTextureAsset could not be instantiated.")
-		return null
-	asset.set("name", asset_name)
+	asset.set("name", layer[1])
 	asset.set("albedo_texture", albedo_texture)
 	asset.set("normal_texture", normal_texture)
-	asset.set("roughness", 0.88)
+	asset.set("uv_scale", layer[2])
+	asset.set("albedo_color", layer[3])
+	# Rotating and shifting each tile hides the repetition.
+	asset.set("detiling_rotation", 0.12)
+	asset.set("detiling_shift", 0.12)
 	return asset
 
 
-func _save_image_texture(image: Image, path: String) -> Texture2D:
-	var texture := ImageTexture.create_from_image(image)
-	var save_error: Error = ResourceSaver.save(texture, path)
-	if save_error != OK:
-		_fail("Could not save generated texture %s: %s" % [path, error_string(save_error)])
+func _create_mesh_asset(settings: Array) -> Object:
+	var scene := load(VEGETATION_ROOT.path_join(settings[0] + ".tscn")) as PackedScene
+	if scene == null:
+		_fail("Missing vegetation %s. Run tools/build_vegetation_assets.gd." % settings[0])
 		return null
-
-	var saved_texture := ResourceLoader.load(path) as Texture2D
-	if saved_texture == null:
-		_fail("Could not reload generated texture: " + path)
-		return null
-	return saved_texture
-
-
-func _add_scale_marker(region_root: Node3D, data: Object, position: Vector3) -> void:
-	var marker := MeshInstance3D.new()
-	marker.name = "ScaleMarker"
-	var marker_mesh := SphereMesh.new()
-	marker_mesh.radius = 0.65
-	marker_mesh.height = 1.3
-	marker.mesh = marker_mesh
-
-	var marker_material := StandardMaterial3D.new()
-	marker_material.albedo_color = Color(0.39, 0.37, 0.32, 1.0)
-	marker_material.roughness = 0.92
-	marker.material_override = marker_material
-
-	position.y = float(data.call("get_surface_height", position)) + 0.65
-	marker.position = position
-	region_root.get_node("PropsRoot").add_child(marker)
-	marker.owner = region_root
+	var asset: Object = ClassDB.instantiate("Terrain3DMeshAsset")
+	asset.set("name", settings[0])
+	asset.set("scene_file", scene)
+	var ranges: Array = settings[1]
+	asset.set("last_lod", ranges.size() - 1)
+	for lod in range(ranges.size()):
+		asset.set("lod%d_range" % lod, ranges[lod])
+	asset.set("cast_shadows", (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if settings[2]
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	))
+	return asset
 
 
 func _directory_has_resource(path: String) -> bool:

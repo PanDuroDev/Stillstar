@@ -104,23 +104,33 @@ func _run() -> void:
 		return
 
 	var texture_count: int = assets.call("get_texture_count")
-	if texture_count < 2:
-		push_error("The Terrain3D asset list does not contain two texture layers.")
+	if texture_count < 3:
+		push_error("The Terrain3D asset list must contain grass, soil, and rock layers.")
 		quit(1)
 		return
 
 	var mesh_count: int = assets.call("get_mesh_count")
-	if mesh_count < 1:
-		push_error("The Terrain3D asset list is missing its vegetation mesh asset.")
+	if mesh_count < 8:
+		push_error("The Terrain3D asset list is missing vegetation mesh assets.")
 		quit(1)
 		return
 
 	var saved_vegetation_instances := _count_saved_instances(data, 0)
-	if saved_vegetation_instances < 64:
+	if saved_vegetation_instances < 20000:
 		push_error(
 			"The Terrain3D region did not reload the expected saved foliage transforms. "
 			+ "Found: " + str(saved_vegetation_instances)
 		)
+		quit(1)
+		return
+
+	# Mesh ids 1 to 3 are the tree variants; every trunk needs a collider.
+	var tree_count := 0
+	for mesh_id in range(1, 4):
+		tree_count += _count_saved_instances(data, mesh_id)
+	var tree_colliders := region_root_node(terrain).get_node_or_null("VegetationRoot/TreeColliders")
+	if tree_count < 60 or tree_colliders == null or tree_colliders.get_child_count() != tree_count:
+		push_error("Trees and trunk colliders do not match. Trees: " + str(tree_count))
 		quit(1)
 		return
 
@@ -148,9 +158,14 @@ func _run() -> void:
 		" slope_p95_degrees=", slope_p95,
 		" gentle_fraction=", gentle_fraction,
 		" texture_layers=", texture_count,
-		" saved_vegetation_transforms=", saved_vegetation_instances
+		" saved_grass_transforms=", saved_vegetation_instances,
+		" trees=", tree_count
 	)
 	quit(0)
+
+
+func region_root_node(terrain: Object) -> Node:
+	return (terrain as Node).get_parent().get_parent()
 
 
 func _count_saved_instances(data: Object, mesh_id: int) -> int:

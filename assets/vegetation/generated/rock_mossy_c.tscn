@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_mossy_c_mesh.res" id="1_h3088"]
+[ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_mossy_c_shape.res" id="2_a5g71"]
+
+[node name="RockMossyC" type="StaticBody3D" unique_id=795972570]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1428392766]
+mesh = ExtResource("1_h3088")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1866351552]
+shape = ExtResource("2_a5g71")

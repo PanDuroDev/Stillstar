@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_ol081"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/polyhaven/fern_02/textures/fern_02_diff_1k.jpg" id="2_74yme"]
+[ext_resource type="Texture2D" path="res://assets/vegetation/polyhaven/fern_02/textures/fern_02_nor_gl_1k.jpg" id="3_8bkj8"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ol081")
+shader_parameter/use_albedo_texture = true
+shader_parameter/albedo_texture = ExtResource("2_74yme")
+shader_parameter/albedo_tint = null
+shader_parameter/use_vertex_gradient = null
+shader_parameter/root_color = null
+shader_parameter/tip_color = null
+shader_parameter/use_normal_texture = true
+shader_parameter/normal_texture = ExtResource("3_8bkj8")
+shader_parameter/roughness_value = null
+shader_parameter/alpha_scissor = null
+shader_parameter/translucency = null
+shader_parameter/volume_normals = null
+shader_parameter/color_variation = null
+shader_parameter/wind_strength = 0.05
+shader_parameter/wind_speed = null
+shader_parameter/wind_direction = null
+shader_parameter/sway_height = 0.6
+shader_parameter/flutter = null
