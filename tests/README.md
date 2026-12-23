@@ -32,7 +32,8 @@ The procedural visual diagnostics write heightfield-before/after, slope, and top
 The Terrain3D checks require the locally installed native add-on:
 
     python tools/setup_editor_addons.py --only terrain3d
-python tools/setup_editor_addons.py --only phantom-camera
+
+    python tools/setup_editor_addons.py --only phantom-camera
 
 To regenerate the validation region intentionally:
 
