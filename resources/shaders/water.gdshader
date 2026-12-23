@@ -1,10 +1,12 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+// Writing depth lets the upper of two joined surfaces, such as a river in a lake, win.
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
 // Anime water with real depth. The bed is seen through the water, bent by ripples and
 // absorbed with distance; drifting lines and foam lie on the surface. From below, the
 // surface shows a bright window to the sky.
 
 #include "water_pattern.gdshaderinc"
+#include "falling_water.gdshaderinc"
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
@@ -14,7 +16,7 @@ uniform vec3 sky_color : source_color = vec3(0.66, 0.88, 0.98);
 uniform vec3 foam_color : source_color = vec3(0.97, 1.0, 1.0);
 // Share of red, green, and blue light lost per metre of water.
 uniform vec3 absorption = vec3(0.42, 0.13, 0.09);
-uniform float depth_range = 6.0;
+uniform float depth_range = 5.0;
 // Rivers move their pattern along UV.y; still water uses world coordinates.
 uniform bool flows_along_uv = false;
 uniform float flow_speed = 0.25;
@@ -23,9 +25,16 @@ uniform float pattern_scale = 0.55;
 uniform vec4 waterfalls[8];
 uniform int waterfall_count = 0;
 
+// The swimmer's position at the surface, with the strength of the ripples in w.
+global uniform vec4 water_swimmer;
+
 varying vec3 v_world;
 
 void vertex() {
+	if (flows_along_uv) {
+		float lump = value_noise(vec2(UV.x * 0.6, UV.y * 0.22 - TIME * fall_speed * 0.22));
+		VERTEX += NORMAL * lump * 0.35 * smoothstep(0.6, 1.0, COLOR.r);
+	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -36,6 +45,10 @@ vec3 world_behind(vec2 uv, mat4 inverse_projection, mat4 inverse_view) {
 }
 
 void fragment() {
+	// Streaks stay as wide as the fall where the river spreads into a pool.
+	float falling = flows_along_uv ? COLOR.r * (1.0 - smoothstep(7.2, 8.2, abs(UV.x))) : 0.0;
+	// Ripple lines fade out where a river and a lake meet, so no border shows.
+	float joined = flows_along_uv ? COLOR.g : 1.0 - smoothstep(0.5, 0.75, UV2.x);
 	float distance_to_camera = length(VERTEX);
 	vec2 surface = flows_along_uv ? vec2(UV.x, UV.y * 0.55 - TIME * flow_speed) : v_world.xz + TIME * flow_speed;
 	surface += vec2(sin(surface.y * 0.9 + TIME * 0.5), cos(surface.x * 0.8 - TIME * 0.4)) * 0.35;
@@ -43,46 +56,88 @@ void fragment() {
 	// Lines come and go in patches, like light on real ripples.
 	float patches = sin(surface.x * 0.13 + TIME * 0.2) * sin(surface.y * 0.17 - TIME * 0.15) * 0.5 + 0.5;
 	float near = 1.0 - smoothstep(50.0, 180.0, distance_to_camera);
-	float lines = (1.0 - smoothstep(0.0, 0.035, border)) * near * smoothstep(0.25, 0.8, patches);
-	vec2 ripple = vec2(sin(surface.x * 2.3 + surface.y * 1.1 + TIME * 1.6), cos(surface.y * 2.7 - surface.x * 0.8 + TIME * 1.3));
+	float lines = (1.0 - smoothstep(0.0, 0.035, border)) * near * smoothstep(0.25, 0.8, patches) * joined;
+	vec2 ripple = vec2(
+		sin(v_world.x * 2.3 + v_world.z * 1.1 + TIME * 1.6), cos(v_world.z * 2.7 - v_world.x * 0.8 + TIME * 1.3)
+	);
 	float facing = clamp(abs(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.0, 1.0);
 
-	vec3 bed = world_behind(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
-	vec2 bent_uv = SCREEN_UV + ripple * 0.012 / (1.0 + distance_to_camera * 0.06);
+	// Rings spread from the swimmer.
+	vec2 from_swimmer = v_world.xz - water_swimmer.xz;
+	float swimmer_distance = length(from_swimmer);
+	float ring = 0.0;
+	if (swimmer_distance < 5.0 && abs(v_world.y - water_swimmer.y) < 0.5) {
+		float wave = sin(swimmer_distance * 7.0 - TIME * 6.0 + ripple.x * 0.4);
+		ring = wave * water_swimmer.w * smoothstep(3.2, 0.5, swimmer_distance);
+		ripple += from_swimmer / max(swimmer_distance, 0.1) * ring * 2.5;
+	}
 
-	if (CAMERA_POSITION_WORLD.y < v_world.y) {
+	vec3 bed = world_behind(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+	vec3 water;
+	float cover = 1.0;
+
+	if (CAMERA_POSITION_WORLD.y < v_world.y && falling < 0.4) {
 		// Steep views leave the water; flat ones mirror the deep.
 		float window = smoothstep(0.45, 0.72, facing + ripple.x * 0.05);
-		vec3 above = mix(texture(screen_texture, bent_uv + ripple * 0.01).rgb, sky_color, 0.35);
-		vec3 color = mix(mix(deep_color, shallow_color, 0.45), above, window);
-		ALBEDO = mix(color, foam_color, (1.0 - smoothstep(0.0, 0.12, border)) * near * 0.55);
-		ALPHA = 1.0;
+		vec2 bent_uv = SCREEN_UV + ripple * 0.012 / (1.0 + distance_to_camera * 0.06);
+		vec3 above = mix(texture(screen_texture, bent_uv).rgb, sky_color, 0.35);
+		water = mix(mix(deep_color, shallow_color, 0.45), above, window);
+		water = mix(water, foam_color, (1.0 - smoothstep(0.0, 0.12, border)) * near * 0.4);
 	} else {
 		float depth = max(v_world.y - bed.y, 0.0);
-		vec3 bent_bed = world_behind(bent_uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
-		// Things in front of the water must not bleed into it.
-		if (bent_bed.y > v_world.y || depth < 0.15) {
-			bent_uv = SCREEN_UV;
-			bent_bed = bed;
+		float seen_distance = distance(bed, CAMERA_POSITION_WORLD);
+		// Water bends and scatters the view more the deeper it is, which also softens shadows
+		// on the bed. Samples on another object, such as a swimmer in front of the bed, are
+		// rejected by their distance; otherwise a second copy of it would appear beside it.
+		vec2 bend = ripple * 0.016 * clamp(depth, 0.0, 1.0) / (1.0 + distance_to_camera * 0.06);
+		vec2 aspect = vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
+		float spread = clamp(depth * 0.35, 0.0, 1.0) * 0.022 / (1.0 + distance_to_camera * 0.12);
+		vec3 behind = texture(screen_texture, SCREEN_UV).rgb * 0.001;
+		float weight = 0.001;
+		for (int i = 0; i < 6; i++) {
+			float angle = float(i) * 2.4 + border;
+			vec2 uv = SCREEN_UV + (bend + vec2(cos(angle), sin(angle)) * spread * sqrt(float(i) / 5.0)) * aspect;
+			vec3 found = world_behind(uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+			float same = 1.0 - smoothstep(0.35, 0.6, abs(distance(found, CAMERA_POSITION_WORLD) - seen_distance) - depth * 0.15);
+			same *= step(found.y, v_world.y);
+			behind += texture(screen_texture, uv).rgb * same;
+			weight += same;
 		}
-		float bent_depth = max(v_world.y - bent_bed.y, 0.0);
-		float path = min(distance(bent_bed, v_world), bent_depth * 3.0 + 0.2);
-		vec3 clear = exp(-absorption * path);
-		float deep = smoothstep(0.0, depth_range, bent_depth);
-		vec3 behind = texture(screen_texture, bent_uv).rgb;
-		behind += behind * caustics(bent_bed, TIME) * near * smoothstep(0.1, 0.6, bent_depth) * 0.45;
-		vec3 color = mix(mix(shallow_color, deep_color, deep), behind, clear * 0.85);
-		color = mix(color, sky_color, pow(1.0 - facing, 4.0) * 0.6);
-		color = mix(color, foam_color, lines * mix(0.34, 0.14, deep));
+		behind /= weight;
 
-		float ring = cell_border(v_world.xz * 0.7, TIME * 2.0);
+		float path = min(distance(bed, v_world), depth * 3.0) + 0.3 * smoothstep(0.0, 0.3, depth);
+		vec3 clear = exp(-absorption * path);
+		float deep = smoothstep(0.0, depth_range, depth);
+		behind += behind * caustics(bed, TIME) * near * smoothstep(0.1, 0.6, depth) * 0.45;
+		// Light scattered by the water itself lifts everything in it, shadows included.
+		vec3 body = mix(shallow_color, deep_color, deep);
+		water = mix(body, behind, clear * mix(0.9, 0.72, smoothstep(0.0, 1.5, depth)));
+		water = mix(water, sky_color, pow(1.0 - facing, 4.0) * 0.6);
+		water = mix(water, foam_color, lines * mix(0.34, 0.14, deep));
+
+		// Wide foam belongs on beaches; a body standing in the water only gets a thin line.
+		vec3 slope = cross(dFdx(bed), dFdy(bed));
+		float beach = smoothstep(0.25, 0.6, abs(slope.y) / max(length(slope), 0.000001));
 		float wobble = sin(TIME * 1.3 + v_world.x * 0.7) * sin(TIME * 0.9 + v_world.z * 0.6);
-		float foam = 1.0 - smoothstep(0.16, 0.24, depth + wobble * 0.05 - (1.0 - smoothstep(0.0, 0.3, border)) * 0.12);
+		float shore = depth + wobble * 0.02 - (1.0 - smoothstep(0.0, 0.3, border)) * 0.04;
+		float foam = mix(1.0 - smoothstep(0.015, 0.03, depth), 1.0 - smoothstep(0.05, 0.08, shore), beach);
+		foam = max(foam, smoothstep(0.6, 0.8, ring - (1.0 - smoothstep(0.0, 0.25, border)) * 0.4) * 0.35);
+		float splash = cell_border(v_world.xz * 0.7, TIME * 2.0);
 		for (int i = 0; i < waterfall_count; i++) {
 			float reach = length(v_world - waterfalls[i].xyz) / (6.0 + waterfalls[i].w * 0.18);
-			foam = max(foam, 1.0 - smoothstep(0.0, 0.1, reach + ring * 1.1 - 0.75));
+			foam = max(foam, 1.0 - smoothstep(0.0, 0.1, reach + splash * 1.1 - 1.05));
 		}
-		ALBEDO = mix(color, foam_color, foam * 0.9);
-		ALPHA = smoothstep(0.0, 0.05, depth);
+		water = mix(water, foam_color, foam * 0.9);
+		cover = smoothstep(0.0, 0.05, depth);
 	}
+
+	if (falling > 0.0) {
+		// The same surface tears into streaks as it nears the lip and falls as solid water.
+		float streaks = fall_streaks(UV, TIME);
+		float torn = smoothstep(0.95 - falling, 1.1 - falling, streaks);
+		water = mix(water, fall_color(streaks + 0.06), torn);
+		cover = mix(cover, 1.0, smoothstep(0.5, 0.8, falling));
+	}
+	ALBEDO = water;
+	ALPHA = cover;
 }

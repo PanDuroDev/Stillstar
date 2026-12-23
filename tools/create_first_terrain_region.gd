@@ -31,6 +31,10 @@ const TERRAIN_LAYERS := [
 const ROCK_SLOPE_START := 13.0
 const ROCK_SLOPE_FULL := 21.0
 ## Beyond the meadow, hills stay green on much steeper ground.
+const PAINT_SAMPLES: Array[Vector2] = [
+	Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3),
+	Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1),
+]
 const WORLD_ROCK_SLOPE_START := 33.0
 const WORLD_ROCK_SLOPE_FULL := 42.0
 
@@ -221,7 +225,7 @@ func _generate() -> void:
 	material.call("set_shader_param", "macro_variation1", Color(1.0, 0.98, 0.93))
 	material.call("set_shader_param", "macro_variation2", Color(0.92, 0.97, 1.0))
 	material.set("auto_shader_enabled", false)
-	material.call("set_shader_param", "blend_sharpness", 0.7)
+	material.call("set_shader_param", "blend_sharpness", 0.45)
 	var material_resource: Resource = material as Resource
 	var material_error: Error = ResourceSaver.save(material_resource, MATERIAL_PATH)
 	if material_error != OK:
@@ -320,6 +324,17 @@ func _measure_slope(x: float, z: float) -> float:
 	).length()))
 
 
+## The slope averaged over a few metres, which keeps the borders of cliffs smooth. Faces
+## much steeper than their surroundings still count as cliffs.
+func _paint_slope(x: float, z: float) -> float:
+	var total := _slopes[_grid_index(x, z)]
+	if _outside_meadow(x, z) < 4.0:
+		return total
+	for offset in PAINT_SAMPLES:
+		total += _slopes[_grid_index(x + offset.x, z + offset.y)]
+	return maxf(total / (PAINT_SAMPLES.size() + 1.0), _slopes[_grid_index(x, z)] - 12.0)
+
+
 static func _grid_index(x: float, z: float) -> int:
 	var column := clampi(roundi(x) - WORLD_ORIGIN, 0, WORLD_SIZE - 1)
 	return clampi(roundi(z) - WORLD_ORIGIN, 0, WORLD_SIZE - 1) * WORLD_SIZE + column
@@ -368,7 +383,7 @@ func _create_control_map() -> Image:
 func _paint(x: float, z: float, soil_noise: FastNoiseLite) -> float:
 	var index := _grid_index(x, z)
 	var height := _heights[index]
-	var slope := _slopes[index]
+	var slope := _paint_slope(x, z)
 	var desert := _desert[index]
 	var outside := _outside_meadow(x, z)
 	var wild := smoothstep(0.0, 40.0, outside)
@@ -376,7 +391,7 @@ func _paint(x: float, z: float, soil_noise: FastNoiseLite) -> float:
 	# High peaks are white everywhere but in the desert.
 	var snow := maxf(_snow[index], smoothstep(80.0, 105.0, height + noise * 22.0) * (1.0 - desert))
 	# Snow holds on steeper ground than grass does.
-	var cliff_start := lerpf(ROCK_SLOPE_START, WORLD_ROCK_SLOPE_START + 4.0 * snow, wild)
+	var cliff_start := lerpf(ROCK_SLOPE_START, WORLD_ROCK_SLOPE_START + 4.0 * snow - 6.0 * desert, wild)
 	var cliff_full := lerpf(ROCK_SLOPE_FULL, WORLD_ROCK_SLOPE_FULL + 5.0 * snow, wild)
 	var rock := smoothstep(cliff_start, cliff_full, slope + noise * 5.0 * wild)
 
@@ -758,7 +773,6 @@ func _add_water(region_root: Node3D) -> void:
 	flowing.set_shader_parameter("flows_along_uv", true)
 	flowing.set_shader_parameter("flow_speed", 0.7)
 	flowing.set_shader_parameter("pattern_scale", 0.6)
-	flowing.set_shader_parameter("depth_range", 3.5)
 	var falling := ShaderMaterial.new()
 	falling.shader = WATERFALL_SHADER
 
@@ -770,7 +784,7 @@ func _add_water(region_root: Node3D) -> void:
 		var lake := Landscape.LAKES[index]
 		var radius := lake.z * Landscape.LAKE_REACH
 		var lake_position := Vector3(lake.x, lake.w, lake.y)
-		_add_surface(effects, region_root, "Lake%d" % index, _create_disc(radius), still, lake_position, radius)
+		_add_surface(effects, region_root, "Lake%d" % index, _create_lake_surface(radius), still, lake_position, radius)
 	for river in range(Landscape.RIVERS.size()):
 		var surface := _add_surface(
 			effects, region_root, "River%d" % river, _landscape.build_river_mesh(river), flowing,
@@ -801,6 +815,26 @@ func _add_water(region_root: Node3D) -> void:
 	)
 	region_root.get_node("StructuresRoot").add_child(town)
 	town.owner = region_root
+
+
+## A disc whose UV2.x runs from 0 at the centre to 1 at the edge.
+func _create_lake_surface(radius: float) -> ArrayMesh:
+	const SIDES := 48
+	const RINGS := 6
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in range(RINGS + 1):
+		for side in range(SIDES + 1):
+			var share := float(ring) / RINGS
+			tool.set_normal(Vector3.UP)
+			tool.set_uv2(Vector2(share, 0.0))
+			tool.add_vertex(Vector3.FORWARD.rotated(Vector3.UP, TAU * side / SIDES) * radius * share)
+	for ring in range(RINGS):
+		for side in range(SIDES):
+			var a := ring * (SIDES + 1) + side
+			for corner in [a, a + SIDES + 1, a + 1, a + 1, a + SIDES + 1, a + SIDES + 2]:
+				tool.add_index(corner)
+	return tool.commit()
 
 
 func _create_disc(radius: float) -> CylinderMesh:

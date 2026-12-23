@@ -18,6 +18,8 @@ var _capsule_shape: CapsuleShape3D
 var _current_height: float = 1.8
 var _is_crouched: bool = false
 var _is_swimming: bool = false
+var _ring_strength: float = 0.0
+var _ring_level: float = 0.0
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 
@@ -221,12 +223,27 @@ func _physics_process(delta: float) -> void:
 		_place_at_spawn()
 		return
 
+	_update_water_rings(water_depth)
 	var is_stroking := _is_swimming and wish_direction.length_squared() > 0.001
 	_visual_root.position.y = move_toward(
 		_visual_root.position.y, SWIM_STROKE_LIFT if is_stroking else 0.0, delta
 	)
 	if wish_direction.length_squared() > 0.001:
 		face_direction(wish_direction, delta)
+
+
+## Tells the water shader where to draw rings: around a body that crosses the surface.
+func _update_water_rings(water_depth: float) -> void:
+	var is_crossing := water_depth > 0.05 and water_depth < _current_height + 0.2
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var strength := clampf(0.35 + speed * 0.2, 0.0, 1.0) if is_crossing else 0.0
+	_ring_strength = move_toward(_ring_strength, strength, get_physics_process_delta_time() * 2.0)
+	RenderingServer.global_shader_parameter_set(&"water_swimmer", Vector4(
+		global_position.x, global_position.y + water_depth if is_crossing else _ring_level,
+		global_position.z, _ring_strength
+	))
+	if is_crossing:
+		_ring_level = global_position.y + water_depth
 
 
 ## Turns the visible character towards a direction without rotating the body.

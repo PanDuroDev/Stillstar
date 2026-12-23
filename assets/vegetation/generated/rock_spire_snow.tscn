@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_spire_mesh.res" id="2_usgq8"]
 [ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_spire_shape.res" id="3_g7p2j"]
 
-[node name="RockSpireSnow" type="StaticBody3D" unique_id=1677293227]
+[node name="RockSpireSnow" type="StaticBody3D" unique_id=714885162]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1733350950]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=640402276]
 material_override = ExtResource("1_ef3vl")
 visibility_range_end = 550.0
 mesh = ExtResource("2_usgq8")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=162487608]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=728572699]
 shape = ExtResource("3_g7p2j")

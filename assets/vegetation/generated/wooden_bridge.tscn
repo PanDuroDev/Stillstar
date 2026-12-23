@@ -4,11 +4,11 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/wooden_bridge_mesh.res" id="2_6ecbu"]
 [ext_resource type="Shape3D" path="res://assets/vegetation/generated/wooden_bridge_shape.res" id="3_4nnyc"]
 
-[node name="WoodenBridge" type="StaticBody3D" unique_id=1335850684]
+[node name="WoodenBridge" type="StaticBody3D" unique_id=1085451495]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1239884194]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=776522269]
 material_override = ExtResource("1_cwjx2")
 mesh = ExtResource("2_6ecbu")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=837381928]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=42670835]
 shape = ExtResource("3_4nnyc")

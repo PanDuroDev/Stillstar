@@ -3,10 +3,10 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod0.res" id="1_0aq6n"]
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod1.res" id="2_mxmgq"]
 
-[node name="GrassClump" type="Node3D" unique_id=1853017595]
+[node name="GrassClump" type="Node3D" unique_id=971681115]
 
-[node name="GrassClumpLOD0" type="MeshInstance3D" parent="." unique_id=304299359]
+[node name="GrassClumpLOD0" type="MeshInstance3D" parent="." unique_id=1608248500]
 mesh = ExtResource("1_0aq6n")
 
-[node name="GrassClumpLOD1" type="MeshInstance3D" parent="." unique_id=945580981]
+[node name="GrassClumpLOD1" type="MeshInstance3D" parent="." unique_id=414044688]
 mesh = ExtResource("2_mxmgq")

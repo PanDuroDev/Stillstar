@@ -24,7 +24,8 @@ void fragment() {
 	vec4 seen = INV_PROJECTION_MATRIX * vec4(ndc, raw_depth, 1.0);
 	vec3 seen_world = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).xyz;
 
-	float below = water_level + sin(ndc.x * 5.0 + TIME * 2.0) * 0.012 - lens_world.y;
+	// The lens is only centimetres tall, so its waterline moves by less than a millimetre.
+	float below = water_level + (1.0 + sin(ndc.x * 6.0 + TIME * 2.0)) * 0.0004 - lens_world.y;
 	if (below < 0.0) {
 		discard;
 	}
@@ -35,7 +36,7 @@ void fragment() {
 	if (hits_surface) {
 		reach = max(water_level - CAMERA_POSITION_WORLD.y, 0.0) / max(ray.y, 0.001);
 	}
-	float haze = max(1.0 - exp(-reach * haze_density), 0.14);
+	float haze = max(1.0 - exp(-reach * haze_density), 0.2);
 	// Slanted shafts of light drift through the haze above the horizon.
 	float shafts = sin(ray.x * 9.0 + ray.y * 4.0 + TIME * 0.3) * sin(ray.z * 11.0 - TIME * 0.23);
 	float sunk = clamp((water_level - CAMERA_POSITION_WORLD.y) * 0.06, 0.0, 0.6);
@@ -43,7 +44,7 @@ void fragment() {
 	vec3 color = mix(deep_color, bright_color, clamp(upward + shafts * 0.12 * upward - sunk, 0.0, 1.0));
 
 	float light = hits_surface ? 0.0 : caustics(seen_world, TIME) * 0.3 * (1.0 - haze);
-	float line = 1.0 - smoothstep(0.0, 0.012, below);
+	float line = 1.0 - smoothstep(0.0, 0.0012, below);
 	light = max(light, line * 0.6);
 	float cover = 1.0 - (1.0 - haze) * (1.0 - light);
 	ALBEDO = (color * haze * (1.0 - light) + light_color * light) / cover;

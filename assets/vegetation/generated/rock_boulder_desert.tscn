@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_boulder_mesh.res" id="2_7oni0"]
 [ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_boulder_shape.res" id="3_lyatc"]
 
-[node name="RockBoulderDesert" type="StaticBody3D" unique_id=30590207]
+[node name="RockBoulderDesert" type="StaticBody3D" unique_id=918286539]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1531844997]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=469098371]
 material_override = ExtResource("1_5fpm6")
 visibility_range_end = 550.0
 mesh = ExtResource("2_7oni0")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1324407541]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=544170117]
 shape = ExtResource("3_lyatc")

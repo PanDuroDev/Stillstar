@@ -120,3 +120,10 @@ environment/defaults/default_clear_color=Color(0.55, 0.72, 0.82, 1)
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/world_region_builder/plugin.cfg", "res://addons/procedural_terrain_generator/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
+
+[shader_globals]
+
+water_swimmer={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

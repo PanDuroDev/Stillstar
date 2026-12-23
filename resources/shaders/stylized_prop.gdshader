@@ -1,12 +1,16 @@
 shader_type spatial;
 // Painted look for the models from tools/build_blender_assets.py: rocks, bark, wood, and
 // cactus. The greyscale texture and the shade painted in UV2.x pick a colour between
-// two paints, and up-facing surfaces can carry a cap of moss, snow, or sand.
+// two paints, worn edges in UV2.y catch the light, and up-facing surfaces can carry a cap of moss, snow, or sand.
 render_mode specular_disabled;
 
 uniform sampler2D detail_texture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 dark_color : source_color = vec3(0.35, 0.37, 0.45);
 uniform vec3 light_color : source_color = vec3(0.72, 0.73, 0.76);
+uniform vec3 edge_color : source_color = vec3(0.9, 0.9, 0.88);
+uniform float edge_strength : hint_range(0.0, 1.0) = 0.0;
+// How far tones gather into flat steps, as in a gouache painting.
+uniform float tone_steps : hint_range(0.0, 1.0) = 0.0;
 uniform float detail_strength : hint_range(0.0, 1.0) = 0.6;
 // Repeats per metre when projected from three sides in model space; 0 uses UV.
 uniform float projection_scale = 0.0;
@@ -39,8 +43,14 @@ float detail_tone(vec2 uv) {
 void fragment() {
 	float detail = detail_tone(UV);
 	float tone = clamp(UV2.x + (detail - 0.5) * detail_strength, 0.0, 1.0);
+	float stepped = (floor(tone * 4.0) + smoothstep(0.35, 0.65, fract(tone * 4.0))) / 4.0;
+	tone = mix(tone, stepped, tone_steps);
 	float top = smoothstep(0.0, 0.1, v_world_normal.y - 1.0 + top_coverage + (detail - 0.5) * 0.35);
-	ALBEDO = mix(mix(dark_color, light_color, tone), top_color * (0.88 + detail * 0.24), top * step(0.001, top_coverage));
+	vec3 paint = mix(dark_color, light_color, tone);
+	// Strokes break the edge light up, so it never reads as an outline.
+	float edge = smoothstep(0.3, 0.55, UV2.y + (detail - 0.5) * 1.1) * edge_strength;
+	paint = mix(paint, edge_color, edge);
+	ALBEDO = mix(paint, top_color * (0.88 + detail * 0.24), top * step(0.001, top_coverage));
 	ROUGHNESS = 1.0;
 }
 

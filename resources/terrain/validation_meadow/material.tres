@@ -24,7 +24,7 @@ seamless = true
 [resource]
 _shader_parameters = {
 &"bias_distance": null,
-&"blend_sharpness": 0.7,
+&"blend_sharpness": 0.45,
 &"depth_blur": null,
 &"distant_normal_scale": null,
 &"flat_terrain_normals": null,

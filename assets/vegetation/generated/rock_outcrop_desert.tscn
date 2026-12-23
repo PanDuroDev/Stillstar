@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_outcrop_mesh.res" id="2_jimv1"]
 [ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_outcrop_shape.res" id="3_kwveg"]
 
-[node name="RockOutcropDesert" type="StaticBody3D" unique_id=1423812273]
+[node name="RockOutcropDesert" type="StaticBody3D" unique_id=1700083641]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1013401211]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2093467347]
 material_override = ExtResource("1_2c7e0")
 visibility_range_end = 550.0
 mesh = ExtResource("2_jimv1")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=700446343]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1666142385]
 shape = ExtResource("3_kwveg")

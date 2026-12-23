@@ -33,9 +33,9 @@ const TREE_LODS := 4
 const ROCKS := ["rock_boulder", "rock_slab", "rock_spire", "rock_outcrop", "rock_pebbles"]
 ## Rock setting -> dark, light, and cap colours, and how much of the top the cap covers.
 const ROCK_STYLES := {
-	"meadow": [Color("525c74"), Color("b9bfca"), Color("6fa750"), 0.22],
-	"snow": [Color("4f5f7e"), Color("aab8cd"), Color("eef5fd"), 0.45],
-	"desert": [Color("8c4a3a"), Color("e3a478"), Color("efd29c"), 0.1],
+	"meadow": [Color("4a5573"), Color("b4b6bd"), Color("6fa750"), 0.2, Color("dcd8cd")],
+	"snow": [Color("4a5c80"), Color("a9b7cc"), Color("eef5fd"), 0.42, Color("dfe9f5")],
+	"desert": [Color("85463c"), Color("dd9c70"), Color("efd29c"), 0.1, Color("f6cf9f")],
 }
 
 var _failed := false
@@ -137,8 +137,11 @@ func _build_rocks() -> void:
 		var colors: Array = ROCK_STYLES[style]
 		var material := _prop_material("rock", colors[0], colors[1], colors[3])
 		material.set_shader_parameter("top_color", colors[2])
-		material.set_shader_parameter("projection_scale", 0.45)
-		material.set_shader_parameter("detail_strength", 0.45)
+		material.set_shader_parameter("projection_scale", 0.4)
+		material.set_shader_parameter("detail_strength", 0.7)
+		material.set_shader_parameter("tone_steps", 0.6)
+		material.set_shader_parameter("edge_color", colors[4])
+		material.set_shader_parameter("edge_strength", 0.75)
 		_save(material, OUTPUT + "/rock_%s_material.tres" % style)
 		materials[style] = material
 	for rock_name: String in ROCKS:

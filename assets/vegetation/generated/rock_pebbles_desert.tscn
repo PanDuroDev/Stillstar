@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/rock_pebbles_mesh.res" id="2_r8cfx"]
 [ext_resource type="Shape3D" path="res://assets/vegetation/generated/rock_pebbles_shape.res" id="3_d74ng"]
 
-[node name="RockPebblesDesert" type="StaticBody3D" unique_id=88891657]
+[node name="RockPebblesDesert" type="StaticBody3D" unique_id=1605770578]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=821868097]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2003140113]
 material_override = ExtResource("1_bhbv5")
 visibility_range_end = 160.0
 mesh = ExtResource("2_r8cfx")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=397696420]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1659184772]
 shape = ExtResource("3_d74ng")

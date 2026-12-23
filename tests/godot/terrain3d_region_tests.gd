@@ -230,6 +230,17 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 			return "River %d reports the wrong water level." % river
 		if surface.level_at(middle + Vector3(40, 0, 0)) > -INF:
 			return "River %d must end at its banks." % river
+		if not _is_unbroken(surface, course):
+			return "River %d must run over its waterfalls without a gap." % river
+		for lake in Landscape.LAKES:
+			var center := Vector3(lake.x, lake.w, lake.y)
+			for end: Vector3 in [course[0], course[-1]]:
+				if Vector2(end.x - lake.x, end.z - lake.y).length() > lake.z:
+					continue
+				for step in range(21):
+					var point := center.lerp(end, step / 20.0)
+					if float(data.call("get_height", point)) > point.y - 1.2:
+						return "River %d must open into its lake." % river
 	if float(data.call("get_height", Vector3(0, 0, 1015))) > Landscape.SEA_LEVEL - 5.0:
 		return "The southern edge must be open sea."
 
@@ -251,6 +262,31 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 	if waterfalls.mesh.get_surface_count() != falls * 2:
 		return "Every waterfall needs a core and a veil."
 	return ""
+
+
+## The last surface of a river's mesh is one ribbon that passes every course point.
+func _is_unbroken(surface: WaterSurface, course: Array) -> bool:
+	var arrays := surface.mesh.surface_get_arrays(surface.mesh.get_surface_count() - 1)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var along: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var across: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var order: Array[int] = []
+	for index in range(vertices.size()):
+		if absf(across[index].x - 0.5) < 0.01:
+			order.append(index)
+	order.sort_custom(func(a: int, b: int) -> bool: return along[a].y < along[b].y)
+	var middles := PackedVector3Array()
+	for index in order:
+		if not middles.is_empty() and vertices[index].distance_to(middles[-1]) > 4.0:
+			return false
+		middles.append(vertices[index])
+	for point: Vector3 in course.slice(1):
+		var nearest := INF
+		for middle in middles:
+			nearest = minf(nearest, middle.distance_to(point))
+		if nearest > 3.0:
+			return false
+	return true
 
 
 func _count_saved_instances(data: Object, mesh_id: int) -> int:

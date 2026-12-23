@@ -4,6 +4,7 @@ Run: blender --background --factory-startup --python tools/build_blender_assets.
 Then import the project and run tools/build_vegetation_assets.gd, which adds the materials.
 
 Meshes carry a painted shade (0 dark to 1 light) in the X of their second UV channel.
+Rocks also carry their worn edges (0 to 1) in its Y, as Godot reads it.
 """
 
 import math
@@ -13,7 +14,9 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "assets" / "models"
@@ -32,14 +35,15 @@ class Shape:
     """Collects faces with their own vertices, normals, UVs, shade, and material."""
 
     def __init__(self):
-        self.points, self.normals, self.uvs, self.shades = [], [], [], []
+        self.points, self.normals, self.uvs, self.shades, self.edges = [], [], [], [], []
         self.faces, self.materials = [], []
 
-    def vertex(self, point, normal, uv, shade=1.0):
+    def vertex(self, point, normal, uv, shade=1.0, edge=0.0):
         self.points.append(tuple(point))
         self.normals.append(tuple(Vector(normal).normalized()))
         self.uvs.append(tuple(uv))
         self.shades.append(min(max(shade, 0.0), 1.0))
+        self.edges.append(min(max(edge, 0.0), 1.0))
         return len(self.points) - 1
 
     def face(self, indices, material=0):
@@ -60,6 +64,8 @@ class Shape:
         mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", uvs.ravel())
         shade = np.zeros((len(loops), 2), dtype=np.float32)
         shade[:, 0] = np.array(self.shades, dtype=np.float32)[loops]
+        # The glTF exporter flips V.
+        shade[:, 1] = 1.0 - np.array(self.edges, dtype=np.float32)[loops]
         mesh.uv_layers.new(name="Shade").data.foreach_set("uv", shade.ravel())
         mesh.normals_split_custom_set_from_vertices(self.normals)
         mesh.update()
@@ -350,41 +356,132 @@ ROCKS = {
 }
 
 
-def build_rock(seed, chunks):
-    """Overlapping faceted chunks; bevelled edges are painted lighter than the faces."""
+def cut_block(rng, center, size):
+    """A block chiselled by random planes into a few broad faces."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    for index in range(13):
+        # Most cuts are steep, so that the block keeps standing walls and a clear top.
+        angle = index * GOLDEN_ANGLE + rng.uniform(-0.4, 0.4)
+        rise = rng.choice([0.05, 0.25, 0.55, 0.9]) + rng.uniform(-0.1, 0.1)
+        normal = Vector((math.cos(angle), math.sin(angle), rise)).normalized()
+        reach = sum(abs(c) for c in normal) * rng.uniform(0.6, 0.76)
+        cut = bmesh.ops.bisect_plane(
+            bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=normal * reach, plane_no=normal,
+            clear_outer=True,
+        )
+        rim = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if rim:
+            bmesh.ops.contextual_create(bm, geom=rim)
+    turn = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.16, 0.16), 3, "X")
+    for vertex in bm.verts:
+        p = vertex.co
+        vertex.co = Vector(center) + turn @ Vector((p.x * size[0], p.y * size[1], p.z * size[2]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new("Block")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("Block", mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def apply_modifier(obj, kind, **settings):
+    modifier = obj.modifiers.new(kind, kind)
+    for key, value in settings.items():
+        setattr(modifier, key, value)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+
+
+def build_rock(seed, chunks, triangles):
+    """Large blocks, then small chips against them, fused into one worn body.
+
+    The shade holds a ground-to-top gradient, occlusion, and a tone per face; the edge
+    channel holds where corners are worn bright, in broken strokes rather than an outline.
+    """
     rng = random.Random(seed)
-    shape = Shape()
+    blocks = []
     for x, y, z, *size in chunks:
-        bm = bmesh.new()
-        for index in range(30):
-            height = 1 - 2 * (index + 0.5) / 30
-            angle = index * GOLDEN_ANGLE
-            flat = math.sqrt(1 - height * height)
-            point = Vector((math.cos(angle) * flat, math.sin(angle) * flat, height))
-            # Pushing towards a box gives broad, chiselled faces.
-            largest = max(abs(c) for c in point)
-            point = point.lerp(point / largest, 0.45) * rng.uniform(0.8, 1.05)
-            bm.verts.new((point.x * size[0], point.y * size[1], point.z * size[2]))
-        bmesh.ops.convex_hull(bm, input=bm.verts)
-        loose = [v for v in bm.verts if not v.link_faces]
-        bmesh.ops.delete(bm, geom=loose, context="VERTS")
-        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(16), verts=bm.verts, edges=bm.edges)
-        faces = set(bm.faces)
-        bevel = min(size) * 0.075
-        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=1, affect="EDGES", profile=0.5)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        largest_faces = sorted((f.calc_area() for f in bm.faces), reverse=True)
-        threshold = largest_faces[min(len(faces), len(largest_faces) - 1)]
-        turn = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(-0.2, 0.2), 3, "X")
-        origin = Vector((x, y, z))
-        for face in bm.faces:
-            normal = turn @ face.normal
-            wide = face.calc_area() > threshold
-            tone = rng.uniform(0.3, 0.6) + 0.1 * normal.z if wide else 0.95
-            shape.face(tuple(
-                shape.vertex(origin + turn @ v.co, normal, (v.co.x, v.co.z), tone) for v in face.verts
-            ))
-        bm.free()
+        blocks.append(cut_block(rng, (x, y, z), size))
+        # Medium shapes: slabs that split off the block and lean on it.
+        for index in range(2):
+            angle = rng.uniform(0, math.tau)
+            part = rng.uniform(0.4, 0.6)
+            blocks.append(cut_block(rng, (
+                x + math.cos(angle) * size[0] * 0.62, y + math.sin(angle) * size[1] * 0.62,
+                z - size[2] * rng.uniform(0.1, 0.5),
+            ), [size[0] * part, size[1] * part, size[2] * rng.uniform(0.45, 0.8)]))
+    bpy.ops.object.select_all(action="DESELECT")
+    for block in blocks:
+        block.select_set(True)
+    body = blocks[0]
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.join()
+    reach = max(body.dimensions)
+    apply_modifier(body, "REMESH", mode="VOXEL", voxel_size=reach / 75)
+    apply_modifier(body, "SMOOTH", factor=0.5, iterations=3)
+    # Small shapes: corners crumble a little, while faces stay almost flat.
+    offset = Vector((seed * 7.3, 0, 0))
+    for vertex in body.data.vertices:
+        chip = noise.noise(vertex.co * 7.0 / reach + offset) * 0.6 + noise.noise(vertex.co * 19.0 / reach) * 0.4
+        # Tilted beds of harder and softer stone step in and out.
+        bed = vertex.co.dot(Vector((0.16, 0.1, 1.0))) / (reach * 0.13) + noise.noise(vertex.co * 2.0 / reach) * 0.5
+        step = min((bed - math.floor(bed)) / 0.22, 1.0)
+        ledge = (1 - step) * noise.cell(Vector((math.floor(bed) - 0.5, seed, 0.5))) + step * noise.cell(
+            Vector((math.floor(bed) + 0.5, seed, 0.5)))
+        side = Vector((vertex.normal.x, vertex.normal.y, 0))
+        vertex.co += vertex.normal * chip * reach * 0.009 + side * ledge * reach * 0.022
+    # Where a corner stands out from the stone around it, wind and water have worn it.
+    surroundings = KDTree(len(body.data.vertices))
+    for vertex in body.data.vertices:
+        surroundings.insert(vertex.co, vertex.index)
+    surroundings.balance()
+    apply_modifier(body, "DECIMATE", ratio=min(triangles / (len(body.data.polygons) * 2), 1.0))
+    mesh = body.data
+    mesh.calc_loop_triangles()
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [t.vertices[:] for t in mesh.loop_triangles])
+
+    # Wide area-weighted normals read as planes with soft corners.
+    normals = [Vector() for _ in mesh.vertices]
+    for triangle in mesh.loop_triangles:
+        for index in triangle.vertices:
+            normals[index] += triangle.normal * triangle.area
+    normals = [n.normalized() for n in normals]
+
+    bottom = min(v.co.z for v in mesh.vertices)
+    top = max(v.co.z for v in mesh.vertices)
+    shades, edges = [], []
+    for vertex, normal in zip(mesh.vertices, normals):
+        point = vertex.co
+        open_rays = 0
+        frame = normal.to_track_quat("Z", "Y").to_matrix()
+        for ray in range(40):
+            rise = math.sqrt((ray + 0.5) / 40)
+            around = ray * GOLDEN_ANGLE
+            flat = math.sqrt(1 - rise * rise)
+            direction = frame @ Vector((math.cos(around) * flat, math.sin(around) * flat, rise))
+            blocked = direction.z < 0 and point.z - bottom < -direction.z * reach * 0.3
+            if not blocked and tree.ray_cast(point + normal * reach * 0.012, direction, reach * 0.4)[0] is None:
+                open_rays += 1
+        near = surroundings.find_range(point, reach * 0.055)
+        middle = sum((found[0] for found in near), Vector()) / max(len(near), 1)
+        bulge = normal.dot(point - middle) / (reach * 0.055) if near else 0.0
+        height = (point.z - bottom) / (top - bottom)
+        # Faces that look the same way share a tone, like separate brush strokes.
+        facing = noise.noise(Vector((round(normal.x * 2.2), round(normal.y * 2.2), seed * 3.7 + round(normal.z * 2.0))) * 0.73)
+        shade = -0.12 + 0.6 * (open_rays / 40) + 0.24 * height + 0.1 * normal.z + 0.34 * facing
+        worn = max(bulge - 0.13, 0.0) * 4.5
+        worn *= 0.6 + 0.9 * max(0.0, noise.noise(point * 5.5 / reach + offset) + 0.45)
+        shades.append(shade)
+        edges.append(worn * (0.55 + 0.45 * height))
+
+    shape = Shape()
+    for point, normal, shade, edge in zip((v.co for v in mesh.vertices), normals, shades, edges):
+        shape.vertex(point, normal, (point.x, point.z), shade, edge)
+    for triangle in mesh.loop_triangles:
+        shape.face(tuple(triangle.vertices))
+    bpy.data.objects.remove(body)
     return shape
 
 
@@ -602,12 +699,32 @@ def paint_bark(size=512):
 
 
 def paint_rock(size=512):
-    """Broad brush patches with a few thin cracks."""
+    """Overlapping dry brush strokes, broad ones first."""
     canvas = Canvas(size, size, alpha=1.0)
-    broad, tone = periodic_cells(size, 26, 1.0, 9)
-    fine, fine_tone = periodic_cells(size, 150, 1.0, 10)
-    crack = np.clip(broad / 0.012, 0, 1) * 0.25 + 0.75
-    canvas.tone[:] = (0.36 + 0.24 * tone + 0.14 * fine_tone) * crack + 0.05 * np.clip(fine / 0.05, 0, 1)
+    rng = np.random.default_rng(9)
+    grid = np.arange(size, dtype=np.float32)
+    gx, gy = np.meshgrid(grid, grid)
+
+    def stroke(x, y, angle, length, width, tone, strength):
+        # Distances wrap around, so the painting tiles.
+        dx = (gx - x + size / 2) % size - size / 2
+        dy = (gy - y + size / 2) % size - size / 2
+        along = (dx * math.cos(angle) + dy * math.sin(angle)) / length
+        across = (-dx * math.sin(angle) + dy * math.cos(angle)) / width
+        across = across + 0.35 * np.sin(along * 2.2 + x)
+        # Bristles leave streaks and a ragged end.
+        bristle = np.sin(across * 9.0 + y) * 0.5 + np.sin(across * 23.0 + x) * 0.3
+        cover = np.clip((1.0 - np.abs(across)) * 4.0, 0, 1) * np.clip((1.0 - np.abs(along) + bristle * 0.16) * 5.0, 0, 1)
+        cover = cover * strength * (0.88 + 0.12 * bristle)
+        canvas.tone[:] = canvas.tone * (1 - cover) + tone * cover
+
+    for count, length, width, spread, strength in [(90, 105, 36, 0.13, 0.8), (190, 52, 15, 0.12, 0.6), (150, 26, 6, 0.15, 0.5)]:
+        for _ in range(count):
+            angle = 0.7 + rng.normal(0, 0.35) + (1.4 if rng.random() < 0.3 else 0.0)
+            stroke(
+                rng.uniform(0, size), rng.uniform(0, size), angle, length * rng.uniform(0.6, 1.3),
+                width * rng.uniform(0.6, 1.3), 0.5 + rng.uniform(-spread, spread), strength,
+            )
     canvas.save("rock")
 
 
@@ -650,7 +767,7 @@ def main():
         for index, lod in enumerate([(16, 6), (8, 2)])
     ])
     for seed, (name, chunks) in enumerate(ROCKS.items()):
-        export(name, [build_rock(80 + seed, chunks).build(name, ["Rock"])])
+        export(name, [build_rock(80 + seed, chunks, 600 if name == "rock_pebbles" else 2000).build(name, ["Rock"])])
     export("wooden_bridge", [build_bridge().build("wooden_bridge", ["Wood"])])
 
     paint_leaf_atlas()

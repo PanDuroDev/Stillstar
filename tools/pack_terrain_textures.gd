@@ -22,6 +22,9 @@ const SOURCES := {
 	"painted_sand": "rocky_terrain_02",
 	"painted_red_rock": "rock_face_03",
 }
+## Layers in the same brush strokes as the rock models, so cliffs and boulders match.
+const BRUSHED: Array[String] = ["rock_face_03", "painted_red_rock"]
+const BRUSH_TEXTURE := "res://assets/models/textures/rock.png"
 ## Photographic detail is blurred down to this many pixels before painting.
 const PAINT_RESOLUTION := 112
 const NORMAL_STRENGTH := 0.35
@@ -67,7 +70,10 @@ func _pack(texture_id: String) -> bool:
 		if image.get_size() != size:
 			image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
 
-	var tones := _paint_tones(albedo)
+	var is_brushed := texture_id in BRUSHED
+	var tones := _brush_tones(size) if is_brushed else _paint_tones(albedo)
+	if tones.is_empty():
+		return false
 	var palette: Array = PALETTES[texture_id]
 	var albedo_height := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	var normal_rough := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
@@ -78,9 +84,12 @@ func _pack(texture_id: String) -> bool:
 				(palette[0] as Color).lerp(palette[1], tone * 2.0) if tone < 0.5
 				else (palette[1] as Color).lerp(palette[2], tone * 2.0 - 1.0)
 			)
-			color.a = height.get_pixel(x, y).r
+			# Neighbouring layers meet along the strokes instead of along photographed grit.
+			color.a = lerpf(0.25, 0.75, tone) if is_brushed else height.get_pixel(x, y).r
 			albedo_height.set_pixel(x, y, color)
-			var packed_normal := Color(0.5, 0.5, 1.0).lerp(normal.get_pixel(x, y), NORMAL_STRENGTH)
+			var packed_normal := Color(0.5, 0.5, 1.0).lerp(
+				normal.get_pixel(x, y), NORMAL_STRENGTH * (0.5 if is_brushed else 1.0)
+			)
 			packed_normal.a = ROUGHNESS
 			normal_rough.set_pixel(x, y, packed_normal)
 
@@ -121,6 +130,17 @@ func _paint_tones(albedo: Image) -> PackedFloat32Array:
 		var tone := clampf(0.5 + (tones[index] - mean) / (deviation * 4.0), 0.0, 1.0)
 		var step := tone * 3.0
 		tones[index] = (floorf(step) + smoothstep(0.3, 0.7, step - floorf(step))) / 3.0
+	return tones
+
+
+func _brush_tones(size: Vector2i) -> PackedFloat32Array:
+	var tones := PackedFloat32Array()
+	var brush := _load(BRUSH_TEXTURE)
+	if brush != null:
+		brush.resize(size.x, size.y, Image.INTERPOLATE_CUBIC)
+		for y in range(size.y):
+			for x in range(size.x):
+				tones.append(clampf(0.5 + (brush.get_pixel(x, y).r - 0.5) * 2.6, 0.0, 1.0))
 	return tones
 
 
