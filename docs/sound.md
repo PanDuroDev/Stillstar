@@ -41,13 +41,21 @@ InterfaceSound plays on the bus Interface and goes on while the world stands sti
 
 - A sound plays where it is made. A swing follows the tip of the blade and a dodge the body (`SoundBank.follow`); shots start at the muzzle, steps at the foot, blows at the point of the hit, and drawing and reloading in the hand.
 - The project pans at half strength, so SoundBank.PANNING of 1.6 gives 80%.
-- The player's own layered sounds are stereo files. Their two sides keep their difference in a 3D voice. What needs one clear place, such as the blow of an enemy, is mono.
+- Most sounds are stereo files. Their two sides keep their difference in a 3D voice. What needs one clear place, such as the blow of an enemy, is mono.
 - SoundSpace sends out one ray in each physics tick, 14 level and 10 upwards. Roofs make `indoors`, upright walls `street` (or `canyon` outside a city), trunks `wood`, and the rest is `open` or `snow`, as AreaSound says. The shares of these six lands follow within a second.
 - Each land has a bus with two early echoes and a reverb. A sound plays there a second time, by each land's share, and falls off three times more slowly than the direct sound: far sounds have more echo and fewer highs.
 
 ## Layered sounds
 
-tools/sound_physics.py holds the parts and tools/sound_layers.py the recipes, at 96 kHz inside. So far: the swings and hits of sword and greatsword, the three shots, steps on grass and rock, the dodge, `fang_hit`, and the tails of the lands. The other sounds still come from the older recipes in build_sounds.py.
+tools/sound_layers.py holds the recipes of the swings and hits of sword and greatsword, the three shots, steps on grass and rock, the dodge, `fang_hit`, and the tails of the lands. A recipe returns stems (front, body, ring, side, and so on), and SoundCraft mixes them: every stem on a track with its own equalizer, saturator, and compressor, then a bus over the sum. tools/sound_physics.py (at 96 kHz inside) and tools/sound_parts.py hold the parts. All other recipes stand in build_sounds.py and run as one track.
+
+No sound may seem to come from an old game machine. What makes it so is a clean tone that holds or slides:
+
+- `modes` gives each overtone neighbours, uneven modes between them, and the noise of the contact.
+- `discharge` is noise an octave wide where a falling sine would whistle.
+- `bubbles` makes hundreds of small ones; a few loud ones say "bloop".
+- A voice shakes in pitch and loudness, and its breath comes in puffs.
+- Two takes of a recipe make its stereo sides (`WIDTH` in build_sounds.py).
 
 | Measure | Target |
 | --- | --- |
@@ -55,7 +63,7 @@ tools/sound_physics.py holds the parts and tools/sound_layers.py the recipes, at
 | Spectral centroid of a blow or shot | 2.5 to 4 kHz in the first 20 ms, below 1 kHz after 80 ms |
 | Fall by 40 dB | Light hit 200 to 350 ms, heavy 350 to 600, pistol 300 to 500, rifle 200 to 300, sniper 600 to 900 |
 | Shots, above 4 kHz against below 250 Hz | Fall at least twice as fast |
-| Sides against middle | Swings -3 to -8 dB, hits and shots -6 to -11, steps -6 to -9 |
+| Sides against middle | Swings -3 to -8 dB, hits and shots -6 to -14, steps -6 to -11, all others about -10 |
 | Swept or steady sine waves above 200 Hz | None: they made the old sounds seem like an arcade machine |
 | Decay of a land at 1 kHz | Open 1.0 s, snow 1.3, wood 1.6, street 1.4, canyon 2.3, indoors 0.9 |
 
@@ -69,8 +77,9 @@ The loudest 400 ms in LUFS, as in LOUDNESS of tools/build_sounds.py.
 | --- | ---: |
 | Ultimates, slam, a machine breaking | -14 to -16 |
 | Blows of leaders on the ground, blasts | -15 to -16 |
-| Sniper, daze, heavy hit, parry, perfect dodge, breaking stone, falling tree | -16 to -18 |
-| Light hit, hurt, pistol, heavy hits of the Masked | -18 to -21 |
+| Sniper, heavy hit | -14 to -16.5 |
+| Daze, light hit, pistol, parry, perfect dodge, breaking stone, falling tree | -16 to -18.5 |
+| Hurt, heavy hits of the Masked | -18 to -21 |
 | Warnings | -20 to -21 |
 | Rifle, swings, dodge, bullet hits, bolts | -21 to -27 |
 | Voices of the Masked, weapons as they are raised | -26 to -30 |

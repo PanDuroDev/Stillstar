@@ -104,7 +104,7 @@ To add a target, give a physics body on layer 3 a Damageable child and the group
 
 ## Sounds
 
-tools/build_sounds.py synthesizes every sound; nothing is sampled. The older recipes stack noise and sine waves and run through SoundCraft for tone and compression. The layered ones (sound_layers.py) are struck bodies, moving air, and small collisions, and need only numpy:
+tools/build_sounds.py synthesizes every sound; nothing is sampled. Its recipes stack struck bodies, moving air, and noise, and run through SoundCraft for tone and compression. The layered ones (sound_layers.py) give each stem a track and a chain of its own there:
 
     python tools/build_sounds.py --soundcraft path/to/soundcraft-cli [name ...]
 

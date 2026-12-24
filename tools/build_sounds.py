@@ -11,8 +11,9 @@ Each sound is a stack of short layers: a crack that says when, a body that says 
 low thump that is felt. The files are levelled by loudness, not by peak; LOUDNESS is the mix of
 the game.
 
-Most of the player's sounds are made another way, in sound_layers.py: from struck bodies, moving
-air, and many small collisions, in stereo. The rest follows once that way has been approved.
+The player's blades, guns, steps, and dodge are made another way, in sound_layers.py: from struck
+bodies, moving air, and many small collisions, whose stems SoundCraft mixes. sound_parts.py holds
+the small parts that both share.
 
 The files hold no room. What the land gives back after a loud sound is in files of its own,
 tail_<land>, and everything else gets its echo in the game, from SoundSpace.
@@ -32,201 +33,57 @@ from pathlib import Path
 import numpy as np
 
 import sound_layers
+from sound_parts import (
+    span, decay, band, burst, thump, modes, discharge, whoosh,
+    grains, bubble, bubbles, mix, two_steps, BAR, BELL, WOOD,
+    GLASS, RATE, TAU,
+)
 
-RATE = 48000
 ROOT = Path(__file__).resolve().parents[1]
 SOUNDS = ROOT / "assets" / "audio" / "combat"
 AMBIENCE = ROOT / "assets" / "audio" / "ambience"
 CEILING = 10 ** (-1.5 / 20)
 LOOP_RATE = 32000
 LOOP_SECONDS = 24
-TAU = 2 * np.pi
-
-# Overtones of a free bar, which a struck blade or plate follows.
-BAR = (1.0, 2.756, 5.404, 8.933, 13.34)
-# A small bell: closer to a pure chord.
-BELL = (1.0, 2.0, 3.01, 4.17, 5.43)
-
-# --- layers -------------------------------------------------------------------------------
-
-
-def span(seconds):
-    return np.arange(int(seconds * RATE)) / RATE
-
-
-def decay(t, seconds, attack=0.0008):
-    """Falls by 60 dB in `seconds`."""
-    return np.minimum(t / attack, 1.0) * 10 ** (-3 * t / seconds)
-
-
-def band(count, low, high, rng, rate=RATE, slope=3):
-    """Noise between two frequencies. It repeats without a seam."""
-    spectrum = np.fft.rfft(rng.standard_normal(count))
-    f = np.maximum(np.fft.rfftfreq(count, 1 / rate), 1e-3)
-    spectrum *= 1 / np.sqrt((1 + (low / f) ** (2 * slope)) * (1 + (f / high) ** (2 * slope)))
-    out = np.fft.irfft(spectrum, count)
-    return out / (np.abs(out).max() + 1e-9)
-
-
-def burst(low, high, seconds, rng, attack=0.0005):
-    """A short noise that darkens as it fades. One colour throughout would sound like a small room."""
-    t = span(seconds)
-    edges = np.geomspace(low, high, 4)
-    out = np.zeros_like(t)
-    for index, share in enumerate((1.0, 0.62, 0.36)):
-        out += band(len(t), edges[index], edges[index + 1], rng) * decay(t, seconds * share, attack)
-    return out / (np.abs(out).max() + 1e-9)
-
-
-def thump(start, end, fall, seconds, attack=0.001):
-    """A drum's body: a sine that drops fast to its resting pitch."""
-    t = span(seconds)
-    pitch = end + (start - end) * np.exp(-t / fall)
-    return np.sin(TAU * np.cumsum(pitch) / RATE) * decay(t, seconds, attack)
-
-
-def modes(pitch, ratios, seconds, rng, damping=0.6, spread=0.004, tilt=0.8):
-    """Struck metal, stone, or glass. High overtones die first, and each is a close pair that beats."""
-    t = span(seconds)
-    out = np.zeros_like(t)
-    for ratio in ratios:
-        f = pitch * ratio * rng.uniform(0.99, 1.01)
-        if f > RATE * 0.42:
-            continue
-        for twin in (1 - spread / 2, 1 + spread / 2):
-            out += (rng.uniform(0.7, 1.0) * ratio ** -tilt * np.sin(TAU * f * twin * t + rng.uniform(0, TAU))
-                    * decay(t, seconds * ratio ** -damping))
-    return out / (np.abs(out).max() + 1e-9)
-
-
-def zap(start, end, seconds, bend=3.0, wobble=2.0, ratio=1.5):
-    """An energy discharge: a falling or rising tone whose colour is modulated."""
-    t = span(seconds)
-    pitch = end + (start - end) * np.exp(-bend * t / seconds)
-    phase = TAU * np.cumsum(pitch) / RATE
-    return np.sin(phase + wobble * np.exp(-2 * t / seconds) * np.sin(phase * ratio)) * decay(t, seconds * 1.4)
-
-
-def whoosh(seconds, speed, thickness, rng, peak=0.45, air=0.5):
-    """A blade in the air. Vortices leave it at 0.2 * speed / thickness, so the pitch follows the
-    swing, and the loudness grows far faster than the speed."""
-    t = span(seconds)
-    x = t / seconds
-    swing = np.where(x < peak, np.sin(np.pi / 2 * np.clip(x / peak, 0, 1)) ** 1.6,
-                     np.cos(np.pi / 2 * np.clip((x - peak) / (1 - peak), 0, 1)) ** 1.3)
-    out = np.zeros_like(t)
-    for part in np.linspace(0.35, 1.0, 7):
-        flow = speed * part * swing
-        centre = np.maximum(0.2 * flow / thickness, 20)
-        width = 0.14 * centre.max()
-        core = band(len(t), 1, width, rng, slope=2) + 1j * band(len(t), 1, width, rng, slope=2)
-        out += np.real(core * np.exp(1j * TAU * np.cumsum(centre) / RATE)) * (flow / speed) ** 2.6
-    out /= np.abs(out).max() + 1e-9
-    top = 0.2 * speed / thickness
-    return out + air * band(len(t), top * 0.8, min(top * 5, 14000), rng, slope=2) * swing ** 3
-
-
-def grains(seconds, count, low, high, rng, length=0.006, when=None):
-    """Many small random collisions: snow, gravel, rubble. `when` places them, from 0 to 1."""
-    out = np.zeros(int(seconds * RATE))
-    for _ in range(count):
-        place = when(rng) if when else rng.uniform(0, 1) ** 1.7
-        place = np.clip(place, 0, 0.96)
-        start = int(place * len(out))
-        f = np.exp(rng.uniform(np.log(low), np.log(high)))
-        t = span(length * rng.uniform(0.5, 1.8))
-        grain = (np.sin(TAU * f * t + rng.uniform(0, TAU)) + 0.8 * rng.standard_normal(len(t))) * decay(t, t[-1])
-        end = min(start + len(t), len(out))
-        out[start:end] += grain[: end - start] * rng.uniform(0.15, 1.0) ** 2 * (1 - place) ** 1.3
-    out = np.convolve(out, np.ones(3) / 3, "same")
-    return out / (np.abs(out).max() + 1e-9)
-
-
-def bubble(radius, rng):
-    """One bubble in water, `radius` in mm. Minnaert gives its pitch, 3.26 / radius in metres, and
-    the pitch climbs as the bubble nears the surface."""
-    metres = radius / 1000
-    pitch = 3.26 / metres
-    fall = 0.13 / metres + 0.0072 * metres ** -1.5
-    t = span(min(6 / fall, 0.25))
-    climb = pitch * (t + 0.1 * fall * t * t / 2)
-    return np.sin(TAU * climb) * np.exp(-fall * t) * np.minimum(t / 0.0006, 1)
-
-
-def bubbles(seconds, count, small, large, rng, when=None, loops=False):
-    """Water in motion: many bubbles of many sizes."""
-    out = np.zeros(int(seconds * RATE))
-    for _ in range(count):
-        radius = np.exp(rng.uniform(np.log(small), np.log(large)))
-        place = np.clip(when(rng) if when else rng.uniform(0, 1), 0, 1)
-        one = bubble(radius, rng) * rng.uniform(0.1, 1.0) ** 2 * (radius / large) ** 0.7
-        index = int(place * (len(out) - 1)) + np.arange(len(one))
-        keep = slice(None) if loops else index < len(out)
-        np.add.at(out, index[keep] % len(out), one[keep] * (1.0 if loops else (1 - 0.8 * place)))
-    return out / (np.abs(out).max() + 1e-9)
-
-
-def mix(*layers):
-    """Layers are (level, start in seconds, samples)."""
-    out = np.zeros(max(int(start * RATE) + len(samples) for _, start, samples in layers))
-    for level, start, samples in layers:
-        first = int(start * RATE)
-        out[first:first + len(samples)] += samples * level
-    return out
-
-
-def two_steps(gap=0.42):
-    """The heel lands, then the sole."""
-    return lambda rng: abs(rng.normal(0.03, 0.05)) if rng.random() < 0.45 else rng.normal(gap, 0.13)
-
-
-# --- sounds -------------------------------------------------------------------------------
-
-
-
-
+# How loud the difference between the ears is against the middle.
+WIDTH = 0.3
 
 
 def hit_shot(r):
     return mix((1.0, 0, burst(2500, 12000, 0.022, r)), (0.6, 0, thump(620, 190, 0.012, 0.07)),
-               (0.35, 0.001, zap(r.uniform(4200, 5200), 1100, 0.07)), (0.2, 0.012, grains(0.09, 12, 3000, 9000, r)))
-
-
-
-
+               (0.35, 0.001, discharge(r.uniform(4200, 5200), 1100, 0.07, r)), (0.2, 0.012, grains(0.09, 12, 3000, 9000, r)))
 
 
 def scope_in(r):
     return mix((0.5, 0, band(int(0.05 * RATE), 1500, 7000, r) * np.hanning(int(0.05 * RATE))),
-               (0.6, 0.05, burst(2200, 9000, 0.014, r)), (0.25, 0.05, modes(2600, BAR[:3], 0.06, r)), (0.2, 0.05, zap(700, 1900, 0.12, 2, 1.2)))
+               (0.6, 0.05, burst(2200, 9000, 0.014, r)), (0.25, 0.05, modes(2600, BAR[:3], 0.06, r)), (0.2, 0.05, discharge(700, 1900, 0.12, r)))
 
 
 def reload_out(r):
     return mix((0.9, 0, burst(1800, 9000, 0.02, r)), (0.5, 0, modes(1900, BAR[:4], 0.08, r)),
                (0.35, 0.03, band(int(0.11 * RATE), 1200, 5000, r) * np.hanning(int(0.11 * RATE))),
-               (0.3, 0.05, zap(900, 260, 0.2, 2, 1)), (0.5, 0.15, burst(700, 4000, 0.03, r)))
+               (0.3, 0.05, discharge(900, 260, 0.2, r)), (0.5, 0.15, burst(700, 4000, 0.03, r)))
 
 
 def reload_seat(r):
     return mix((0.45, 0, band(int(0.07 * RATE), 1200, 6000, r) * np.hanning(int(0.07 * RATE))),
                (1.0, 0.06, burst(900, 8000, 0.025, r)), (0.8, 0.06, thump(330, 150, 0.01, 0.08)),
                (0.5, 0.06, modes(1500, BAR[:4], 0.1, r)), (0.7, 0.16, burst(2200, 10000, 0.018, r)),
-               (0.3, 0.17, zap(500, 1500, 0.2, 2, 1.2)))
+               (0.3, 0.17, discharge(500, 1500, 0.2, r)))
 
 
 def draw(r):
     ring = modes(r.uniform(2050, 2300), BAR[:4], 0.7, r, 0.4)
     slide = whoosh(0.2, 44, 0.004, r, 0.7, 0.9)
     return mix((0.7, 0, slide), (0.4, 0.1, ring), (0.4, 0.11, burst(2500, 9000, 0.03, r)),
-               (0.22, 0.08, zap(320, 1100, 0.26, 2, 1.5)))
-
+               (0.22, 0.08, discharge(320, 1100, 0.26, r)))
 
 
 def perfect_dodge(r):
     chord = sum(np.pad(modes(f, BELL, 0.95, r), (int(i * 0.028 * RATE), int((3 - i) * 0.028 * RATE)))
                 for i, f in enumerate((784, 1175, 1568, 2349)))
     return mix((0.55, 0.02, chord / 2.2), (0.75, 0, whoosh(0.5, 30, 0.007, r, 0.2, 0.8)),
-               (0.6, 0, thump(150, 48, 0.05, 0.4)), (0.12, 0.05, zap(2600, 500, 0.6, 2, 1)))
+               (0.6, 0, thump(150, 48, 0.05, 0.4)), (0.12, 0.05, discharge(2600, 500, 0.6, r)))
 
 
 def parry(r):
@@ -238,18 +95,18 @@ def parry(r):
 
 def daze(r):
     return mix((1.0, 0, burst(600, 7000, 0.06, r)), (1.1, 0, thump(190, 48, 0.04, 0.45)),
-               (0.5, 0.01, zap(2100, 150, 0.6, 3, 4, 1.41)), (0.3, 0.02, modes(740, BAR, 0.8, r)))
+               (0.5, 0.01, discharge(2100, 150, 0.6, r)), (0.3, 0.02, modes(740, BAR, 0.8, r)))
 
 
 def broken(r):
     return mix((1.0, 0, burst(900, 11000, 0.07, r)), (0.95, 0.004, burst(140, 2200, 0.3, r)),
-               (1.3, 0, thump(180, 40, 0.05, 0.6)), (0.4, 0.02, zap(1800, 70, 0.7, 4, 5, 0.51)),
+               (1.3, 0, thump(180, 40, 0.05, 0.6)), (0.4, 0.02, discharge(1800, 70, 0.7, r)),
                (0.32, 0.03, modes(620, BAR, 0.8, r)), (0.55, 0.06, grains(0.8, 130, 700, 8000, r, 0.01)))
 
 
 def charged(r):
     return mix((0.6, 0, modes(1318, BELL, 0.5, r)), (0.55, 0.05, modes(1976, BELL, 0.55, r)),
-               (0.35, 0, zap(500, 1976, 0.22, 3, 1.5)), (0.2, 0, burst(3000, 11000, 0.05, r)))
+               (0.35, 0, discharge(500, 1976, 0.22, r)), (0.2, 0, burst(3000, 11000, 0.05, r)))
 
 
 def slam(r):
@@ -260,7 +117,7 @@ def slam(r):
 
 def hurt(r):
     return mix((0.6, 0, burst(700, 5000, 0.04, r)), (1.0, 0.001, burst(220, 1400, 0.13, r)),
-               (1.1, 0, thump(230, 78, 0.025, 0.2)), (0.16, 0.01, zap(700, 220, 0.18, 3, 2)))
+               (1.1, 0, thump(230, 78, 0.025, 0.2)), (0.16, 0.01, discharge(700, 220, 0.18, r)))
 
 
 def stone_chip(r):
@@ -277,7 +134,6 @@ def stone_break(r):
 
 
 # Wood gives a short, hollow knock: its overtones are those of a free bar and die at once.
-WOOD = (1, 2.57, 4.64, 6.9)
 
 
 def wood_chop(r):
@@ -304,11 +160,9 @@ def tree_fall(r):
                (0.35, 0.3, _gust(2200, 11000, 1.0, r)))
 
 
-
 def step_soil(r):
     return mix((1.0, 0, thump(150, 78, 0.02, 0.11, 0.003)), (0.6, 0, burst(200, 1400, 0.07, r, 0.002)),
                (0.5, 0, grains(0.2, 26, 700, 4000, r, 0.005, two_steps())))
-
 
 
 def step_snow(r):
@@ -365,12 +219,11 @@ def _returns(seconds, spots, low, high, length, rng):
     return out
 
 
-
-
 def _voice(pitch, overtones, breath, rng):
     """A bird's call: a pitch in Hz for every sample, its overtones, and some breath."""
+    pitch = pitch * (1 + 0.006 * band(len(pitch), 20, 220, rng, slope=1))
     phase = TAU * np.cumsum(pitch) / RATE
-    tone = sum(loud * np.sin(phase * (index + 1)) for index, loud in enumerate(overtones))
+    tone = (1 + 0.3 * band(len(pitch), 8, 90, rng, slope=1)) * sum(loud * np.sin(phase * (index + 1)) for index, loud in enumerate(overtones))
     out = (tone + breath * band(len(pitch), 1500, 9000, rng)) * np.sin(np.pi * np.linspace(0, 1, len(pitch)) ** 0.6) ** 1.5
     return out / (np.abs(out).max() + 1e-9)
 
@@ -412,17 +265,20 @@ def _throat(pitch, mouth, breath, rough, r, fall=0.7):
     of (loudness, resonance in Hz from start to end of the call, width as a part of it)."""
     count = len(pitch)
     x = np.linspace(0, 1, count)
-    pitch = pitch * (1 + rough * band(count, 1, 45, r, slope=1))
+    # No throat holds a pitch or a loudness: without this the call is a synthesizer's.
+    pitch = pitch * (1 + rough * band(count, 1, 45, r, slope=1) + 0.012 * band(count, 30, 160, r, slope=1))
     phase = TAU * np.cumsum(pitch) / RATE
     curves = [(loud, np.interp(x, np.linspace(0, 1, len(path)), path), width) for loud, path, width in mouth]
     shape = lambda f: 0.03 + sum(loud / (1 + ((f - centre) / (centre * width)) ** 2) for loud, centre, width in curves)
     out = np.zeros(count)
     for number in range(1, int(9000 / pitch.min()) + 1):
         f = pitch * number
-        out += np.sin(phase * number) * shape(f) * number ** -fall * (f < 9500)
+        alive = 1 + 0.35 * band(count, 3, 60, r, slope=1)
+        out += np.sin(phase * number + 0.5 * band(count, 2, 70, r, slope=1)) * alive * shape(f) * number ** -fall * (f < 9500)
     out /= np.abs(out).max() + 1e-9
     air = sum(loud * band(count, path[len(path) // 2] * 0.7, path[len(path) // 2] * 1.5, r) for loud, path, _ in mouth)
-    return out + breath * air
+    puffs = 0.55 + 0.45 * np.sin(phase)
+    return out + (breath + 0.12) * air * puffs
 
 
 def _swell(count, rise, fall):
@@ -615,16 +471,18 @@ def rough(x, rate, depth, r, drift=0.15):
 
 
 def motor(start, top, end, seconds, r, teeth=11):
-    """Turning teeth: a buzz that spins up to `top` and runs down."""
-    t = span(seconds)
-    pitch = np.interp(t / seconds, (0, 0.35, 0.55, 1), (start, top, top * 0.96, end)) * (1 + 0.012 * band(len(t), 1, 30, r, slope=1))
-    phase = TAU * np.cumsum(pitch) / RATE
-    out = sum(np.sin(phase * n + n * n) * n ** -0.75 * (pitch * n < 9000) for n in range(1, teeth))
-    return out / np.abs(out).max() * _swell(len(t), 0.25, 0.45)
-
-
-
-
+    """Turning teeth: each one is a small knock on metal, never twice alike, over the rush of the wheel."""
+    count = int(seconds * RATE)
+    pace = np.interp(np.linspace(0, 1, count), (0, 0.35, 0.55, 1), (start, top, top * 0.96, end)) * (1 + 0.05 * band(count, 1, 40, r, slope=1))
+    turns = np.cumsum(pace) / RATE
+    at = np.nonzero(np.diff(np.floor(turns)))[0]
+    hits = np.zeros(count)
+    hits[np.clip(at + r.integers(-40, 40, len(at)), 0, count - 1)] = r.uniform(0.35, 1.0, len(at)) * (1 + 0.8 * (np.arange(len(at)) % teeth == 0))
+    knock = 0.8 * modes(top * 4.3, BAR[:4], 0.03, r)
+    knock = knock + np.pad(burst(900, 7000, 0.008, r), (0, len(knock)))[: len(knock)]
+    out = np.convolve(hits, knock)[:count]
+    rush = band(count, 300, 4200, r, slope=1) * (0.6 + 0.4 * np.abs(band(count, 8, 60, r, slope=1)))
+    return (out / np.abs(out).max() + 0.5 * rush) / 1.5 * _swell(count, 0.25, 0.45)
 
 
 def saw_draw(r):
@@ -634,22 +492,24 @@ def saw_draw(r):
 
 def gun_draw(r):
     return mix((0.35, 0, whoosh(0.16, 26, 0.008, r, 0.6, 0.8)), (0.8, 0.1, burst(1500, 9000, 0.022, r)), (0.5, 0.1, modes(r.uniform(1750, 1900), BAR[:4], 0.09, r)),
-               (0.45, 0.1, thump(310, 150, 0.01, 0.07)), (0.7, 0.2, burst(2300, 10000, 0.016, r)), (0.3, 0.2, zap(620, 1570, 0.2, 2, 1.1)))
+               (0.45, 0.1, thump(310, 150, 0.01, 0.07)), (0.7, 0.2, burst(2300, 10000, 0.016, r)), (0.3, 0.2, discharge(620, 1570, 0.2, r)))
 
 
 def stow(r):
     # Tiles let go of the hand and break up: the drawing sound, turned round and downwards.
-    return mix((0.5, 0, burst(2200, 9000, 0.02, r)), (0.4, 0.01, zap(1480, 420, 0.24, 2, 1.2)),
+    return mix((0.5, 0, burst(2200, 9000, 0.02, r)), (0.4, 0.01, discharge(1480, 420, 0.24, r)),
                (0.6, 0.02, grains(0.26, 34, 2600, 9000, r, 0.006)), (0.3, 0.02, whoosh(0.22, 22, 0.009, r, 0.3, 0.6)))
 
 
 def _surge(r, cut, *blows):
-    """A swell that breaks at `cut` seconds, when the blow of the clip lands."""
-    rise = span(cut)
-    swell = (rise / cut) ** 2.2
-    climb = np.cumsum(140 * 2 ** (3.2 * rise / cut)) / RATE
-    lift = np.sin(TAU * climb + 2 * np.sin(np.pi * climb))
-    return mix((0.4, 0, lift * swell), (0.5, 0, band(len(rise), 500, 9000, r) * swell), (0.5, 0, thump(160, 60, 0.04, 0.3)), *blows)
+    """A swell that breaks at `cut` seconds, when the blow of the clip lands: air that is drawn in,
+    brighter and denser until the blow, with grit that lifts off the ground."""
+    count = int(cut * RATE)
+    way = np.linspace(0, 1, count)
+    draw_in = sum(band(count, low, low * 3, r, slope=1) * way ** power for low, power in ((140, 1.2), (420, 2.0), (1300, 3.2), (3800, 4.6)))
+    draw_in *= 0.75 + 0.25 * band(count, 6, 40, r, slope=1)
+    return mix((0.55, 0, draw_in / np.abs(draw_in).max()), (0.3, 0, grains(cut, int(70 * cut) + 4, 900, 7000, r, 0.006, lambda g: g.uniform(0, 1) ** 0.5)),
+               (0.5, 0, thump(160, 60, 0.04, 0.3)), *blows)
 
 
 def _outburst(r, at, size):
@@ -669,7 +529,7 @@ def ultimate_saw(r):
 
 def ultimate_gun(r):
     # The shots begin at once and follow each other, so there is a front and no second blow.
-    return mix(*_outburst(r, 0.0, 0.8), (0.3, 0.02, zap(400, 2349, 0.5, 2, 1.6)), (0.3, 0.03, burst(2500, 12000, 0.45, r, 0.05)))
+    return mix(*_outburst(r, 0.0, 0.8), (0.3, 0.02, discharge(400, 2349, 0.5, r)), (0.3, 0.03, burst(2500, 12000, 0.45, r, 0.05)))
 
 
 def switch(r):
@@ -696,35 +556,39 @@ def body_fall(r):
 
 
 def rise(r):
-    return mix((0.35, 0, zap(294, 1175, 0.7, 1.5, 1.2) * _swell(int(0.7 * RATE), 0.6, 0.4)), (0.4, 0.42, modes(1175, BELL[:4], 0.8, r)),
+    return mix((0.35, 0, discharge(294, 1175, 0.7, r) * _swell(int(0.7 * RATE), 0.6, 0.4)), (0.4, 0.42, modes(1175, BELL[:4], 0.8, r)),
                (0.3, 0.5, modes(1760, BELL[:4], 0.8, r)), (0.35, 0.05, _cloth(0.4, r)))
 
 
 # --- warnings ---------------------------------------------------------------------------------
 # Only warnings hold steady tones between 1 and 4 kHz in a fight. Gold can be struck aside: two
-# clear notes that rise. Red can only be dodged: three quick notes that fall, rough, and out of tune.
+# struck plates that rise. Red can only be dodged: three strokes of torn iron that fall.
 
 
-def _pip(f, seconds, partials, bend=1.0):
-    t = span(seconds)
-    phase = TAU * np.cumsum(f * bend ** (t / seconds)) / RATE
-    return sum(loud * np.sin(phase * ratio) for ratio, loud in partials) * np.minimum(t / 0.004, 1) * np.minimum((seconds - t) / 0.03, 1) * 10 ** (-0.6 * t / seconds)
+def _call_plate(f, seconds, r):
+    """A small bronze plate that is struck: its pitch is clear, and its body is not."""
+    ring = modes(f, (1.0, 1.51, 2.0, 2.74, 3.76, 5.1), seconds, r, 0.55, 0.007, 0.9)
+    return mix((1.0, 0, ring), (0.45, 0, burst(max(f, 900), 9000, 0.018, r, 0.0002)), (0.35, 0, thump(f * 0.5, f * 0.32, 0.012, 0.07)))
 
 
 def warning_parry(r):
-    parts = ((1, 1.0), (2, 0.5), (3, 0.24), (4, 0.12))
-    return mix((1.0, 0, _pip(1175, 0.11, parts)), (1.0, 0.13, _pip(1568, 0.19, parts)), (0.16, 0.13, modes(3136, BELL[:3], 0.4, r)), (0.3, 0, burst(2500, 9000, 0.03, r)))
+    return mix((0.75, 0, _call_plate(1175, 0.3, r)), (1.0, 0.12, _call_plate(1568, 0.6, r)), (0.3, 0.02, whoosh(0.2, 40, 0.005, r, 0.6, 0.6)))
 
 
 def warning_dodge(r):
-    parts = ((1, 1.0), (1.06, 0.8), (2.09, 0.6), (3.17, 0.42), (4.3, 0.24))
-    notes = [(1.0, i * 0.088, rough(_pip(f, 0.075 if i < 2 else 0.2, parts, 0.94), 70, 0.45, r)) for i, f in enumerate((1245, 1175, 1047))]
-    return mix(*notes, (0.45, 0, burst(1800, 8000, 0.035, r)), (0.25, 0, thump(330, 196, 0.02, 0.14)))
+    # Iron that is torn, three times. It is out of tune on purpose, and it scrapes.
+    parts = []
+    for i, f in enumerate((932, 830, 698)):
+        long = 0.09 if i < 2 else 0.3
+        scrape = rough(band(int(long * RATE), f * 0.9, f * 5, r, slope=2) * _swell(int(long * RATE), 0.08, 0.8), 72, 0.7, r)
+        iron = rough(modes(f, (1.0, 1.08, 1.93, 2.71, 3.4, 4.6), long * 1.5, r, 0.4, 0.02, 0.5), 72, 0.45, r)
+        parts += [(1.0, i * 0.092, iron), (0.6, i * 0.092, scrape), (0.4, i * 0.092, thump(330, 170, 0.015, 0.09))]
+    return mix(*parts)
 
 
 def glint(r):
-    # Now a blow can be struck aside.
-    return mix((0.8, 0, modes(3136, BELL[:3], 0.26, r)), (0.5, 0.012, modes(4699, BELL[:2], 0.2, r)), (0.4, 0, burst(5000, 14000, 0.012, r)))
+    # An edge catches the light: now a blow can be struck aside.
+    return mix((0.7, 0, modes(2790, BAR[:3], 0.28, r, 0.4, 0.012)), (0.5, 0, burst(4500, 14000, 0.014, r)), (0.35, 0, whoosh(0.16, 70, 0.004, r, 0.2, 0.7)))
 
 
 # --- the Masked ---------------------------------------------------------------------------------
@@ -748,7 +612,6 @@ def fang_swing(r):
     return mix((1.0, 0, whoosh(r.uniform(0.21, 0.26), r.uniform(28, 33), 0.0075, r, 0.5, 0.3)), (0.07, 0.05, rough(modes(r.uniform(850, 950), BAR[:4], 0.24, r), 50, 0.4, r)))
 
 
-
 def bill_swing(r):
     # A long shaft: the air sings low, and the wood creaks.
     return mix((1.0, 0, whoosh(r.uniform(0.3, 0.36), r.uniform(26, 30), 0.012, r, 0.55, 0.3)), (0.4, 0.02, whoosh(0.3, 18, 0.03, r, 0.55, 0.1)),
@@ -763,11 +626,11 @@ def rasp_shot(r):
     # A rasping cough instead of the player's clear crack.
     k = r.uniform(0.95, 1.05)
     return mix((1.2, 0, burst(1100, 7000, 0.03, r, 0.0004)), (1.0, 0.002, rough(burst(380, 3000, 0.13, r), 105 * k, 0.75, r)),
-               (0.6, 0, thump(260 * k, 112, 0.018, 0.12)), (0.3, 0.002, rough(zap(1900 * k, 330, 0.14, 5, 3.2, 0.51), 60, 0.5, r)))
+               (0.6, 0, thump(260 * k, 112, 0.018, 0.12)), (0.3, 0.002, rough(discharge(1900 * k, 330, 0.14, r), 60, 0.5, r)))
 
 
 def rasp_hit(r):
-    return mix((1.0, 0, burst(1400, 7500, 0.022, r)), (0.6, 0, thump(480, 170, 0.013, 0.08)), (0.4, 0.002, rough(zap(2200, 500, 0.1, 4, 3, 0.7), 80, 0.6, r)),
+    return mix((1.0, 0, burst(1400, 7500, 0.022, r)), (0.6, 0, thump(480, 170, 0.013, 0.08)), (0.4, 0.002, rough(discharge(2200, 500, 0.1, r), 80, 0.6, r)),
                (0.25, 0.015, grains(0.1, 12, 1800, 7000, r)))
 
 
@@ -776,9 +639,9 @@ BRONZE = (0.5, 1.0, 1.19, 1.5, 2.0, 2.61, 3.0, 4.1)
 
 
 def verdict_ready(r):
-    t = span(0.75)
-    drone = sum(np.sin(TAU * 147 * k * t) / (i + 1) for i, k in enumerate((1, 1.007, 2, 3.01, 4.02)))
-    return mix((0.45, 0, rough(drone, 37, 0.5, r) * _swell(len(t), 0.7, 0.3)), (0.4, 0, _cloth(0.45, r, 500, 3000)), (0.25, 0.05, modes(294, BRONZE, 0.8, r)))
+    count = int(0.75 * RATE)
+    drag = band(count, 130, 900, r, slope=2) * (0.5 + 0.5 * np.abs(band(count, 12, 45, r, slope=1)))
+    return mix((0.5, 0, drag * _swell(count, 0.7, 0.3)), (0.4, 0, _cloth(0.45, r, 500, 3000)), (0.25, 0.05, modes(294, BRONZE, 0.8, r)))
 
 
 def verdict_swing(r):
@@ -833,12 +696,13 @@ def hook_ready(r):
 
 
 def hook_swing(r):
-    # The curve of the blade holds air and whistles.
+    # The curve of the blade holds air and howls: noise through a hollow, not a whistle.
     seconds = r.uniform(0.38, 0.44)
-    t = span(seconds)
-    bend = _swell(len(t), 0.55, 0.4)
-    whistle = np.sin(TAU * np.cumsum(420 + 760 * bend * r.uniform(0.94, 1.06)) / RATE) * bend ** 3 * (0.6 + 0.4 * band(len(t), 5, 60, r, slope=1))
-    return mix((1.0, 0, whoosh(seconds, r.uniform(29, 33), 0.011, r, 0.55, 0.35)), (0.2, 0, whistle))
+    count = int(seconds * RATE)
+    bend = _swell(count, 0.55, 0.4)
+    core = band(count, 1, 170, r, slope=1) + 1j * band(count, 1, 170, r, slope=1)
+    howl = np.real(core * np.exp(1j * TAU * np.cumsum(420 + 600 * bend * r.uniform(0.94, 1.06)) / RATE)) * bend ** 2
+    return mix((1.0, 0, whoosh(seconds, r.uniform(29, 33), 0.011, r, 0.55, 0.35)), (0.3, 0, howl))
 
 
 def hook_hit(r):
@@ -876,7 +740,7 @@ def hush_burst(r):
     count = int(0.9 * RATE)
     spread = band(count, 700, 5200, r, slope=1) * np.interp(np.linspace(0, 1, count), (0, 0.05, 0.3, 1), (0, 1, 0.45, 0)) * (0.7 + 0.3 * band(count, 3, 25, r, slope=1))
     return mix((0.9, 0, spread), (0.8, 0, thump(210, 78, 0.035, 0.28, 0.003)), (0.55, 0.04, bubbles(0.8, 60, 1.6, 7, r, lambda g: g.uniform(0, 1) ** 1.6)),
-               (0.25, 0, rough(zap(700, 150, 0.6, 2, 3, 0.52), 44, 0.6, r)))
+               (0.25, 0, rough(discharge(700, 150, 0.6, r), 44, 0.6, r)))
 
 
 # Thorn: wood, string, and feathers.
@@ -892,7 +756,7 @@ def quill_ready(r):
 def quill_shot(r):
     k = r.uniform(0.95, 1.05)
     t = span(0.26)
-    string = sum(np.sin(TAU * 196 * k * n * t * (1 + 0.02 * np.exp(-t / 0.03))) / n for n in range(1, 9)) * decay(t, 0.24)
+    string = modes(196 * k, (1, 2.01, 3.03, 4.06, 5.1, 6.16), 0.26, r, 0.7, 0.01) * (0.7 + 0.3 * band(len(t), 20, 200, r, slope=1))
     return mix((1.2, 0, burst(1300, 8000, 0.018, r, 0.0003)), (0.8, 0, modes(290 * k, WOOD, 0.13, r)), (0.5, 0.001, string), (0.7, 0, thump(260 * k, 125, 0.013, 0.1)),
                (0.5, 0.02, whoosh(0.26, 60, 0.008, r, 0.12, 0.5)))
 
@@ -938,14 +802,13 @@ def kiln_breath(r):
 
 
 # Mirage: glass that is never quite in tune with itself.
-GLASS = (1.0, 2.32, 4.25, 6.63)
 
 
 def moon_ready(r):
-    t = span(0.55)
-    pitch = 659 * 2 ** (0.5 * t / t[-1])
-    hum = np.sin(TAU * np.cumsum(pitch) / RATE) + 0.8 * np.sin(TAU * np.cumsum(pitch * 1.012) / RATE) + 0.3 * np.sin(TAU * np.cumsum(pitch * 2.32) / RATE)
-    return mix((0.6, 0, hum * _swell(len(t), 0.8, 0.2)), (0.25, 0, _cloth(0.3, r)))
+    # A finger on the rim of a glass moon: it catches and lets go, and only then it rings.
+    count = int(0.55 * RATE)
+    slip = band(count, 700, 5200, r, slope=1) * np.interp(np.arange(count), np.linspace(0, count, 40), r.uniform(0.1, 1.0, 40) ** 1.5)
+    return mix((0.6, 0, slip * _swell(count, 0.75, 0.25)), (0.35, 0.16, modes(740, GLASS, 0.5, r, 0.5, 0.014)), (0.25, 0, _cloth(0.3, r)))
 
 
 def moon_swing(r):
@@ -962,7 +825,8 @@ def moon_throw(r):
     seconds = 1.0
     t = span(seconds)
     turn = np.clip(np.sin(TAU * np.cumsum(np.linspace(13, 9, len(t))) / RATE), 0, 1) ** 1.6
-    ring = np.sin(TAU * 740 * t + 0.6 * np.sin(TAU * 11 * t)) + 0.7 * np.sin(TAU * 749 * t) + 0.25 * np.sin(TAU * 1717 * t)
+    core = band(len(t), 1, 90, r, slope=1) + 1j * band(len(t), 1, 90, r, slope=1)
+    ring = np.real(core * (np.exp(1j * TAU * 740 * t) + 0.5 * np.exp(1j * TAU * 1717 * t)))
     flight = np.interp(t, (0, 0.06, 0.4, 1.0), (0, 1, 0.55, 0))
     return mix((0.9, 0, whoosh(0.24, 34, 0.008, r, 0.35, 0.5)), (0.75, 0.04, band(len(t), 700, 3800, r, slope=2) * turn * flight), (0.22, 0.04, ring * (0.35 + 0.65 * turn) * flight))
 
@@ -1084,7 +948,7 @@ def command(r):
 def ordered(r):
     count = int(0.045 * RATE)
     click = lambda: band(count, 900, 3600, r) * _swell(count, 0.1, 0.5)
-    return mix((0.8, 0, click()), (0.5, 0.05, _pip(988, 0.05, ((1, 1.0), (3, 0.3)))), (0.7, 0.11, click()))
+    return mix((0.8, 0, click()), (0.5, 0.05, burst(700, 3000, 0.03, r)), (0.7, 0.11, click()))
 
 
 def armor_step(r):
@@ -1093,11 +957,11 @@ def armor_step(r):
 
 
 def mended(r):
-    return mix((0.6, 0, modes(587, BELL[:4], 0.6, r)), (0.5, 0.09, modes(880, BELL[:4], 0.6, r)), (0.3, 0, zap(300, 880, 0.35, 2, 0.8)))
+    return mix((0.6, 0, modes(587, BELL[:4], 0.6, r)), (0.5, 0.09, modes(880, BELL[:4], 0.6, r)), (0.3, 0, discharge(300, 880, 0.35, r)))
 
 
 # --- interface ------------------------------------------------------------------------------------
-# Paper, ink, and a small glass: a cut of paper says that something happened, and one or two notes of
+# Paper, ink, and small wooden bars: a cut of paper says that something happened, and one or two notes of
 # D major pentatonic say what. Up is yes and forward, down is back, and the same note twice is no.
 D5, E5, A5, B5, D6, E6, A6, B6, D7 = 587, 659, 880, 988, 1175, 1319, 1760, 1976, 2349
 
@@ -1109,7 +973,10 @@ def _paper(seconds, r, low=1800, high=9000):
 
 
 def _glass(note, seconds, r):
-    return modes(note, BELL[:4], seconds, r, 0.7, 0.002)
+    """A small wooden bar with a note of its own, hit with a soft stick. A bare glass tone here
+    would be the beep of an old menu."""
+    bar = modes(note / 2, (1.0, 2.0, 3.93, 9.2), seconds, r, 0.9, 0.004, 1.0)
+    return mix((1.0, 0, bar), (0.35, 0, modes(note * 0.71, WOOD, 0.045, r)))
 
 
 def ui_move(r):
@@ -1129,8 +996,8 @@ def ui_change(r):
 
 
 def ui_deny(r):
-    note = lambda: mix((1.0, 0, _pip(311, 0.075, ((1, 1.0), (2.02, 0.6), (3.1, 0.35), (4.2, 0.2)))), (0.5, 0, burst(600, 3500, 0.02, r)))
-    return mix((1.0, 0, note()), (0.9, 0.11, note()))
+    knock = lambda k: mix((0.9, 0, modes(236 * k, WOOD, 0.09, r)), (0.5, 0, burst(400, 3200, 0.02, r)), (0.6, 0, thump(210 * k, 120, 0.012, 0.08)))
+    return mix((1.0, 0, knock(1.0)), (0.9, 0.11, knock(0.94)))
 
 
 def ui_open(r):
@@ -1184,7 +1051,7 @@ def area_enter(r):
 
 def travel_out(r):
     count = int(0.42 * RATE)
-    return mix((1.0, 0, whoosh(0.34, 26, 0.01, r, 0.7, 0.8)), (0.5, 0, _paper(0.3, r)), (0.35, 0.02, np.sin(TAU * np.cumsum(np.geomspace(294, 1175, count)) / RATE) * _swell(count, 0.8, 0.2)))
+    return mix((1.0, 0, whoosh(0.34, 26, 0.01, r, 0.7, 0.8)), (0.5, 0, _paper(0.3, r)), (0.35, 0.02, band(count, 300, 3000, r, slope=2) * _swell(count, 0.8, 0.2)))
 
 
 def travel_in(r):
@@ -1201,7 +1068,7 @@ def lock_off(r):
 
 def energy_full(r):
     # The ultimate is ready.
-    return mix((0.4, 0, zap(294, 1175, 0.3, 2, 1.0) * _swell(int(0.3 * RATE), 0.7, 0.3)), *[(0.5, 0.2 + i * 0.03, _glass(note, 0.8, r)) for i, note in enumerate((D6, A6, D7))])
+    return mix((0.4, 0, discharge(294, 1175, 0.3, r) * _swell(int(0.3 * RATE), 0.7, 0.3)), *[(0.5, 0.2 + i * 0.03, _glass(note, 0.8, r)) for i, note in enumerate((D6, A6, D7))])
 
 
 def _closed(x, count):
@@ -1506,12 +1373,14 @@ AIR_LOUDNESS.update({"rain_light": (rain_light, -36), "rain_heavy": (rain_heavy,
 AIR_LOUDNESS.update({"fire": (fire, -31, 4), "poison": (poison, -33, 4)})
 LOUDNESS["thunder"] = (thunder, 4, -25, DRY, 0.05)
 
-# The layered sounds: stereo, but for a blow that needs its place.
-_table(DRY, 0.0, **{name: (getattr(sound_layers, name), count, target) for name, count, target in (
-    ("swing_light", 4, -25), ("swing_heavy", 3, -22), ("saw_swing", 4, -23), ("saw_swing_heavy", 3, -21),
-    ("hit_light", 5, -19), ("hit_heavy", 4, -17), ("saw_hit", 5, -18.5), ("saw_hit_heavy", 4, -16.5), ("fang_hit", 4, -21),
-    ("pistol_shot", 4, -20), ("rifle_shot", 6, -23), ("sniper_shot", 4, -16),
+# The layered sounds, whose recipes stand in sound_layers.py under the same name.
+_table(DRY, 0.0, **{name: (None, count, target) for name, count, target in (
+    ("swing_light", 4, -23.5), ("swing_heavy", 3, -21), ("saw_swing", 4, -23), ("saw_swing_heavy", 3, -21),
+    ("hit_light", 5, -17.5), ("hit_heavy", 4, -15.5), ("saw_hit", 5, -18.5), ("saw_hit_heavy", 4, -16.5), ("fang_hit", 4, -21),
+    ("pistol_shot", 4, -17.5), ("rifle_shot", 6, -21), ("sniper_shot", 4, -14),
     ("step_grass", 6, -35), ("step_rock", 6, -33), ("dodge", 3, -25))})
+# What needs one clear place.
+MONO = {"fang_hit"}
 # What each land gives back after a loud sound.
 _table(DRY, 0.0, **{"tail_" + land: (recipe, 2, sound_layers.TAIL_LEVELS[land]) for land, recipe in sound_layers.lands().items()})
 
@@ -1592,18 +1461,39 @@ def read(path):
     return whole.reshape(-1, channels).T / 8388608
 
 
-def finish(soundcraft, samples, chain, folder, name):
-    """Runs a sound through a chain of SoundCraft's effects and returns it in mono."""
-    raw, done = folder / (name + ".wav"), folder / (name + ".done.wav")
-    write(raw, [samples * 0.7 / np.abs(samples).max()], RATE, 3)
-    calls = [("session.new", {"sample_rate": RATE}), ("file.import_audio", {"path": str(raw)})]
-    calls += [("mix.insert", {"track": name, "plugin": plugin, "params": settings}) for plugin, settings in chain]
-    calls += [("file.bounce_mix", {"path": str(done), "bit_depth": 24, "dither": False, "start": 0, "end": len(samples)})]
+def widened(recipe, seed):
+    """Two takes of one recipe. What they share stands in the middle; the second one, without its
+    low end, is the difference between the ears, so that the sound has a size and not only a place."""
+    middle, side = recipe(np.random.default_rng(seed)), recipe(np.random.default_rng(seed + [7]))
+    if np.ndim(middle) == 2:
+        return middle
+    count = max(len(middle), len(side))
+    middle, side = (np.pad(x, (0, count - len(x))) for x in (middle, side))
+    f = np.maximum(np.fft.rfftfreq(count * 2, 1 / RATE), 1e-3)
+    side = np.fft.irfft(np.fft.rfft(side, count * 2) / np.sqrt(1 + (350 / f) ** 4), count * 2)[:count]
+    side *= WIDTH * np.sqrt((middle ** 2).mean() / ((side ** 2).mean() + 1e-12))
+    return np.stack([middle + side, middle - side])
+
+
+def finish(soundcraft, tracks, folder, name):
+    """Runs {name: (level in dB, stereo samples, chain)} through SoundCraft, each on a track of its
+    own with its own chain, and returns their sum."""
+    done = folder / (name + ".done.wav")
+    count = max(samples.shape[1] for _, samples, _ in tracks.values())
+    calls = [("session.new", {"sample_rate": RATE})]
+    for track, (loud, samples, _) in tracks.items():
+        raw = folder / name / (track + ".wav")
+        raw.parent.mkdir(exist_ok=True)
+        samples = samples * 0.7 * 10 ** (loud / 20) / np.abs(samples).max()
+        write(raw, np.pad(samples, ((0, 0), (0, count - samples.shape[1]))), RATE, 3)
+        calls.append(("file.import_audio", {"path": str(raw)}))
+    calls += [("mix.insert", {"track": track, "plugin": plugin, "params": settings}) for track, (_, _, chain) in tracks.items() for plugin, settings in chain]
+    calls.append(("file.bounce_mix", {"path": str(done), "bit_depth": 24, "dither": False, "start": 0, "end": count}))
     command = [soundcraft, "run"]
     for call, settings in calls:
         command += ["--cmd", call + "=" + json.dumps(settings)]
     subprocess.run(command, check=True, capture_output=True, env={**os.environ, "SOUNDCRAFT_NO_PREFS": "1"}, timeout=60)
-    return read(done).mean(0)
+    return read(done)
 
 
 def without_rumble(x):
@@ -1624,19 +1514,33 @@ def trim(channels):
     return list(channels)
 
 
-def build(job):
-    soundcraft, folder, name, number = job
-    recipe, count, target, chain, tail = LOUDNESS[name]
-    rng = np.random.default_rng([ord(letter) for letter in name] + [number])
-    if isinstance(recipe, list):
-        recipe = recipe[(number - 1) % len(recipe)]
-    samples = np.atleast_2d(recipe(rng))
-    samples = np.pad(samples, ((0, 0), (0, int(tail * RATE))))
+def layered(soundcraft, folder, name, number):
+    """A sound of sound_layers.py: its stems on tracks of their own, then the bus over their sum."""
     title = "%s_%d" % (name, number)
-    if chain:
-        samples = finish(soundcraft, samples[0], chain, folder, title)[None]
+    stems, bus = getattr(sound_layers, name)(np.random.default_rng([ord(letter) for letter in name] + [number, 7]))
+    samples = finish(soundcraft, stems, folder, title)
+    samples = finish(soundcraft, {"mix": (0, samples, bus)}, folder, title)
+    # The mixer hands the sound back a little late.
+    heard = np.abs(np.stack([without_rumble(x) for x in samples])).max(0)
+    samples = samples[:, max(np.nonzero(heard > heard.max() * 0.004)[0][0] - 24, 0):]
+    return samples.mean(0, keepdims=True) if name in MONO else samples
+
+
+def build(job):
+    soundcraft, folder, into, name, number = job
+    recipe, count, target, chain, tail = LOUDNESS[name]
+    title = "%s_%d" % (name, number)
+    if recipe is None:
+        samples = layered(soundcraft, folder, name, number)
+    else:
+        if isinstance(recipe, list):
+            recipe = recipe[(number - 1) % len(recipe)]
+        samples = np.atleast_2d(widened(recipe, [ord(letter) for letter in name] + [number]))
+        samples = np.pad(samples, ((0, 0), (0, int(tail * RATE))))
+        if chain:
+            samples = finish(soundcraft, {name: (0, samples, chain)}, folder, title)
     channels = [without_rumble(x) for x in samples]
-    write(SOUNDS / (title + ".wav"), level(trim(np.stack(channels)), target, RATE), RATE)
+    write(into / (title + ".wav"), level(trim(np.stack(channels)), target, RATE), RATE)
     return title
 
 
@@ -1652,6 +1556,7 @@ def build_air(name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--soundcraft", default=os.environ.get("SOUNDCRAFT_CLI", "soundcraft-cli"))
+    parser.add_argument("--into", type=Path, default=SOUNDS, help="the folder for the short sounds")
     parser.add_argument("names", nargs="*")
     options = parser.parse_args()
     known = set(LOUDNESS) | set(AIR_LOUDNESS)
@@ -1659,7 +1564,7 @@ def main():
         parser.error("unknown sounds: " + ", ".join(sorted(set(options.names) - known)))
     wanted = set(options.names) or known
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
-        jobs = [(options.soundcraft, Path(folder), name, number)
+        jobs = [(options.soundcraft, Path(folder), options.into, name, number)
                 for name in LOUDNESS if name in wanted for number in range(1, LOUDNESS[name][1] + 1)]
         done = list(pool.map(build, jobs)) + list(pool.map(build_air, [name for name in AIR_LOUDNESS if name in wanted]))
     print("Built %d sounds" % len(done))

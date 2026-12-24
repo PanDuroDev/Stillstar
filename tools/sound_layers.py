@@ -1,32 +1,88 @@
-"""The recipes of the layered sounds: the player's blades, guns, steps, and dodge, the blow of a
-Masked blade, and the answers of the lands. sound_physics.py holds the parts.
+"""The layered sounds: the player's blades, guns, steps, and dodge, the blow of a Masked blade,
+and the answers of the lands. sound_physics.py and sound_parts.py hold the parts.
 
-Each function takes a random generator and returns 48 kHz stereo. The targets they are measured
-against stand in docs/sound.md.
+A recipe takes a random generator and returns stems and a bus. Stems are {name: (level in dB, 48 kHz
+stereo, chain)}: each is a track of its own in SoundCraft with its own chain, and the bus chain runs
+over their sum. The targets the sounds are measured against stand in docs/sound.md.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
+import sound_parts as parts
 from sound_physics import (
-    answer, blade_modes, blast, between, cloth, cloud, convolved, debris, driven, engine, grounded, halved, layered,
-    let_go, lives_of, lump_modes, push, shaped, struck, swung, toned, weight, widened, RATE,
+    answer, between, blade_modes, blast, cloth, cloud, convolved, debris, driven, engine, halved, layered,
+    let_go, lives_of, lump_modes, push, shaped, struck, swung, weight,
 )
 
+RATE = parts.RATE
 
-# How the octaves from 31 Hz to 16 kHz stand to each other, in dB. Measured on every take.
-CUT = (-22, -8, -4, -6, -6, -4, -2, -2, -5, -13)
-GREAT_CUT = (-14, -3, -2, -5, -6, -5, -3, -4, -7, -15)
-MASKED_CUT = (-22, -8, -3, -3, -3, -3, -4, -8, -14, -24)
-AIR = (-34, -22, -14, -8, -4, -1, 0, -1, -4, -10)
-GREAT_AIR = (-28, -14, -7, -3, -1, 0, -2, -4, -8, -15)
-SAW_AIR = (-28, -13, -5, -3, -2, -1, -2, -4, -7, -14)
-SHOT = (-20, -7, -3, -4, -4, -3, -2, -2, -4, -9)
-GREAT_SHOT = (-12, -2, -1, -3, -4, -4, -3, -4, -6, -12)
-GRASS = (-30, -14, -9, -9, -9, -6, -3, -1, -2, -8)
-STONE = (-30, -12, -7, -6, -4, -2, -1, -2, -5, -12)
-COAT = (-30, -15, -8, -4, -2, -1, -1, -3, -6, -13)
+
+# --- mixing -----------------------------------------------------------------------------------
+
+
+def _normal(x):
+    return x / (np.abs(x).max() + 1e-12)
+
+
+def _both(x):
+    """One signal for both ears."""
+    return np.stack([x, x])
+
+
+def _half(x):
+    """From the 96 kHz of sound_physics to the 48 kHz of the files."""
+    return _normal(halved(x))
+
+
+def _late(x, seconds):
+    return np.pad(x, ((0, 0), (int(seconds * RATE), 0)))
+
+
+def _stack(*layers):
+    """Layers are (level in dB, start in seconds, stereo samples)."""
+    out = np.zeros((2, max(int(start * RATE) + x.shape[-1] for _, start, x in layers)))
+    for loud, start, x in layers:
+        first = int(start * RATE)
+        out[:, first:first + x.shape[-1]] += _normal(x) * 10 ** (loud / 20)
+    return _normal(out)
+
+
+def _wide(x, share):
+    """The difference between the ears, scaled: 0 is mono, 1 leaves it as it is."""
+    middle, side = x.mean(0), (x[0] - x[1]) / 2 * share
+    return np.stack([middle + side, middle - side])
+
+
+def _eq(**bands):
+    return ("eq_7band", {name: float(value) for name, value in bands.items()})
+
+
+def _drive(drive, mix=100, bias=0):
+    return ("saturator", {"drive": drive, "mix": mix, "bias": bias})
+
+
+def _squeeze(threshold, ratio, attack, release, mix=100):
+    return ("compressor", {"threshold": threshold, "ratio": ratio, "attack": attack, "release": release, "mix": mix})
+
+
+def _above(edge, slope=1):
+    return _eq(hpf_on=1, hpf_freq=edge, hpf_slope=slope)
+
+
+FRONT = [_above(200, 2), _eq(high_mid_freq=3600, high_mid_gain=4, high_shelf_freq=8000, high_shelf_gain=3), _drive(6)]
+BODY = [_eq(hpf_on=1, hpf_freq=35, low_mid_freq=380, low_mid_gain=-3, low_mid_q=0.8), _drive(9, 80, 15), _squeeze(-20, 3, 12, 90)]
+SIDE = [_above(700), _eq(high_mid_freq=3400, high_mid_gain=2)]
+
+
+def _bus(low, presence, top, drive, attack, ratio=2.5):
+    """Over all stems. The slow attack lets the front through before the compressor holds the rest."""
+    return [_eq(low_shelf_freq=120, low_shelf_gain=low, high_mid_freq=3400, high_mid_gain=presence, high_shelf_freq=7500, high_shelf_gain=top),
+            _drive(drive), _squeeze(-16, ratio, attack, 110, 85)]
+
+
+# --- shared bodies ------------------------------------------------------------------------------
 
 
 def _steel(r, seconds, first, twist, hold, loss, contact=0.00022, chatter=3, top=15000, tilt=-2.0):
@@ -39,36 +95,17 @@ def _bulk(r, seconds, low, high, count, hold, loss, contact, tilt=-5.0):
     return struck(seconds, modes, lives_of(modes, hold, loss), push(0.05, contact, r, 2, 0.006), r, tilt, 0.4)
 
 
-def _early(spread=0.03, lean=1.6):
-    """Moments that crowd at the start."""
-    return lambda r: lambda count: np.clip(r.exponential(spread, count) * lean, 0, 1)
+def _metal_part(r, low, high, count, hold, contact=0.0002):
+    modes = lump_modes(low, high, count, r)
+    return struck(0.16, modes, lives_of(modes, hold, 0.006), push(0.05, contact, r, 4, 0.002), r, 0, 0.7)
 
 
-# --- blades in the air ----------------------------------------------------------------------
-
-
-def swing_light(r):
-    way = r.choice((-1, 1))
-    long = r.uniform(0.36, 0.44)
-    air = swung(long, r.uniform(44, 52), 0.0062, 0.95, r, 0.42, 0.55, way)
-    low = swung(long * 0.95, r.uniform(24, 29), 0.021, 0.8, r, 0.45, 0.25, way * 0.7)
-    hiss = shaped(swung(long * 0.8, 58, 0.0035, 1.0, r, 0.46, 0.9, way * 1.2), between(3500, 16000))
-    sleeve = cloth(0.42, [(0.0, 0.05, 0.6), (long * 0.55, 0.05, 1.0)], r, 300, 5000)
-    ring = _steel(r, 0.5, 4.2, 730, 22, 0.0016, tilt=1.0)
-    x = layered((0, 0, air), (-7, 0.005, low), (-9, 0.03, hiss), (-17, 0, sleeve), (-31, long * 0.36, ring))
-    return halved(grounded(driven(toned(x, AIR), 2.5), r))
-
-
-def swing_heavy(r):
-    way = r.choice((-1, 1))
-    long = r.uniform(0.54, 0.64)
-    air = swung(long, r.uniform(40, 46), 0.0095, 1.1, r, 0.48, 0.6, way)
-    low = swung(long, r.uniform(26, 30), 0.036, 1.0, r, 0.5, 0.2, way * 0.6)
-    hiss = shaped(swung(long * 0.8, 55, 0.004, 1.1, r, 0.5, 0.9, way * 1.2), between(3000, 15000))
-    sleeve = cloth(0.6, [(0.0, 0.07, 0.8), (long * 0.5, 0.06, 1.0), (long * 0.8, 0.05, 0.6)], r, 220, 4500)
-    ring = _steel(r, 0.7, 3.4, 610, 14, 0.0014, tilt=1.0)
-    x = layered((0, 0, air), (-3, 0.01, low), (-9, 0.06, hiss), (-16, 0, sleeve), (-29, long * 0.42, ring))
-    return halved(grounded(driven(toned(x, GREAT_AIR), 4), r))
+def _tread(r, long, heel=0.42):
+    """Moments of a foot's pressure: the heel, then the ball, and a little as it leaves."""
+    def when(count):
+        kind = r.random(count)
+        return np.clip(np.where(kind < heel, np.abs(r.normal(0.02, 0.05, count)), np.where(kind < 0.88, r.normal(0.42, 0.12, count), r.normal(0.78, 0.07, count))), 0, 1)
+    return when
 
 
 def _saw(r, long, idle, top, end, teeth=5.0):
@@ -77,29 +114,11 @@ def _saw(r, long, idle, top, end, teeth=5.0):
                   [(0, 0.05), (long * 0.12, 0.4), (long * 0.45, 1), (long * 0.62, 0.8), (long * 1.35, 0.5)])
 
 
-def saw_swing(r):
-    way = r.choice((-1, 1))
-    long = r.uniform(0.56, 0.66)
-    air = swung(long, r.uniform(36, 42), 0.012, 1.2, r, 0.48, 0.5, way)
-    low = swung(long, r.uniform(24, 28), 0.045, 1.1, r, 0.5, 0.2, way * 0.6)
+def _bite(r, long, pace):
+    """Teeth that catch and tear: the motor is held back, then runs free."""
     k = r.uniform(0.94, 1.06)
-    motor = let_go(driven(_saw(r, long + 0.1, 62 * k, 148 * k, 70 * k), 7), long * 0.55, 0.75)
-    x = layered((0, 0, air), (-3, 0.01, low), (-10, 0, motor), (-17, 0, cloth(0.6, [(0, 0.07, 0.7), (long * 0.55, 0.06, 1)], r, 220, 4200)))
-    return halved(grounded(driven(toned(x, SAW_AIR), 4), r))
-
-
-def saw_swing_heavy(r):
-    way = r.choice((-1, 1))
-    long = r.uniform(0.76, 0.88)
-    air = swung(long, r.uniform(38, 44), 0.013, 1.3, r, 0.52, 0.5, way)
-    low = swung(long, r.uniform(26, 30), 0.055, 1.2, r, 0.54, 0.2, way * 0.6)
-    k = r.uniform(0.94, 1.06)
-    motor = let_go(driven(_saw(r, long + 0.12, 55 * k, 176 * k, 62 * k, 6.0), 9), long * 0.58, 0.9)
-    x = layered((0, 0, air), (-1.5, 0.01, low), (-8, 0, motor), (-16, 0, cloth(0.8, [(0, 0.08, 0.8), (long * 0.6, 0.07, 1)], r, 200, 4000)))
-    return halved(grounded(driven(toned(x, SAW_AIR), 5), r))
-
-
-# --- blows ------------------------------------------------------------------------------------
+    course = [(0, pace * k), (long * 0.25, pace * 0.62 * k), (long * 0.6, pace * 0.8 * k), (long * 1.6, pace * 0.9 * k)]
+    return let_go(driven(engine(long * 1.6, course, r, 9.0, [(0, 1), (long * 0.5, 0.75), (long * 1.6, 0.5)]), 12), long * 0.35, long * 1.7)
 
 
 def _cut(r, size, low):
@@ -115,156 +134,226 @@ def _cut(r, size, low):
     return front, plate, pad, tear, deep, bits
 
 
+def _bar(pitch, seconds, r):
+    """The few clear overtones of a struck bar, quiet under the noise of a blow."""
+    t = parts.span(seconds)
+    out = np.zeros_like(t)
+    for ratio in parts.BAR:
+        f = pitch * ratio * r.uniform(0.99, 1.01)
+        if f > RATE * 0.42:
+            continue
+        for twin in (0.997, 1.003):
+            out += r.uniform(0.7, 1.0) * ratio ** -0.8 * np.sin(parts.TAU * f * twin * t + r.uniform(0, parts.TAU)) * parts.decay(t, seconds * ratio ** -0.6)
+    return out / (np.abs(out).max() + 1e-9)
+
+
+# --- blades in the air ----------------------------------------------------------------------
+
+
+def _swing(r, long, speed, edge, low_edge, hiss_level, low_level, peak, motor=None):
+    way = r.choice((-1, 1))
+    core = _both(parts.whoosh(long, speed * r.uniform(0.94, 1.06), edge, r, peak, 0.45))
+    air = _half(swung(long, speed * 1.1, edge, 1.0, r, peak, 0.6, way, 2.0))
+    low = _half(swung(long, speed * 0.62, low_edge, 0.9, r, peak + 0.03, 0.2, way * 0.6))
+    hiss = _half(shaped(swung(long * 0.85, 56, 0.004, 1.0, r, peak + 0.03, 0.9, way * 1.2), between(3000, 15000)))
+    sleeve = _half(cloth(long + 0.12, [(0, 0.04, 0.7), (long * 0.55, 0.05, 1)], r, 260, 5000))
+    stems = {
+        "core": (0, core, [_eq(hpf_on=1, hpf_freq=60, low_mid_freq=380, low_mid_gain=-2, high_mid_freq=2800, high_mid_gain=4), _drive(2)]),
+        "air": (0, _wide(air, 1.15), [_above(300), _drive(1)]),
+        "low": (low_level, _wide(low, 0.5), [_above(45), _drive(6)]),
+        "hiss": (hiss_level, _late(hiss, 0.01), [_above(2500)]),
+        "sleeve": (-16, sleeve, []),
+    }
+    if motor is not None:
+        stems["motor"] = motor
+    return stems
+
+
+def swing_light(r):
+    return _swing(r, r.uniform(0.25, 0.29), 44, 0.0055, 0.02, -11, -9, 0.4), _bus(-2, 3, 1, 1, 30, 1.6)
+
+
+def swing_heavy(r):
+    return _swing(r, r.uniform(0.42, 0.47), 34, 0.0115, 0.038, -8, -5, 0.46), _bus(0, 4, 2, 1, 40, 1.6)
+
+
+def _teeth(r, long, top, loud):
+    """The saw's motor beside its swing."""
+    k = r.uniform(0.95, 1.05)
+    x = let_go(driven(_saw(r, long + 0.1, 60 * k, top * k, 68 * k), 7), long * 0.6, 0.7)
+    return (loud, _wide(_half(x), 0.6), [_above(80), _eq(low_mid_freq=300, low_mid_gain=-5, low_mid_q=0.7, high_mid_freq=2600, high_mid_gain=6), _drive(5)])
+
+
+def saw_swing(r):
+    long = r.uniform(0.44, 0.5)
+    motor = _teeth(r, long, 150, -6)
+    return _swing(r, long, 33, 0.013, 0.044, -9, -4, 0.46, motor), _bus(-1, 4, 2, 2, 40, 1.6)
+
+
+def saw_swing_heavy(r):
+    long = r.uniform(0.6, 0.68)
+    motor = _teeth(r, long, 176, -4)
+    return _swing(r, long, 35, 0.015, 0.055, -8, -4, 0.5, motor), _bus(-1, 4, 2, 2, 45, 1.6)
+
+
+# --- blows ------------------------------------------------------------------------------------
+
+
+def _hit(r, size, low, ring_pitch, ring_level, start=330, bite=None):
+    """`size` is 1 for a quick cut. The front says when, the body how heavy, the ring what with."""
+    k = r.uniform(0.93, 1.07)
+    edge, plate, pad, tear, deep, bits = _cut(r, size, low)
+    front = _stack((0, 0, _both(parts.burst(2200, 13000, 0.028 * size ** 0.5, r, 0.0001))), (-2, 0, _wide(_half(edge), 0.4)),
+                   (-7, 0, _both(parts.burst(900, 3000, 0.03, r, 0.0002))))
+    body = _stack((0, 0, _both(parts.thump(start * k, low * 1.05, 0.013 * size, 0.17 * size))), (1, 0.0008, _both(parts.burst(170, 900, 0.1 * size, r, 0.0006))),
+                  (-3, 0.0005, _wide(_half(pad), 0.7)), (-5, 0.0003, _wide(_half(plate), 0.3)), (-5, 0.001, _half(deep)))
+    steel = _half(_steel(r, 0.75 * size, 4.0 / size ** 0.4, 700 / size ** 0.4, 14, 0.0017, 0.0002, 4))
+    ring = _stack((0, 0, steel), (-6, 0.001, _both(_bar(ring_pitch * k, 0.4 * size, r))))
+    side = _stack((0, 0.003, _half(tear)), (-5, 0.012, _half(bits)))
+    stems = {
+        "front": (3, front, FRONT),
+        "body": (1.5, body, BODY),
+        "ring": (ring_level, _wide(ring, 1.3), [_above(900), _eq(high_mid_freq=5200, high_mid_gain=3)]),
+        "side": (-5, side, SIDE),
+    }
+    if bite is not None:
+        stems["bite"] = bite
+    return stems
+
+
 def hit_light(r):
-    front, plate, pad, tear, deep, bits = _cut(r, 1.0, 92)
-    ring = _steel(r, 0.7, 4.2, 730, 17, 0.0018, 0.0002, 4)
-    body = layered((-3, 0, front), (0, 0.0002, plate), (0, 0.0006, pad), (-7, 0.0005, deep))
-    x = layered((6, 0, front), (0, 0, driven(body, 8)), (-9, 0.003, tear), (-3, 0.0005, ring), (-15, 0.012, bits))
-    return halved(grounded(driven(toned(x, CUT), 3), r))
+    return _hit(r, 1.0, 92, 1850, -8), _bus(-1, 3, 2, 4, 15)
 
 
 def hit_heavy(r):
-    front, plate, pad, tear, deep, bits = _cut(r, 1.5, 58)
-    ring = _steel(r, 1.1, 3.4, 610, 10, 0.0015, 0.0003, 5)
-    second = cloud(0.3, 200, 5000, 0.12, r, 0.003, -2, 0.5, 0.6)
-    body = layered((-3, 0, front), (0, 0.0003, plate), (0, 0.0008, pad), (-4, 0.0008, deep), (-9, r.uniform(0.045, 0.06), second))
-    x = layered((7, 0, front), (0, 0, driven(body, 9)), (-8, 0.004, tear), (-3, 0.0005, ring), (-14, 0.02, bits))
-    return halved(grounded(driven(toned(x, GREAT_CUT), 3), r))
+    return _hit(r, 1.6, 56, 1020, -8, 290), _bus(2, 2, 1, 4, 22)
 
 
-def _bite(r, long, pace):
-    """Teeth that catch and tear: the motor is held back, then runs free."""
-    k = r.uniform(0.94, 1.06)
-    course = [(0, pace * k), (long * 0.25, pace * 0.62 * k), (long * 0.6, pace * 0.8 * k), (long * 1.6, pace * 0.9 * k)]
-    return let_go(driven(engine(long * 1.6, course, r, 9.0, [(0, 1), (long * 0.5, 0.75), (long * 1.6, 0.5)]), 12), long * 0.35, long * 1.7)
+def _torn(r, long, pace, loud):
+    return (loud, _late(_wide(_half(_bite(r, long, pace)), 0.6), 0.008),
+            [_above(160), _eq(low_mid_freq=330, low_mid_gain=-6, low_mid_q=0.7, high_mid_freq=2600, high_mid_gain=6), _drive(4)])
 
 
 def saw_hit(r):
-    front, plate, pad, tear, deep, bits = _cut(r, 1.2, 70)
-    bite = _bite(r, r.uniform(0.3, 0.36), 120)
-    body = layered((-3, 0, front), (0, 0.0003, plate), (0, 0.0007, pad), (-6, 0.0006, deep))
-    x = layered((7, 0, front), (0, 0, driven(body, 8)), (-9, 0.006, bite), (-8, 0.003, tear), (-13, 0.02, bits), (-18, 0.001, _steel(r, 0.7, 2.9, 420, 20, 0.002)))
-    return halved(grounded(driven(toned(x, CUT), 4), r))
+    bite = _torn(r, 0.33, 120, -5)
+    return _hit(r, 1.25, 70, 1300, -12, 300, bite), _bus(0, 4, 2, 4, 20)
 
 
 def saw_hit_heavy(r):
-    front, plate, pad, tear, deep, bits = _cut(r, 1.8, 47)
-    bite = _bite(r, r.uniform(0.5, 0.58), 105)
-    body = layered((-3, 0, front), (0, 0.0004, plate), (0, 0.0009, pad), (-4, 0.0009, deep))
-    x = layered((8, 0, front), (0, 0, driven(body, 9)), (-8, 0.008, bite), (-7, 0.004, tear), (-13, 0.03, bits), (-17, 0.001, _steel(r, 1.0, 2.6, 380, 13, 0.0018)))
-    return halved(grounded(driven(toned(x, GREAT_CUT), 4), r))
+    bite = _torn(r, 0.54, 105, -4)
+    return _hit(r, 1.9, 48, 900, -12, 270, bite), _bus(3, 4, 2, 4, 28)
 
 
 def fang_hit(r):
     """A Masked soldier's blade on the player. Duller, and in one place: mono."""
-    front, plate, pad, tear, deep, bits = _cut(r, 0.95, 78)
-    body = layered((-3, 0, front), (0, 0.0005, plate), (0, 0.001, pad), (-5, 0.0008, deep))
-    x = layered((1, 0, front), (0, 0, driven(body, 8)), (-14, 0.004, tear), (-17, 0.012, bits), (-20, 0.001, _steel(r, 0.5, 3.1, 520, 30, 0.004)))
-    return shaped_low(halved(grounded(driven(toned(x, MASKED_CUT), 3), r)).mean(0), 5200)
-
-
-def shaped_low(x, edge):
-    f = np.fft.rfftfreq(len(x), 1 / 48000)
-    return np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (f / edge) ** 3), len(x))
+    stems = {name: (loud, _wide(x, 0), chain) for name, (loud, x, chain) in _hit(r, 0.9, 84, 1400, -16, 260).items()}
+    stems["side"] = (-15, *stems["side"][1:])
+    return stems, _bus(0, 0, -3, 5, 15) + [_eq(lpf_on=1, lpf_freq=6500, lpf_slope=1)]
 
 
 # --- guns -------------------------------------------------------------------------------------
 
 
-def _metal_part(r, low, high, count, hold, contact=0.0002):
-    modes = lump_modes(low, high, count, r)
-    return struck(0.16, modes, lives_of(modes, hold, 0.006), push(0.05, contact, r, 4, 0.002), r, 0, 0.7)
+def _charge(r, start, seconds):
+    """What leaves these guns besides gas: a falling tone, torn by noise until no clean sweep is left."""
+    t = parts.span(seconds)
+    phase = parts.TAU * np.cumsum(480 + (start - 480) * np.exp(-5 * t / seconds)) / RATE
+    tone = np.sin(phase + 2.6 * np.exp(-2 * t / seconds) * np.sin(phase * 1.5)) * parts.decay(t, seconds * 1.4)
+    return tone * (0.35 + 0.65 * _normal(parts.band(len(t), 200, 2500, r)))
 
 
-def _shot(r, length, size, low, slide):
-    """The blast, the gas behind it, its weight, the ground's answer, and the gun's own parts. The
-    parts start before the blast is over and end after it."""
-    k = r.uniform(0.95, 1.05)
-    bang = blast(0.12, length * k, r)
-    crack = cloud(0.08, 1800, 17000, 0.03, r, 0.0001, 0, 0.25, 0.4, 1.5)
-    gas = cloud(0.7 * size, 260, 12000, 0.34 * size, r, 0.0005, -1.5, 0.6, 0.6, 3)
-    deep = weight(0.5 * size, [low * k, low * 1.7 * k], 0.2 * size, r, 0.002, 0.8)
-    core = driven(layered((-2, 0, bang), (-2, 0, crack), (0, 0.0004, gas), (-7, 0.001, deep)), 9)
-    # A charge leaves these guns, not only gas: a crackle that thins out.
-    spark = debris(0.3 * size, int(60 * size), 2600, 14000, r, lambda n: np.clip(r.exponential(0.2, n), 0, 1), 0.0025)
-    smoke = cloud(0.9 * size, 300, 7000, 0.75 * size, r, 0.02, -4, 0.6, 1.0, 5)
-    back, home = slide * r.uniform(0.94, 1.06), slide * r.uniform(2.1, 2.4)
-    return [(0, 0, core), (5, 0, crack), (-1, 0, shaped(bang, between(500, 20000, 1))), (-17, 0.004, spark), (-19, 0.015, smoke),
-            (-17, back, _metal_part(r, 900, 8000, 26, 90)), (-15, home, _metal_part(r, 600, 6500, 30, 70)), (-20, home, _bulk(r, 0.2, 180, 1200, 14, 70, 0.02, 0.0012))]
+def _shot(r, size, low, start, charge, slide):
+    """The blast, the gas behind it, its weight, and the gun's own parts, which end after the blast."""
+    k = r.uniform(0.96, 1.04)
+    bang = _half(blast(0.12, 0.0008 + 0.0007 * size, r))
+    crack = _half(cloud(0.08, 1800, 17000, 0.03, r, 0.0001, 0, 0.25, 0.4, 1.5))
+    gas = _half(cloud(0.6 * size, 300, 12000, 0.28 * size, r, 0.0005, -1.5, 0.6, 0.6, 3))
+    smoke = _half(cloud(0.8 * size, 300, 7000, 0.6 * size, r, 0.02, -4, 0.6, 1, 5))
+    spark = _half(debris(0.3 * size, int(60 * size), 2600, 14000, r, lambda n: np.clip(r.exponential(0.2, n), 0, 1), 0.0025))
+    front = _stack((0, 0, _both(parts.burst(1800, 14000, 0.026, r, 0.0001))), (0, 0, _wide(crack, 0.4)),
+                   (-3, 0, halved(shaped(np.repeat(blast(0.05, 0.0009, r)[:1], 2, 0), between(500, 20000, 1)))))
+    body = _stack((0, 0, _wide(bang, 0.2)), (0, 0.0005, _both(parts.burst(350, 3000, 0.09 * size, r, 0.0003))),
+                  (0, 0.0003, _both(parts.thump(start * k, low, 0.016 * size ** 0.6, 0.17 * size))),
+                  (-6, 0.001, _half(weight(0.4 * size, [low * k, low * 1.7 * k], 0.18 * size, r, 0.002, 0.6))))
+    discharge = _both(_charge(r, charge * k, 0.12 * size))
+    metal = _stack((0, slide * k, _half(_metal_part(r, 900, 8000, 26, 90))), (1, slide * 2.2 * k, _half(_metal_part(r, 600, 6500, 30, 70))))
+    return {
+        "front": (4, front, FRONT),
+        "body": (2, body, BODY),
+        "gas": (-3, _wide(_stack((0, 0.0006, gas), (-13, 0.012, smoke)), 1.3), [_above(260), _eq(high_mid_freq=3000, high_mid_gain=2), _drive(4)]),
+        "charge": (-13, _stack((0, 0.002, discharge), (-2, 0.004, spark)), [_above(900)]),
+        "parts": (-13, metal, [_above(500)]),
+    }
 
 
 def pistol_shot(r):
-    x = layered(*_shot(r, 0.0011, 0.85, 105, 0.034))
-    return halved(grounded(driven(toned(x, SHOT), 4), r, share=0.6, dull=5000))
+    return _shot(r, 0.8, 66, 240, 4600, 0.038), _bus(-1, 3, 2, 5, 10, 3)
 
 
 def rifle_shot(r):
     # Eleven of these a second: the front carries it, and the rest makes room for the next.
-    x = layered(*_shot(r, 0.0009, 0.55, 125, 0.024))
-    return halved(grounded(driven(toned(x, SHOT), 4), r, share=0.6, dull=5000))
+    return _shot(r, 0.52, 84, 250, 4800, 0.024), _bus(-1, 3, 2, 5, 8, 3)
 
 
 def sniper_shot(r):
-    parts = _shot(r, 0.0021, 1.7, 52, 0.05)
-    # A bullet faster than sound drags a crack of its own: a quick rise, a fall, and a rise.
-    n = np.zeros((2, int(0.02 * RATE)))
-    wide = int(0.00032 * RATE)
-    n[:, :wide] = np.linspace(1, -1, wide)
-    snap = shaped(n, between(500, 20000, 1))
+    stems = _shot(r, 1.6, 40, 210, 5400, 0.05)
     late = r.uniform(0.4, 0.44)
-    bolt = [(-15, late, _metal_part(r, 420, 5000, 34, 45, 0.0004)), (-14, late, _bulk(r, 0.3, 130, 900, 16, 50, 0.02, 0.002)), (-19, late + 0.11, _metal_part(r, 900, 7500, 26, 60)),
-            (-24, late - 0.09, cloud(0.12, 1500, 9000, 0.3, r, 0.03, 0, 0.3, 0.6, 4))]
-    x = layered(*parts, (0, 0.0004, snap), *bolt)
-    return halved(grounded(driven(toned(x, GREAT_SHOT), 5), r, share=0.6, dull=5000))
+    bolt = _stack((0, late, _half(_metal_part(r, 420, 5000, 34, 45, 0.0004))), (-1, late, _half(_bulk(r, 0.3, 130, 900, 16, 50, 0.02, 0.002))),
+                  (-4, late + 0.11, _half(_metal_part(r, 900, 7500, 26, 60))))
+    stems["bolt"] = (-11, bolt, [_above(100)])
+    return stems, _bus(1, 3, 2, 6, 18, 3)
 
 
 # --- feet and body ------------------------------------------------------------------------------
 
 
-def _tread(r, long, heel=0.42):
-    """Moments of a foot's pressure: the heel, then the ball, and a little as it leaves."""
-    def when(count):
-        kind = r.random(count)
-        return np.clip(np.where(kind < heel, np.abs(r.normal(0.02, 0.05, count)), np.where(kind < 0.88, r.normal(0.42, 0.12, count), r.normal(0.78, 0.07, count))), 0, 1)
-    return when
-
-
 def step_grass(r):
-    long = r.uniform(0.3, 0.36)
-    soil = _bulk(r, 0.3, 55, 420, 12, 55, 0.05, r.uniform(0.007, 0.011), -4)
-    toe = _bulk(r, 0.25, 80, 600, 12, 70, 0.05, r.uniform(0.006, 0.009), -4)
-    stalks = debris(long, int(r.uniform(150, 210)), 900, 9000, r, _tread(r, long), 0.0035, 2.6, 0.7)
-    wet = debris(long, 40, 350, 1600, r, _tread(r, long), 0.009, 2.4, 0.5, 0.35)
-    brush = cloth(long, [(0.0, 0.03, 1.0), (long * 0.36, 0.045, 0.9), (long * 0.7, 0.03, 0.45)], r, 1400, 10000, 0.7, 0.8)
-    x = layered((-9, 0, soil), (-13, long * 0.36, toe), (-3, 0.002, stalks), (-7, 0.004, wet), (-6, 0.0, brush), (-15, 0.02, cloth(0.3, [(0, 0.05, 1)], r, 200, 2500)))
-    x = let_go(x, long * 0.6, 0.3)
-    return halved(grounded(driven(toned(x, GRASS), 3), r, 0.1, share=0.25))
+    long = r.uniform(0.24, 0.28)
+    tread = _tread(r, long)
+    foot = _stack((0, 0, _both(parts.thump(130, 72, 0.018, 0.09, 0.003))), (-3, 0, _half(_bulk(r, 0.25, 60, 420, 12, 60, 0.05, 0.008, -4))),
+                  (-9, long * 0.38, _half(_bulk(r, 0.2, 80, 600, 12, 75, 0.05, 0.007, -4))))
+    blades = _stack((0, 0.001, _half(debris(long, 190, 1100, 9500, r, tread, 0.0032, 2.6, 0.6))),
+                    (-3, 0, _half(cloth(long, [(0, 0.022, 1), (long * 0.38, 0.035, 0.8)], r, 1500, 10000, 0.7, 0.7))),
+                    (-8, 0.003, _half(debris(long, 40, 350, 1600, r, tread, 0.008, 2.4, 0.5, 0.3))))
+    return {
+        "foot": (-8, foot, [_above(50), _drive(3)]),
+        "blades": (2, _wide(blades, 0.85), [_above(400), _eq(high_shelf_freq=6500, high_shelf_gain=-5), _drive(3)]),
+    }, [_eq(high_mid_freq=4200, high_mid_gain=1), _squeeze(-16, 2, 10, 70)]
 
 
 def step_rock(r):
-    gap = r.uniform(0.075, 0.115)
-    def contact(level, at, hard):
-        sole = _bulk(r, 0.2, 130, 1500, 22, 95, 0.03, 0.0011 / hard, -3)
-        face = struck(0.1, lump_modes(900, 9000, 26, r), r.uniform(0.012, 0.04, 26), push(0.05, 0.0004 / hard, r, 5, 0.0025), r, -2, 0.8)
-        snap = cloud(0.06, 1500, 12000, 0.03, r, 0.0003, -2, 0.3, 0.5)
-        return [(level - 3, at, sole), (level - 3, at, face), (level - 5, at, snap)]
-    deep = weight(0.2, [r.uniform(72, 88), r.uniform(120, 145)], 0.09, r, 0.003, 0.15)
-    scuff = cloth(0.24, [(0.012, 0.03, 0.6), (gap + 0.01, 0.045, 1.0)], r, 1800, 11000, 0.8, 0.7)
-    grit = debris(0.34, int(r.uniform(40, 70)), 1800, 11000, r, _tread(r, 0.3), 0.0025, 1.9, 0.9)
-    x = layered(*contact(0, 0, 1.0), *contact(-6, gap, 0.8), (-9, 0.001, deep), (-14, 0, scuff), (-11, 0.003, grit))
-    return halved(grounded(driven(toned(x, STONE), 4), r, 0.1, share=0.35, dull=8000))
+    gap = r.uniform(0.07, 0.1)
+
+    def click(hard):
+        return _half(struck(0.1, lump_modes(900, 9000, 26, r), r.uniform(0.012, 0.035, 26), push(0.05, 0.0004 / hard, r, 5, 0.0025), r, -2, 0.7))
+
+    foot = _stack((0, 0, _both(parts.thump(215, 115, 0.01, 0.07))), (-1, 0, _half(_bulk(r, 0.2, 150, 1500, 22, 100, 0.03, 0.001, -3))),
+                  (-8, gap, _half(_bulk(r, 0.15, 180, 1800, 20, 110, 0.03, 0.0013, -3))))
+    tick = _stack((0, 0, click(1)), (0, 0, _both(parts.burst(1200, 9000, 0.022, r, 0.0002))), (-7, gap, click(0.8)))
+    grit = _stack((0, 0.002, _half(debris(0.26, 50, 1800, 11000, r, _tread(r, 0.26), 0.0025, 1.9, 0.8))),
+                  (-4, gap, _half(cloth(0.18, [(0, 0.035, 1)], r, 1800, 11000, 0.8, 0.7))))
+    return {
+        "foot": (-5, _wide(foot, 0.6), [_above(60), _drive(3)]),
+        "tick": (2, _wide(tick, 1.1), [_above(500), _drive(3)]),
+        "grit": (-6, grit, [_above(1200)]),
+    }, [_squeeze(-16, 2, 8, 70)]
 
 
 def dodge(r):
-    long = r.uniform(0.44, 0.52)
-    flaps = [(0.0, 0.035, 1.0), (0.07 * r.uniform(0.9, 1.1), 0.03, 0.8), (0.135, 0.032, 0.65), (0.21, 0.04, 0.5), (0.31, 0.05, 0.35)]
-    coat = cloth(long + 0.08, flaps, r, 260, 6500, 0.7, 0.95)
-    rush = swung(long, r.uniform(17, 21), 0.03, 0.9, r, 0.3, 0.9, 0.5, 1.6)
-    thin = swung(long, r.uniform(26, 32), 0.012, 0.9, r, 0.32, 0.8, 0.9, 1.8)
-    kick = _bulk(r, 0.25, 65, 500, 14, 60, 0.05, 0.006, -4)
-    scrape = cloth(0.2, [(0.0, 0.03, 1.0)], r, 1200, 8000, 0.8, 0.6)
-    x = layered((0, 0.01, rush), (-5, 0.01, thin), (-3, 0, coat), (-7, 0, kick), (-13, 0, scrape))
-    return halved(grounded(driven(toned(widened(x, 1.3), COAT), 3), r))
+    long = r.uniform(0.3, 0.35)
+    way = r.choice((-1, 1))
+    core = _both(parts.whoosh(long, 28, 0.0105, r, 0.28, 0.7))
+    rush = _half(swung(long * 1.15, 30, 0.014, 0.9, r, 0.28, 0.9, way * 0.7, 1.6))
+    low = _both(parts.whoosh(long * 0.9, 18, 0.028, r, 0.3, 0.3))
+    coat = _half(cloth(long + 0.15, [(0, 0.03, 1), (0.06, 0.028, 0.8), (0.13, 0.035, 0.6), (0.22, 0.045, 0.4)], r, 280, 6500, 0.7, 0.9))
+    kick = _stack((0, 0, _both(parts.thump(170, 78, 0.018, 0.1))), (-3, 0, _half(_bulk(r, 0.2, 70, 500, 14, 65, 0.05, 0.005, -4))))
+    return {
+        "core": (0, core, [_above(80), _drive(4)]),
+        "rush": (1, _wide(rush, 1.1), [_above(250), _drive(1)]),
+        "low": (-6, low, [_above(45)]),
+        "coat": (-3, coat, [_above(300)]),
+        "kick": (-9, kick, [_drive(5)]),
+    }, _bus(-2, 3, 3, 1, 30, 1.6)
 
 
 # --- the land's answers -------------------------------------------------------------------------

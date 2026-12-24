@@ -380,13 +380,17 @@ func _test_water(world: Node, player: PlayerController, bank: SoundBank) -> void
 	_expect((water.get_node("Fall") as AudioStreamPlayer3D).playing, "A waterfall must be heard.")
 
 
+## The middle between both ears, at the rate of the file.
 func _samples(path: String) -> PackedFloat32Array:
 	# The imported copy is compressed; the file itself holds the samples.
-	var data := AudioStreamWAV.load_from_file(path, {"compress/mode": 0}).data
+	var stream := AudioStreamWAV.load_from_file(path, {"compress/mode": 0})
+	var data := stream.data
+	var channels := 2 if stream.stereo else 1
 	var out := PackedFloat32Array()
-	out.resize(data.size() / 2)
+	out.resize(data.size() / (2 * channels))
 	for index in range(out.size()):
-		out[index] = data.decode_s16(index * 2) / 32768.0
+		for channel in range(channels):
+			out[index] += data.decode_s16((index * channels + channel) * 2) / (32768.0 * channels)
 	return out
 
 

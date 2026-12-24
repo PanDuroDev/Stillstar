@@ -296,19 +296,6 @@ def driven(x, drive, lean=0.12):
     return peak_of(np.fft.irfft(spectrum * (f > 15), 2 * count)[..., :count])
 
 
-def grounded(x, rng, height=1.5, away=3.5, share=0.45, dull=3500):
-    """The ground under a sound gives it back within some milliseconds, duller, and later on one
-    side than on the other."""
-    direct = np.hypot(height - 1.6, away)
-    late = (np.hypot(height + 1.6, away) - direct) / SOUND_SPEED
-    back = shaped(x, lambda f: share / np.sqrt(1 + (f / dull) ** 2))
-    out = np.pad(x, ((0, 0), (0, int(0.02 * RATE))))
-    for side in range(2):
-        first = int((late + rng.uniform(0, 0.0005)) * RATE)
-        out[side, first:first + x.shape[1]] += back[side]
-    return out
-
-
 def layered(*layers):
     """Layers are (level in dB, start in seconds, samples)."""
     out = np.zeros((2, max(int(start * RATE) + x.shape[1] for _, start, x in layers)))
@@ -322,13 +309,6 @@ def let_go(x, start, life):
     """From `start` on the sound dies away, 60 dB in `life` seconds. Nothing real stops at once."""
     late = np.maximum(seconds_of(x.shape[1]) - start, 0)
     return x * 10 ** (-3 * late / life)
-
-
-def widened(x, share, low=250):
-    """Raises or lowers what differs between the ears, and keeps the lows in the middle."""
-    middle, side = x.mean(0), (x[0] - x[1]) / 2
-    side = shaped(side, between(low, 30000, 2)) * share
-    return np.stack([middle + side, middle - side])
 
 
 def halved(x):
@@ -394,17 +374,3 @@ def answer(land, rng):
 
 
 OCTAVES = np.array([31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], float)
-
-
-def toned(x, curve, share=0.75, most=12.0):
-    """Leads the balance of the octaves from 31 Hz to 16 kHz towards `curve`, in dB, by `share` of
-    the way. What is measured is corrected, in every take, and nothing is lifted by more than
-    `most` dB, so that no noise is brought up that was never meant to be heard."""
-    count = 2 * x.shape[-1]
-    power = (np.abs(np.fft.rfft(x, count)) ** 2).sum(0)
-    f = np.fft.rfftfreq(count, 1 / RATE)
-    found = np.array([10 * np.log10(power[(f >= o / 1.414) & (f < o * 1.414)].sum() + 1e-12) for o in OCTAVES])
-    wrong = np.array(curve, float) - found
-    wrong -= np.average(wrong, weights=10 ** (np.array(curve, float) / 20))
-    gain = np.clip(wrong * share, -most, most)
-    return shaped(x, lambda f: 10 ** (np.interp(np.log2(np.maximum(f, 20)), np.log2(OCTAVES), gain) / 20))
