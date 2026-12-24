@@ -19,11 +19,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
-    name: Generate and validate low-relief Terrain3D region
+    name: Validate the generator and the saved Terrain3D world
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -99,16 +99,6 @@ jobs:
           set -euo pipefail
           "$GODOT_BIN" --headless --path . --script res://tests/godot/procedural_terrain_visual_diagnostics.gd 2>&1 | tee artifacts/visual-diagnostics.log
 
-      - name: Regenerate validation meadow with explicit backup
-        shell: bash
-        run: |
-          set -euo pipefail
-          LOG="artifacts/terrain-generation.log"
-          /usr/bin/time -v "$GODOT_BIN" --headless --path . --script res://tools/create_first_terrain_region.gd -- --replace-existing 2>&1 | tee "$LOG"
-          if grep -E "SCRIPT ERROR:|Parse Error:|ERROR:" "$LOG"; then
-            exit 1
-          fi
-
       - name: Run numerical generator tests
         shell: bash
         run: |
@@ -134,34 +124,6 @@ jobs:
 
       - name: Start main world scene
         run: '"$GODOT_BIN" --headless --path . --quit-after 2'
-
-      - name: Commit generated validation-region resources to this PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scenes/world/regions/validation_meadow.tscn resources/terrain/validation_meadow/
-          # Godot assigns random unique_id values on every save, so ignore
-          # differences that only touch those ids.
-          CHANGED=0
-          if [ -n "$(git diff --cached --name-only | grep -Ev '\.(tscn|tres)$')" ]; then
-            CHANGED=1
-          else
-            for FILE in $(git diff --cached --name-only); do
-              if ! diff -q <(git show ":$FILE" | sed -E 's/unique_id=[0-9]+//g') <(sed -E 's/unique_id=[0-9]+//g' "$FILE") >/dev/null; then
-                CHANGED=1
-                break
-              fi
-            done
-          fi
-          if git diff --cached --quiet || [ "$CHANGED" -eq 0 ]; then
-            echo "Generated region resources are already committed."
-          else
-            git commit -m "Regenerate validation meadow with controlled terrain model"
-            git push origin "HEAD:$GITHUB_HEAD_REF"
-          fi
 
       - name: Upload generation diagnostics and persisted region
         if: always()

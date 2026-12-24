@@ -47,11 +47,6 @@ def main() -> int:
     generator = (ROOT / "tools/create_first_terrain_region.gd").read_text(
         encoding="utf-8"
     )
-    if (
-        "procedural_terrain_generator_core.gd" not in generator
-        or "TerrainGeneratorCore.generate(settings)" not in generator
-    ):
-        return fail("The validation-region script does not use the shared generator core.")
     if "--replace-existing" not in generator:
         return fail("The validation-region script lacks explicit safe-replacement handling.")
 

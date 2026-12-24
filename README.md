@@ -112,7 +112,7 @@ Regenerate the validation region afterwards.
 
 The standalone **Procedural Terrain Generator** editor dock provides numerical previews and controlled generation for new Terrain3D regions. It requires an open scene with an empty Terrain3D node, two texture layers (grass and soil), and an output region ID.
 
-To regenerate the committed validation meadow after installing Terrain3D:
+To regenerate the committed world after installing Terrain3D, first run the earlier steps in docs/world_generation.md, then:
 
     godot --headless --path . --script res://tools/create_first_terrain_region.gd -- --replace-existing
 
