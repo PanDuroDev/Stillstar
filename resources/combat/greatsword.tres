@@ -140,7 +140,6 @@ id = &"greatsword"
 display_name = "Jet Saw"
 model = ExtResource("2_model")
 damage_kind = 1
-trail_color = Color(0.72, 1, 0.1, 1)
 idle_clip = &"Great_Idle"
 run_clip = &"Great_Run"
 blade_start = 0.2

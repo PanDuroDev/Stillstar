@@ -12,7 +12,7 @@ var _materials: Array[ShaderMaterial] = []
 var _left := PackedFloat32Array()
 var _seconds := PackedFloat32Array()
 var _next: int = 0
-var _wanted_color: Color
+var _wanted_tone: EffectTone
 var _wanted_seconds: float = 0.0
 
 
@@ -25,6 +25,7 @@ func _ready() -> void:
 	for _index in range(COPIES):
 		var material := ShaderMaterial.new()
 		material.shader = SHADER
+		material.set_shader_parameter(&"wear_map", EffectStage.WEAR)
 		var copy := Skeleton3D.new()
 		for bone in range(_source.get_bone_count()):
 			copy.add_bone(_source.get_bone_name(bone))
@@ -52,8 +53,8 @@ func _ready() -> void:
 
 
 ## Leaves a copy at the next drawn pose.
-func leave(color: Color, seconds: float) -> void:
-	_wanted_color = color
+func leave(tone: EffectTone, seconds: float) -> void:
+	_wanted_tone = tone
 	_wanted_seconds = seconds
 
 
@@ -65,7 +66,8 @@ func _capture() -> void:
 	copy.global_transform = _source.global_transform
 	for bone in range(_source.get_bone_count()):
 		copy.set_bone_pose(bone, _source.get_bone_pose(bone))
-	_materials[_next].set_shader_parameter(&"color", _wanted_color)
+	_materials[_next].set_shader_parameter(&"base", _wanted_tone.base)
+	_materials[_next].set_shader_parameter(&"core", _wanted_tone.core)
 	_left[_next] = _wanted_seconds
 	_seconds[_next] = _wanted_seconds
 	_wanted_seconds = 0.0

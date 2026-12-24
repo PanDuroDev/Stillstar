@@ -28,7 +28,6 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 ## Only for SHIELD.
 @export var left_model: PackedScene
 @export var hands: Hands = Hands.RIGHT
-@export var trail_color: Color = Color.WHITE
 
 @export_group("Clips")
 ## Clips that begin with "arms/" come from CLIPS, the others from the character itself.

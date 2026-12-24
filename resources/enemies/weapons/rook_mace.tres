@@ -53,7 +53,6 @@ role = &"heavy"
 model = ExtResource("3_model")
 left_model = ExtResource("4_left")
 hands = 3
-trail_color = Color(1, 0.52, 0.13, 1)
 idle_clip = &"arms/Shield_Idle"
 run_clip = &"arms/Shield_Run"
 reach = 0.72

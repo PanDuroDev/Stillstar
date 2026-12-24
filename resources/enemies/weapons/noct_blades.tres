@@ -90,7 +90,6 @@ owner = &"noct"
 role = &"melee"
 model = ExtResource("3_model")
 hands = 2
-trail_color = Color(0.56, 0.31, 1, 1)
 idle_clip = &"arms/Twin_Idle"
 run_clip = &"arms/Twin_Run"
 reach = 0.58

@@ -50,7 +50,6 @@ owner = &"trooper"
 role = &"heavy"
 model = ExtResource("3_model")
 hands = 1
-trail_color = Color(1, 0.21, 0.14, 1)
 idle_clip = &"arms/Pole_Idle"
 run_clip = &"arms/Pole_Run"
 reach = 1.83

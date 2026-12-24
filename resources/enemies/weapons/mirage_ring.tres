@@ -52,7 +52,6 @@ owner = &"mirage"
 role = &"skirmisher"
 model = ExtResource("3_model")
 hands = 0
-trail_color = Color(0.18, 0.82, 1, 1)
 idle_clip = &"Sword_Idle"
 run_clip = &"Sword_Run"
 reach = 0.55

@@ -92,13 +92,13 @@ Three tools, and each means one thing. A shake says that something was struck, a
 - The size of a shake is the square of its strength, so light hits stay quiet and heavy ones stand out.
 - Shakes follow smooth noise, not random jumps. They mostly turn and roll the view and hardly move it.
 - They are applied after Phantom Camera, and `aim_ray()` reads the camera without them, so a shake never moves a shot.
-- `motion_amount` on CameraRig scales all of it; 0 keeps the view still for players it makes sick. It does not cover the flashes and speed lines.
+- `motion_amount` on CameraRig scales all of it; 0 keeps the view still for players it makes sick. The setting FLASHES covers the flashes and speed strokes.
 
 To add a target, give a physics body on layer 3 a Damageable child and the group `combat_target`. To add a weapon, create a WeaponData resource and append it to the Combat node in player.tscn.
 
 ## Drawn effects
 
-- painted_hit.gdshader draws a blow as a burst of spikes, a cut along the swing, and an open ring. Each has a hard edge and three flat tones, dark, colour, and white, and wears away instead of fading. Added light is lost over bright grass.
+- [effects.md](effects.md) describes the shapes, the one palette, the reserved colours, and the limits.
 - A struck machine turns violet for an instant, so the bright shapes stand out on its white body.
 - Weapons form tile by tile from the grip and catch the light once. The one that is put away lets go of the hand and breaks up. weapon_forming.gdshaderinc holds the edge that both share.
 

@@ -20,6 +20,7 @@ Run:
     godot --headless --path . --script res://tests/godot/player_controller_tests.gd
     godot --headless --path . --script res://tests/godot/vegetation_tests.gd
     godot --headless --fixed-fps 60 --path . --script res://tests/godot/dialogue_tests.gd
+    godot --headless --fixed-fps 60 --path . --script res://tests/godot/effects_tests.gd
 
 The suites cover:
 
@@ -28,6 +29,7 @@ The suites cover:
 - The committed validation region's persisted Terrain3D data, 64 regions, the meadow's controlled 8–12 m relief and p95/gentle-slope limits, six texture layers, ground layers of the snow and desert areas, two level cities that are clear of trees and rocks, match their plan, and stand on the ground, lake depth, downhill rivers that run unbroken over their waterfalls, waterfall mist, saved grass and tree instances, and matching trunk colliders.
 - Procedural generator determinism, seed variation, finite samples, controlled relief and slopes, near-flat/semi-flat coverage, largest connected landform components, per-area maximum/p95 slopes, local extrema, adjacent-region border consistency, terrain-profile validity, terracing and talus-relaxation invariants, a bounded editor-dock minimum height, and before/after heightfield plus landform/slope diagnostics.
 - Conversations: the files, every way through every talk, buttons, interruptions, the game given back as it was, and the rests of the remarks.
+- Drawn effects: the palette and its reserved colours, shaders, pools that begin, end, and leave nothing behind, the limit of flashes, and warnings that match the true place of a blow.
 - Procedural vegetation determinism, tree and grass bounds, levels of detail, and solid rocks.
 - Animation selection and playback, player movement tuning, deterministic movement helpers, jump forgiveness and fall-gravity curves, camera pitch limits, player scene contracts, near-flat/semi-flat terrain grades, in-region and out-of-region boundary queries, rendered-surface spawn placement, Terrain3D physics raycast, grounded contact/floor snapping, walk-versus-sprint travel, jump/landing, crouch/stand, swimming across a pond, walking over a bridge, low-step traversal, movement on a natural slope, and Phantom Camera spring obstruction/recovery.
 

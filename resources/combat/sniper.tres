@@ -9,7 +9,6 @@ id = &"sniper"
 display_name = "Pulse Lance"
 model = ExtResource("2_model")
 damage_kind = 2
-trail_color = Color(0.72, 1, 0.1, 1)
 idle_clip = &"Rifle_Idle"
 run_clip = &"Rifle_Run"
 muzzle = Vector3(0, 1.11, 0.0745)

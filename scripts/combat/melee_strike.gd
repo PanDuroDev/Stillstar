@@ -403,7 +403,7 @@ func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, t
 
 
 func _open_trail() -> void:
-	_trail = SlashTrail.new(weapon.trail_color)
+	_trail = SlashTrail.new(weapon.tone())
 	add_child(_trail)
 	_trail.global_transform = Transform3D.IDENTITY
 

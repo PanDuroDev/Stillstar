@@ -70,7 +70,6 @@ owner = &"vesk"
 role = &"melee"
 model = ExtResource("3_model")
 hands = 1
-trail_color = Color(1, 0.18, 0.25, 1)
 idle_clip = &"Great_Idle"
 run_clip = &"Great_Run"
 reach = 1.31

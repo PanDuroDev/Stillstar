@@ -76,7 +76,7 @@ func _test_files_are_clean() -> void:
 	for file in DirAccess.get_files_at("res://assets/audio/combat"):
 		if not file.ends_with(".wav"):
 			continue
-		var samples := _samples("res://assets/audio/combat/" + file)
+		var samples := _both_ears("res://assets/audio/combat/" + file)
 		var peak := 0.0
 		var end := 0.0
 		for index in range(samples.size()):
@@ -171,14 +171,14 @@ func _test_depth() -> void:
 	for sound: StringName in [&"swing_light", &"swing_heavy", &"saw_swing", &"hit_light", &"hit_heavy", &"saw_hit", &"pistol_shot", &"rifle_shot", &"sniper_shot", &"step_grass", &"step_rock", &"dodge"]:
 		_expect((load(SoundBank.FOLDER % [sound, 1]) as AudioStreamWAV).stereo, "%s is near the listener and must be wide." % sound)
 	_expect(not (load(SoundBank.FOLDER % [&"fang_hit", 1]) as AudioStreamWAV).stereo, "The blow of an enemy has one place and must be mono.")
-	_expect(_samples(SoundBank.FOLDER % [&"pistol_shot", 1]).size() > 2 * 48000 * 0.35, "A shot must have a body behind its crack.")
+	_expect(_samples(SoundBank.FOLDER % [&"pistol_shot", 1]).size() > 48000 * 0.35, "A shot must have a body behind its crack.")
 
 
 ## Outdoors nothing answers at once: what the land returns begins after the shot, far below it.
 func _test_open_air() -> void:
 	var tail := _samples(SoundBank.FOLDER % [&"tail_open", 1])
 	var early := 0.0
-	for index in range(0, 2 * 48 * 40):
+	for index in range(0, 48 * 40):
 		early = maxf(early, absf(tail[index]))
 	_expect(early < 0.002, "The open land must answer after 40 ms, not at once.")
 	_expect(
@@ -380,17 +380,26 @@ func _test_water(world: Node, player: PlayerController, bank: SoundBank) -> void
 	_expect((water.get_node("Fall") as AudioStreamPlayer3D).playing, "A waterfall must be heard.")
 
 
+## Every sample of a file. In a stereo file the ears take turns.
+func _both_ears(path: String) -> PackedFloat32Array:
+	# The imported copy is compressed; the file itself holds the samples.
+	var data := AudioStreamWAV.load_from_file(path, {"compress/mode": 0}).data
+	var out := PackedFloat32Array()
+	out.resize(data.size() / 2)
+	for index in range(out.size()):
+		out[index] = data.decode_s16(index * 2) / 32768.0
+	return out
+
+
 ## The middle between both ears, at the rate of the file.
 func _samples(path: String) -> PackedFloat32Array:
-	# The imported copy is compressed; the file itself holds the samples.
-	var stream := AudioStreamWAV.load_from_file(path, {"compress/mode": 0})
-	var data := stream.data
-	var channels := 2 if stream.stereo else 1
+	var samples := _both_ears(path)
+	if not AudioStreamWAV.load_from_file(path, {"compress/mode": 0}).stereo:
+		return samples
 	var out := PackedFloat32Array()
-	out.resize(data.size() / (2 * channels))
+	out.resize(samples.size() / 2)
 	for index in range(out.size()):
-		for channel in range(channels):
-			out[index] += data.decode_s16((index * channels + channel) * 2) / (32768.0 * channels)
+		out[index] = (samples[index * 2] + samples[index * 2 + 1]) / 2.0
 	return out
 
 
