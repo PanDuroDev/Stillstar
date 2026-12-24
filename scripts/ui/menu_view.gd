@@ -8,6 +8,7 @@ const DISTANCE := 2.05
 const HEIGHT := 1.32
 const LOOK_HEIGHT := 1.17
 const CHEST := 1.2
+const EYE_HEIGHT := 1.42
 const LENS := 42.0
 const SWAY := 5.0
 const SWAY_PACE := 0.22
@@ -18,12 +19,18 @@ const PUSH_TIME := 0.4
 const TURNS: Array[float] = [24.0, -24.0, 50.0, -50.0, 80.0, -80.0]
 const BLUR := 0.07
 const CATCH_UP := 9.0
+## An entry of the page hangs this far before the lens, between the camera and her.
+const PAGE_DEPTH := 1.05
+## The entries lie close together, so her nod between them is made larger to be seen.
+const NOD := 1.7
 
 ## Where she stands across the screen: -1 is the left edge and 1 the right.
 var aim: float = 0.4
 ## 1 for a soft land behind her, 0 for a clear one.
 var softness: float = 1.0
 var is_portrait: bool = false
+## The place on the screen that she looks at; INF looks into the camera.
+var looks_at := Vector2.INF
 
 var _player: PlayerController
 var _clock: float = 0.0
@@ -61,7 +68,7 @@ func show_player(player: PlayerController, game_view: Camera3D, can_pose: bool) 
 	_light.look_at(player.global_position + Vector3.UP * CHEST)
 	if is_portrait:
 		_gaze = MenuGaze.new()
-		_gaze.eye = self
+		_gaze.point = global_position
 		var skeleton := player.get_node(^"VisualRoot/Character").find_children("*", "Skeleton3D")[0] as Skeleton3D
 		skeleton.add_child(_gaze)
 		# The hair must hang from the turned head, so its springs run later.
@@ -80,6 +87,16 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_aim_now = lerpf(_aim_now, aim, 1.0 - exp(-CATCH_UP * delta))
 	_place()
+	if is_instance_valid(_gaze):
+		_gaze.point = _looked_at()
+
+
+func _looked_at() -> Vector3:
+	if not looks_at.is_finite():
+		return global_position
+	# The height of her eyes on the screen is where she looks level.
+	var level := unproject_position(_player.global_position + Vector3.UP * EYE_HEIGHT).y
+	return project_position(Vector2(looks_at.x, level + (looks_at.y - level) * NOD), PAGE_DEPTH)
 
 
 func _find_turn() -> bool:

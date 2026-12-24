@@ -31,6 +31,8 @@ var _map := MapPage.new()
 var _backdrop := MenuBackdrop.new()
 var _wipe := ScreenWipe.new()
 var _view: MenuView
+## The character looks at the player until an entry is touched, and then at the entries.
+var _is_touched: bool = false
 ## What the character did when the menu stopped her: clip, time, and speed.
 var _held_pose: Array = []
 var _voice := AudioStreamPlayer.new()
@@ -128,6 +130,11 @@ func open_title() -> void:
 func _open_view(page: MenuPage) -> void:
 	var combat := _player.get_node(^"Combat") as PlayerCombat
 	var can_pose := _player.is_on_floor() and not _player.is_swimming() and not _player.is_crouching() and not (_player.get_node(^"PlayerAnimator") as PlayerAnimator).is_acting()
+	_is_touched = false
+	# Her head is free of the game's view; the animator takes it back when the game goes on.
+	var look := (_player.get_node(^"PlayerAnimator") as PlayerAnimator).look_pose
+	look.head_target = 0.0
+	look.gun_target = 0.0
 	_view = MenuView.new()
 	add_child(_view)
 	_view.aim = page.free_middle()
@@ -339,6 +346,8 @@ func _process(delta: float) -> void:
 		if _view != null:
 			_view.aim = _page.free_middle()
 			_view.softness = _page.blur
+			var touched := get_viewport().gui_get_focus_owner() if _is_touched else null
+			_view.looks_at = touched.get_global_rect().get_center() if touched != null else Vector2.INF
 	# A click beside the entries must not leave the keys without one.
 	if is_open() and get_viewport().gui_get_focus_owner() == null:
 		_page.take_focus()
@@ -364,6 +373,7 @@ func _input(event: InputEvent) -> void:
 			open_map()
 			get_viewport().set_input_as_handled()
 		return
+	_is_touched = _is_touched or _is_touch(event)
 	if event.is_action_pressed(&"open_world_map") and _page == _map and not _map.is_typing():
 		get_viewport().set_input_as_handled()
 		if not _wipe.is_busy():
@@ -373,6 +383,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if not _wipe.is_busy():
 			_step_back()
+
+
+## A key or button, or the pointer on an entry, even on the one that is chosen already.
+func _is_touch(event: InputEvent) -> bool:
+	if _page.arrival < 1.0:
+		return false
+	if event is InputEventMouse:
+		var under := get_viewport().gui_get_hovered_control()
+		return under != null and under.focus_mode != Control.FOCUS_NONE
+	return (event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed()
 
 
 ## Hints name the buttons of whatever was touched last.
@@ -396,6 +416,7 @@ func _watch_device(event: InputEvent) -> void:
 func _on_focus_changed(_control: Control) -> void:
 	# Opening a page also moves the focus; only the player's own moves are heard.
 	if is_open() and _page.arrival >= 1.0:
+		_is_touched = true
 		_play(_move_sound)
 
 

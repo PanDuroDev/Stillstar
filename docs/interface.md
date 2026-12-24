@@ -35,7 +35,7 @@ The first design of the lower corners, with plates and all skills, is kept on th
 
 ## Menus
 
-`GameMenu` holds the pages by name, remembers the way back, pauses the game, and hands over the mouse. `MenuView` shows the character beside the page: it looks for a free place in front of her, turns her head to the camera (`MenuGaze`), and softens the far land. In water, in the air, or during an action it keeps the game's own view. `MenuBackdrop` blurs the world, but only below the ink.
+`GameMenu` holds the pages by name, remembers the way back, pauses the game, and hands over the mouse. `MenuView` shows the character beside the page: it looks for a free place in front of her, turns her head to the camera and, once the player touches an entry, to that entry (`MenuGaze`), and softens the far land. In water, in the air, or during an action it keeps the game's own view. `MenuBackdrop` blurs the world, but only below the ink.
 
 To add a page:
 
