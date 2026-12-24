@@ -70,7 +70,9 @@ class Builder:
             return [(xs[0], ys[0], height), (xs[1], ys[0], height), (xs[1], ys[1], height), (xs[0], ys[1], height)]
         self.loft([ring(cut, z[0]), ring(0, z[0] + cut), ring(0, z[1] - cut), ring(cut, z[1])], paint)
 
-    def finish(self):
+    def finish(self, forward):
+        """forward: how far the weapon moves along itself, to put the right part in the hand."""
+        bmesh.ops.translate(self.mesh, verts=self.mesh.verts, vec=(0, 0, forward))
         bmesh.ops.recalc_face_normals(self.mesh, faces=self.mesh.faces)
         data = bpy.data.meshes.new(self.name)
         self.mesh.to_mesh(data)
@@ -89,7 +91,7 @@ def sword():
     b.box((-0.014, 0.014), (0.058, 0.08), (-0.075, 0.075), "gold")
     b.blade([(0.08, -0.021, 0.021), (0.12, -0.024, 0.024), (0.62, -0.018, 0.019), (0.76, -0.012, 0.014), (0.84, -0.001, 0.001)], 0.012)
     b.blade([(0.08, -0.006, 0.006), (0.56, -0.004, 0.004), (0.6, -0.001, 0.001)], 0.016, "glow")
-    return b.finish()
+    return b.finish(-0.012)
 
 
 def greatsword():
@@ -99,7 +101,7 @@ def greatsword():
     b.box((-0.022, 0.022), (0.066, 0.105), (-0.13, 0.13), "gold", cut=0.008)
     b.blade([(0.1, -0.05, 0.05), (0.2, -0.062, 0.066), (0.8, -0.055, 0.072), (1.08, -0.045, 0.08), (1.3, 0.03, 0.034)], 0.022)
     b.blade([(0.1, -0.02, 0.02), (0.92, -0.014, 0.016), (1.0, -0.001, 0.001)], 0.028, "cloth")
-    return b.finish()
+    return b.finish(-0.015)
 
 
 def spear():
@@ -109,7 +111,7 @@ def spear():
     b.rod([(0.98, 0.016), (1.0, 0.023), (1.05, 0.02), (1.08, 0.012)], "gold")
     b.rod([(0.9, 0.024), (0.94, 0.034), (0.985, 0.015)], "cloth")
     b.blade([(1.06, -0.012, 0.012), (1.13, -0.042, 0.042), (1.2, -0.03, 0.03), (1.4, -0.001, 0.001)], 0.018)
-    return b.finish()
+    return b.finish(0.25)
 
 
 def pistol():
@@ -122,7 +124,7 @@ def pistol():
     b.box((-0.017, 0.017), (0.03, 0.09), (0.061, 0.067), "glow", cut=0.001)
     b.box((-0.003, 0.003), (0.13, 0.138), (0.08, 0.088), "gun", cut=0.001)
     b.box((-0.007, 0.007), (-0.044, -0.036), (0.08, 0.088), "gun", cut=0.001)
-    return b.finish()
+    return b.finish(0.008)
 
 
 def rifle():
@@ -139,7 +141,7 @@ def rifle():
     b.box((-0.018, 0.018), (-0.28, -0.17), (-0.02, 0.092), "panel", cut=0.01)
     b.box((-0.012, 0.012), (-0.02, 0.1), (0.098, 0.106), "gun", cut=0.002)
     b.box((-0.016, 0.016), (0.0, 0.07), (0.106, 0.142), "gun", cut=0.006)
-    return b.finish()
+    return b.finish(0.008)
 
 
 ALL = (sword, greatsword, spear, pistol, rifle)

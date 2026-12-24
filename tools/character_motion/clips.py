@@ -6,7 +6,9 @@ and join clips, and add what this character and each weapon need. See moves.py f
 
 import numpy as np
 
+import hands
 import moves as mv
+import rig
 from library import inv, mul, rotate, turn
 from moves import X, Y, Z
 
@@ -20,8 +22,10 @@ def clip(name, motion, weapon="", loop=False, note="", hits=0, **extra):
     motion = mv.plant(motion)
     if weapon in mv.TIP and "held" not in extra:
         motion = mv.clear_ground(motion, weapon)
-    if weapon and "held" not in extra:
-        motion = mv.fist(motion, "R")
+    if weapon:
+        turned = extra.get("held", mv.held(motion, weapon)[0])
+        axis = Z if weapon in rig.GUNS else Y
+        motion = hands.close(motion, "R", weapon, rotate(turned, axis), trigger=name.endswith("Fire"))
     found = mv.strikes(motion, weapon, hits) if isinstance(hits, int) and hits else hits or []
     return dict(name=name, motion=motion, weapon=weapon, loop=loop, note=note, hits=found, **extra)
 
@@ -76,7 +80,7 @@ def shoulder_carry(lib):
     grip = rest - along * 0.27
     other = np.broadcast_to(np.array((0.0, 0.9, 0.42)), (length, 3))
     pole = np.broadcast_to(np.array((-0.5, -1.0, 0.1)), (length, 3))
-    return mv.fist(mv.reach(jog, "R", grip, along, other, 1.0, False, pole), "R"), mv.mul(
+    return mv.reach(jog, "R", grip, along, other, 1.0, False, pole), mv.mul(
         mv.frames(along, other), inv(mv.frames(Y[None], Z[None])))
 
 
@@ -167,20 +171,30 @@ def greatsword(lib):
     ]
 
 
+# Spear guard: the rear hand beside the hip, the shaft crossing in front of the belly.
+OPEN = -30.0
+GUARD = (0, -0.2, -0.2, 0.0, 9, 4)
+
+
 def spear(lib):
     made = []
     base = mv.gaze(mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3), 10)
-    grip, along, other, poles = shaft_pose(base, [(0, -0.19, -0.3, 0.02, 7, 2)])
+    # Side on, so the front shoulder leads and its arm clears the belly.
+    base = mv.lean(mv.twist(base, Y, OPEN), "Head", Y, -OPEN)
+    grip, along, other, poles = shaft_pose(base, [GUARD])
     m, held = mv.wield(base, "spear", grip, along, other, 1.0, poles)
     made.append(clip("Spear_Idle", m, "spear", True, "Side on, point forwards", held=held))
     made.append(clip("Spear_Run", armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 14), "spear", True, "Carried at the hip", speed=SPEEDS["Jog_Fwd"]))
 
     cross = lib["Punch_Cross"]
-    one = mv.retime(cross, (0, 0), (10, 5), (14, 7), (20, 16), (30, 24), (44, 50))
-    two = mv.retime(cross, (0, 0), (10, 5), (16, 7), (22, 16), (34, 24), (50, 56))
+    # Hips and chest start the thrust; the arms hold the draw a moment longer, then snap out.
+    one = mv.retime(cross, (0, 0), (8, 5), (11, 7), (17, 16), (30, 24), (44, 50))
+    two = mv.retime(cross, (0, 0), (8, 5), (13, 7), (19, 16), (34, 24), (50, 56))
     thrusts = mv.gaze(mv.join(one, two, 8), 8)
     n = len(thrusts)
-    ahead = mv.curve(n, (0, 0), (12, -0.05), (20, 0.2), (30, 0.2), (56, 0.15), (66, 0.5), (78, 0.5), (n - 1, 0.42))
+    opened = mv.curve(n, (0, OPEN), (10, OPEN), (20, OPEN * 0.8), (28, OPEN * 0.8), (44, OPEN), (56, OPEN), (66, OPEN), (76, OPEN), (n - 1, OPEN))
+    thrusts = mv.lean(mv.twist(thrusts, Y, opened), "Head", Y, -opened)
+    ahead = mv.curve(n, (0, 0), (10, -0.05), (18, 0.2), (30, 0.2), (54, 0.15), (64, 0.5), (78, 0.5), (n - 1, 0.42))
     sink = mv.curve(n, (0, 0), (12, -0.03), (20, -0.13), (30, -0.12), (48, -0.03), (58, -0.05), (66, -0.18), (78, -0.17), (n - 1, -0.04))
     step = mv.curve(n, (0, 0), (10, 0), (19, 0.28), (54, 0.28), (65, 0.62), (n - 1, 0.62))
     back = mv.curve(n, (0, 0), (34, 0), (46, 0.2), (72, 0.2), (88, 0.42), (n - 1, 0.42))
@@ -191,21 +205,37 @@ def spear(lib):
     thrusts.feet["R"] = thrusts.feet["R"] + np.stack((np.zeros(n), lift(back), back), -1)
     thrusts = mv.plant(thrusts)
     grip, along, other, poles = shaft_pose(thrusts, [
-        (0, -0.19, -0.3, 0.02, 7, 2), (12, -0.24, -0.3, -0.17, 6, 6), (20, -0.08, -0.12, 0.38, 0, 1), (28, -0.08, -0.13, 0.38, 0, 1),
-        (44, -0.2, -0.28, -0.02, 6, 3), (57, -0.25, -0.3, -0.2, 6, 7), (66, -0.07, -0.08, 0.42, -1, 2), (76, -0.07, -0.09, 0.41, -1, 2),
-        (n - 1, -0.19, -0.3, 0.02, 7, 2)])
+        GUARD, (10, -0.23, -0.21, -0.11, 9, 4), (14, -0.23, -0.2, -0.13, 8, 4), (21, -0.08, -0.12, 0.31, 0, 1), (30, -0.08, -0.13, 0.31, 0, 1),
+        (44, -0.21, -0.22, -0.06, 13, 4), (56, -0.23, -0.21, -0.13, 9, 4), (60, -0.23, -0.2, -0.15, 8, 4), (67, -0.08, -0.1, 0.29, 0, 2), (76, -0.08, -0.11, 0.28, 0, 2),
+        (n - 1,) + GUARD[1:]])
     m, held = mv.wield(thrusts, "spear", grip, along, other, 1.0, poles)
-    sweep = mv.two_hands(mv.gaze(mv.cut(lib["Sword_Regular_Combo"], 4, 62), 6), "spear")
-    closing = mv.cut(mv.join(sweep, mv.hold(made[0]["motion"], 0, 34), 32), 0)
+    closing = mv.join(mv.gaze(mv.cut(lib["Sword_Regular_Combo"], 4, 62), 6), mv.hold(made[0]["motion"], 0, 34), 32)
+    closing = mv.clear_ground(closing, "spear")
     whole = mv.join(m, closing, 16)
-    # The weapon turns with its own seam, like every bone.
-    second = mv.held(closing, "spear")[0]
-    fade = 1 - mv.ease(np.arange(len(closing)) / 16)
-    gap = mul(held[-1], inv(second[0]))
-    gap = -gap if gap[0] < 0 else gap
-    eased = mv.slerp(np.broadcast_to((1.0, 0, 0, 0), second.shape), np.broadcast_to(gap, second.shape), fade)
-    made.append(clip("Spear_Combo", whole, "spear", note="Two thrusts and a sweep", hits=[17, 63, n + 24],
-                     held=np.concatenate((held, mul(eased, second)[1:]))))
+    # From the guard into the sweep and back, the spear takes the shortest path and the right hand
+    # follows it. During the sweep the spear follows the hand.
+    path = mv.held(whole, "spear")[0]
+    path[:n] = held
+    goal, along, other, _ = shaft_pose(whole, [GUARD])
+    guard = mul(mv.frames(along, other), inv(mv.frames(Y[None], Z[None])))
+    count = len(whole)
+    rise, down, end = n + 15, n + 58, n + 86
+    path[n:rise] = mv.slerp(np.broadcast_to(path[n - 1], (15, 4)), np.broadcast_to(path[rise], (15, 4)), mv.ease(np.arange(1, 16) / 16))
+    path[down:] = mv.slerp(np.broadcast_to(path[down], (count - down, 4)), guard[down:], mv.ease(np.arange(count - down) / (end - down)))
+    path = mv.steady(path)
+    settle = mv.curve(count, (0, 0), (down, 0), (end, 1), (count - 1, 1))
+    follow = mv.curve(count, (0, 1), (rise - 6, 1), (rise, 0), (down, 0), (down + 8, 1), (count - 1, 1))
+    place = whole.places()["Hand.R"] + rotate(whole.rot["Hand.R"], mv.GRIP)
+    place = place + (goal - place) * settle[:, None]
+    # The thrusts already have both hands where they belong.
+    follow[:n] = 0
+    moved = mv.reach(whole, "R", place, rotate(path, Y), rotate(path, Z), follow, inward=mv.palms_up(whole, "R"))
+    whole = mv.join(mv.cut(m, 0), mv.cut(mv.two_hands(moved, "spear", 1.0, path), n), 3, False)
+    path = path[:len(whole)]
+    tip = whole.places()["Hand.R"] + rotate(whole.rot["Hand.R"], mv.GRIP) + rotate(path, Y) * mv.TIP["spear"]
+    sweep = np.linalg.norm(np.diff(tip[rise:down], axis=0), axis=-1)
+    made.append(clip("Spear_Combo", whole, "spear", note="Two thrusts and a sweep", hits=[18, 64, rise + int(np.argmax(sweep))],
+                     held=path))
 
     strike = lib["Sword_Attack_RM"]
     lunge = mv.retime(strike, (0, 0), (22, 12), (32, 16), (42, 29), (72, 44), (110, len(strike) - 1))
@@ -215,8 +245,8 @@ def spear(lib):
     lunge = mv.plant(mv.twist(lunge, X, mv.curve(n, (0, 0), (32, -6), (42, 5), (72, 4), (n - 1, 0))))
     lunge = mv.gaze(lunge, mv.curve(n, (0, 0), (32, 0), (42, 22), (72, 20), (n - 1, 0)))
     grip, along, other, poles = shaft_pose(lunge, [
-        (0, -0.19, -0.3, 0.02, 7, 2), (22, -0.25, -0.3, -0.21, 6, 7), (32, -0.26, -0.3, -0.24, 6, 7), (42, -0.08, -0.02, 0.48, 0, 2),
-        (72, -0.08, -0.03, 0.47, 0, 1), (n - 1, -0.19, -0.3, 0.02, 7, 2)])
+        GUARD, (22, -0.23, -0.2, -0.12, 9, 4), (32, -0.23, -0.2, -0.14, 9, 4), (42, -0.08, -0.02, 0.48, 0, 2),
+        (72, -0.08, -0.03, 0.47, 0, 1), (n - 1,) + GUARD[1:]])
     m, held = mv.wield(lunge, "spear", grip, along, other, mv.curve(n, (0, 1), (36, 1), (41, 0), (74, 0), (90, 1), (n - 1, 1)), poles)
     made.append(clip("Spear_Heavy", m, "spear", note="One-handed lunge", hits=[40], held=held))
     made.append(clip("Spear_Finisher", mv.two_hands(mv.gaze(lead_in(lib["Sword_Idle"], lib["Sword_Regular_C"], 18), 6), "spear"), "spear", note="Leaping turn and sweep", hits=1))
@@ -225,6 +255,7 @@ def spear(lib):
 
 def pistol(lib):
     idle, shot = lib["Pistol_Idle"], lib["Pistol_Shoot"]
+    load = mv.gaze(lib["Pistol_Reload"], 4)
     burst = mv.join(mv.join(mv.cut(shot, 0, 20), mv.cut(shot, 0, 20), 5), shot, 5)
     run = mv.mix(mv.gaze(lib["Jog_Fwd"], 9, 0.6), mv.hold(idle, 0, len(lib["Jog_Fwd"])), mv.ARM["L"] + mv.ARM["R"], 1.0)
     # Both arms follow the calm part of the chest so the sights stay up.
@@ -234,10 +265,10 @@ def pistol(lib):
     for bone in mv.ARM["L"] + mv.ARM["R"]:
         run.rot[bone] = mul(change, run.rot[bone])
     return [
-        clip("Pistol_Idle", mv.gaze(idle, 6), "pistol", True, "Aimed, breathing"),
-        clip("Pistol_Run", run, "pistol", True, "Runs with the sights up", speed=SPEEDS["Jog_Fwd"]),
-        clip("Pistol_Fire", mv.gaze(burst, 6), "pistol", note="Three shots", hits=[3, 23, 43]),
-        clip("Pistol_Reload", mv.gaze(lib["Pistol_Reload"], 4), "pistol", note="Magazine out and in"),
+        clip("Pistol_Idle", mv.both_on_pistol(mv.gaze(idle, 6)), "pistol", True, "Aimed, breathing"),
+        clip("Pistol_Run", mv.both_on_pistol(run), "pistol", True, "Runs with the sights up", speed=SPEEDS["Jog_Fwd"]),
+        clip("Pistol_Fire", mv.both_on_pistol(mv.gaze(burst, 6)), "pistol", note="Three shots", hits=[3, 23, 43]),
+        clip("Pistol_Reload", mv.both_on_pistol(load, mv.curve(len(load), (0, 1), (5, 1), (14, 0), (76, 0), (88, 1), (len(load) - 1, 1))), "pistol", note="Magazine out and in"),
     ]
 
 
@@ -251,7 +282,7 @@ def rifle_hold(m, keys, left=1.0):
 
 
 def rifle(lib):
-    aim, low = (-0.09, 0.11, 0.2, 0, 0, 0), (-0.13, -0.06, 0.17, 26, -30, 0)
+    aim, low = (-0.09, 0.11, 0.24, 0, 0, 0), (-0.13, -0.06, 0.17, 26, -30, 0)
     stance = mv.lean(mv.gaze(lib["Pistol_Idle"], 4), "Head", Z, -7.0)
     relaxed = mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3)
     made = []

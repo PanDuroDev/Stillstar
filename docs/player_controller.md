@@ -135,6 +135,7 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 
 - library.py reads both libraries onto the character's skeleton at 60 frames per second.
 - moves.py holds the editing tools: cut, retime, join, layer, plant the feet, and place hands on a weapon.
+- hands.py closes the fingers and thumb around whatever the hand holds, using lengths measured from the character's hand mesh.
 - clips.py is the list of recipes, one per clip.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.

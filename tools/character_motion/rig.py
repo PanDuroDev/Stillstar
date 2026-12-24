@@ -27,11 +27,13 @@ FINGERS = {
     "Little": ((0.604, 1.282, -0.055), (0.636, 1.282, -0.055), (0.654, 1.282, -0.055)),
     "Thumb": ((0.547, 1.264, -0.010), (0.582, 1.261, 0.020), (0.605, 1.260, 0.037)),
 }
-PALM = 0.078  # From the wrist to the middle of a closed fist.
-PALM_DEPTH = 0.026
+# Where a handle's middle lies in the hand: just short of the knuckles, against the palm.
+PALM = 0.056
+PALM_DEPTH = 0.027
+GUN_GRIP = {"pistol": (-0.020, 0.032), "rifle": (-0.022, 0.030)}  # Back and front of the grip.
 SECOND_GRIP = {
     "greatsword": Vector((0, -0.17, 0)), "spear": Vector((0, 0.46, 0)),
-    "rifle": Vector((0, 0.29, 0.045)), "pistol": Vector((-0.026, 0.02, -0.024)),
+    "rifle": Vector((0, 0.235, 0.041)), "pistol": Vector((-0.019, 0.014, -0.018)),
 }
 GUNS = ("pistol", "rifle")
 WEAPON_BONE = "Weapon"

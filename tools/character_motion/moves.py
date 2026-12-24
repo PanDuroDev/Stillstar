@@ -2,6 +2,7 @@
 
 import numpy as np
 
+import hands
 import rig
 from library import BONES, ORDER, PARENT, REST, Motion, frames, inv, mul, resample, rotate, slerp, steady, turn, unit
 
@@ -219,7 +220,7 @@ def held(m, weapon):
     return mul(hand, np.broadcast_to(base, hand.shape)), m.places()["Hand.R"] + rotate(hand, GRIP)
 
 
-TIP = {"sword": 0.85, "greatsword": 1.25, "spear": 1.3}
+TIP = {"sword": 0.83, "greatsword": 1.25, "spear": 1.6}
 SECOND = {"greatsword": -0.17, "spear": 0.42}
 ARM_LENGTH = np.linalg.norm(REST["LowerArm.L"] - REST["UpperArm.L"]) + np.linalg.norm(REST["Hand.L"] - REST["LowerArm.L"])
 
@@ -233,18 +234,19 @@ def soften(values, width=5):
     return run(padded) if values.ndim == 1 else np.stack([run(c) for c in padded.T], -1)
 
 
-def grasp(side, forearm, along, other, gun=False):
+def grasp(side, forearm, along, other, gun=False, inward=None):
     """Rotation of a hand closed around a handle, with a wrist that stays within reason."""
     fingers = X if side == "L" else -X
     if gun:
         return mul(frames(along, other), inv(frames(fingers[None], Z[None])))
     # Knuckles lean down when the handle runs along the forearm, so the wrist never flips over.
-    forearm = unit(forearm - 0.35 * Y)
+    # On a spear both palms turn up, so the knuckles lean inwards instead.
+    forearm = unit(forearm - 0.35 * Y) if inward is None else unit(forearm + 0.45 * inward - 0.15 * Y)
     angle = np.degrees(np.arccos(np.clip((forearm * along).sum(-1), -1, 1)))
     axis = np.cross(forearm, along)
     size = np.linalg.norm(axis, axis=-1, keepdims=True)
     # A long handle lies slantwise across the palm as the arm stretches.
-    tilt = np.clip(95 - angle, -35, 42) * ease(size[:, 0] / 0.15)
+    tilt = np.clip(95 - angle, -20, 24) * ease(size[:, 0] / 0.15)
     half = np.radians(tilt) / 2
     q = np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * unit(axis)), -1)
     handle = rotate(q, along)
@@ -252,7 +254,7 @@ def grasp(side, forearm, along, other, gun=False):
     return mul(frames(handle, knuckles), inv(frames(Z[None], fingers[None])))
 
 
-def reach(m, side, grip, along, other, weight=1.0, gun=False, pole=None):
+def reach(m, side, grip, along, other, weight=1.0, gun=False, pole=None, shape=None, inward=None):
     """Puts a hand on a handle; weight fades between the animator's arm and the grip."""
     m = m.copy()
     weight = np.broadcast_to(np.asarray(weight, float), len(m))
@@ -264,9 +266,19 @@ def reach(m, side, grip, along, other, weight=1.0, gun=False, pole=None):
     forearm = unit(source - places[names[1]])
     weapon = frames(along, other)
     for _ in range(5):
-        hand = grasp(side, forearm, along, other, gun)
-        # The grip may turn on the handle, but only gradually.
-        hand = mul(weapon, unit(soften(steady(mul(inv(weapon), hand)), 4)))
+        if shape is None:
+            hand = grasp(side, forearm, along, other, gun, inward)
+            # The grip may turn on the handle, but only gradually.
+            hand = mul(weapon, unit(soften(steady(mul(inv(weapon), hand)), 4)))
+            if not gun:
+                # Averaging can tip the hand off the handle; bring it back within a natural slant.
+                thumb = rotate(hand, Z)
+                tipped = np.degrees(np.arccos(np.clip((thumb * along).sum(-1), -1, 1)))
+                back = np.maximum(0, tipped - 24)
+                half = np.radians(back) / 2
+                hand = mul(np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * unit(np.cross(thumb, along))), -1), hand)
+        else:
+            hand = shape
         goal = source + (grip - rotate(hand, palm) - source) * weight[:, None]
         trial = m.copy()
         limb(trial, places, names[0], names[1], names[2], goal, pole)
@@ -280,22 +292,6 @@ def reach(m, side, grip, along, other, weight=1.0, gun=False, pole=None):
             m.rot[name] = mul(m.rot[names[2]], mul(inv(before), m.rot[name]))
     return m
 
-
-
-def fist(m, side, weight=1.0):
-    """Closes the fingers around a handle."""
-    mirror = 1 if side == "L" else -1
-    m = m.copy()
-    hand = m.rot["Hand." + side]
-    for finger in rig.FINGERS:
-        total = 0
-        for joint, bend in enumerate((20, 24, 30) if finger == "Thumb" else (62, 78, 46), 1):
-            total += bend
-            axis, angle = (X, total) if finger == "Thumb" else (Z, -total * mirror)
-            name = "%s%d.%s" % (finger, joint, side)
-            closed = mul(hand, np.broadcast_to(turn(axis, angle), hand.shape))
-            m.rot[name] = slerp(m.rot[name], closed, np.broadcast_to(weight, len(m)))
-    return m
 
 
 def clear_ground(m, weapon):
@@ -315,17 +311,51 @@ def clear_ground(m, weapon):
     return m
 
 
-def two_hands(m, weapon, allow=1.0):
+def palms_up(m, side):
+    """Inwards, as the chest sees it."""
+    return rotate(m.rot["UpperChest"], -X if side == "L" else X)
+
+
+def support(m, weapon, along, other, target, weight=1.0, pole=None):
+    """The left hand under a rifle's handguard, or around the fingers that hold a pistol."""
+    across = np.cross(along, other)
+    if weapon == "rifle":
+        angle = np.radians(38)
+        fingers, thumb = across * np.cos(angle) + along * np.sin(angle), along * np.cos(angle) - across * np.sin(angle)
+        axis = along
+    else:
+        angle = np.radians(28)
+        fingers, thumb = along * np.cos(angle) - other * np.sin(angle), other * np.cos(angle) + along * np.sin(angle)
+        axis = other
+    shape = mul(frames(fingers, thumb), inv(frames(X[None], Z[None])))
+    m = reach(m, "L", target, along, other, weight, True, pole, shape)
+    return hands.close(m, "L", weapon, axis, weight)
+
+
+def both_on_pistol(m, weight=1.0):
+    q, grip = held(m, "pistol")
+    return support(m, "pistol", rotate(q, Y), rotate(q, Z), grip + rotate(q, np.array(rig.SECOND_GRIP["pistol"])), weight)
+
+
+def front_hand(shoulder, grip, along):
+    """The front hand stays about a foot ahead; the shaft slides through it as it runs out of reach."""
+    gap = shoulder - grip
+    ahead = (gap * along).sum(-1)
+    aside = np.linalg.norm(gap - along * ahead[:, None], axis=-1)
+    return soften(np.clip(ahead + np.sqrt(np.maximum(0, 0.41 ** 2 - aside ** 2)), 0.1, 0.42), 3)
+
+
+def two_hands(m, weapon, allow=1.0, turned=None):
     """The left hand joins the right on the weapon whenever the pose brings it near enough."""
-    m = clear_ground(m, weapon)
-    q, grip = held(m, weapon)
+    if turned is None:
+        m = clear_ground(m, weapon)
+    find = lambda: held(m, weapon) if turned is None else (turned, m.places()["Hand.R"] + rotate(m.rot["Hand.R"], GRIP))
+    q, grip = find()
     along, other = rotate(q, Y), rotate(q, Z)
     shoulder = m.places()["UpperArm.L"]
     offset = SECOND[weapon]
     if weapon == "spear":
-        # Slide along the shaft to where the arm reaches best.
-        offset = np.clip(((shoulder - grip) * along).sum(-1), 0.16, 0.46)
-        offset = soften(offset, 6)
+        offset = front_hand(shoulder, grip, along)
     target = grip + along * np.broadcast_to(offset, len(m))[:, None]
     far = np.linalg.norm(target - shoulder, axis=-1)
     pull = soften(np.clip(far - ARM_LENGTH, 0, 0.08) * (far < 0.7), 5) * allow
@@ -335,10 +365,11 @@ def two_hands(m, weapon, allow=1.0):
     kept = m.rot["Hand.R"].copy()
     limb(m, places, "UpperArm.R", "LowerArm.R", "Hand.R", places["Hand.R"] + shift)
     m.rot["Hand.R"] = kept
-    q, grip = held(m, weapon)
+    q, grip = find()
     target = grip + along * np.broadcast_to(offset, len(m))[:, None]
     far = np.linalg.norm(target - m.places()["UpperArm.L"], axis=-1)
-    trial = reach(m, "L", target, along, other)
+    inward = palms_up(m, "L") if weapon == "spear" else None
+    trial = reach(m, "L", target, along, other, inward=inward)
     places = trial.places()
     forearm = unit(places["Hand.L"] - places["LowerArm.L"])
     bent = (forearm * rotate(trial.rot["Hand.L"], X)).sum(-1)
@@ -346,26 +377,28 @@ def two_hands(m, weapon, allow=1.0):
     good = ((far < ARM_LENGTH + 0.03) & (bent > 0.35)).astype(float)
     good = (np.convolve(np.pad(good, 4, mode="edge"), np.ones(9), mode="valid") > 8.5).astype(float)
     weight = soften(good, 5) * allow
-    m = reach(m, "L", target, along, other, weight)
-    return fist(m, "L", weight)
+    m = reach(m, "L", target, along, other, weight, inward=inward)
+    return hands.close(m, "L", weapon, along, weight)
 
 
 def wield(m, weapon, grip, along, other, left=1.0, poles=(None, None)):
     """Sets the weapon where we want it and brings both hands to it."""
     gun = weapon in rig.GUNS
     across = np.cross(along, other)
-    m = fist(reach(m, "R", grip, along, other, 1.0, gun, poles[1]), "R")
+    spear = weapon == "spear"
+    m = reach(m, "R", grip, along, other, 1.0, gun, poles[1], inward=palms_up(m, "R") if spear else None)
     second = np.array(rig.SECOND_GRIP[weapon])
     target = grip + across * second[0] + along * second[1] + other * second[2]
     if weapon == "rifle":
-        m = reach(m, "L", target, along, -across, left, False, poles[0])
-    elif weapon == "spear":
+        m = support(m, weapon, along, other, target, left, poles[0])
+    elif spear:
         places = m.places()
-        offset = soften(np.clip(((places["UpperArm.L"] - grip) * along).sum(-1) + 0.1, 0.14, 0.6), 6)
-        m = reach(m, "L", grip + along * offset[:, None], along, other, left, False, poles[0])
+        offset = front_hand(places["UpperArm.L"], grip, along)
+        m = reach(m, "L", grip + along * offset[:, None], along, other, left, False, poles[0], inward=palms_up(m, "L"))
     else:
         m = reach(m, "L", target, along, other, left, gun, poles[0])
-    m = fist(m, "L", left)
+    if not gun:
+        m = hands.close(m, "L", weapon, along, left)
     return m, mul(frames(along, other), inv(frames(Y[None], Z[None])))
 
 
