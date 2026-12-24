@@ -43,6 +43,19 @@ Decisions worth knowing:
 - **Final poses exist only in `skeleton_updated`.** Outside that signal the skeleton reports the pose without the overlay, so the magazine follows the hand from there.
 - Physics layer 1 is the world and the player; layer 3 is combat targets.
 
+## Stones and dust
+
+`StoneBreaker` finds stones at run time: the `Rock*` bodies under a region's PropsRoot, and every
+body in the group `breakable_stone`. Pebbles break at once, boulders after a few hits, and great
+outcrops only chip. A body may carry `stone_toughness` (float) and `stone_color` (Color) as
+metadata. The pieces are 54 pooled bodies in `StoneChunks`; a broken stone stays broken until the
+scene is loaded again.
+
+`GroundKind` names the ground: grass, soil, rock, snow, sand, or red rock from the terrain's
+texture, and concrete for any body in the group `concrete`. `DustRecipe` holds one look for each,
+and `GroundDust` shows it from a fixed pool for steps, landings, dodges, slams, and bullets. No
+dust rises under water. Each emitter keeps one mesh, because a change of mesh stalls the frame.
+
 ## Camera motion
 
 Three tools, and each means one thing. A shake says that something was struck, a push says which way, and a zoom says force (narrower) or speed (wider).

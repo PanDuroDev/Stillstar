@@ -26,6 +26,7 @@ func _run() -> void:
 	await _test_low_stone()
 	await _test_outcrop_only_chips()
 	await _test_mesh_as_parent()
+	await _test_buried_rubble()
 	await _test_bullets()
 	await _test_slam_breaks_stones()
 	await _test_chunks_rest()
@@ -226,6 +227,24 @@ func _test_mesh_as_parent() -> void:
 	await _attack(&"attack")
 	_expect(not mesh.visible and stone.collision_layer == 0, "a mesh above its body breaks too")
 	mesh.free()
+
+
+func _test_buried_rubble() -> void:
+	await _wait(300)
+	await _reset(1)
+	# The arena's floor is at 0: most of this stone lies inside it, as city rubble does.
+	var stone := _stone(Vector3(1.4, 1.4, 1.4), Vector3(0, -0.2, -1.5))
+	stone.add_to_group(GroundKind.CONCRETE_GROUP)
+	stone.set_meta(StoneBreaker.TOUGHNESS_META, 1.0)
+	await _attack(&"attack", 100)
+	_expect(not stone.visible, "half buried rubble breaks")
+	var pieces := 0
+	for chunk in StoneBreaker.of(_player)._chunks._chunks:
+		if chunk.left > 0.0:
+			pieces += 1
+			_expect(chunk.body.global_position.y > 0.0, "its pieces rest on the pavement")
+	_expect(pieces >= StoneChunks.FEWEST, "its pieces are still there to see")
+	stone.free()
 
 
 func _test_bullets() -> void:

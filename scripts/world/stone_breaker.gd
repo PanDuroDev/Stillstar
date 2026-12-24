@@ -174,15 +174,17 @@ func _shatter(
 ) -> void:
 	_wounds.erase(body.get_instance_id())
 	var effects := CombatEffects.of(self)
+	var solid := body as CollisionObject3D
 	var middle := body.global_position
 	if wound.mesh != null:
 		middle = wound.mesh.global_transform * wound.mesh.get_aabb().get_center()
-		_chunks.scatter(wound.mesh, _material_of(wound.mesh), wound.color, wound.size, point, sweep)
+		_chunks.scatter(
+			wound.mesh, _material_of(wound.mesh), wound.color, wound.size, point, sweep, solid.get_rid()
+		)
 		wound.mesh.material_overlay = null
 		wound.mesh.visible = false
 	body.visible = false
 	# The stone stays in the tree, unseen and untouchable, for whoever still refers to it.
-	var solid := body as CollisionObject3D
 	solid.collision_layer = 0
 	solid.collision_mask = 0
 	var dust := GroundDust.of(self)

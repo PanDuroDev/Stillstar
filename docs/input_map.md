@@ -40,7 +40,7 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| pause_game | Escape / Start | Release the captured mouse; a pause menu is not part of this milestone |
+| pause_game | Escape / Start | Open or close the pause menu |
 | open_inventory | I | Reserved for a future inventory |
 | open_world_map | M | Reserved for a future world map |
 
@@ -58,9 +58,9 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 
 ## Mouse Capture
 
-- The runtime starts with the pointer visible.
+- The title and the pause menu show the pointer; starting or resuming captures it.
 - A left click in the game viewport captures the pointer for camera orbit.
-- Escape releases the pointer.
+- Escape opens the pause menu, which releases the pointer.
 - Losing application focus also releases the pointer.
 - Mouse motion affects the camera only while captured.
 

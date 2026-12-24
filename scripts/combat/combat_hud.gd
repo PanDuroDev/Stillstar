@@ -180,7 +180,7 @@ func _draw_weapons(size: Vector2) -> void:
 	for index in range(count):
 		var data := _combat.weapons[index]
 		var lit := _slot_lit[index]
-		var extent := Vector2(lerpf(150.0, 268.0, lit), 36.0)
+		var extent := Vector2(lerpf(150.0, 296.0, lit), 36.0)
 		var place := Vector2(size.x - 40.0 - extent.x, bottom - (count - index) * ROW)
 		var slab := Rect2(place, extent)
 		if lit > 0.0:
