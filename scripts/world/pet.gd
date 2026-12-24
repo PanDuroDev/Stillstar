@@ -19,6 +19,9 @@ const COATS := {
 	&"rabbit": ["brown", "white", "dutch"],
 }
 const ROAM := 13.0
+## The most speed left in the tightest turn. Faster, the turning circle would be wider than a
+## point of the way, and the pet would circle that point for ever.
+const TURNING_SPEED := 0.6
 const NEAR := 24.0
 
 var species: StringName
@@ -287,7 +290,7 @@ func _travel(delta: float) -> void:
 		if not _is_done():
 			turn = wrapf(atan2(-flat.x, -flat.z) - _yaw, -PI, PI)
 			# Slower round a bend, and gently to a stop at the end.
-			wish = _wanted_speed * clampf(cos(turn) * 1.2, 0.22, 1.0)
+			wish = maxf(_wanted_speed * minf(cos(turn) * 1.2, 1.0), minf(_wanted_speed * 0.22, TURNING_SPEED))
 			var left := Vector2(_way[-1].x - here.x, _way[-1].z - here.z).length()
 			wish = minf(wish, maxf(left * 2.4, 0.3))
 	elif mood == Mood.FOLLOW or (mood == Mood.SIT and _look_goal.x != 0.0 and absf(_look_goal.x) > 1.0):
