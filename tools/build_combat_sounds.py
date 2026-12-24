@@ -108,6 +108,8 @@ def main():
                       (0.3, 0.05, tone(0.6, 900, 300, fade(3), BELL))), 0.8)
     save("charged", tone(0.3, 990, 1980, fade(2), BELL), 0.42)
     save("ultimate", mix((1.0, 0, tone(0.7, 220, 880, swell(0.6), ((1, 1), (1.5, 0.5), (2, 0.4)))), (0.6, 0, noise(0.7, 500, 6000, swell(0.6), 18, lambda t: 0.4 + t))), 0.65)
+    save("slam", mix((1.0, 0, noise(0.7, 60, 1500, fade(3), 20)), (1.6, 0, tone(0.6, 110, 28, fade(2))),
+                     (0.4, 0.02, noise(0.35, 1200, 6000, fade(5), 21))), 0.95)
     save("hurt", mix((1.0, 0, noise(0.16, 250, 2400, fade(3), 19)), (1.0, 0, tone(0.2, 190, 65, fade(2.4)))), 0.7)
     print("Built %d sounds" % len(list(OUTPUT.glob("*.wav"))))
 

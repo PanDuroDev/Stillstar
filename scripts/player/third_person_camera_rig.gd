@@ -23,17 +23,26 @@ extends Node3D
 @export_range(1.0, 5.0, 0.1) var aim_distance: float = 2.2
 @export_range(20.0, 90.0, 1.0) var aim_fov: float = 52.0
 @export_range(0.1, 1.0, 0.05) var aim_sensitivity: float = 0.6
+## Strength of shakes, kicks, and zooms. 0 keeps the view still for players it makes sick.
+@export_range(0.0, 1.0, 0.05) var motion_amount: float = 1.0
 
 const AIM_BLEND_SPEED := 7.0
 const LOCK_TURN_SPEED := 7.0
 const LOCK_PITCH := -14.0
-const SHAKE_SIZE := 0.09
-const SHAKE_FADE := 3.2
+## Raising a gun turns the view onto the target; the player's own look ends it.
+const SNAP_TIME := 0.45
+const SNAP_SPEED := 16.0
+const SNAP_BREAK := 40.0
+## The view starts to sink back this long after the last shot.
+const RECOIL_REST := 0.12
+const RECOIL_RETURN := 9.0
 
 @onready var _phantom_camera: Node3D = $PhantomCamera3D
 @onready var _camera: Camera3D = $Camera3D
 
 var is_aiming: bool = false
+## Shakes, kicks, and zooms go through here.
+var motion: CameraMotion
 ## With a gun out the view moves aside, so the crosshair does not sit on the character.
 var is_gun_out: bool = false
 ## The camera keeps this target ahead of the player until it is cleared.
@@ -41,8 +50,13 @@ var lock_target: Node3D
 
 var _aim_blend: float = 0.0
 var _side_blend: float = 0.0
-var _shake: float = 0.0
 var _recoil_left: float = 0.0
+var _recoil_climb: float = 0.0
+var _recoil_rest: float = 0.0
+var _snap_target: Node3D
+var _snap_left: float = 0.0
+## Slows the look a little while the crosshair is on a target.
+var is_on_target: bool = false
 var _base_offset := Vector3(0.0, 1.4, 0.0)
 var _base_fov: float = 70.0
 
@@ -73,6 +87,10 @@ func _ready() -> void:
 	_follow_target = get_node_or_null(target_path) as Node3D
 	_base_offset = _phantom_camera.get("follow_offset")
 	_base_fov = _camera.fov
+	motion = CameraMotion.new(_camera)
+	motion.name = "CameraMotion"
+	motion.amount = motion_amount
+	add_child(motion)
 	_yaw = _behind_target_yaw()
 	_pitch = clamp_pitch_degrees(default_pitch_degrees, minimum_pitch_degrees, maximum_pitch_degrees)
 	_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
@@ -107,9 +125,11 @@ func _process(delta: float) -> void:
 	)
 	if look != Vector2.ZERO:
 		var orbit := apply_stick_look(
-			_yaw, _pitch, look, stick_look_speed_degrees, delta,
+			_yaw, _pitch, look, stick_look_speed_degrees * _look_scale(), delta,
 			minimum_pitch_degrees, maximum_pitch_degrees
 		)
+		_spend_recoil(orbit.y - _pitch)
+		_snap_left = 0.0
 		_yaw = orbit.x
 		_pitch = orbit.y
 	if Input.is_action_just_pressed("camera_reset"):
@@ -128,18 +148,51 @@ func _process(delta: float) -> void:
 ## Lifts the view like a gun's kick; the player pulls it back down.
 func add_recoil(degrees: float) -> void:
 	_recoil_left += degrees
+	_recoil_rest = RECOIL_REST
 
 
-func shake(strength: float) -> void:
-	_shake = maxf(_shake, clampf(strength, 0.0, 1.0))
+## Turns the crosshair onto a target for a moment.
+func snap_to(target: Node3D) -> void:
+	_snap_target = target
+	_snap_left = SNAP_TIME if target != null else 0.0
 
 
-## The line through the middle of the screen: origin and direction.
+func _look_scale() -> float:
+	if not is_aiming:
+		return 1.0
+	return aim_sensitivity * (0.7 if is_on_target else 1.0)
+
+
+## Pulling the view down by hand uses up the climb that would sink back by itself.
+func _spend_recoil(pitch_change: float) -> void:
+	if pitch_change < 0.0:
+		_recoil_climb = maxf(_recoil_climb + pitch_change, 0.0)
+
+
+## Turns the orbit until the middle of the screen, not the character, points at a place.
+func _turn_crosshair_to(point: Vector3, weight: float) -> void:
+	var ray := aim_ray()
+	var wanted := ray[0].direction_to(point)
+	var yaw_left := rad_to_deg(atan2(-wanted.x, -wanted.z) - atan2(-ray[1].x, -ray[1].z))
+	_yaw += wrapf(yaw_left, -180.0, 180.0) * weight
+	_pitch = clamp_pitch_degrees(
+		_pitch + rad_to_deg(asin(wanted.y) - asin(ray[1].y)) * weight,
+		minimum_pitch_degrees, maximum_pitch_degrees
+	)
+
+
+## The line through the middle of the screen, without any shake: origin and direction.
 func aim_ray() -> Array[Vector3]:
-	return [_camera.global_position, -_camera.global_basis.z]
+	var steady := motion.steady_transform()
+	return [steady.origin, -steady.basis.z]
 
 
 func _update_lock(delta: float) -> void:
+	if _snap_left > 0.0 and is_instance_valid(_snap_target):
+		_snap_left -= delta
+		_turn_crosshair_to(
+			_snap_target.global_position + Vector3.UP, 1.0 - exp(-SNAP_SPEED * delta)
+		)
 	if not is_instance_valid(lock_target) or _follow_target == null:
 		lock_target = null
 		return
@@ -147,6 +200,9 @@ func _update_lock(delta: float) -> void:
 	if Vector2(towards.x, towards.z).length() < 0.5:
 		return
 	var weight := 1.0 - exp(-LOCK_TURN_SPEED * delta)
+	if is_gun_out:
+		_turn_crosshair_to(lock_target.global_position + Vector3.UP, weight)
+		return
 	var wanted := rad_to_deg(atan2(-towards.x, -towards.z))
 	_yaw += wrapf(wanted - _yaw, -180.0, 180.0) * weight
 	_pitch = lerpf(_pitch, LOCK_PITCH, weight * 0.5)
@@ -158,14 +214,16 @@ func _update_combat_view(delta: float) -> void:
 	var weight := smoothstep(0.0, 1.0, _aim_blend)
 	var side := smoothstep(0.0, 1.0, _side_blend)
 	_phantom_camera.set("follow_offset", _base_offset + get_movement_basis() * aim_shoulder * side)
-	_phantom_camera.set("fov", lerpf(_base_fov, aim_fov, weight))
+	_phantom_camera.set("fov", lerpf(_base_fov, aim_fov, weight) + motion.fov_offset())
 	var kick := minf(_recoil_left, maxf(_recoil_left, 0.4) * 18.0 * delta)
 	_recoil_left -= kick
+	_recoil_climb += kick
+	_recoil_rest = maxf(_recoil_rest - delta, 0.0)
+	if _recoil_rest <= 0.0 and _recoil_climb > 0.0:
+		var sink := _recoil_climb * (1.0 - exp(-RECOIL_RETURN * delta))
+		_recoil_climb -= sink
+		_pitch -= sink
 	_pitch = clamp_pitch_degrees(_pitch + kick, minimum_pitch_degrees, maximum_pitch_degrees)
-	_shake = move_toward(_shake, 0.0, SHAKE_FADE * delta)
-	var size := _shake * _shake * SHAKE_SIZE * 4.0
-	_camera.h_offset = randf_range(-size, size)
-	_camera.v_offset = randf_range(-size, size)
 
 
 ## The player body never rotates; its VisualRoot turns to face movement, so
@@ -212,7 +270,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		var sensitivity := mouse_sensitivity * (aim_sensitivity if is_aiming else 1.0)
+		var sensitivity := mouse_sensitivity * _look_scale()
+		if motion.relative.length() > SNAP_BREAK:
+			_snap_left = 0.0
+		_spend_recoil(-rad_to_deg(motion.relative.y * sensitivity))
 		_yaw -= rad_to_deg(motion.relative.x * sensitivity)
 		_pitch = clamp_pitch_degrees(
 			_pitch - rad_to_deg(motion.relative.y * sensitivity),

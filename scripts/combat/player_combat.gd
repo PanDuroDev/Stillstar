@@ -31,10 +31,17 @@ const DODGE_COOLDOWN := 0.9
 const SLOW_SCALE := 0.15
 const SLOW_TIME := 1.1
 const COUNTER_DAMAGE := 1.8
+## Light hits in one jump; the next press becomes the falling attack.
+const AIR_HITS := 3
+const AIR_DAMAGE := 0.9
 
 const MELEE_RANGE := 6.0
 const MELEE_ANGLE := 100.0
 const GUN_ANGLE := 18.0
+## Raising a gun may turn the view this far to a target.
+const RAISE_ANGLE := 32.0
+const NEAR_GUN_RANGE := 5.0
+const NEAR_GUN_ANGLE := 50.0
 const LOCK_RANGE := 30.0
 const HURT_TIME := 0.32
 const DOWN_TIME := 2.8
@@ -66,6 +73,10 @@ var _counter_left: float = 0.0
 var _is_countering: bool = false
 var _is_ultimate: bool = false
 var _since_hurt: float = 100.0
+var _air_hits: int = 0
+var _has_air_dodged: bool = false
+var _was_aiming: bool = false
+var _effects := StrikeEffects.new()
 
 @onready var body: PlayerController = get_parent() as PlayerController
 @onready var animator: PlayerAnimator = $"../PlayerAnimator"
@@ -91,6 +102,9 @@ func _ready() -> void:
 	_attachment.bone_name = HAND_BONE
 	strike.setup(body, animator, _skeleton)
 	gunplay.setup(body, animator, camera_rig, _skeleton)
+	_effects.name = "StrikeEffects"
+	add_child(_effects)
+	_effects.setup(body, strike, camera_rig, _skeleton)
 	strike.landed.connect(_on_landed)
 	gunplay.landed.connect(_on_landed)
 	gunplay.fired.connect(_on_fired)
@@ -122,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		request(&"ultimate")
 	elif event.is_action_pressed("reload"):
 		request(&"reload")
-	elif event.is_action_pressed("sprint") and weapon != null:
+	elif event.is_action_pressed("sprint"):
 		request(&"dodge")
 	elif event.is_action_pressed("lock_on"):
 		toggle_lock()
@@ -149,6 +163,8 @@ func _take_command(command: StringName) -> bool:
 
 ## Draws a weapon by its place in the list; -1 puts the current one away.
 func equip(index: int) -> void:
+	if action == Action.STRIKING and strike.can_chain() and not _is_ultimate:
+		_stop_action()
 	if action == Action.STRIKING or action == Action.DOWN or body.is_swimming() and index >= 0:
 		return
 	var chosen := weapons[index] if index >= 0 else null
@@ -198,7 +214,7 @@ func _physics_process(delta: float) -> void:
 			body.drive(Vector3.ZERO)
 			if _action_left <= 0.0:
 				_stand_again()
-	if action == Action.FREE and weapon != null:
+	if action == Action.FREE and body.is_physics_processing() and not body.is_swimming():
 		_start_next()
 	_update_gun(delta)
 	_was_trigger_pulled = false
@@ -206,6 +222,9 @@ func _physics_process(delta: float) -> void:
 
 func _advance_timers(delta: float) -> void:
 	_command_left = maxf(_command_left - delta, 0.0)
+	if body.is_on_floor():
+		_air_hits = 0
+		_has_air_dodged = false
 	_action_left = maxf(_action_left - delta, 0.0)
 	_combo_left = maxf(_combo_left - delta, 0.0)
 	_counter_left = maxf(_counter_left - delta, 0.0)
@@ -222,13 +241,20 @@ func _advance_timers(delta: float) -> void:
 func _start_next() -> void:
 	if _take_command(&"dodge"):
 		_begin_dodge()
-	elif not body.is_on_floor():
+	elif weapon == null:
 		return
+	elif weapon.is_gun():
+		if _take_command(&"ultimate"):
+			_begin_ultimate()
+		elif _take_command(&"reload") and gunplay.reload():
+			_play(&"reload_out")
+	elif not body.is_on_floor():
+		if _take_command(&"heavy"):
+			_begin_plunge()
+		elif _take_command(&"attack"):
+			_begin_air_attack()
 	elif _take_command(&"ultimate"):
 		_begin_ultimate()
-	elif weapon.is_gun():
-		if _take_command(&"reload") and gunplay.reload():
-			_play(&"reload_out")
 	elif _take_command(&"heavy"):
 		_begin_strike(weapon.heavy)
 	elif _take_command(&"attack"):
@@ -247,12 +273,26 @@ func _begin_attack() -> void:
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
 
 
-func _begin_strike(attack: AttackData, damage_scale: float = 1.0) -> void:
+func _begin_air_attack() -> void:
+	if _air_hits >= AIR_HITS:
+		_begin_plunge()
+		return
+	var next := weapon.combo[_air_hits % weapon.combo.size()]
+	_air_hits += 1
+	_begin_strike(next, AIR_DAMAGE, true)
+
+
+func _begin_plunge() -> void:
+	_air_hits = AIR_HITS
+	_begin_strike(weapon.plunge, 1.0, true)
+
+
+func _begin_strike(attack: AttackData, damage_scale: float = 1.0, is_in_air: bool = false) -> void:
 	action = Action.STRIKING
 	_is_countering = false
 	_is_ultimate = false
 	strike.is_held = attack == weapon.heavy and _is_second_held
-	strike.begin(weapon, attack, _strike_direction(), target, damage_scale)
+	strike.begin(weapon, attack, _strike_direction(), target, damage_scale, is_in_air)
 
 
 func _begin_ultimate() -> void:
@@ -278,13 +318,21 @@ func _strike_direction() -> Vector3:
 
 func _update_strike(delta: float) -> void:
 	# A dodge always gets through; the next attack waits for the chain frame.
-	if _command == &"dodge" and _command_left > 0.0 and not _is_ultimate:
+	if _command == &"dodge" and _command_left > 0.0 and not _is_ultimate and _can_dodge():
 		strike.cancel()
 		_stop_action()
 		return
 	var had_charged := strike.charge >= 1.0
 	strike.is_held = _is_second_held and strike.is_held
-	if strike.can_chain() and not _is_ultimate:
+	if strike.can_chain() and not _is_ultimate and not body.is_on_floor():
+		if _take_command(&"heavy"):
+			_begin_plunge()
+		elif _take_command(&"attack"):
+			_begin_air_attack()
+	elif strike.can_chain() and not _is_ultimate:
+		if body.is_jump_waiting():
+			_stop_action()
+			return
 		if _take_command(&"ultimate") and energy >= MAXIMUM_ENERGY:
 			_begin_ultimate()
 		elif _take_command(&"heavy"):
@@ -304,15 +352,23 @@ func _update_strike(delta: float) -> void:
 		return
 	if strike.is_cutting() and not was_cutting:
 		_play(&"swing_heavy" if strike.attack.impact > 1 else &"swing_light")
-		camera_rig.shake(strike.attack.shake * 0.35)
 	if strike.charge >= 1.0 and not had_charged:
 		_model.flash(1.0)
 		_play(&"charged")
+		camera_rig.motion.punch(3.0)
+
+
+## Two in a row on the ground, and one more in each jump.
+func _can_dodge() -> bool:
+	if _dodge_count >= DODGES_IN_A_ROW or body.is_crouching():
+		return false
+	return body.is_on_floor() or not _has_air_dodged
 
 
 func _begin_dodge() -> void:
-	if _dodge_count >= DODGES_IN_A_ROW or not body.is_on_floor() or body.is_crouching():
+	if not _can_dodge():
 		return
+	_has_air_dodged = not body.is_on_floor()
 	_dodge_count += 1
 	_dodge_rest = DODGE_COOLDOWN
 	gunplay.interrupt()
@@ -320,6 +376,7 @@ func _begin_dodge() -> void:
 	_action_left = DODGE_TIME
 	var wish := body.wish_direction()
 	_dodge_direction = wish.normalized() if wish.length_squared() > 0.01 else body.facing_direction()
+	_effects.start_dash(_dodge_direction, CombatEffects.VIOLET, DODGE_TIME)
 	animator.play_action(&"Dodge", 0.0, 0.52 / DODGE_TIME, 0.06)
 	animator.set_action_pace(1.0)
 	_play(&"dodge")
@@ -328,10 +385,10 @@ func _begin_dodge() -> void:
 func _update_dodge(_delta: float) -> void:
 	var progress := 1.0 - _action_left / DODGE_TIME
 	var speed := lerpf(DODGE_START_SPEED, DODGE_END_SPEED, progress)
-	body.drive(_dodge_direction * speed, _dodge_direction)
+	body.drive(_dodge_direction * speed, _dodge_direction, 0.0 if _has_air_dodged else NAN)
 	# The second half can already turn into the counter, or another dodge.
-	if progress > 0.55 and _command_left > 0.0 and _command in [&"attack", &"dodge", &"heavy"]:
-		if _command == &"attack" and not weapon.is_gun():
+	if weapon != null and progress > 0.55 and _command_left > 0.0 and _command in [&"attack", &"dodge", &"heavy"]:
+		if _command == &"attack" and not weapon.is_gun() and body.is_on_floor():
 			_take_command(&"attack")
 			var is_counter := _counter_left > 0.0
 			_counter_left = 0.0
@@ -350,6 +407,7 @@ func _stop_action() -> void:
 		_combo_left = COMBO_MEMORY
 	strike.cancel()
 	animator.end_action()
+	_effects.stop_dash()
 	action = Action.FREE
 	_is_countering = false
 	_is_ultimate = false
@@ -362,6 +420,15 @@ func _update_gun(delta: float) -> void:
 		_is_ultimate = false
 	gunplay.is_aiming = _is_second_held and action == Action.FREE
 	gunplay.target = target
+	# Raising the gun brings the crosshair to the enemy it was already leaning towards.
+	if gunplay.is_aiming and not _was_aiming and lock_target == null:
+		var wanted := target
+		if not is_instance_valid(wanted):
+			wanted = find_target(_view_direction(), weapon.shot_range * 0.5, RAISE_ANGLE)
+		if wanted != null:
+			camera_rig.snap_to(wanted)
+	_was_aiming = gunplay.is_aiming
+	camera_rig.is_on_target = gunplay.is_on_target
 	var was_reloading := gunplay.is_reloading()
 	gunplay.advance(delta, _is_trigger_held, _was_trigger_pulled, action == Action.FREE)
 	if gunplay.is_reloading() and not was_reloading:
@@ -384,7 +451,10 @@ func _update_targets() -> void:
 	elif is_instance_valid(lock_target):
 		target = lock_target
 	elif weapon.is_gun():
-		target = find_target(_view_direction(), weapon.shot_range * 0.5, GUN_ANGLE)
+		# A near enemy fills more of the view than a far one.
+		target = find_target(_view_direction(), NEAR_GUN_RANGE, NEAR_GUN_ANGLE)
+		if target == null:
+			target = find_target(_view_direction(), weapon.shot_range * 0.5, GUN_ANGLE)
 	elif action != Action.STRIKING:
 		var wish := body.wish_direction()
 		var way := wish if wish.length_squared() > 0.01 else body.facing_direction()
@@ -453,7 +523,7 @@ func _on_landed(hit: CombatHit, result: Damageable.Result) -> void:
 	var is_heavy := hit.impact > 1
 	if hit.is_melee:
 		effects.impact(hit.point, hit.sweep, weapon.trail_color, 1.15 if is_heavy else 0.75)
-		camera_rig.shake(strike.attack.shake)
+		_effects.show_hit(hit, strike.attack, strike.charge)
 		_play(&"hit_heavy" if is_heavy else &"hit_light", hit.point)
 	else:
 		effects.impact(hit.point, -hit.sweep, weapon.trail_color, 0.5 if hit.is_weak_point else 0.3)
@@ -466,7 +536,7 @@ func _on_fired(from: Vector3, to: Vector3) -> void:
 	effects.flash(CombatEffects.Shape.STAR, from, weapon.trail_color, 0.25, 0.75, 0.06)
 	effects.flash(CombatEffects.Shape.DISC, to, weapon.trail_color, 0.12, 0.35, 0.1)
 	_play(&"rifle_shot" if weapon.is_automatic else &"pistol_shot", from, -4.0)
-	camera_rig.shake(0.12 if weapon.is_automatic else 0.2)
+	_effects.show_shot(from.direction_to(to), weapon)
 
 
 func is_safe() -> bool:
@@ -485,6 +555,7 @@ func _guard(_hit: CombatHit) -> bool:
 		_add_energy(8.0)
 		var middle := body.global_position + Vector3.UP
 		CombatEffects.of(self).flash(CombatEffects.Shape.RING, middle, CombatEffects.VIOLET, 0.6, 4.0, 0.35)
+		_effects.show_perfect_dodge()
 		_play(&"perfect_dodge")
 		dodged_perfectly.emit()
 	return true
@@ -493,7 +564,7 @@ func _guard(_hit: CombatHit) -> bool:
 ## Called by an enemy whose blow was struck aside.
 func reward_parry(point: Vector3) -> void:
 	_add_energy(12.0)
-	camera_rig.shake(0.6)
+	_effects.show_parry(point)
 	var effects := CombatEffects.of(self)
 	effects.flash(CombatEffects.Shape.STAR, point, Color(1.0, 0.85, 0.3), 0.8, 3.6, 0.22)
 	effects.flash(CombatEffects.Shape.RING, point, Color(1.0, 0.85, 0.3), 0.4, 3.2, 0.3)
@@ -501,9 +572,9 @@ func reward_parry(point: Vector3) -> void:
 	parried.emit()
 
 
-func _on_hurt(hit: CombatHit, _amount: float) -> void:
+func _on_hurt(hit: CombatHit, amount: float) -> void:
 	_since_hurt = 0.0
-	camera_rig.shake(0.5)
+	_effects.show_hurt(hit, amount / damageable.maximum_health)
 	_play(&"hurt")
 	# Heavy swings are not shaken by a light blow.
 	var is_steady := action == Action.STRIKING and strike.attack.impact > 1 and hit.impact < 2

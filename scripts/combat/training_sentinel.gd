@@ -42,6 +42,7 @@ var _home: Vector3
 var _player: PlayerController
 var _aim := Vector3.FORWARD
 var _has_struck: bool = false
+var _has_shaken: bool = false
 var _stop_left: float = 0.0
 var _flash: float = 0.0
 var _rest_left: float = 0.0
@@ -174,6 +175,7 @@ func _physics_process(delta: float) -> void:
 		State.WARNING:
 			if state_time >= WARNING_TIME:
 				_has_struck = false
+				_has_shaken = false
 				_enter(State.SLAMMING)
 			elif state_time < WARNING_TIME - 0.2:
 				_turn_to_player()
@@ -250,6 +252,12 @@ func _slam() -> void:
 	if _has_struck or player == null:
 		return
 	var gap := player.global_position - global_position
+	if not _has_shaken:
+		_has_shaken = true
+		# The ground carries the blow even to a player it misses.
+		var rig := player.get_node_or_null(^"CameraRig") as ThirdPersonCameraRig
+		if rig != null:
+			rig.motion.shake_from(global_position, player.global_position, 0.4)
 	var height := absf(gap.y)
 	gap.y = 0.0
 	if gap.length() > attack_reach or height > 1.4 or _aim.dot(gap.normalized()) < 0.35:

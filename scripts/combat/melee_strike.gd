@@ -4,6 +4,9 @@ extends Node
 ## path to reach the target, and cuts whatever the blade passes through.
 
 signal landed(hit: CombatHit, result: Damageable.Result)
+signal cut_began(cut: int)
+## The blade shook the ground; power is 0 to 1.
+signal slammed(point: Vector3, power: float)
 
 const TARGET_MASK := 4
 ## Blade positions checked in each physics tick.
@@ -12,6 +15,14 @@ const FRAME_RATE := AttackData.FRAME_RATE
 const MAXIMUM_CHARGE_TIME := 0.9
 const CHARGED_DAMAGE := 1.8
 const KEEP_AWAY := 0.55
+const FALL_SPEED := 30.0
+const FALL_ACCELERATION := 110.0
+const FALL_REACH := 7.0
+## A fall from this height or more strikes hardest.
+const HIGHEST_FALL := 10.0
+const FALL_DAMAGE := 1.8
+## Attacks in the air stay this far above the feet of their target.
+const AIR_CLEARANCE := 0.45
 
 var attack: AttackData
 var weapon: WeaponData
@@ -36,6 +47,12 @@ var _cut: int = -1
 var _already_cut: Array[Object] = []
 var _last_tip := Vector3.INF
 var _assist: float = 0.0
+var _is_in_air: bool = false
+var _is_charging: bool = false
+var _fall_speed: float = 0.0
+var _fall_from: float = 0.0
+var _has_slammed: bool = false
+var _sphere := SphereShape3D.new()
 
 
 func setup(body: PlayerController, animator: PlayerAnimator, skeleton: Skeleton3D) -> void:
@@ -54,13 +71,50 @@ func is_cutting() -> bool:
 	return attack != null and attack.cut_index_at(frame) >= 0
 
 
+func is_charging() -> bool:
+	return attack != null and _is_charging
+
+
+## A hit stop holds the picture.
+func is_stopped() -> bool:
+	return attack != null and _stop_left > 0.0
+
+
+## Where the blade is now, a little beyond its middle.
+func blade_middle() -> Vector3:
+	var held := _skeleton.global_transform * _blade.at(frame / FRAME_RATE)
+	return held * Vector3(0.0, lerpf(weapon.blade_start, weapon.blade_end, 0.6), 0.0)
+
+
+## The blade's grips and tips over one cut in world space, without the slow ends of the swing.
+func cut_path(cut: int) -> Array[PackedVector3Array]:
+	var grips := PackedVector3Array()
+	var tips := PackedVector3Array()
+	var turned := Basis(Vector3.UP, atan2(_direction.x, _direction.z))
+	for at in range(floori(attack.cuts[cut].x), ceili(attack.cuts[cut].y) + 1):
+		var held := _blade.at(at / FRAME_RATE)
+		var place := Transform3D(turned, _skeleton.global_position + turned * (_travel(at) - _travel(frame)))
+		grips.append(place * held.origin)
+		tips.append(place * (held * Vector3(0.0, weapon.blade_end, 0.0)))
+	var fastest := 0.0
+	for index in range(1, tips.size()):
+		fastest = maxf(fastest, tips[index].distance_to(tips[index - 1]))
+	while tips.size() > 4 and tips[1].distance_to(tips[0]) < fastest * 0.4:
+		tips.remove_at(0)
+		grips.remove_at(0)
+	while tips.size() > 4 and tips[-1].distance_to(tips[-2]) < fastest * 0.25:
+		tips.remove_at(tips.size() - 1)
+		grips.remove_at(grips.size() - 1)
+	return [grips, tips]
+
+
 func can_chain() -> bool:
 	return attack != null and frame >= attack.chain_frame
 
 
 func begin(
 	new_weapon: WeaponData, new_attack: AttackData, direction: Vector3, target: Node3D,
-	damage_scale: float = 1.0
+	damage_scale: float = 1.0, is_in_air: bool = false
 ) -> void:
 	# The next part of a combo simply lets the same clip run on.
 	var runs_on := (
@@ -81,6 +135,11 @@ func begin(
 	_cut = -1
 	_stop_left = 0.0
 	_last_tip = Vector3.INF
+	_is_in_air = is_in_air
+	_is_charging = false
+	_has_slammed = false
+	_fall_speed = 0.0
+	_fall_from = _body.global_position.y
 	_plan_reach()
 	_animator.play_action(attack.clip, frame / FRAME_RATE, attack.speed)
 	_animator.set_action_pace(1.0)
@@ -120,11 +179,16 @@ func advance(delta: float) -> bool:
 		_animator.set_action_pace(0.02)
 		_body.drive(Vector3.ZERO, _direction)
 		return true
-	var is_charging := (
+	if _is_in_air and _body.is_on_floor():
+		_is_in_air = false
+	if _is_in_air and attack.fall_frame >= 0.0 and frame >= attack.fall_frame:
+		_fall(delta)
+		return true
+	_is_charging = (
 		is_held and attack.charge_frame >= 0.0 and frame >= attack.charge_frame
 		and frame < attack.cuts[0].x and charge < 1.0
 	)
-	if is_charging:
+	if _is_charging:
 		charge = minf(charge + delta / MAXIMUM_CHARGE_TIME, 1.0)
 		_animator.set_action_pace(0.02)
 		_body.drive(Vector3.ZERO, _direction)
@@ -138,13 +202,70 @@ func advance(delta: float) -> bool:
 	if before < attack.cuts[0].x:
 		step.z += _assist * (minf(frame, attack.cuts[0].x) - before)
 	var turned := Basis(Vector3.UP, atan2(_direction.x, _direction.z))
-	_body.drive(turned * step / delta, _direction)
+	_body.drive(turned * step / delta, _direction, _hover() if _is_in_air else NAN)
 
 	_swing(before, delta)
+	if attack != null and not _has_slammed and attack.slam_frame >= 0.0 and frame >= attack.slam_frame:
+		_slam()
 	if frame >= attack.end_frame:
 		cancel()
 		return false
 	return true
+
+
+## Vertical speed of an attack in the air: level with the target by the time of the cut.
+func _hover() -> float:
+	if attack.fall_frame >= 0.0:
+		return 1.5
+	var left := (attack.cuts[0].x - frame) / FRAME_RATE / attack.speed
+	if left <= 0.0:
+		return -0.4 if frame <= attack.cuts[-1].y else -2.5
+	if not is_instance_valid(_target):
+		return 0.5
+	var wanted := _target.global_position.y + AIR_CLEARANCE - _body.global_position.y
+	return clampf(wanted / maxf(left, 0.05), -9.0, 3.0)
+
+
+func _fall(delta: float) -> void:
+	_fall_speed = minf(_fall_speed + FALL_ACCELERATION * delta, FALL_SPEED)
+	_animator.set_action_pace(0.02)
+	var drift := Vector3.ZERO
+	if is_instance_valid(_target):
+		var gap := _target.global_position - _body.global_position
+		gap.y = 0.0
+		if gap.length() > weapon.blade_end:
+			_direction = gap.normalized()
+			drift = _direction * FALL_REACH
+	_body.drive(drift, _direction, -_fall_speed)
+
+
+## The ground around the blade's end carries the blow to everyone near it.
+func _slam() -> void:
+	_has_slammed = true
+	var cut := maxi(attack.cut_index_at(attack.slam_frame), 0)
+	var power := 0.35 * attack.power + 0.3 * charge
+	if attack.fall_frame >= 0.0:
+		power = lerpf(0.5, 1.0, _fallen())
+	var point := _body.global_position + _direction * weapon.blade_end * 0.95
+	slammed.emit(point, clampf(power, 0.0, 1.0))
+	if attack.slam_radius <= 0.0:
+		return
+	_sphere.radius = attack.slam_radius
+	_query.shape = _sphere
+	_query.transform = Transform3D(Basis.IDENTITY, point + Vector3.UP * 0.6)
+	var struck_ones := _body.get_world_3d().direct_space_state.intersect_shape(_query, 16)
+	_query.shape = _shape
+	for found in struck_ones:
+		var struck := found["collider"] as Node3D
+		var damageable := Damageable.of(struck)
+		if damageable == null or not damageable.is_alive() or struck in _already_cut:
+			continue
+		_already_cut.append(struck)
+		_strike(struck, damageable, cut, point, struck.global_position + Vector3.UP)
+
+
+func _fallen() -> float:
+	return clampf((_fall_from - _body.global_position.y) / HIGHEST_FALL, 0.0, 1.0)
 
 
 func _swing(before: float, delta: float) -> void:
@@ -158,13 +279,14 @@ func _swing(before: float, delta: float) -> void:
 			_close_trail()
 			if cut >= 0:
 				_open_trail()
+				cut_began.emit(cut)
 		if cut < 0:
 			continue
 		var held := _skeleton.global_transform * _blade.at(at / FRAME_RATE)
 		var inner := held * Vector3(0.0, weapon.blade_start, 0.0)
 		var tip := held * Vector3(0.0, weapon.blade_end, 0.0)
-		if _trail != null:
-			_trail.add_blade(inner, tip, delta * (1.0 - float(substep) / SUBSTEPS))
+		if _trail != null and substep == SUBSTEPS:
+			_trail.add_blade(inner, tip)
 		if _stop_left <= 0.0:
 			_cut_through(inner, tip, cut)
 		_last_tip = tip
@@ -192,6 +314,8 @@ func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, t
 	hit.is_melee = true
 	hit.damage = attack.damage[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
 	hit.daze = attack.daze[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
+	if attack.fall_frame >= 0.0:
+		hit.damage *= lerpf(1.0, FALL_DAMAGE, _fallen())
 	hit.impact = attack.impact
 	hit.hit_stop = attack.hit_stop
 	var middle := struck.global_position + Vector3.UP

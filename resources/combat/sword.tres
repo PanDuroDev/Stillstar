@@ -54,6 +54,7 @@ hit_stop = 0.09
 shake = 0.4
 charge_frame = -1.0
 reach_assist = 1.0
+power = 1
 
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("3_attack")
@@ -71,6 +72,7 @@ hit_stop = 0.1
 shake = 0.45
 charge_frame = 14.0
 reach_assist = 2.0
+power = 1
 
 [sub_resource type="Resource" id="Dash"]
 script = ExtResource("3_attack")
@@ -88,6 +90,7 @@ hit_stop = 0.07
 shake = 0.35
 charge_frame = -1.0
 reach_assist = 1.5
+power = 1
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("3_attack")
@@ -105,6 +108,29 @@ hit_stop = 0.16
 shake = 1.0
 charge_frame = -1.0
 reach_assist = 3.5
+power = 2
+slam_frame = 60.0
+slam_radius = 3.0
+
+[sub_resource type="Resource" id="Plunge"]
+script = ExtResource("3_attack")
+clip = &"Sword_Finisher"
+start_frame = 26.0
+end_frame = 112.0
+chain_frame = 80
+speed = 1.4
+cuts = PackedVector2Array(53, 62)
+damage = PackedFloat32Array(85)
+daze = PackedFloat32Array(24)
+impact = 2
+knockback = 3.0
+hit_stop = 0.12
+shake = 0.7
+reach_assist = 0.0
+power = 2
+slam_frame = 59
+slam_radius = 2.6
+fall_frame = 46
 
 [resource]
 script = ExtResource("1_weapon")
@@ -121,3 +147,4 @@ combo = Array[ExtResource("3_attack")]([SubResource("Combo1"), SubResource("Comb
 heavy = SubResource("Heavy")
 dash = SubResource("Dash")
 ultimate = SubResource("Ultimate")
+plunge = SubResource("Plunge")

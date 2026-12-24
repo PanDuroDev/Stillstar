@@ -4,6 +4,8 @@ extends MeshInstance3D
 
 const LIFETIME := 0.16
 const FADE_TIME := 0.14
+## Points drawn between two blade positions, so a fast cut stays round.
+const SMOOTHING := 6
 const SHADER := preload("res://resources/shaders/slash_trail.gdshader")
 
 var _inner := PackedVector3Array()
@@ -65,10 +67,13 @@ func _redraw() -> void:
 		&"strength", 1.0 - _closing / FADE_TIME
 	)
 	sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for index in range(_born.size()):
-		var newness := clampf(1.0 - (_clock - _born[index]) / LIFETIME, 0.0, 1.0)
+	for step in range((_born.size() - 1) * SMOOTHING + 1):
+		var at := float(step) / SMOOTHING
+		var index := mini(int(at), _born.size() - 2)
+		var born := lerpf(_born[index], _born[index + 1], at - index)
+		var newness := clampf(1.0 - (_clock - born) / LIFETIME, 0.0, 1.0)
 		sheet.surface_set_uv(Vector2(newness, 0.0))
-		sheet.surface_add_vertex(_inner[index])
+		sheet.surface_add_vertex(SwingArc.curve_through(_inner, at))
 		sheet.surface_set_uv(Vector2(newness, 1.0))
-		sheet.surface_add_vertex(_outer[index])
+		sheet.surface_add_vertex(SwingArc.curve_through(_outer, at))
 	sheet.surface_end()

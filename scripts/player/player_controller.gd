@@ -2,6 +2,9 @@ class_name PlayerController
 extends CharacterBody3D
 ## Baseline third-person movement. Input is camera-relative and uses project actions.
 
+## The feet met the ground after a fall, at this many metres per second.
+signal landed(speed: float)
+
 @export var movement_config: PlayerMovementConfig
 @export var camera_rig_path: NodePath = ^"CameraRig"
 @export var terrain_path: NodePath = ^"../../Regions/ValidationMeadow/TerrainRoot/Terrain3D"
@@ -24,6 +27,7 @@ var speed_scale: float = 1.0
 var _is_driven: bool = false
 var _drive_velocity := Vector3.ZERO
 var _drive_facing := Vector3.ZERO
+var _drive_vertical: float = NAN
 var _capsule_shape: CapsuleShape3D
 var _current_height: float = 1.8
 var _is_crouched: bool = false
@@ -154,7 +158,11 @@ func is_swimming() -> bool:
 
 ## An action such as an attack or a dodge moves the body for the next physics tick.
 ## Walking and jumping wait until nothing drives it. A direction turns the character fast.
-func drive(horizontal_velocity: Vector3, direction := Vector3.ZERO) -> void:
+## Without a vertical speed, gravity stays in charge.
+func drive(
+	horizontal_velocity: Vector3, direction := Vector3.ZERO, vertical_speed: float = NAN
+) -> void:
+	_drive_vertical = vertical_speed
 	_is_driven = true
 	_drive_velocity = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
 	_drive_facing = direction
@@ -174,6 +182,11 @@ func wish_direction() -> Vector3:
 ## Where the visible character looks, level with the ground.
 func facing_direction() -> Vector3:
 	return -_visual_root.global_basis.z
+
+
+## A jump was pressed a moment ago and has not happened yet.
+func is_jump_waiting() -> bool:
+	return _jump_buffer_left > 0.0
 
 
 func respawn() -> void:
@@ -240,6 +253,8 @@ func _physics_process(delta: float) -> void:
 		Input.is_action_just_released("jump"),
 		movement_config.jump_cut_multiplier
 	)
+	if is_driven and is_finite(_drive_vertical):
+		velocity.y = _drive_vertical
 	if _is_swimming:
 		velocity.y = calculate_buoyancy(
 			previous_vertical_velocity, water_depth, movement_config.float_depth, delta,
@@ -248,7 +263,11 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor() and velocity.y <= 0.0:
 		_try_step_up(horizontal_velocity * delta)
+	var was_in_air := not is_on_floor()
+	var fall_speed := -velocity.y
 	move_and_slide()
+	if was_in_air and is_on_floor() and not _is_swimming:
+		landed.emit(fall_speed)
 
 	if should_respawn(global_position.y, movement_config.respawn_height):
 		_place_at_spawn()

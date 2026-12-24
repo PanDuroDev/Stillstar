@@ -141,9 +141,10 @@ func _draw_crosshair(middle: Vector2) -> void:
 	var spread := Gunplay.spread_for(_combat.weapon, gun.is_aiming, gun.added_spread)
 	var pixels := middle.y / tan(deg_to_rad(camera.fov * 0.5)) * tan(deg_to_rad(spread))
 	var gap := pixels + 5.0
+	var tone := RED if gun.is_raised() and gun.is_on_target else Color.WHITE
 	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		_canvas.draw_line(middle + way * gap, middle + way * (gap + 9.0), INK, 5.0)
-		_canvas.draw_line(middle + way * gap, middle + way * (gap + 9.0), Color.WHITE, 2.0)
+		_canvas.draw_line(middle + way * gap, middle + way * (gap + 9.0), tone, 2.0)
 	_canvas.draw_circle(middle, 2.0, LIME)
 	if _hit_left > 0.0:
 		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:

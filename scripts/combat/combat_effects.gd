@@ -8,6 +8,14 @@ enum Shape { DISC, STAR, RING, STREAK }
 const GROUP := &"combat_effects"
 const GLOW := preload("res://resources/shaders/combat_glow.gdshader")
 const SOUND_FOLDER := "res://assets/audio/combat/%s.wav"
+const PILLAR := preload("res://resources/shaders/energy_pillar.gdshader")
+const SHOCK := preload("res://resources/shaders/ground_shock.gdshader")
+const DUST := preload("res://resources/shaders/dust_puff.gdshader")
+const SCREEN := preload("res://resources/shaders/screen_impact.gdshader")
+const DUST_COLOR := Color(0.93, 0.9, 0.82)
+const STONE_COLOR := Color(0.42, 0.36, 0.33)
+## The two-tone picture of the greatest blows lasts only this long.
+const IMPACT_TIME := 0.07
 const VOICES := 12
 const LIME := Color(0.72, 1.0, 0.1)
 const VIOLET := Color(0.55, 0.3, 1.0)
@@ -17,6 +25,14 @@ var _sounds: Dictionary[StringName, AudioStream] = {}
 var _voices: Array[AudioStreamPlayer3D] = []
 var _next_voice: int = 0
 var _quad := QuadMesh.new()
+var _dust_material: ShaderMaterial
+var _screen: ColorRect
+var _screen_material: ShaderMaterial
+var _screen_lines: float = 0.0
+var _screen_seconds: float = 1.0
+var _screen_left: float = 0.0
+var _impact: float = 0.0
+var _impact_left: float = 0.0
 
 
 ## Finds the shared effects node, or adds one beside the running scene.
@@ -40,6 +56,186 @@ func _ready() -> void:
 		voice.max_distance = 90.0
 		add_child(voice)
 		_voices.append(voice)
+	_dust_material = ShaderMaterial.new()
+	_dust_material.shader = DUST
+	var layer := CanvasLayer.new()
+	layer.layer = 0
+	add_child(layer)
+	_screen_material = ShaderMaterial.new()
+	_screen_material.shader = SCREEN
+	_screen = ColorRect.new()
+	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.material = _screen_material
+	_screen.visible = false
+	layer.add_child(_screen)
+
+
+func _process(delta: float) -> void:
+	if not _screen.visible:
+		return
+	_screen_left = maxf(_screen_left - delta, 0.0)
+	_impact_left = maxf(_impact_left - delta, 0.0)
+	_screen.visible = _screen_left > 0.0 or _impact_left > 0.0
+	_screen_material.set_shader_parameter(&"lines", _screen_lines * _screen_left / _screen_seconds)
+	_screen_material.set_shader_parameter(&"impact", _impact if _impact_left > 0.0 else 0.0)
+	_screen_material.set_shader_parameter(&"aspect", _screen.size.x / maxf(_screen.size.y, 1.0))
+
+
+## Speed lines, and with an impact above 0 a single two-tone picture.
+func screen(lines: float, impact: float, seconds: float) -> void:
+	if lines >= _screen_lines * _screen_left / _screen_seconds:
+		_screen_lines = lines
+		_screen_seconds = seconds
+		_screen_left = seconds
+	if impact > 0.0:
+		_impact = impact
+		_impact_left = IMPACT_TIME
+	_screen.visible = true
+
+
+func ground_below(point: Vector3, depth: float) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(point, point + Vector3.DOWN * depth, 1)
+	for body: Node in get_tree().get_nodes_in_group(&"player"):
+		query.exclude = [(body as CollisionObject3D).get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func ground_shock(point: Vector3, normal: Vector3, size: float, seconds: float) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = SHOCK
+	material.set_shader_parameter(&"seed", randf() * 40.0)
+	var sheet := _shape(PlaneMesh.new(), material, seconds)
+	sheet.global_transform = Transform3D(
+		Basis(Quaternion(Vector3.UP, normal)).scaled_local(Vector3.ONE * size * 0.5), point + normal * 0.06
+	)
+
+
+func pillar(point: Vector3, radius: float, height: float, color: Color, seconds: float) -> void:
+	var tube := CylinderMesh.new()
+	tube.top_radius = radius * 1.25
+	tube.bottom_radius = radius
+	tube.height = height
+	tube.cap_top = false
+	tube.cap_bottom = false
+	var material := ShaderMaterial.new()
+	material.shader = PILLAR
+	material.set_shader_parameter(&"color", color)
+	_shape(tube, material, seconds).global_position = point + Vector3.UP * height * 0.5
+
+
+## A mesh whose shader plays from progress 0 to 1 and then goes.
+func _shape(mesh: Mesh, material: ShaderMaterial, seconds: float) -> MeshInstance3D:
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = mesh
+	sheet.material_override = material
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet)
+	var tween := sheet.create_tween()
+	tween.tween_method(
+		func(value: float) -> void: material.set_shader_parameter(&"progress", value), 0.0, 1.0, seconds
+	)
+	tween.tween_callback(sheet.queue_free)
+	return sheet
+
+
+func light(point: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.light_color = color.lightened(0.3)
+	lamp.light_energy = energy
+	lamp.omni_range = reach
+	add_child(lamp)
+	lamp.global_position = point
+	var tween := lamp.create_tween()
+	tween.tween_property(lamp, ^"light_energy", 0.0, seconds).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(lamp.queue_free)
+
+
+func spray_dust(
+	point: Vector3, along: Vector3, size: float, count: int, mesh_scale: float = 1.0
+) -> void:
+	var puff := QuadMesh.new()
+	puff.size = Vector2.ONE * mesh_scale
+	puff.material = _dust_material
+	var spray := _spray(puff, point, along, count, 0.6)
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	spray.emission_sphere_radius = size * 0.25
+	spray.spread = 80.0
+	spray.initial_velocity_min = size * 1.6
+	spray.initial_velocity_max = size * 3.6
+	spray.damping_min = size * 4.0
+	spray.damping_max = size * 6.0
+	spray.gravity = Vector3.UP * 0.5
+	spray.scale_amount_min = 0.3 + size * 0.18
+	spray.scale_amount_max = 0.5 + size * 0.4
+	spray.color = DUST_COLOR
+
+
+func spray_stones(
+	point: Vector3, along: Vector3, size: float, count: int, mesh_scale: float = 1.0
+) -> void:
+	var stone := PrismMesh.new()
+	stone.size = Vector3(0.12, 0.1, 0.1) * mesh_scale
+	var material := StandardMaterial3D.new()
+	material.albedo_color = STONE_COLOR
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	stone.material = material
+	var spray := _spray(stone, point, along, count, 0.8)
+	spray.spread = 55.0
+	spray.initial_velocity_min = 2.5
+	spray.initial_velocity_max = 2.5 + size * 1.1
+	spray.gravity = Vector3.DOWN * 13.0
+	spray.angular_velocity_min = -500.0
+	spray.angular_velocity_max = 500.0
+	spray.scale_amount_min = 0.5
+	spray.scale_amount_max = 1.7
+
+
+func spray_sparks(
+	point: Vector3, along: Vector3, speed: float, count: int, color: Color, mesh_scale: float = 1.0
+) -> void:
+	var needle := BoxMesh.new()
+	needle.size = Vector3(0.025, 0.34, 0.025) * mesh_scale
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color.lightened(0.45)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	needle.material = material
+	var spray := _spray(needle, point, along, count, 0.4)
+	spray.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)
+	spray.spread = 60.0
+	spray.initial_velocity_min = speed * 0.7
+	spray.initial_velocity_max = speed * 1.9
+	spray.damping_min = speed
+	spray.damping_max = speed * 2.0
+	spray.gravity = Vector3.DOWN * 6.0
+
+
+func _spray(mesh: Mesh, point: Vector3, along: Vector3, count: int, seconds: float) -> CPUParticles3D:
+	var spray := CPUParticles3D.new()
+	spray.mesh = mesh
+	spray.amount = maxi(count, 1)
+	spray.lifetime = seconds
+	spray.lifetime_randomness = 0.4
+	spray.one_shot = true
+	spray.explosiveness = 1.0
+	spray.direction = along
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 0.7))
+	shrink.add_point(Vector2(0.2, 1.0))
+	shrink.add_point(Vector2(1.0, 0.25))
+	spray.scale_amount_curve = shrink
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color.WHITE)
+	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	spray.color_ramp = ramp
+	add_child(spray)
+	spray.global_position = point
+	# Emission begins as the node enters the tree, before its place and speed are set.
+	spray.restart.call_deferred()
+	get_tree().create_timer(seconds * 1.5).timeout.connect(spray.queue_free)
+	return spray
+
 
 
 func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> void:

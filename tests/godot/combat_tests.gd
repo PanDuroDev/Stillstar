@@ -16,28 +16,39 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_test_damage_rules()
-	_test_scatter()
+	# Each part stands alone, so parts can run side by side; without a name all of them run.
+	var wanted := OS.get_cmdline_user_args()
 	await _build_arena()
-	_test_weapon_resources()
-	_test_blade_faces_forward()
-	for index in range(2):
-		await _test_combo(index)
-		await _test_heavy(index)
-		await _test_blade_misses_far_target(index)
-		await _test_melee_ultimate(index)
-	for index in range(2, 4):
-		await _test_gun(index)
-		await _test_gun_ultimate(index)
-	await _test_semi_automatic()
-	await _test_wall_stops_bullets()
-	await _test_dodge()
-	await _test_perfect_dodge()
-	await _test_parry()
-	await _test_enemy_blow_lands()
-	await _test_daze_and_break()
-	await _test_fall_and_return()
-	await _test_sheathing()
+	if wanted.is_empty() or "blades" in wanted:
+		for index in range(2):
+			await _test_combo(index)
+			await _test_heavy(index)
+			await _test_blade_misses_far_target(index)
+			await _test_melee_ultimate(index)
+			await _test_air_combo(index)
+			await _test_plunge(index)
+	if wanted.is_empty() or "guns" in wanted:
+		for index in range(2, 4):
+			await _test_gun(index)
+			await _test_gun_ultimate(index)
+			await _test_aim(index)
+		await _test_semi_automatic()
+		await _test_wall_stops_bullets()
+	if wanted.is_empty() or "rules" in wanted:
+		_test_damage_rules()
+		_test_scatter()
+		_test_weapon_resources()
+		_test_blade_faces_forward()
+		await _test_camera_motion()
+		await _test_dodge()
+		await _test_dodge_limits()
+		await _test_perfect_dodge()
+		await _test_parry()
+		await _test_enemy_blow_lands()
+		await _test_daze_and_break()
+		await _test_fall_and_return()
+		await _test_sheathing()
+	_expect(_assertion_count > 0, "a known part was asked for")
 
 	print("Combat tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
@@ -82,7 +93,7 @@ func _build_arena() -> void:
 
 ## Everyone fresh, the target straight ahead at a distance.
 func _reset(distance: float, weapon: int, is_passive: bool = true) -> void:
-	for action: String in ["primary_action", "secondary_action", "move_forward", "sprint"]:
+	for action: String in ["primary_action", "secondary_action", "move_forward", "sprint", "jump"]:
 		_press(action, false)
 	CombatClock.reset()
 	_combat.gunplay.interrupt()
@@ -170,7 +181,7 @@ func _test_weapon_resources() -> void:
 	for weapon in _combat.weapons:
 		_expect(weapon.is_valid(), "%s is complete" % weapon.id)
 		var clips: Array[StringName] = [weapon.idle_clip, weapon.run_clip]
-		for attack: AttackData in weapon.combo + [weapon.heavy, weapon.dash, weapon.ultimate] as Array[AttackData]:
+		for attack: AttackData in weapon.combo + [weapon.heavy, weapon.dash, weapon.ultimate, weapon.plunge] as Array[AttackData]:
 			if attack == null:
 				continue
 			clips.append(attack.clip)
@@ -187,7 +198,7 @@ func _test_blade_faces_forward() -> void:
 	for weapon in _combat.weapons:
 		if weapon.is_gun():
 			continue
-		for attack: AttackData in weapon.combo + [weapon.heavy, weapon.dash, weapon.ultimate] as Array[AttackData]:
+		for attack: AttackData in weapon.combo + [weapon.heavy, weapon.dash, weapon.ultimate, weapon.plunge] as Array[AttackData]:
 			var blade := ClipSampler.new(_combat.animator.clip(attack.clip), _combat._skeleton, &"Weapon")
 			for cut in attack.cuts:
 				var reach := -INF
@@ -249,6 +260,82 @@ func _test_melee_ultimate(index: int) -> void:
 		total += amount
 	_expect(is_equal_approx(_lost(), total), "%s ultimate: lost %.0f of %.0f" % [_combat.weapon.id, _lost(), total])
 	_expect(_combat.energy == 0.0, "the ultimate spends all energy")
+
+
+func _test_air_combo(index: int) -> void:
+	await _reset(2.2, index)
+	await _tap("jump")
+	await _wait(10)
+	var weapon := _combat.weapons[index]
+	var expected := 0.0
+	for step in range(PlayerCombat.AIR_HITS):
+		_expect(not _player.is_on_floor(), "%s air hit %d is in the air" % [weapon.id, step + 1])
+		await _tap("primary_action")
+		for _frame in range(120):
+			if _combat.strike.attack == weapon.combo[step] and _combat.strike.can_chain():
+				break
+			await physics_frame
+		expected += weapon.combo[step].damage[0] * PlayerCombat.AIR_DAMAGE
+		_expect(absf(_lost() - expected) < 0.1, "%s air hit %d: lost %.0f of %.0f" % [weapon.id, step + 1, _lost(), expected])
+	await _until_free()
+	await _wait(60)
+	_expect(_player.is_on_floor(), "the player comes down again")
+
+
+func _test_plunge(index: int) -> void:
+	var weapon := _combat.weapons[index]
+	var results := PackedFloat32Array()
+	for height: float in [1.0, 9.0]:
+		await _reset(2.4, index)
+		_player.global_position.y = height
+		await _wait(2)
+		await _tap("secondary_action")
+		_expect(_combat.strike.attack == weapon.plunge, "%s falls on a heavy press in the air" % weapon.id)
+		await _until_free()
+		_expect(_player.is_on_floor(), "%s ends on the ground" % weapon.id)
+		results.append(_lost())
+	_expect(results[0] >= weapon.plunge.damage[0], "%s falling attack lands: %.0f" % [weapon.id, results[0]])
+	_expect(results[1] > results[0] * 1.3, "a higher fall strikes harder: %.0f and %.0f" % [results[0], results[1]])
+
+
+## The crosshair finds the target when the gun is raised, stays there when locked, and the
+## view sinks back after the kick.
+func _test_aim(index: int) -> void:
+	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
+	for spot: Vector2 in [Vector2(3, 0), Vector2(10, 0), Vector2(25, 0), Vector2(10, 4)]:
+		for is_locked: bool in [false, true]:
+			await _reset(spot.x, index)
+			_sentinel.set_physics_process(false)
+			_sentinel.global_position = Vector3(1.5, spot.y, -spot.x)
+			_combat.gunplay._rounds[_combat.weapon.id] = _combat.weapon.magazine_size
+			rig._yaw = 0.0
+			rig._pitch = -12.0
+			await _wait(10)
+			if is_locked:
+				_combat.toggle_lock()
+			_press("secondary_action", true)
+			await _wait(40)
+			var hits := 0
+			for _shot in range(6):
+				var before := _lost()
+				await _tap("primary_action")
+				await _wait(18)
+				hits += int(_lost() > before)
+			_expect(hits >= 5, "%s aimed at %s, locked %s: %d of 6" % [_combat.weapon.id, spot, is_locked, hits])
+			_combat.lock_target = null
+			_sentinel.set_physics_process(true)
+	await _reset(12.0, index)
+	_sentinel.global_position.x = 60.0
+	_sentinel._home.x = 60.0
+	_press("secondary_action", true)
+	await _wait(40)
+	var pitch := rig._pitch
+	for _shot in range(4):
+		await _tap("primary_action")
+		await _wait(12)
+	await _wait(60)
+	_expect(absf(rig._pitch - pitch) < 0.2, "the view returns after the kick: %.2f" % (rig._pitch - pitch))
+	_press("secondary_action", false)
 
 
 func _test_gun(index: int) -> void:
@@ -343,6 +430,96 @@ func _blow() -> CombatHit:
 	return hit
 
 
+## The largest turn (degrees), push (metres), and zoom the view shows over some frames.
+func _watch_view(frames: int) -> Vector3:
+	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
+	var most := Vector3.ZERO
+	for _frame in range(frames):
+		await process_frame
+		var steady := rig.motion.steady_transform()
+		var shown := rig._camera.global_transform
+		most.x = maxf(most.x, rad_to_deg(steady.basis.get_rotation_quaternion().angle_to(shown.basis.get_rotation_quaternion())))
+		most.y = maxf(most.y, steady.origin.distance_to(shown.origin))
+		most.z = maxf(most.z, absf(rig.motion.fov_offset()))
+	return most
+
+
+func _test_camera_motion() -> void:
+	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
+	_expect(CameraMotion.felt_at(2.0) == 1.0 and CameraMotion.felt_at(30.0) == 0.0, "shakes fade with distance")
+	await _reset(12.0, 0)
+	await _wait(60)
+	var still := await _watch_view(20)
+	_expect(still.length() < 0.01, "a resting view is still: %s" % still)
+
+	# The kick peaks where it is told to, along its own direction, and comes back.
+	rig.motion.kick(Vector3.DOWN, 0.1)
+	var pushed := await _watch_view(20)
+	_expect(absf(pushed.y - 0.1) < 0.02 and pushed.x < 0.05, "a kick only pushes: %s" % pushed)
+	await _wait(60)
+	_expect((await _watch_view(5)).y < 0.002, "a kick springs back")
+
+	# Shaking must not move the line of aim.
+	var ray := rig.aim_ray()
+	rig.motion.shake(1.0)
+	var bent := 0.0
+	var shaken := 0.0
+	for _frame in range(20):
+		await process_frame
+		bent = maxf(bent, rad_to_deg(ray[1].angle_to(rig.aim_ray()[1])))
+		shaken = maxf(shaken, rad_to_deg(ray[1].angle_to(-rig._camera.global_basis.z)))
+	_expect(shaken > 0.3 and bent < 0.05, "aim is steady in a shake: view %.2f, aim %.3f" % [shaken, bent])
+	await _wait(60)
+
+	var light := await _view_after_blow("primary_action")
+	var heavy := await _view_after_blow("secondary_action")
+	_expect(light.x < 0.4 and light.y > 0.01, "a light hit is a nudge: %s" % light)
+	_expect(heavy.y > light.y * 1.5 and heavy.x > light.x * 1.5, "a heavy hit is much more: %s" % heavy)
+
+	await _reset(12.0, 2)
+	_press("secondary_action", true)
+	await _wait(60)
+	await _tap("primary_action")
+	var shot := await _watch_view(20)
+	_press("secondary_action", false)
+	_expect(shot.x < 0.05 and shot.y > 0.02, "a shot pushes but does not shake: %s" % shot)
+
+	var falls := PackedVector3Array()
+	for height: float in [1.2, 14.0]:
+		await _reset(12.0, -1)
+		_player.global_position.y = height
+		await _wait(3)
+		for _frame in range(240):
+			if _player.is_on_floor():
+				break
+			await physics_frame
+		falls.append(await _watch_view(20))
+	_expect(falls[0].x < 0.05 and falls[0].y > 0.003, "a small drop only dips: %s" % falls[0])
+	_expect(falls[1].x > 0.2 and falls[1].y > falls[0].y * 2.0, "a long fall shakes: %s" % falls[1])
+
+	rig.motion.amount = 0.0
+	rig.motion.shake(1.0)
+	rig.motion.kick(Vector3.UP, 0.2)
+	rig.motion.punch(10.0)
+	_expect((await _watch_view(20)).length() < 0.001, "an amount of 0 keeps the view still")
+	rig.motion.amount = 1.0
+	await _wait(60)
+
+
+func _view_after_blow(command: String) -> Vector3:
+	await _reset(1.9, 0)
+	await _wait(60)
+	await _tap(command)
+	for _frame in range(120):
+		if _lost() > 0.0:
+			break
+		await physics_frame
+	_expect(_lost() > 0.0, "%s lands for the view test" % command)
+	var seen := await _watch_view(20)
+	await _until_free()
+	return seen
+
+
 func _test_dodge() -> void:
 	await _reset(12.0, 0)
 	var start := _player.global_position
@@ -354,6 +531,30 @@ func _test_dodge() -> void:
 	var moved := _player.global_position.distance_to(start)
 	_expect(moved > 2.5 and moved < 7.0, "a dodge covers ground: %.1f m" % moved)
 	_expect(_combat.damageable.take(_blow()) == Damageable.Result.LANDED, "no safety after the dodge")
+
+
+func _test_dodge_limits() -> void:
+	await _reset(12.0, 0)
+	for _press_index in range(2):
+		await _tap("sprint")
+		await _until_free()
+	await _tap("primary_action")
+	await _wait(4)
+	await _tap("sprint")
+	_expect(_combat.action == PlayerCombat.Action.STRIKING, "a dodge that is not ready does not cancel an attack")
+	await _reset(12.0, 0)
+	await _tap("jump")
+	await _wait(10)
+	await _tap("sprint")
+	_expect(_combat.action == PlayerCombat.Action.DODGING, "one dodge in the air")
+	await _until_free()
+	_combat._dodge_count = 0
+	await _tap("sprint")
+	_expect(_combat.action != PlayerCombat.Action.DODGING or _player.is_on_floor(), "but not two")
+	await _reset(12.0, -1)
+	await _tap("sprint")
+	_expect(_combat.action == PlayerCombat.Action.DODGING, "empty hands dodge too")
+	await _until_free()
 
 
 func _test_perfect_dodge() -> void:

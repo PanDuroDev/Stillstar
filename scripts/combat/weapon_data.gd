@@ -20,6 +20,8 @@ extends Resource
 @export var heavy: AttackData
 @export var dash: AttackData
 @export var ultimate: AttackData
+## The heavy attack in the air: a fall that ends in a blow on the ground.
+@export var plunge: AttackData
 
 @export_group("Gun")
 @export var muzzle: Vector3
@@ -68,9 +70,9 @@ func is_valid() -> bool:
 			and magazine_out <= magazine_dropped and magazine_dropped <= magazine_taken
 			and magazine_taken < magazine_seated and ultimate_shots > 0
 		)
-	if combo.is_empty() or heavy == null or dash == null or ultimate == null:
+	if combo.is_empty() or heavy == null or dash == null or ultimate == null or plunge == null:
 		return false
-	for attack: AttackData in combo + [heavy, dash, ultimate] as Array[AttackData]:
+	for attack: AttackData in combo + [heavy, dash, ultimate, plunge] as Array[AttackData]:
 		if attack == null or not attack.is_valid():
 			return false
 	return blade_end > blade_start

@@ -20,11 +20,20 @@ const FRAME_RATE := 60.0
 @export_range(0, 2) var impact: int = 1
 @export var knockback: float = 1.0
 @export_range(0.0, 0.5, 0.01) var hit_stop: float = 0.05
+## The view shakes by the square of this when the blow lands: 0.3 is barely felt.
 @export_range(0.0, 1.0, 0.05) var shake: float = 0.2
 ## The wind-up frame that holds while the button is held; negative cannot charge.
 @export var charge_frame: float = -1.0
 ## Extra distance the attack may cover to reach its target.
 @export_range(0.0, 6.0, 0.1) var reach_assist: float = 1.5
+## How grand the blow looks: 0 only the blade's trail, 1 a crescent, 2 the greatest one.
+@export_range(0, 2) var power: int = 0
+## The frame inside a cut when the blade shakes the ground; negative never does.
+@export var slam_frame: float = -1.0
+## Everyone this near to that point is struck as if by the blade.
+@export_range(0.0, 8.0, 0.1) var slam_radius: float = 0.0
+## A falling attack waits at this frame until the feet touch the ground.
+@export var fall_frame: float = -1.0
 
 
 func cut_index_at(frame: float) -> int:
@@ -45,4 +54,8 @@ func is_valid() -> bool:
 			return false
 		last = cut.y
 	var charge_fits := charge_frame < cuts[0].x and (charge_frame < 0.0 or charge_frame > start_frame)
+	if slam_frame >= 0.0 and cut_index_at(slam_frame) < 0:
+		return false
+	if fall_frame >= 0.0 and (fall_frame <= start_frame or fall_frame >= cuts[0].x):
+		return false
 	return chain_frame >= last and chain_frame <= end_frame and charge_fits

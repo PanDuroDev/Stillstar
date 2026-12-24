@@ -15,6 +15,10 @@ const RAISE_TIME := 0.12
 ## The gun stays up this long after the last shot.
 const LOWER_DELAY := 0.9
 const SPREAD_RECOVERY := 7.0
+## While aiming, a shot this close to a target still finds it.
+const MAGNET_ANGLE := 1.3
+## Nothing nearer than this turns the gun, or it would point sideways.
+const NEAREST_AIM := 2.5
 const LEFT_HAND := &"J_Bip_L_Hand"
 const HOLDING := PoseOverlay.Part.UPPER
 
@@ -23,6 +27,8 @@ var is_aiming: bool = false
 ## The enemy that unaimed shots lean towards; null shoots straight ahead.
 var target: Node3D
 var added_spread: float = 0.0
+## The crosshair rests on a living target.
+var is_on_target: bool = false
 
 var _rounds: Dictionary[StringName, int] = {}
 var _body: PlayerController
@@ -200,13 +206,43 @@ func aim_point() -> Vector3:
 		if is_instance_valid(chosen):
 			return _middle(chosen)
 	if not is_aiming and is_instance_valid(target):
+		is_on_target = true
 		return _middle(target)
 	var ray := _camera_rig.aim_ray()
 	# Start beyond the player, or the camera's own line could end on something behind them.
 	var start := ray[0] + ray[1] * ray[0].distance_to(_body.global_position + Vector3.UP * 1.4)
 	var end := start + ray[1] * weapon.shot_range
 	var found := _trace(start, end)
-	return found["position"] if not found.is_empty() else end
+	is_on_target = not found.is_empty() and Damageable.of(found["collider"]) != null
+	if is_on_target:
+		return found["position"]
+	if is_aiming:
+		var near := _nearly_hit(ray[0], ray[1])
+		if near.is_finite():
+			is_on_target = true
+			return near
+	if found.is_empty():
+		return end
+	return start + ray[1] * maxf(start.distance_to(found["position"]), NEAREST_AIM)
+
+
+## The point on a target that the line passes within MAGNET_ANGLE of.
+func _nearly_hit(origin: Vector3, direction: Vector3) -> Vector3:
+	for candidate: Node3D in _body.get_tree().get_nodes_in_group(PlayerCombat.TARGET_GROUP):
+		var life := Damageable.of(candidate)
+		if life == null or not life.is_alive():
+			continue
+		var low := candidate.global_position + Vector3.UP * 0.4
+		var ends := Geometry3D.get_closest_points_between_segments(
+			origin, origin + direction * weapon.shot_range, low, low + Vector3.UP * 0.95
+		)
+		var gap := ends[0].distance_to(ends[1]) - 0.4
+		if gap < origin.distance_to(ends[0]) * tan(deg_to_rad(MAGNET_ANGLE)):
+			var past_player := origin.distance_to(_body.global_position + Vector3.UP * 1.4)
+			var found := _trace(origin + direction * past_player, ends[1])
+			if found.is_empty() or found["collider"] == candidate:
+				return ends[1]
+	return Vector3.INF
 
 
 func _middle(node: Node3D) -> Vector3:

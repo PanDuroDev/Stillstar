@@ -29,9 +29,9 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 |---|---|---|
 | weapon_1 to weapon_4 | 1, 2, 3, 4 | Draw the sword, greatsword, pistol, or rifle; the same key puts it away |
 | next_weapon | Tab / RB | Draw the next weapon |
-| primary_action | Left Mouse Button / RT | Light combo, or fire |
-| secondary_action | Right Mouse Button / LT | Heavy attack, held to charge; or aim a gun |
-| sprint | Shift / Left stick click | With a weapon out, dodges first and then keeps sprinting |
+| primary_action | Left Mouse Button / RT | Light combo, on the ground or in the air, or fire |
+| secondary_action | Right Mouse Button / LT | Heavy attack, held to charge; a falling attack in the air; or aim a gun |
+| sprint | Shift / Left stick click | Dodges first, once more in each jump, and then keeps sprinting |
 | ultimate | Q / LB | Ultimate, at full energy |
 | reload | R / Y | Reload the gun |
 | lock_on | Middle Mouse Button / D-pad left | Keep the camera on a target |
