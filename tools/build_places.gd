@@ -27,7 +27,7 @@ const OWN_KINDS := ["city", "camp", "leader", "house", "viewpoint", "island", "w
 ## Read from the water itself by everyone who needs them.
 const SKIPPED := ["waterfall", "lake", "ice"]
 const CAMP_NAMES := {
-	"forest": ["Hollow Bough Camp", "Greenwatch", "Owl Post", "Mossgate", "Deepwood Yard", "Fernwall"],
+	"forest": ["Hollow Bough", "Greenwatch", "Owl Post", "Mossgate", "Deepwood Yard", "Fernwall"],
 	"desert": ["Dustmark", "Redledge Camp", "Kiln Post", "Sunscar Yard", "Drywell Fort", "Amber Watch"],
 	"snow": ["Frostgate", "White Post", "Rime Yard", "Coldhorn Camp", "Icefall Watch", "Pale Fort"],
 	"coast": ["Saltwatch", "Driftwood Camp", "Tidewall", "Gull Post", "Foamgate", "Anchor Yard"],
@@ -42,7 +42,7 @@ const CAMP_LIVES := {
 	"snow": ["trooper_squad", "rook"], "coast": ["trooper_squad", "wisp"], "green": ["trooper_squad", "noct"],
 }
 const LEADER_LIVES := ["sovra", "sovra_guard", "vesk_squad", "trooper_squad"]
-const PREFIXES := ["Old", "Silent", "High", "Far", "Lost", "First", "Last", "Low", "Bright"]
+const PREFIXES := ["Old", "Still", "High", "Far", "Lost", "First", "Last", "Low", "Bright"]
 
 var _data: Object
 var _scene: Node3D

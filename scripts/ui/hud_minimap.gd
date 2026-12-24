@@ -141,8 +141,16 @@ func _draw() -> void:
 	if _goal != null:
 		below = MapIcon.distance_text(_here.distance_to(_goal.place()))
 		tone = UiStyle.LIME
-	var letters := 18
+	var letters := letters_for(below)
 	UiStyle.write(self, Vector2((PLATE.size.x - LEAN - UiStyle.text_width(below, letters)) * 0.5, PLATE.end.y + 22.0), below, letters, tone, 7)
+
+
+## The words under the plate stay as wide as the plate, so they never leave the screen.
+static func letters_for(words: String) -> int:
+	var letters := 18
+	while letters > 9 and UiStyle.text_width(words, letters) > PLATE.size.x - LEAN:
+		letters -= 1
+	return letters
 
 
 static func diamond(at: Vector2, reach: float) -> PackedVector2Array:

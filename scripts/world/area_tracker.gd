@@ -22,24 +22,19 @@ const KINDS: Dictionary[ClimateField.Climate, String] = {
 	ClimateField.Climate.DESERT: DESERT, ClimateField.Climate.COAST: COAST,
 }
 ## What a district's land is called, by the climate and the look that tools/plan_world.py gave it.
+## Short, because the small map has room for about fifteen letters.
 const NAMES := {
-	"green": {"Skybell": "Skybell Meadow", "Goldgrass": "Goldgrass Plains", "Blossom": "Blossom Fields", "Windgrass": "Windgrass Downs", "Lavender": "Lavender Fields"},
-	"forest": {"Cedar": "Cedar Woods", "Blossom": "Blossom Woods", "Maple": "Maple Woods", "Glowcap": "Glowcap Hollow", "Bamboo": "Bamboo Grove"},
-	"desert": {"Red Rock": "Red Rock Canyons", "Gold Dune": "Golden Dunes", "Rose Sand": "Rose Sands", "Crystal": "Crystal Barrens"},
-	"snow": {"White Birch": "White Birch Snows", "Blue Ice": "Blue Ice Reaches", "Starfrost": "Starfrost Heights"},
+	"green": {"Skybell": "Skybell Meadow", "Goldgrass": "Goldgrass", "Blossom": "Blossom Fields", "Windgrass": "Windgrass", "Lavender": "Lavender Fields"},
+	"forest": {"Cedar": "Cedar Woods", "Blossom": "Blossom Woods", "Maple": "Maple Woods", "Glowcap": "Glowcap Dell", "Bamboo": "Bamboo Grove"},
+	"desert": {"Red Rock": "Red Canyons", "Gold Dune": "Golden Dunes", "Rose Sand": "Rose Sands", "Crystal": "Crystal Sands"},
+	"snow": {"White Birch": "Birch Snows", "Blue Ice": "Blue Ice", "Starfrost": "Starfrost"},
 }
-const WINDS := ["Eastern", "Southeastern", "Southern", "Southwestern", "Western", "Northwestern", "Northern", "Northeastern"]
-## A district this near the middle of the world is not named after a wind.
-const INNER := 500.0
 
 @export var player_path: NodePath
 
 var area: String = ""
 ## MEADOW, SNOWFIELDS, DESERT, COAST, or CITY.
 var kind: String = ""
-
-## How many districts share a name; those get a wind before it.
-static var _shared: Dictionary[String, int] = {}
 
 var _candidate: String = ""
 var _held: int = 0
@@ -65,19 +60,6 @@ static func kind_at(tree: SceneTree, point: Vector3) -> String:
 static func land_name(point: Vector3) -> String:
 	var climate := ClimateField.strongest(ClimateField.shares(ClimateField.sample(point)))
 	var district := LandscapeBuilder.district_at(point.x, point.z)
-	var name := _plain_name(district, climate)
-	if _shared.is_empty():
-		for other: Dictionary in LandscapeBuilder.plan["districts"]:
-			for each: ClimateField.Climate in KINDS:
-				var found := _plain_name(other, each)
-				_shared[found] = _shared.get(found, 0) + 1
-	var middle := Vector2(district["x"], district["z"])
-	if _shared[name] > 1 and middle.length() > INNER:
-		name = "%s %s" % [WINDS[posmod(roundi(middle.angle() / (TAU / 8.0)), 8)], name]
-	return name
-
-
-static func _plain_name(district: Dictionary, climate: ClimateField.Climate) -> String:
 	match climate:
 		ClimateField.Climate.SNOW: return NAMES["snow"][district["snow"]]
 		ClimateField.Climate.DESERT: return NAMES["desert"][district["desert"]]
