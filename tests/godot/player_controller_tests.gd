@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_horizontal_velocity_math()
 	_test_camera_pitch_clamp()
 	_test_animation_selection()
+	_test_gaits()
 	_test_jump_forgiveness_and_gravity_curve()
 	_test_swimming_rules()
 	_test_player_scene_contract()
@@ -182,7 +183,39 @@ func _test_animation_selection() -> void:
 	_expect(Animator.select_animation(3.0, false, true, true) == &"Swim_Fwd", "Moving in deep water must play the swim stroke.")
 	_expect(Animator.select_animation(0.0, false, true, true) == &"Swim_Idle", "Resting in deep water must tread water.")
 	_expect(is_equal_approx(Animator.playback_speed(&"Idle", 3.0), 1.0), "Idle must play at normal speed.")
-	_expect(Animator.playback_speed(&"Sprint", 7.0) < 1.0, "Gaits must scale to the actual ground speed.")
+	_expect(
+		Animator.playback_speed(&"Sprint", 7.0) > Animator.playback_speed(&"Sprint", 6.5),
+		"Gaits must scale to the actual ground speed."
+	)
+
+
+## The everyday run must stay compact, and each foot must be down when its step sounds.
+func _test_gaits() -> void:
+	var character := (load("res://assets/characters/anime_girl/anime_girl.scn") as PackedScene).instantiate()
+	root.add_child(character)
+	var player := character.get_node("AnimationPlayer") as AnimationPlayer
+	var skeleton := character.get_node("Skeleton3D") as Skeleton3D
+	var feet := [skeleton.find_bone("J_Bip_L_Foot"), skeleton.find_bone("J_Bip_R_Foot")]
+	for gait: StringName in [&"Walk", &"Jog_Fwd", &"Sprint", &"Sword_Run", &"Great_Run", &"Pistol_Run", &"Rifle_Run"]:
+		var landings: Vector2 = Animator.LANDINGS.get(gait, Animator.LANDINGS[&"Jog_Fwd"])
+		player.play(gait)
+		var length := player.current_animation_length
+		var gap := 0.0
+		var lowest := INF
+		for index in range(48):
+			player.seek(length * index / 48.0, true)
+			var left := skeleton.get_bone_global_pose(feet[0]).origin
+			var right := skeleton.get_bone_global_pose(feet[1]).origin
+			gap = maxf(gap, absf(left.z - right.z))
+			lowest = minf(lowest, minf(left.y, right.y))
+		_expect(gap < 0.95, "The legs must not open wide in %s, found %.2f m." % [gait, gap])
+		for foot in range(2):
+			player.seek(length * landings[foot], true)
+			var height := skeleton.get_bone_global_pose(feet[foot]).origin.y - lowest
+			_expect(height < 0.035, "A foot must be down when its step sounds in %s, found %.2f m." % [gait, height])
+	var steps_apart: float = Animator.GAIT_SPEEDS[&"Jog_Fwd"] * player.get_animation(&"Jog_Fwd").length / 2.0
+	_expect(absf(steps_apart - 1.25) < 0.15, "The everyday step must stay near 1.25 m, found %.2f m." % steps_apart)
+	character.free()
 
 
 func _test_camera_pitch_clamp() -> void:

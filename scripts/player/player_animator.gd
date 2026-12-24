@@ -3,13 +3,22 @@ extends Node
 ## Picks and blends the character's animations from the controller's motion.
 ## Combat can take over the whole body for an action, or give the arms a weapon to hold.
 
+## A foot touches the ground: -1 for the left one, 1 for the right one.
+signal stepped(side: float)
+
 @export var animation_player_path: NodePath = ^"../VisualRoot/Character/AnimationPlayer"
 @export_range(0.0, 1.0, 0.01) var blend_time: float = 0.2
 ## Time off the floor before the airborne pose starts, so bumps do not trigger it.
 @export_range(0.0, 0.5, 0.01) var airborne_delay: float = 0.1
 
 ## Ground speed in m/s at which each gait's planted foot does not slide.
-const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 5.87, &"Sprint": 7.94, &"Crouch_Fwd": 0.9}
+const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 2.8, &"Sprint": 6.2, &"Crouch_Fwd": 0.9}
+## Where in each gait the left and the right foot land, as parts of the clip. Every weapon's run
+## has the jog's legs.
+const LANDINGS := {
+	&"Walk": Vector2(0.963, 0.463), &"Jog_Fwd": Vector2(0.04, 0.545),
+	&"Sprint": Vector2(0.985, 0.52), &"Crouch_Fwd": Vector2(0.867, 0.475),
+}
 const WALK_LIMIT := 2.4
 const JOG_LIMIT := 5.8
 const IDLE_LIMIT := 0.15
@@ -19,6 +28,8 @@ var _airborne_time: float = 0.0
 var _was_airborne: bool = false
 var _stance: WeaponData
 var _action: StringName
+var _gait: StringName
+var _phase: float = 0.0
 var _action_speed: float = 1.0
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
@@ -118,6 +129,7 @@ func end_action() -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_acting():
+		_gait = &""
 		_airborne_time = 0.0
 		_was_airborne = false
 		_update_arms(_action)
@@ -145,9 +157,8 @@ func _physics_process(delta: float) -> void:
 	if _stance != null:
 		if animation == &"Idle":
 			animation = _stance.idle_clip
-		elif animation == &"Jog_Fwd" or animation == &"Sprint":
+		elif animation == &"Jog_Fwd":
 			animation = _stance.run_clip
-			speed = playback_speed(&"Jog_Fwd", ground_speed)
 		# A raised gun keeps facing its target, so walking away from it runs the legs backwards.
 		if ground_speed > IDLE_LIMIT and motion.dot(_controller.facing_direction()) < -0.2 * ground_speed:
 			speed = -speed
@@ -155,6 +166,32 @@ func _physics_process(delta: float) -> void:
 		_animation_player.play(animation, blend_time)
 	_animation_player.speed_scale = speed
 	_update_arms(animation)
+	_feel_steps(animation)
+
+
+## Tells when a foot lands, so that its sound and dust come with the picture.
+func _feel_steps(animation: StringName) -> void:
+	var gait := &"Jog_Fwd" if _stance != null and animation == _stance.run_clip else animation
+	var length := _animation_player.current_animation_length
+	var phase := _animation_player.current_animation_position / length if length > 0.0 else 0.0
+	var before := _phase
+	var is_same := gait == _gait
+	_gait = gait
+	_phase = phase
+	if not is_same or not LANDINGS.has(gait):
+		return
+	# The shorter way around the loop, since a weapon's run can also play backwards.
+	var moved := wrapf(phase - before, -0.5, 0.5)
+	var landings: Vector2 = LANDINGS[gait]
+	for foot in range(2):
+		var ahead := fposmod((landings[foot] - before) * signf(moved), 1.0)
+		if ahead > 0.0 and ahead <= absf(moved):
+			stepped.emit(-1.0 if foot == 0 else 1.0)
+
+
+## True while the legs play a gait whose landings are known.
+func has_steps() -> bool:
+	return LANDINGS.has(_gait)
 
 
 ## Clips made for the weapon already hold it; in every other clip the arms copy its stance.
@@ -167,6 +204,11 @@ func _update_arms(animation: StringName) -> void:
 	)
 	if holds_weapon:
 		overlay.hide_clip(0.12)
+	elif animation == &"Sprint":
+		# The arms run too: the same step of the weapon's own run.
+		var run := clip(_stance.run_clip)
+		overlay.show_clip(run, PoseOverlay.Part.ARMS, 0.12)
+		overlay.time = run.length * _animation_player.current_animation_position / clip(animation).length
 	else:
 		overlay.show_clip(clip(_stance.idle_clip), PoseOverlay.Part.ARMS, 0.12)
 		overlay.time = 0.0

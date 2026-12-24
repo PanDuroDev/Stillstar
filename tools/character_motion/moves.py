@@ -181,6 +181,37 @@ def limb(m, places, upper, lower, end, target, pole=None):
     return tip
 
 
+def compact(m, stride, knee, bob, rise, swing):
+    """The same gait with shorter, lower steps. A planted foot still moves at one speed, `stride`
+    times the old one. knee: how high in metres an ankle may swing. bob scales the hips' rise and
+    fall, and rise lifts them, since shorter steps need less bend. swing scales the turning of
+    hips, back, and arms."""
+    m = m.copy()
+    height = m.hips[:-1, 1].mean()
+    m.hips[:, 1] = height + rise + (m.hips[:, 1] - height) * bob
+    level = {}
+    for side in "LR":
+        path = m.feet[side]
+        middle, floor = m.hips[:-1, 2].mean(), path[:, 1].min()
+        path[:, 2] = middle + (path[:, 2] - middle) * stride
+        # Low heights stay as they are, so the heel still peels off the ground before the foot leaves.
+        up = path[:, 1] - floor
+        level[side] = 1 / (1 + np.maximum(0, up.max() / knee - 1) * up / up.max())
+        path[:, 1] = floor + up * level[side]
+    calm = m.copy()
+    still = np.broadcast_to((1.0, 0, 0, 0), (len(m), 4))
+    for name in ORDER:
+        above = PARENT[name]
+        if name.startswith(("Foot", "Toe")):
+            calm.rot[name] = slerp(still, steady(m.rot[name]), level[name[-1]])
+            continue
+        local = steady(m.rot[name] if above is None else mul(inv(m.rot[above]), m.rot[name]))
+        if "Leg" not in name:
+            local = slerp(np.broadcast_to(unit(local[:-1].mean(0)), local.shape), local, np.full(len(m), swing))
+        calm.rot[name] = local if above is None else mul(calm.rot[above], local)
+    return calm
+
+
 def plant(m):
     """Puts the ankles exactly where the animator had them, so planted feet do not slide."""
     m = m.copy()

@@ -137,7 +137,8 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - moves.py holds the editing tools: cut, retime, join, layer, plant the feet, and place hands on a weapon.
 - hands.py closes the fingers and thumb around whatever the hand holds, using lengths measured from the character's hand mesh.
 - moves.py also keeps weapons and free hands out of the trunk and legs, and returns a weapon to its guard on an arc in front of the body. The build stops if a sword or greatsword meets its target with anything but its edge.
-- clips.py is the list of recipes, one per clip.
+- clips.py is the list of recipes, one per clip. COMPACT shortens and lowers the steps of the walk, the jog, and the sprint; the weapons' runs share the jog's legs.
+- PlayerAnimator.LANDINGS says where in each gait a foot lands. The step sound and its dust come at that moment. After a change to COMPACT, update SPEEDS, GAIT_SPEEDS, and LANDINGS too.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - weapon_designs.py builds twelve original anime-style designs (four weapons in three styles) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.

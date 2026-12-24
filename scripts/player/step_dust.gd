@@ -1,12 +1,13 @@
 class_name StepDust
 extends Node
 ## The sound of every footfall and swimming stroke, splashes, and the dust that running feet
-## raise. Wading raises none.
+## raise. Wading raises none. Steps come from the animation, at the moment a foot lands; a body
+## that a combat action carries along steps by distance.
 
 ## Slower than this is a walk.
 const RUN_SPEED := 3.2
 const SPRINT_SPEED := 6.0
-## Metres between two footfalls.
+## Metres between two footfalls of a body that no gait moves.
 const RUN_STRIDE := 1.25
 const SPRINT_STRIDE := 1.7
 const WALK_STRIDE := 0.78
@@ -35,10 +36,13 @@ var _was_swimming: bool = false
 var _fall_speed: float = 0.0
 
 @onready var _body: PlayerController = get_parent() as PlayerController
+@onready var _animator: PlayerAnimator = get_node_or_null(^"../PlayerAnimator") as PlayerAnimator
 
 
 func _ready() -> void:
 	_body.landed.connect(_on_landed)
+	if _animator != null:
+		_animator.stepped.connect(_on_stepped)
 
 
 func _physics_process(delta: float) -> void:
@@ -52,18 +56,30 @@ func _physics_process(delta: float) -> void:
 			_travelled = 0.0
 			CombatEffects.of(self).play_sound(&"swim", _body.global_position)
 		return
-	if speed < SHUFFLE_SPEED or not _body.is_on_floor():
+	if speed < SHUFFLE_SPEED or not _body.is_on_floor() or (_animator != null and _animator.has_steps()):
 		_travelled = 0.0
 		return
-	var is_sprinting := speed > SPRINT_SPEED
 	_travelled += speed * delta
+	if _travelled >= (SPRINT_STRIDE if speed > SPRINT_SPEED else WALK_STRIDE if speed < RUN_SPEED else RUN_STRIDE):
+		_travelled = 0.0
+		_side = -_side
+		_step(motion, _side)
+
+
+func _on_stepped(side: float) -> void:
+	var motion := _body.get_real_velocity()
+	motion.y = 0.0
+	if motion.length() >= SHUFFLE_SPEED and _body.is_on_floor() and not _body.is_swimming():
+		_side = side
+		_step(motion, side)
+
+
+func _step(motion: Vector3, side: float) -> void:
+	var speed := motion.length()
+	var is_sprinting := speed > SPRINT_SPEED
 	var is_walking := speed < RUN_SPEED
-	if _travelled < (SPRINT_STRIDE if is_sprinting else WALK_STRIDE if is_walking else RUN_STRIDE):
-		return
-	_travelled = 0.0
-	_side = -_side
 	var way := motion / speed
-	var foot := _body.global_position + way.cross(Vector3.UP) * FOOT_WIDTH * _side - way * 0.15
+	var foot := _body.global_position + way.cross(Vector3.UP) * FOOT_WIDTH * side - way * 0.15
 	_sound_step(foot, SPRINT_LEVEL if is_sprinting else _quiet_level() if is_walking else 0.0)
 	if is_walking:
 		return
