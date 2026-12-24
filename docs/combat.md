@@ -104,12 +104,12 @@ To add a target, give a physics body on layer 3 a Damageable child and the group
 
 ## Sounds
 
-tools/build_sounds.py synthesizes every sound from noise and sine waves, then runs it through SoundCraft for tone and compression:
+tools/build_sounds.py synthesizes every sound; nothing is sampled. The older recipes stack noise and sine waves and run through SoundCraft for tone and compression. The layered ones (sound_layers.py) are struck bodies, moving air, and small collisions, and need only numpy:
 
     python tools/build_sounds.py --soundcraft path/to/soundcraft-cli [name ...]
 
 - A blow is a stack: a crack that says when, a body that says how heavy, and a low thump. A gun adds its mechanism and an energy discharge.
-- The files have no room in them. Early, dense reflections make a place sound closed. In the open, loud sounds only come back late, thin, and sparse, around 1 kHz: SoundBank plays tail_open or tail_city after them, and in a city the World bus adds two short echoes off the fronts of the street.
+- The files have no room in them. SoundSpace feels for the place around the camera and sends every sound of the world to the reverb of that land; after loud sounds SoundBank also plays tail_<land>. See [sound.md](sound.md).
 - The air of an area is a loop of what never stops, and calls placed by chance 14 to 45 m around the player every 2 to 7 seconds: gusts, cracking ice, breaking waves, groaning metal. Animals are never part of the air: each is heard from its own place (see [wildlife.md](wildlife.md)). Two areas cross over in 4 seconds at equal power.
 - Water is made of bubbles, whose pitch is 3.26 / radius in metres. Falling in, climbing out, wading, and swimming have their sounds, and WaterSound follows the nearest river, with one voice to each side of the ear, and the nearest waterfall.
 - The pitch of a swing is that of real air vortices, 0.2 x speed / thickness, so the thick greatsword sounds lower than the sword.

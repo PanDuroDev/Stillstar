@@ -118,7 +118,7 @@ func _ready() -> void:
 	strike.tree_struck.connect(_on_tree_struck)
 	gunplay.struck_world.connect(_on_world_shot)
 	gunplay.fired.connect(_on_fired)
-	gunplay.reloaded.connect(func() -> void: _play(&"reload_seat"))
+	gunplay.reloaded.connect(func() -> void: _play(&"reload_seat", _attachment.global_position))
 	damageable.guard = _guard
 	damageable.damaged.connect(_on_hurt)
 	damageable.died.connect(_on_fell)
@@ -204,7 +204,7 @@ func equip(index: int) -> void:
 	if weapon != null:
 		_model = WeaponModel.new(weapon)
 		_attachment.add_child(_model)
-		_play(weapon.draw_sound)
+		_play(weapon.draw_sound, _attachment.global_position)
 		if weapon.is_gun():
 			gunplay.equip(weapon, _model)
 	else:
@@ -268,7 +268,7 @@ func _start_next() -> void:
 		if _take_command(&"ultimate"):
 			_begin_ultimate()
 		elif _take_command(&"reload") and gunplay.reload():
-			_play(&"reload_out")
+			_play(&"reload_out", _attachment.global_position)
 	elif not body.is_on_floor():
 		if _take_command(&"heavy"):
 			_begin_plunge()
@@ -372,7 +372,7 @@ func _update_strike(delta: float) -> void:
 		_stop_action()
 		return
 	if strike.is_cutting() and not was_cutting:
-		_play(weapon.heavy_swing_sound if strike.attack.impact > 1 else weapon.swing_sound)
+		_follow(_play(weapon.heavy_swing_sound if strike.attack.impact > 1 else weapon.swing_sound, _blade_tip()), _blade_tip)
 	if strike.charge >= 1.0 and not had_charged:
 		_model.flash(1.0)
 		_play(&"charged")
@@ -410,7 +410,7 @@ func _begin_dodge() -> void:
 	_effects.start_dash(_dodge_direction, CombatEffects.VIOLET, DODGE_TIME)
 	animator.play_action(&"Dodge", 0.0, 0.52 / DODGE_TIME, 0.06)
 	animator.set_action_pace(1.0)
-	_play(&"dodge")
+	_follow(_play(&"dodge", _middle()), _middle)
 
 
 func _update_dodge(_delta: float) -> void:
@@ -463,7 +463,7 @@ func _update_gun(delta: float) -> void:
 	var was_reloading := gunplay.is_reloading()
 	gunplay.advance(delta, _is_trigger_held, _was_trigger_pulled, action == Action.FREE)
 	if gunplay.is_reloading() and not was_reloading:
-		_play(&"reload_out")
+		_play(&"reload_out", _attachment.global_position)
 	camera_rig.is_aiming = gunplay.is_aiming and not gunplay.is_reloading()
 
 
@@ -691,6 +691,18 @@ func play_sound(sound: StringName) -> void:
 	_play(sound)
 
 
-func _play(sound: StringName, point := Vector3.INF, volume_db: float = 0.0) -> void:
-	var place := point if point.is_finite() else body.global_position + Vector3.UP
-	CombatEffects.of(self).play_sound(sound, place, volume_db, SoundBank.Rank.PLAYER)
+func _play(sound: StringName, point := Vector3.INF, volume_db: float = 0.0) -> AudioStreamPlayer3D:
+	var place := point if point.is_finite() else _middle()
+	return CombatEffects.of(self).play_sound(sound, place, volume_db, SoundBank.Rank.PLAYER)
+
+
+func _follow(voice: AudioStreamPlayer3D, path: Callable) -> void:
+	CombatEffects.of(self).sounds().follow(voice, path)
+
+
+func _middle() -> Vector3:
+	return body.global_position + Vector3.UP
+
+
+func _blade_tip() -> Vector3:
+	return _attachment.global_transform * Vector3(0.0, weapon.blade_end if weapon != null else 0.0, 0.0)

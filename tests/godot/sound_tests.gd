@@ -24,8 +24,10 @@ func _run() -> void:
 	_test_weapons()
 	_test_enemies()
 	_test_groups()
+	_test_depth()
 	_test_open_air()
 	_test_buses()
+	await _test_space()
 	await _test_bank()
 	await _test_interface()
 	_test_area_loops()
@@ -56,8 +58,8 @@ func _test_every_asked_sound_exists() -> void:
 	for species: StringName in Wildlife.VOICES:
 		for voice: StringName in Wildlife.VOICES[species].values():
 			names[String(voice)] = true
-	for tail in ["tail_open", "tail_city"]:
-		names[tail] = true
+	for land in SoundSpace.LANDS:
+		names["tail_" + land] = true
 	_expect(names.size() >= 28, "The scripts must ask for at least 28 sounds, found %d." % names.size())
 	for sound in names:
 		_has_takes(sound, FEW_TAKES, "A script")
@@ -164,24 +166,77 @@ func _test_groups() -> void:
 		_expect(loop != null and loop.get_length() > 3.0, "%s must be a loop." % file)
 
 
-## Outdoors nothing answers at once: a shot is gone in a fifth of a second, and what the
-## land returns begins only after the shot and stays far below it.
+## The layered sounds are wide, have a sharp front, and lose their highs before their lows.
+func _test_depth() -> void:
+	for sound: StringName in [&"swing_light", &"swing_heavy", &"saw_swing", &"hit_light", &"hit_heavy", &"saw_hit", &"pistol_shot", &"rifle_shot", &"sniper_shot", &"step_grass", &"step_rock", &"dodge"]:
+		_expect((load(SoundBank.FOLDER % [sound, 1]) as AudioStreamWAV).stereo, "%s is near the listener and must be wide." % sound)
+	_expect(not (load(SoundBank.FOLDER % [&"fang_hit", 1]) as AudioStreamWAV).stereo, "The blow of an enemy has one place and must be mono.")
+	_expect(_samples(SoundBank.FOLDER % [&"pistol_shot", 1]).size() > 2 * 48000 * 0.35, "A shot must have a body behind its crack.")
+
+
+## Outdoors nothing answers at once: what the land returns begins after the shot, far below it.
 func _test_open_air() -> void:
-	for sound: StringName in [&"pistol_shot", &"rifle_shot", &"hit_light"]:
-		var samples := _samples(SoundBank.FOLDER % [sound, 1])
-		_expect(samples.size() < 48000 * 0.3, "%s must not ring on like in a room." % sound)
 	var tail := _samples(SoundBank.FOLDER % [&"tail_open", 1])
 	var early := 0.0
-	for index in range(0, 2 * 48 * 60):
+	for index in range(0, 2 * 48 * 40):
 		early = maxf(early, absf(tail[index]))
-	_expect(early < 0.002, "The open land must answer after 60 ms, not at once.")
+	_expect(early < 0.002, "The open land must answer after 40 ms, not at once.")
 	_expect(
 		_strongest_moment(&"tail_open") < _strongest_moment(&"pistol_shot") * 0.05,
 		"The answer of the open land must stay far below the shot."
 	)
 	var world := AudioServer.get_bus_index(&"World")
 	for effect in range(AudioServer.get_bus_effect_count(world)):
-		_expect(not AudioServer.get_bus_effect(world, effect) is AudioEffectReverb, "The world is not a room.")
+		_expect(not AudioServer.get_bus_effect(world, effect) is AudioEffectReverb, "Only the lands have reverbs, not the whole world.")
+	for land in SoundSpace.LANDS:
+		var bus := AudioServer.get_bus_index(SoundSpace.BUS % land)
+		_expect(bus > 0 and AudioServer.get_bus_send(bus) == &"World", "The land %s must have a bus that leads to the world." % land)
+		_expect(bus > 0 and AudioServer.get_bus_effect(bus, 1) is AudioEffectReverb, "The land %s must have its own reverb." % land)
+
+
+## Walls, a roof, and the ground decide what answers, and a blade carries its sound along.
+func _test_space() -> void:
+	var bank := SoundBank.new()
+	root.add_child(bank)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.make_current()
+	var hall := StaticBody3D.new()
+	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK, Vector3.UP]:
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		(shape.shape as BoxShape3D).size = Vector3(30, 30, 30)
+		shape.position = side * 20.0
+		hall.add_child(shape)
+	for _frame in range(120):
+		await physics_frame
+	_expect(bank.space.strongest() == &"open" and bank.space.share_of(&"open") > 0.95, "An empty place must be open.")
+	root.add_child(hall)
+	for _frame in range(20):
+		await physics_frame
+	var between := bank.space.share_of(&"indoors")
+	for _frame in range(280):
+		await physics_frame
+	_expect(bank.space.strongest() == &"indoors" and between < bank.space.share_of(&"indoors") * 0.8, "A roof must make the place a room, step by step.")
+	hall.get_child(4).free()
+	for _frame in range(300):
+		await physics_frame
+	_expect(bank.space.strongest() == &"street", "Walls without a roof must be a street.")
+	var voice := bank.play(&"swing_light", Vector3.LEFT)
+	bank.follow(voice, func() -> Vector3: return Vector3.RIGHT)
+	var echoes := func() -> int: return bank.space._voices.filter(func(echo: AudioStreamPlayer3D) -> bool: return echo.playing).size()
+	var before: int = echoes.call()
+	_expect(before > 0 and bank.space._voices[0].stream == voice.stream, "The echo must be of the same take.")
+	await process_frame
+	await process_frame
+	_expect(voice.global_position.is_equal_approx(Vector3.RIGHT), "A sound must follow its blade.")
+	bank.space.is_silent = true
+	bank.play(&"hit_light", Vector3.ZERO)
+	_expect(echoes.call() <= before, "Under water no land may answer.")
+	hall.queue_free()
+	camera.queue_free()
+	bank.queue_free()
+	await process_frame
 
 
 func _test_buses() -> void:
@@ -296,7 +351,7 @@ func _test_steps_in_the_world() -> void:
 		Input.action_release("move_forward")
 		_expect(bank._last_played.has(place[1]), "Running here must sound like %s." % place[1])
 		_expect(sounds.current_loop() == place[2], "The air here must be %s, not %s." % [place[2], sounds.current_loop()])
-	_expect(bank.returns == &"tail_open", "Open land must answer as open land.")
+	_expect(bank.space.ground == &"snow", "Snow must answer as snow.")
 	await _test_water(world, player, bank)
 	world.queue_free()
 	await process_frame

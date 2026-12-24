@@ -33,9 +33,33 @@ SoundBank has 28 voices. Every sound has a rank:
 | PLAYER | 10 | Player | The oldest gives way |
 | WARNING | 5 | Warning | The oldest gives way |
 
-A higher rank may also take a voice of a lower one. Player, Enemies, and Warning lead into World, so the volume setting, the street echo, and the dullness under water apply to all. A compressor turns Enemies and, less, Player down while a warning sounds.
+A higher rank may also take a voice of a lower one. Player, Enemies, Warning, and the lands of SoundSpace lead into World, so the volume setting and the dullness under water apply to all. A compressor turns Enemies and, less, Player down while a warning sounds.
 
 InterfaceSound plays on the bus Interface and goes on while the world stands still.
+
+## Space
+
+- A sound plays where it is made. A swing follows the tip of the blade and a dodge the body (`SoundBank.follow`); shots start at the muzzle, steps at the foot, blows at the point of the hit, and drawing and reloading in the hand.
+- The project pans at half strength, so SoundBank.PANNING of 1.6 gives 80%.
+- The player's own layered sounds are stereo files. Their two sides keep their difference in a 3D voice. What needs one clear place, such as the blow of an enemy, is mono.
+- SoundSpace sends out one ray in each physics tick, 14 level and 10 upwards. Roofs make `indoors`, upright walls `street` (or `canyon` outside a city), trunks `wood`, and the rest is `open` or `snow`, as AreaSound says. The shares of these six lands follow within a second.
+- Each land has a bus with two early echoes and a reverb. A sound plays there a second time, by each land's share, and falls off three times more slowly than the direct sound: far sounds have more echo and fewer highs.
+
+## Layered sounds
+
+tools/sound_physics.py holds the parts and tools/sound_layers.py the recipes, at 96 kHz inside. So far: the swings and hits of sword and greatsword, the three shots, steps on grass and rock, the dodge, `fang_hit`, and the tails of the lands. The other sounds still come from the older recipes in build_sounds.py.
+
+| Measure | Target |
+| --- | --- |
+| Peak of a blow or shot | Within 3 ms |
+| Spectral centroid of a blow or shot | 2.5 to 4 kHz in the first 20 ms, below 1 kHz after 80 ms |
+| Fall by 40 dB | Light hit 200 to 350 ms, heavy 350 to 600, pistol 300 to 500, rifle 200 to 300, sniper 600 to 900 |
+| Shots, above 4 kHz against below 250 Hz | Fall at least twice as fast |
+| Sides against middle | Swings -3 to -8 dB, hits and shots -6 to -11, steps -6 to -9 |
+| Swept or steady sine waves above 200 Hz | None: they made the old sounds seem like an arcade machine |
+| Decay of a land at 1 kHz | Open 1.0 s, snow 1.3, wood 1.6, street 1.4, canyon 2.3, indoors 0.9 |
+
+Papers give the street (https://discovery.ucl.ac.uk/id/eprint/10058525/) and the wood (https://eprints.whiterose.ac.uk/id/eprint/78001/). Widths and the other lands are choices of this project.
 
 ## Levels
 
@@ -53,7 +77,7 @@ The loudest 400 ms in LUFS, as in LOUDNESS of tools/build_sounds.py.
 | Drawing, reloading, menus | -22 to -34 |
 | Splashes, swimming, wading | -21 to -31 |
 | Burning ground, poison | -31, -33 |
-| Answer of a city street, of open land | -33, -39 |
+| Answer of the land after a loud sound (`tail_<land>`) | -30 to -39 |
 | Footsteps | -33 to -35 |
 | Air of an area, and the calls in it | -37 to -40 |
 

@@ -11,10 +11,11 @@ Each sound is a stack of short layers: a crack that says when, a body that says 
 low thump that is felt. The files are levelled by loudness, not by peak; LOUDNESS is the mix of
 the game.
 
-The world is outdoors, so nothing here has a room. Early, dense reflections are what tells the ear
-of walls. In the open a blow is dry, and only loud ones come back: late, thin, sparse, and around
-1 kHz, as measured in forests (https://eprints.whiterose.ac.uk/id/eprint/78001/). Those returns
-are sounds of their own, tail_open and tail_city, and the game picks one by the place.
+Most of the player's sounds are made another way, in sound_layers.py: from struck bodies, moving
+air, and many small collisions, in stereo. The rest follows once that way has been approved.
+
+The files hold no room. What the land gives back after a loud sound is in files of its own,
+tail_<land>, and everything else gets its echo in the game, from SoundSpace.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+
+import sound_layers
 
 RATE = 48000
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,30 +183,8 @@ def two_steps(gap=0.42):
 # --- sounds -------------------------------------------------------------------------------
 
 
-def swing_light(r):
-    return mix((1.0, 0, whoosh(r.uniform(0.2, 0.25), r.uniform(38, 46), 0.0055, r)),
-               (0.10, 0.05, modes(r.uniform(2300, 2700), BAR[:3], 0.3, r)))
 
 
-def swing_heavy(r):
-    return mix((1.0, 0, whoosh(r.uniform(0.4, 0.46), r.uniform(30, 35), 0.013, r, 0.5)),
-               (0.45, 0.04, whoosh(0.36, 24, 0.035, r, 0.5, 0.2)),
-               (0.08, 0.16, zap(420, 180, 0.3, 2, 3, 1.01)))
-
-
-def hit_light(r):
-    k = r.uniform(0.92, 1.08)
-    return mix((1.7, 0, burst(2200, 12000, 0.03, r, 0.0002)), (1.1, 0.001, burst(550, 2600, 0.075, r)),
-               (1.0, 0, thump(330 * k, 88, 0.014, 0.17)), (0.28, 0.002, modes(1850 * k, BAR, 0.34, r)),
-               (0.22, 0.004, zap(3800 * k, 900, 0.09)), (0.18, 0.03, grains(0.16, 24, 2500, 9000, r)))
-
-
-def hit_heavy(r):
-    k = r.uniform(0.93, 1.07)
-    return mix((2.0, 0, burst(1700, 12000, 0.045, r, 0.0002)), (1.25, 0.002, burst(400, 2600, 0.13, r)),
-               (1.4, 0, thump(290 * k, 50, 0.024, 0.36)), (0.6, 0.002, thump(420, 130, 0.02, 0.14)),
-               (0.26, 0.003, modes(1020 * k, BAR, 0.6, r)), (0.25, 0.006, zap(2600 * k, 260, 0.2)),
-               (0.3, 0.04, grains(0.34, 46, 900, 7000, r)))
 
 
 def hit_shot(r):
@@ -211,31 +192,8 @@ def hit_shot(r):
                (0.35, 0.001, zap(r.uniform(4200, 5200), 1100, 0.07)), (0.2, 0.012, grains(0.09, 12, 3000, 9000, r)))
 
 
-def _shot(r, weight, length):
-    """Mechanism, crack, body, low end, discharge, and the shot rolling away."""
-    k = r.uniform(0.96, 1.04)
-    return mix((1.6, 0.002, burst(1800, 13000, 0.03, r, 0.0002)), (1.3, 0.003, burst(500, 3200, 0.11 * length, r)),
-               (weight, 0.002, thump(230 * k, 62, 0.02, 0.2 * length)), (0.42, 0.003, zap(4600 * k, 520, 0.13 * length, 5, 2.6)),
-               (0.16, 0.0, modes(3300 * k, BAR[:3], 0.05, r)), (0.14, 0.045 * length, modes(2500 * k, BAR[:3], 0.06, r)),
-               (0.1, 0.02, burst(300, 2400, 0.16 * length, r, 0.01)))
 
 
-def pistol_shot(r):
-    return _shot(r, 1.15, 1.0)
-
-
-def rifle_shot(r):
-    return _shot(r, 0.9, 0.62)
-
-
-def sniper_shot(r):
-    """A crack that splits the air, a deep body, the coils running down, and the breech closing after it."""
-    k = r.uniform(0.97, 1.03)
-    return mix((2.2, 0, burst(1500, 14000, 0.035, r, 0.0002)), (1.5, 0.002, burst(350, 2800, 0.2, r)),
-               (1.7, 0.001, thump(210 * k, 38, 0.03, 0.5)), (0.6, 0.002, zap(5600 * k, 240, 0.42, 5, 2.4)),
-               (0.22, 0.03, zap(1500 * k, 180, 0.7, 2, 1.2)), (0.16, 0.0, modes(2300 * k, BAR[:4], 0.12, r)),
-               (0.2, 0.05, burst(250, 1800, 0.45, r, 0.02)),
-               (0.3, 0.42, burst(900, 7000, 0.03, r)), (0.24, 0.42, modes(1250 * k, BAR[:4], 0.13, r)), (0.22, 0.42, thump(300, 130, 0.01, 0.08)))
 
 
 def scope_in(r):
@@ -262,10 +220,6 @@ def draw(r):
     return mix((0.7, 0, slide), (0.4, 0.1, ring), (0.4, 0.11, burst(2500, 9000, 0.03, r)),
                (0.22, 0.08, zap(320, 1100, 0.26, 2, 1.5)))
 
-
-def dodge(r):
-    return mix((1.0, 0, whoosh(0.3, 26, 0.012, r, 0.28, 0.7)), (0.5, 0.01, whoosh(0.24, 18, 0.028, r, 0.3, 0.3)),
-               (0.25, 0, thump(170, 80, 0.02, 0.1)))
 
 
 def perfect_dodge(r):
@@ -350,19 +304,11 @@ def tree_fall(r):
                (0.35, 0.3, _gust(2200, 11000, 1.0, r)))
 
 
-def step_grass(r):
-    return mix((0.8, 0, band(int(0.2 * RATE), 1800, 8000, r) * np.interp(span(0.2), (0, 0.02, 0.06, 0.1, 0.2), (0, 0.9, 0.25, 0.6, 0))),
-               (0.7, 0, thump(120, 70, 0.02, 0.09, 0.004)), (0.4, 0, grains(0.2, 16, 2500, 8000, r, 0.004, two_steps())))
-
 
 def step_soil(r):
     return mix((1.0, 0, thump(150, 78, 0.02, 0.11, 0.003)), (0.6, 0, burst(200, 1400, 0.07, r, 0.002)),
                (0.5, 0, grains(0.2, 26, 700, 4000, r, 0.005, two_steps())))
 
-
-def step_rock(r):
-    return mix((0.8, 0, burst(700, 5000, 0.03, r)), (0.7, 0, thump(210, 120, 0.012, 0.07)),
-               (0.6, 0.005, grains(0.2, 22, 1500, 7000, r, 0.005, two_steps())), (0.3, 0.09, burst(900, 6000, 0.025, r)))
 
 
 def step_snow(r):
@@ -419,20 +365,6 @@ def _returns(seconds, spots, low, high, length, rng):
     return out
 
 
-def tail_open(r):
-    # Trees and slopes: nothing at first, then thin scattered returns that keep the same density.
-    spots = [(t, min((t - 0.07) / 0.12, 1) * 10 ** (-3 * t / 1.25) * r.uniform(0.2, 1), r.uniform(0, 1))
-             for t in np.cumsum(r.exponential(1 / 130, 170)) + 0.075 if t < 1.35]
-    return _returns(1.4, spots, 450, 2100, 0.03, r)
-
-
-def tail_city(r):
-    # Hard fronts across the street answer one by one, then the streets behind them.
-    fronts = [(d * r.uniform(0.95, 1.05), 10 ** (-loss / 20), side) for d, loss, side in
-              ((0.066, 0, 0.12), (0.094, 2, 0.88), (0.141, 5, 0.25), (0.193, 8, 0.8), (0.262, 11, 0.1), (0.35, 14, 0.9))]
-    behind = [(t, 0.3 * 10 ** (-3 * t / 1.1) * r.uniform(0.2, 1), r.uniform(0, 1))
-              for t in np.cumsum(r.exponential(1 / 90, 110)) + 0.16 if t < 1.15]
-    return _returns(1.2, fronts, 450, 5200, 0.045, r) + _returns(1.2, behind, 400, 2600, 0.03, r)
 
 
 def _voice(pitch, overtones, breath, rng):
@@ -691,30 +623,8 @@ def motor(start, top, end, seconds, r, teeth=11):
     return out / np.abs(out).max() * _swell(len(t), 0.25, 0.45)
 
 
-def saw_swing(r):
-    k = r.uniform(0.95, 1.05)
-    return mix((1.0, 0, whoosh(r.uniform(0.36, 0.41), r.uniform(30, 35), 0.012, r, 0.5)), (0.4, 0.03, whoosh(0.34, 24, 0.032, r, 0.5, 0.2)),
-               (0.5, 0.0, motor(95 * k, 235 * k, 120 * k, 0.42, r)))
 
 
-def saw_swing_heavy(r):
-    k = r.uniform(0.95, 1.05)
-    return mix((1.0, 0.02, whoosh(r.uniform(0.48, 0.54), r.uniform(32, 36), 0.014, r, 0.55)), (0.5, 0.05, whoosh(0.42, 25, 0.04, r, 0.55, 0.2)),
-               (0.7, 0.0, motor(80 * k, 290 * k, 105 * k, 0.6, r, 15)), (0.14, 0.12, burst(1800, 9000, 0.3, r, 0.12)))
-
-
-def saw_hit(r):
-    k = r.uniform(0.93, 1.07)
-    bite = rough(burst(1300, 9500, 0.17, r, 0.001), 88 * k, 0.85, r)
-    return mix((1.7, 0, burst(2000, 12000, 0.03, r, 0.0002)), (1.5, 0.004, bite), (0.7, 0.001, burst(420, 1900, 0.09, r)),
-               (1.15, 0, thump(300 * k, 66, 0.018, 0.24)), (0.24, 0.002, modes(1240 * k, BAR, 0.36, r)), (0.2, 0.04, grains(0.24, 36, 2200, 9500, r, 0.004)))
-
-
-def saw_hit_heavy(r):
-    k = r.uniform(0.94, 1.06)
-    bite = rough(burst(900, 9500, 0.34, r, 0.001), 72 * k, 0.85, r)
-    return mix((2.0, 0, burst(1700, 12000, 0.045, r, 0.0002)), (1.8, 0.006, bite), (0.9, 0.002, burst(340, 1700, 0.13, r)),
-               (1.4, 0, thump(270 * k, 46, 0.027, 0.4)), (0.26, 0.003, modes(830 * k, BAR, 0.6, r)), (0.35, 0.05, grains(0.42, 70, 1600, 9000, r, 0.005)))
 
 
 def saw_draw(r):
@@ -837,9 +747,6 @@ def gear_ready(r):
 def fang_swing(r):
     return mix((1.0, 0, whoosh(r.uniform(0.21, 0.26), r.uniform(28, 33), 0.0075, r, 0.5, 0.3)), (0.07, 0.05, rough(modes(r.uniform(850, 950), BAR[:4], 0.24, r), 50, 0.4, r)))
 
-
-def fang_hit(r):
-    return mix(*_dull_hit(r, 1.0, 105, 0.3, 900 * r.uniform(0.93, 1.07), 0.22), (0.2, 0.02, grains(0.12, 14, 1500, 6000, r)))
 
 
 def bill_swing(r):
@@ -1352,20 +1259,20 @@ DRY = []
 LOUDNESS = {
     "ultimate": (ultimate, 3, -14, GREAT, 0.1), "slam": (slam, 3, -14, GREAT, 0.1), "break": (broken, 3, -14, GREAT, 0.1),
     "parry": (parry, 3, -17, _bright(-2, 3, 3) + _glue(4, 12), 0.1), "daze": (daze, 3, -16, GREAT, 0.1),
-    "hit_heavy": (hit_heavy, 4, -17, BLOW, 0.1), "stone_break": (stone_break, 3, -17, GREAT, 0.1),
-    "perfect_dodge": (perfect_dodge, 3, -17, SHINE, 0.7), "hit_light": (hit_light, 5, -19, BLOW, 0.1),
-    "pistol_shot": (pistol_shot, 4, -20, SHOT, 0.1), "hurt": (hurt, 3, -19, BLOW, 0.1),
+    "stone_break": (stone_break, 3, -17, GREAT, 0.1),
+    "perfect_dodge": (perfect_dodge, 3, -17, SHINE, 0.7),
+    "hurt": (hurt, 3, -19, BLOW, 0.1),
     "tree_fall": (tree_fall, 3, -17, GREAT, 0.1), "tree_crack": (tree_crack, 3, -19, BLOW, 0.1),
     "wood_chop": (wood_chop, 5, -20, BLOW, 0.1),
-    "stone_chip": (stone_chip, 4, -21, BLOW, 0.1), "rifle_shot": (rifle_shot, 6, -23, SHOT, 0.1),
-    "sniper_shot": (sniper_shot, 4, -16, GREAT, 0.1), "scope_in": (scope_in, 2, -30, DRY, 0.05),
-    "charged": (charged, 3, -22, SHINE, 0.5), "swing_heavy": (swing_heavy, 3, -22, AIR, 0.2),
-    "hit_shot": (hit_shot, 5, -25, _glue(5, 4), 0.1), "swing_light": (swing_light, 4, -25, AIR, 0.15),
-    "dodge": (dodge, 3, -25, AIR, 0.15), "draw": (draw, 4, -26, AIR, 0.1), "reload_seat": (reload_seat, 3, -26, AIR, 0.1),
+    "stone_chip": (stone_chip, 4, -21, BLOW, 0.1),
+    "scope_in": (scope_in, 2, -30, DRY, 0.05),
+    "charged": (charged, 3, -22, SHINE, 0.5),
+    "hit_shot": (hit_shot, 5, -25, _glue(5, 4), 0.1),
+    "draw": (draw, 4, -26, AIR, 0.1), "reload_seat": (reload_seat, 3, -26, AIR, 0.1),
     "reload_out": (reload_out, 3, -27, AIR, 0.1),
-    "step_concrete": (step_concrete, 6, -33, STEP, 0.05), "step_rock": (step_rock, 6, -33, STEP, 0.05),
+    "step_concrete": (step_concrete, 6, -33, STEP, 0.05),
     "step_snow": (step_snow, 6, -33, STEP, 0.05), "step_soil": (step_soil, 6, -34, STEP, 0.05),
-    "step_sand": (step_sand, 6, -35, STEP, 0.05), "step_grass": (step_grass, 6, -35, STEP, 0.05),
+    "step_sand": (step_sand, 6, -35, STEP, 0.05),
     "splash_in": (splash_in, 3, -21, WATER, 0.05), "splash_out": (splash_out, 3, -28, WATER, 0.05),
     "swim": (swim, 5, -30, WATER, 0.05), "step_water": (step_water, 6, -31, WATER, 0.05),
     # Only the land itself: every animal is heard from its own place.
@@ -1383,7 +1290,7 @@ LOUDNESS = {
     "bird_song": ([bird_song, bird_whistle], 6, -31, DRY, 0.05),
     "gull_cry": (gull, 4, -29, DRY, 0.05), "wing_flutter": (wing_flutter, 4, -29, DRY, 0.05),
     "small_splash": (small_splash, 5, -30, WATER, 0.05),
-    "tail_city": (tail_city, 3, -33, DRY, 0.05), "tail_open": (tail_open, 4, -39, DRY, 0.05),
+   
 }
 
 def _table(chain, tail, **rows):
@@ -1392,9 +1299,7 @@ def _table(chain, tail, **rows):
 
 
 # The player's other weapons and moves.
-_table(AIR, 0.15, saw_swing=(saw_swing, 4, -23), saw_swing_heavy=(saw_swing_heavy, 3, -21),
-       saw_draw=(saw_draw, 3, -25), gun_draw=(gun_draw, 3, -26), stow=(stow, 3, -30), switch=(switch, 4, -23))
-_table(BLOW, 0.1, saw_hit=(saw_hit, 5, -18.5), saw_hit_heavy=(saw_hit_heavy, 4, -16.5))
+_table(AIR, 0.15, saw_draw=(saw_draw, 3, -25), gun_draw=(gun_draw, 3, -26), stow=(stow, 3, -30), switch=(switch, 4, -23))
 _table(GREAT, 0.1, ultimate_saw=(ultimate_saw, 3, -14), ultimate_gun=(ultimate_gun, 3, -16))
 _table(STEP, 0.05, jump=(jump, 4, -31), player_fall=(body_fall, 3, -22))
 _table(SHINE, 0.5, rise=(rise, 2, -24))
@@ -1408,7 +1313,7 @@ _table(MASK_AIR, 0.1, trooper_ready=(gear_ready, 4, -30), fang_swing=(fang_swing
        kiln_ready=(kiln_ready, 3, -28), moon_ready=(moon_ready, 3, -29), moon_swing=(moon_swing, 4, -26),
        moon_throw=(moon_throw, 3, -24), vanish=(vanish, 3, -24), fan_ready=(fan_ready, 3, -29), fan_swing=(fan_swing, 5, -26),
        fan_gust=(fan_gust, 3, -22))
-_table(MASK, 0.1, fang_hit=(fang_hit, 4, -21), bill_hit=(bill_hit, 4, -21), rasp_shot=(rasp_shot, 6, -24), rasp_hit=(rasp_hit, 4, -26),
+_table(MASK, 0.1, bill_hit=(bill_hit, 4, -21), rasp_shot=(rasp_shot, 6, -24), rasp_hit=(rasp_hit, 4, -26),
        verdict_hit=(verdict_hit, 4, -18), knell_hit=(knell_hit, 4, -18), gate_hit=(gate_hit, 3, -18), shield_block=(shield_block, 4, -23),
        hook_hit=(hook_hit, 4, -19), hush_hit=(hush_hit, 4, -21), quill_shot=(quill_shot, 4, -23), quill_hit=(quill_hit, 4, -24),
        kiln_shot=(kiln_shot, 4, -20), kiln_breath=(kiln_breath, 3, -20), moon_hit=(moon_hit, 4, -21), fan_hit=(fan_hit, 4, -23),
@@ -1600,6 +1505,15 @@ AIR_LOUDNESS.update({"rain_light": (rain_light, -36), "rain_heavy": (rain_heavy,
 # Short loops for ground that goes on hurting: (recipe, loudness, seconds).
 AIR_LOUDNESS.update({"fire": (fire, -31, 4), "poison": (poison, -33, 4)})
 LOUDNESS["thunder"] = (thunder, 4, -25, DRY, 0.05)
+
+# The layered sounds: stereo, but for a blow that needs its place.
+_table(DRY, 0.0, **{name: (getattr(sound_layers, name), count, target) for name, count, target in (
+    ("swing_light", 4, -25), ("swing_heavy", 3, -22), ("saw_swing", 4, -23), ("saw_swing_heavy", 3, -21),
+    ("hit_light", 5, -19), ("hit_heavy", 4, -17), ("saw_hit", 5, -18.5), ("saw_hit_heavy", 4, -16.5), ("fang_hit", 4, -21),
+    ("pistol_shot", 4, -20), ("rifle_shot", 6, -23), ("sniper_shot", 4, -16),
+    ("step_grass", 6, -35), ("step_rock", 6, -33), ("dodge", 3, -25))})
+# What each land gives back after a loud sound.
+_table(DRY, 0.0, **{"tail_" + land: (recipe, 2, sound_layers.TAIL_LEVELS[land]) for land, recipe in sound_layers.lands().items()})
 
 # --- measuring and writing ------------------------------------------------------------------
 
