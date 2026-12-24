@@ -162,6 +162,7 @@ REQUIRED_PATHS = (
     ROOT / "scripts/player/coat_cloth.gd",
     ROOT / "assets/characters/anime_girl/textures/Outfit.png",
     ROOT / "assets/characters/anime_girl/anime_girl.scn",
+    ROOT / "assets/characters/anime_girl/clips.res",
     ROOT / "assets/characters/anime_girl/LICENSE.txt",
     ROOT / "resources/shaders/anime_toon.gdshader",
     ROOT / "resources/shaders/anime_outline.gdshader",

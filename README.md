@@ -93,12 +93,18 @@ Rebuilding the character leaves only its movement clips. Fit the animations last
 
     godot --headless --path . --script res://tools/fit_character_motion.gd -- output.scn
 
+Then move the clips into the file that all characters share:
+
+    godot --headless --path . --script res://tools/share_clips.gd
+
 The outfit and white hair come last, on the finished character:
 
     blender --background --factory-startup --python tools/character_motion/outfit.py
     godot --headless --path . --script res://tools/dress_character.gd -- --texture
     godot --headless --path . --import
     godot --headless --path . --script res://tools/dress_character.gd
+
+Maren, the masked enemies, and the trooper wear the same body and point to the same clips. Build them again after any change to the player character; the commands stand at the top of tools/build_restyle.gd and tools/build_trooper.gd.
 
 Regenerate the validation region afterwards.
 

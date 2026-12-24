@@ -428,16 +428,16 @@ COAT_COLUMNS, COAT_ROWS = 13, 5
 COAT_TOP, COAT_FIRST, COAT_LAST = 0.95, 62.0, 298.0
 
 
-def build_tail(bottoms):
+def build_tail(bottoms, hem_at=lambda t: 0.60 + 0.07 * abs(2 * t - 1) ** 2.5, colors=("white", "lime", "black"), room=0.022, drop=None):
     """The coat tail, open at the front. A grid of points carries it: the first row hangs from
-    the belt and the others are bones that coat_cloth.gd moves."""
+    the belt and the others are bones that coat_cloth.gd moves. room: how far it stands off the hips;
+    drop: the height below the belt where it does, for coats much longer than the first one."""
     def place(angle, s):
         t = (angle - COAT_FIRST) / (COAT_LAST - COAT_FIRST)
-        hem = 0.60 + 0.07 * abs(2 * t - 1) ** 2.5
-        z = mix(COAT_TOP, hem, s)
+        z = mix(COAT_TOP, hem_at(t), s)
         waist = (bottoms.radius(torso(COAT_TOP), around(angle)) or 0.12) + 0.005
-        hips = max(bottoms.radius(torso(h), around(angle)) or 0.0 for h in (0.88, 0.84, 0.80)) + 0.022
-        wide = mix(waist, max(waist, hips), ease(0.0, 0.32, s))
+        hips = max(bottoms.radius(torso(h), around(angle)) or 0.0 for h in (0.88, 0.84, 0.80)) + room
+        wide = mix(waist, max(waist, hips), ease(0.0, drop, COAT_TOP - z) if drop else ease(0.0, 0.32, s))
         return Vector((0, 0, z)) + Vector((0, torso(max(z, 0.82)).y, 0)) + around(angle) * (wide + 0.03 * s * s)
 
     angle_of = lambda c: mix(COAT_FIRST, COAT_LAST, c / (COAT_COLUMNS - 1))
@@ -462,10 +462,10 @@ def build_tail(bottoms):
         steps = [c / fine for c in range((COAT_COLUMNS - 1) * fine + 1)]
         rows.append([place(angle_of(a), s) for a in steps])
         skins += [weights(a, s) for a in steps]
-    paint = lambda r, c: "lime" if levels[r] == 0.94 else "black" if levels[r] >= 0.9 else "white"
+    paint = lambda r, c: colors[1] if levels[r] == 0.94 else colors[2] if levels[r] >= 0.9 else colors[0]
     points, faces, paints = grid(rows, False, paint)
     add_piece("Tail", points, outwards(points, faces, lambda p: Vector((0, 0, p.z))), paints, skins,
-              thickness=0.004, lining="lining", rim="black")
+              thickness=0.004, lining="lining", rim=colors[2])
     return rows
 
 
@@ -508,7 +508,11 @@ def build_belt(bottoms, rows):
     box("Buckle", front, around(0), (0.044, 0.036, 0.007), "metal", bottoms)
 
 
-def build_boots(shoes, skin):
+BOOT_HEIGHTS = (0.07, 0.10, 0.125, 0.16, 0.20, 0.24, 0.28, 0.315, 0.32, 0.35)
+BOOT_GAPS = (0.012, 0.012, 0.008, 0.009, 0.008, 0.009, 0.010, 0.012, 0.012, 0.014)
+
+
+def build_boots(shoes, skin, heights=BOOT_HEIGHTS, gaps=BOOT_GAPS, sole="white", upper="black", line_row=7, rim="black"):
     line = 0.03
 
     def change(p, n):
@@ -517,7 +521,7 @@ def build_boots(shoes, skin):
 
     points, faces, paints, weights = cut(
         shoes, change, [(Vector((0, 0, line)), UP, None)],
-        lambda p: "white" if p.z < line else "black", lambda p: True)
+        lambda p: sole if p.z < line else upper, lambda p: True)
     add_piece("Shoes", points, faces, paints, weights, sharp=45)
     for side, letter in ((1, "L"), (-1, "R")):
         def leg(z, side=side):
@@ -536,11 +540,9 @@ def build_boots(shoes, skin):
             def weights_at(p, letter=letter):
                 return mixed(skin.weights_at(p), {"J_Bip_%s_LowerLeg" % letter: 1.0}, ease(0.09, 0.16, p.z))
 
-        heights = (0.07, 0.10, 0.125, 0.16, 0.20, 0.24, 0.28, 0.315, 0.32, 0.35)
-        gaps = (0.012, 0.012, 0.008, 0.009, 0.008, 0.009, 0.010, 0.012, 0.012, 0.014)
         band("Boot" + letter, Side, leg, heights, lambda i: gaps[i],
-             lambda r, c: "lime" if r == 7 else "black", Shaft, columns=24, ironing=4,
-             thickness=0.004, lining="lining", rim="black", smooth=1)
+             lambda r, c: "lime" if r == line_row else upper, Shaft, columns=24, ironing=4,
+             thickness=0.004, lining="lining", rim=rim, smooth=1)
 
 
 def keep_skin(skin):
@@ -600,4 +602,5 @@ def main():
     print("OUTFIT", {n: len(s["weights"]) // 3 for n, s in surfaces.items()}, "triangles")
 
 
-main()
+if __name__ == "__main__":
+    main()
