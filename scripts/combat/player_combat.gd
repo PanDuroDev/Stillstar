@@ -108,6 +108,7 @@ func _ready() -> void:
 	strike.landed.connect(_on_landed)
 	gunplay.landed.connect(_on_landed)
 	strike.stone_struck.connect(_on_stone_struck)
+	strike.tree_struck.connect(_on_tree_struck)
 	gunplay.struck_world.connect(_on_world_shot)
 	gunplay.fired.connect(_on_fired)
 	gunplay.reloaded.connect(func() -> void: _play(&"reload_seat"))
@@ -548,13 +549,23 @@ func _on_stone_struck(
 	CombatEffects.of(self).flash(CombatEffects.Shape.STAR, point, weapon.trail_color, 0.3, 1.1, 0.1)
 
 
-## Bullets chip stones and raise the ground's own dust.
+func _on_tree_struck(
+	body: CollisionObject3D, shape: int, point: Vector3, normal: Vector3, sweep: Vector3, damage: float
+) -> void:
+	var result := TreeFeller.of(self).strike(body, shape, point, normal, sweep, damage)
+	_effects.show_stone(point, sweep, damage, result == TreeFeller.Result.FELLED)
+	CombatEffects.of(self).flash(CombatEffects.Shape.STAR, point, weapon.trail_color, 0.3, 1.1, 0.1)
+
+
+## Bullets chip stones and trees, and raise the ground's own dust.
 func _on_world_shot(found: Dictionary, along: Vector3, damage: float) -> void:
 	var struck := found["collider"] as Node3D
 	var point: Vector3 = found["position"]
 	var normal: Vector3 = found["normal"]
 	if StoneBreaker.is_stone(struck):
 		StoneBreaker.of(self).strike(struck, point, normal, along, damage)
+	elif TreeFeller.is_tree(struck):
+		TreeFeller.of(self).strike(struck as CollisionObject3D, found["shape"], point, normal, along, damage)
 	elif struck.is_class("Terrain3D") or struck.is_in_group(GroundKind.CONCRETE_GROUP):
 		GroundDust.of(self).stir(struck, point, normal, normal, 0.4, 4)
 

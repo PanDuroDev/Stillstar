@@ -64,6 +64,7 @@ func _warm_up() -> void:
 	effects.light(place, LIME, 0.01, 0.1, 0.2)
 	GroundDust.of(self).warm_up(place)
 	StoneBreaker.of(self).warm_up(place)
+	TreeFeller.of(self).warm_up(place)
 	effects.spray_sparks(place, Vector3.UP, size, 1, LIME, size)
 	effects.screen(0.001, 0.0, 0.2)
 	var line := PackedVector3Array()

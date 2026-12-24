@@ -57,6 +57,18 @@ func scatter(
 		_launch(place, piece, material, color, push * (0.7 + size * 0.22), REST_TIME + randf() * 1.2)
 
 
+## Lets one piece of a felled trunk roll. The mesh brings its own materials.
+func drop_log(place: Vector3, along: Vector3, thick: float, mesh: ArrayMesh) -> void:
+	var chunk := _chunks[_next]
+	var push := Vector3(randf_range(-0.8, 0.8), randf_range(1.0, 2.2), randf_range(-0.8, 0.8))
+	_launch(place, thick, null, Color.WHITE, push, REST_TIME + randf() * 1.6)
+	chunk.mesh.mesh = mesh
+	chunk.mesh.material_override = null
+	chunk.box.size = mesh.get_aabb().size * thick * Vector3(0.86, 1.0, 0.86)
+	chunk.body.global_basis = Basis(Quaternion(Vector3.UP, along))
+	chunk.body.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
+
+
 ## Rubble is often half buried; a piece that starts inside the pavement would sink through it.
 func _ground_under(place: Vector3, top: float, stone: RID) -> float:
 	var from := Vector3(place.x, top, place.z)
