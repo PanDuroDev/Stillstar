@@ -279,19 +279,19 @@ places = Array[Dictionary]([{
 "facing": Vector3(88, 15.0546875, 1072),
 "id": "city_88_1072",
 "kind": &"city",
-"landing": Vector3(97.817795, 13.5078125, 927.5833),
+"landing": Vector3(99.95431, 13.484375, 896.1559),
 "point": Vector3(88, 13.5546875, 1072),
-"radius": 135.0,
-"reach": 115.0,
+"radius": 165.0,
+"reach": 145.0,
 "title": "Sector 07"
 }, {
 "facing": Vector3(480, 40.0625, -1008),
 "id": "city_480_-1008",
 "kind": &"city",
-"landing": Vector3(490.67703, 38.539063, -917.4271),
+"landing": Vector3(494.119, 38.664063, -888.2293),
 "point": Vector3(480, 38.5625, -1008),
-"radius": 84.0,
-"reach": 64.0,
+"radius": 112.0,
+"reach": 92.0,
 "title": "Fallen District"
 }, {
 "facing": Vector3(-376, 31.28125, 368),
@@ -337,7 +337,7 @@ places = Array[Dictionary]([{
 "gate": Vector3(-0.92432356, 0, 0.3816097),
 "id": "camp_1032_-1792",
 "kind": &"camp",
-"landing": Vector3(1000.573, 75.148605, -1779.0253),
+"landing": Vector3(1000.573, 75.14852, -1779.0253),
 "point": Vector3(1032, 75.421875, -1792),
 "points": PackedVector3Array(1031.0894, 75.47188, -1787.6953, 1028.7438, 75.47188, -1794.9592, 1035.853, 75.47188, -1794.1246, 1042.3137, 80.47188, -1802.7257, 1028.8999, 75.47188, -1784.7555, 1034.5797, 75.47188, -1788.3049),
 "radius": 24.0,
@@ -384,7 +384,7 @@ places = Array[Dictionary]([{
 "kind": &"camp",
 "landing": Vector3(699.6992, 25.648438, 49.690754),
 "point": Vector3(728, 25.65625, 16),
-"points": PackedVector3Array(705.3986, 25.70625, 39.485493, 708.7677, 25.70625, 42.31557, 729.1826, 25.70625, 20.238087, 723.74457, 25.70625, 14.881282, 730.4344, 25.70625, 12.33478, 738.9417, 29.901562, -2.0179234, 715.1978, 25.70625, 12.847981, 732.49945, 25.70625, 24.241901, 735.4117, 25.70625, 18.123806, 739.8677, 25.70625, 10.554468),
+"points": PackedVector3Array(705.3986, 25.70625, 39.485493, 708.7677, 25.70625, 42.31557, 729.1826, 25.70625, 20.238087, 723.74457, 25.70625, 14.881282, 730.4344, 25.70625, 12.33478, 738.9417, 29.948437, -2.0179234, 715.1978, 25.70625, 12.847981, 732.49945, 25.70625, 24.241901, 735.4117, 25.70625, 18.123806, 739.8677, 25.70625, 10.554468),
 "radius": 34.0,
 "reach": 48.0,
 "setting": "forest",
@@ -514,12 +514,12 @@ places = Array[Dictionary]([{
 "title": "Tidewall"
 }, {
 "facing": Vector3(-40, 1.5625, 1560),
-"gate": Vector3(0.25369582, 0, -0.967284),
+"gate": Vector3(0.20389834, 0, -0.97899204),
 "id": "camp_-40_1560",
 "kind": &"camp",
-"landing": Vector3(-31.374342, -0.0234375, 1527.1123),
+"landing": Vector3(-33.067455, -0.0625, 1526.7142),
 "point": Vector3(-40, 0.0625, 1560),
-"points": PackedVector3Array(-42.88238, 0.1125, 1556.6755, -35.675156, 0.1125, 1559.1902, -40.631893, 0.1125, 1564.3544, -53.47204, 5.1125, 1566.3181, -33.502, 0.1125, 1562.5829, -42.52295, 0.1125, 1550.3326),
+"points": PackedVector3Array(-43.048615, 0.1125, 1556.8273, -35.722225, 0.1125, 1558.9701, -40.40839, 0.1125, 1564.381, -53.131313, 5.1125, 1566.9988, -33.378414, 0.1125, 1562.2472, -43.014023, 0.1125, 1550.4744),
 "radius": 24.0,
 "reach": 38.0,
 "setting": "green",
@@ -607,7 +607,7 @@ places = Array[Dictionary]([{
 "gate": Vector3(0.8989798, 0, 0.43799016),
 "id": "camp_-1016_512",
 "kind": &"camp",
-"landing": Vector3(-965.6571, 17.4375, 536.52747),
+"landing": Vector3(-965.6571, 17.453125, 536.52747),
 "point": Vector3(-1016, 17.5, 512),
 "points": PackedVector3Array(-977.40845, 17.55, 533.2493, -975.4813, 17.55, 529.2938, -1027.6149, 17.55, 506.34116, -1031.5149, 17.67, 501.10388, -1012.176, 17.55, 509.82352, -1016.05176, 17.55, 516.3997, -1020.14667, 17.55, 510.52863, -988.51086, 22.55, 497.07404, -1010.81165, 22.55, 542.8467, -998.85547, 17.55, 492.57022, -1030.0521, 17.55, 520.5312, -1010.7464, 17.55, 488.9075, -997.84955, 17.55, 529.82214, -1022.7204, 17.55, 487.7791),
 "radius": 46.0,
@@ -678,12 +678,12 @@ places = Array[Dictionary]([{
 "reach": 30.0,
 "title": "Fallen Star Blade"
 }, {
-"facing": Vector3(-1456, 89.55825, -384),
+"facing": Vector3(-1456, 89.40805, -384),
 "id": "bell_tower_-1456_-384",
 "kind": &"landmark",
 "landing": Vector3(-1448.1611, 88.171875, -368.13043),
 "model": "bell_tower",
-"point": Vector3(-1456, 88.05825, -384),
+"point": Vector3(-1456, 87.90805, -384),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Bell Tower"
@@ -701,7 +701,7 @@ places = Array[Dictionary]([{
 "facing": Vector3(-512, 20.375, -632),
 "id": "relay_-512_-632",
 "kind": &"landmark",
-"landing": Vector3(-501.8507, 18.921875, -651.40625),
+"landing": Vector3(-513.95026, 18.992188, -610.187),
 "model": "relay",
 "point": Vector3(-512, 18.875, -632),
 "radius": 18.0,
@@ -738,12 +738,12 @@ places = Array[Dictionary]([{
 "reach": 28.0,
 "title": "Red Gates"
 }, {
-"facing": Vector3(480, 55.46875, -1720),
+"facing": Vector3(480, 55.476563, -1720),
 "id": "tea_house_480_-1720",
 "kind": &"landmark",
-"landing": Vector3(490.16348, 53.539063, -1705.5088),
+"landing": Vector3(490.16348, 53.53125, -1705.5088),
 "model": "tea_house",
-"point": Vector3(480, 53.96875, -1720),
+"point": Vector3(480, 53.976563, -1720),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Tea House"
@@ -798,12 +798,12 @@ places = Array[Dictionary]([{
 "reach": 32.0,
 "title": "Watching Heads"
 }, {
-"facing": Vector3(144, 41.867188, -1504),
+"facing": Vector3(144, 42.046875, -1504),
 "id": "blossom_tree_144_-1504",
 "kind": &"landmark",
-"landing": Vector3(117.98568, 40.078125, -1493.1145),
+"landing": Vector3(119.05884, 40.117188, -1478.8783),
 "model": "blossom_tree",
-"point": Vector3(144, 40.367188, -1504),
+"point": Vector3(144, 40.546875, -1504),
 "radius": 24.0,
 "reach": 38.0,
 "title": "Thousand-Year Blossom"
@@ -828,22 +828,22 @@ places = Array[Dictionary]([{
 "reach": 32.0,
 "title": "Ring of Standing Stones"
 }, {
-"facing": Vector3(1728, 51.546875, -864),
+"facing": Vector3(1728, 51.1875, -864),
 "id": "giant_tree_1728_-864",
 "kind": &"landmark",
 "landing": Vector3(1709.9558, 41.0625, -876.41046),
 "model": "giant_tree",
-"point": Vector3(1728, 50.046875, -864),
+"point": Vector3(1728, 49.6875, -864),
 "radius": 18.0,
 "reach": 32.0,
 "title": "Silent Old Giant"
 }, {
-"facing": Vector3(1288, 52.960938, -1776),
+"facing": Vector3(1288, 53.828125, -1776),
 "id": "bell_tower_1288_-1776",
 "kind": &"landmark",
 "landing": Vector3(1279.0305, 46.6875, -1760.741),
 "model": "bell_tower",
-"point": Vector3(1288, 51.460938, -1776),
+"point": Vector3(1288, 52.328125, -1776),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Silent Bell Tower"
@@ -938,32 +938,32 @@ places = Array[Dictionary]([{
 "reach": 32.0,
 "title": "Ice Arch"
 }, {
-"facing": Vector3(432, 9.8515625, 64),
+"facing": Vector3(432, 10.15625, 64),
 "id": "relay_432_64",
 "kind": &"landmark",
 "landing": Vector3(430.5867, 7.0625, 85.85435),
 "model": "relay",
-"point": Vector3(432, 8.3515625, 64),
+"point": Vector3(432, 8.65625, 64),
 "radius": 18.0,
 "reach": 32.0,
 "title": "Silent Silent Relay"
 }, {
-"facing": Vector3(1336, 65.578125, -488),
+"facing": Vector3(1336, 65.53125, -488),
 "id": "gate_row_1336_-488",
 "kind": &"landmark",
 "landing": Vector3(1322.2152, 70.44531, -499.10266),
 "model": "gate_row",
-"point": Vector3(1336, 64.078125, -488),
+"point": Vector3(1336, 64.03125, -488),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Silent Red Gates"
 }, {
-"facing": Vector3(248, 5.0546875, 672),
+"facing": Vector3(248, 5.0390625, 672),
 "id": "tea_house_248_672",
 "kind": &"landmark",
-"landing": Vector3(244.67252, 4.0703125, 654.6156),
+"landing": Vector3(244.67252, 4.0390625, 654.6156),
 "model": "tea_house",
-"point": Vector3(248, 3.5546875, 672),
+"point": Vector3(248, 3.5390625, 672),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Silent Tea House"
@@ -988,12 +988,12 @@ places = Array[Dictionary]([{
 "reach": 32.0,
 "title": "Silent Stranded Ship"
 }, {
-"facing": Vector3(-1120, 17.109375, 160),
+"facing": Vector3(-1120, 17.09375, 160),
 "id": "moon_gate_-1120_160",
 "kind": &"landmark",
 "landing": Vector3(-1102.3, 15.8984375, 160),
 "model": "moon_gate",
-"point": Vector3(-1120, 15.609375, 160),
+"point": Vector3(-1120, 15.59375, 160),
 "radius": 14.0,
 "reach": 28.0,
 "title": "High Moon Gate"
@@ -1008,12 +1008,12 @@ places = Array[Dictionary]([{
 "reach": 30.0,
 "title": "Silent Banner Field"
 }, {
-"facing": Vector3(160, 34.226563, -792),
+"facing": Vector3(160, 33.929688, -792),
 "id": "lantern_shrine_160_-792",
 "kind": &"landmark",
-"landing": Vector3(182.6273, 39.65625, -782.3478),
+"landing": Vector3(182.6273, 39.640625, -782.3478),
 "model": "lantern_shrine",
-"point": Vector3(160, 32.726563, -792),
+"point": Vector3(160, 32.429688, -792),
 "radius": 16.0,
 "reach": 30.0,
 "title": "Silent Lantern Shrine"
@@ -1138,12 +1138,12 @@ places = Array[Dictionary]([{
 "reach": 40.0,
 "title": "Silent Sleeping Colossus"
 }, {
-"facing": Vector3(-336, 37.609375, -1568),
+"facing": Vector3(-336, 37.34375, -1568),
 "id": "glow_caps_-336_-1568",
 "kind": &"landmark",
 "landing": Vector3(-330.63925, 37.703125, -1548.9395),
 "model": "glow_caps",
-"point": Vector3(-336, 36.109375, -1568),
+"point": Vector3(-336, 35.84375, -1568),
 "radius": 16.0,
 "reach": 30.0,
 "title": "Silent Glowcap Ring"
@@ -1178,12 +1178,12 @@ places = Array[Dictionary]([{
 "reach": 28.0,
 "title": "High Bell Tower"
 }, {
-"facing": Vector3(-1008, 26.984375, -360),
+"facing": Vector3(-1008, 26.5, -360),
 "id": "gate_row_-1008_-360",
 "kind": &"landmark",
-"landing": Vector3(-979.81213, 20.570313, -359.17203),
+"landing": Vector3(-987.5297, 20.421875, -367.7831),
 "model": "gate_row",
-"point": Vector3(-1008, 25.484375, -360),
+"point": Vector3(-1008, 25, -360),
 "radius": 14.0,
 "reach": 28.0,
 "title": "High Red Gates"
@@ -1298,12 +1298,12 @@ places = Array[Dictionary]([{
 "reach": 40.0,
 "title": "High Stone Pillars"
 }, {
-"facing": Vector3(-464, 121.676476, 872),
+"facing": Vector3(-464, 121.92237, 872),
 "id": "bell_tower_-464_872",
 "kind": &"landmark",
 "landing": Vector3(-448.19104, 121.890625, 864.0397),
 "model": "bell_tower",
-"point": Vector3(-464, 120.176476, 872),
+"point": Vector3(-464, 120.42237, 872),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Far Bell Tower"
@@ -1338,12 +1338,12 @@ places = Array[Dictionary]([{
 "reach": 32.0,
 "title": "Far Old Giant"
 }, {
-"facing": Vector3(1528, 35.664063, 144),
+"facing": Vector3(1528, 35.617188, 144),
 "id": "tea_house_1528_144",
 "kind": &"landmark",
-"landing": Vector3(1519.3849, 41.804688, 123.86571),
+"landing": Vector3(1507.8295, 41.703125, 124.29244),
 "model": "tea_house",
-"point": Vector3(1528, 34.164063, 144),
+"point": Vector3(1528, 34.117188, 144),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Far Tea House"
@@ -1401,7 +1401,7 @@ places = Array[Dictionary]([{
 "facing": Vector3(424, 36.640625, -744),
 "id": "moon_gate_424_-744",
 "kind": &"landmark",
-"landing": Vector3(418.8658, 34.890625, -727.061),
+"landing": Vector3(418.8658, 34.867188, -727.061),
 "model": "moon_gate",
 "point": Vector3(424, 35.140625, -744),
 "radius": 14.0,
@@ -1458,12 +1458,12 @@ places = Array[Dictionary]([{
 "reach": 30.0,
 "title": "Far Glowcap Ring"
 }, {
-"facing": Vector3(-136, 82.35468, -1088),
+"facing": Vector3(-136, 82.35719, -1088),
 "id": "gate_row_-136_-1088",
 "kind": &"landmark",
-"landing": Vector3(-126.59618, 80.98424, -1102.9952),
+"landing": Vector3(-126.59618, 81.010315, -1102.9952),
 "model": "gate_row",
-"point": Vector3(-136, 80.85468, -1088),
+"point": Vector3(-136, 80.85719, -1088),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Far Red Gates"
@@ -1528,12 +1528,12 @@ places = Array[Dictionary]([{
 "reach": 28.0,
 "title": "Lost Bell Tower"
 }, {
-"facing": Vector3(112, 23.664063, -368),
+"facing": Vector3(112, 23.242188, -368),
 "id": "tea_house_112_-368",
 "kind": &"landmark",
 "landing": Vector3(113.27058, 19.234375, -350.34567),
 "model": "tea_house",
-"point": Vector3(112, 22.164063, -368),
+"point": Vector3(112, 21.742188, -368),
 "radius": 14.0,
 "reach": 28.0,
 "title": "Lost Tea House"
