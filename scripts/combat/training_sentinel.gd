@@ -10,7 +10,6 @@ const TOON := preload("res://resources/shaders/weapon_toon.gdshader")
 const OUTLINE := preload("res://resources/shaders/anime_outline.gdshader")
 const SHELL := Color(0.86, 0.87, 0.92)
 const FRAME := Color(0.13, 0.12, 0.18)
-const ANGRY := Color(1.0, 0.24, 0.2)
 ## As in the data of its slam, for those who time themselves by it.
 const WARNING_TIME := 0.85
 const REPAIR_TIME := 6.0
@@ -77,7 +76,8 @@ func _process(delta: float) -> void:
 	_halo.rotation.y += delta * (0.6 if not is_open else 4.0)
 	_halo.rotation.z = 0.35 if is_open else 0.0
 	var is_hostile := is_engaged()
-	var tone := GOLD if is_open else (ANGRY if is_hostile else CALM)
+	var machine := EffectPalette.tone(&"machine")
+	var tone := EffectPalette.tone(&"daze").edge if is_open else machine.core if is_hostile else machine.edge
 	var glow := _eye.material_override as ShaderMaterial
 	glow.set_shader_parameter(&"tint", tone)
 	(_halo.material_override as ShaderMaterial).set_shader_parameter(&"tint", tone)

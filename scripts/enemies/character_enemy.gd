@@ -22,6 +22,10 @@ const LOOK_INTERVAL := 0.25
 ## A walk to the side turns the body this much towards it.
 const SIDE_TURN := deg_to_rad(50.0)
 const FLAME_GAP := 0.05
+## Steps are heard this near to the camera.
+const STEP_RANGE := 18.0
+const STEP_PITCH := 0.87
+const STEP_LEVEL := -2.0
 const DRUM_STEP := deg_to_rad(60.0)
 
 static var _glow: StandardMaterial3D
@@ -42,6 +46,8 @@ var _drum_turn: float = 0.0
 var _flame_left: float = 0.0
 var _seen := VisibleOnScreenNotifier3D.new()
 var _is_near: bool = true
+var _is_close: bool = true
+var _travelled: float = 0.0
 var _look_left: float = 0.0
 ## Time that the clips have still to catch up with.
 var _behind: float = 0.0
@@ -119,6 +125,7 @@ func _process(delta: float) -> void:
 		_mind_distance()
 	delta *= CombatClock.enemy_scale() if _stop_left <= 0.0 else 0.0
 	_glow_when_hurt()
+	_hear_steps(delta)
 	_look.rotation.y = lerp_angle(_look.rotation.y, _heading(), 1.0 - exp(-12.0 * delta))
 	_behind += delta
 	# Out of view the clips wait, and catch up in one step when somebody looks again.
@@ -164,6 +171,7 @@ func _show(next: State) -> void:
 		State.WARNING:
 			var swing := data.swing_of(attack)
 			if swing != null:
+				_sound(data.weapon.ready_sound, Damageable.middle_of(self))
 				_clips.play(swing.clip, 0.12)
 				_clips.seek(swing.start_frame / FRAME_RATE)
 		State.STRIKING:
@@ -214,7 +222,7 @@ func _begin_blow() -> void:
 	for index in range(_hands.size()):
 		if weapon.hands == EnemyWeapon.Hands.SHIELD and (index == 1) != swing.is_left:
 			continue
-		var trail := SlashTrail.new(data.color())
+		var trail := SlashTrail.new(data.tone())
 		trail.set_meta(&"hand", index)
 		_trails.append(trail)
 		add_child(trail)
@@ -224,11 +232,13 @@ func _on_cut(blow: EnemyAttack, _count: int) -> void:
 	var swing := data.swing_of(blow) if _model != null else null
 	if swing == null:
 		return
-	CombatEffects.of(self).play_sound(data.weapon.swing_sound if swing.is_contact else swing.strike_sound, muzzle())
+	_sound(data.weapon.swing_sound if swing.is_contact else swing.strike_sound, muzzle())
+	if blow.shape != EnemyAttack.Shape.SHOT:
+		_sound(swing.blast_sound, _spot if blow.shape == EnemyAttack.Shape.SPOT else global_position + _aim * minf(blow.reach, 1.5))
 	if swing.empties_hand:
 		_hands[0].visible = false
 	if data.weapon.is_gun() and _seen.is_on_screen():
-		CombatEffects.of(self).muzzle(muzzle(), _aim, data.color(), 0.8)
+		HitEffects.shot(CombatEffects.of(self), muzzle(), muzzle() + _aim * 1.5, data.tone(), 1)
 	if _bolt != null:
 		_bolt.visible = false
 	_drum_turn += DRUM_STEP
@@ -237,7 +247,34 @@ func _on_cut(blow: EnemyAttack, _count: int) -> void:
 func _on_landed(blow: EnemyAttack) -> void:
 	var swing := data.swing_of(blow) if _model != null else null
 	if swing != null and swing.is_contact:
-		CombatEffects.of(self).play_sound(swing.strike_sound, director.player.global_position + Vector3.UP)
+		_sound(swing.strike_sound, director.player.global_position + Vector3.UP)
+
+
+func _sound(sound: StringName, place: Vector3) -> void:
+	if not sound.is_empty():
+		CombatEffects.of(self).play_sound(sound, place, 0.0, SoundBank.Rank.ENEMY)
+
+
+## The ground under a heavier foot than the player's, and what the body wears.
+func _hear_steps(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if not _is_close or speed < StepDust.SHUFFLE_SPEED or mover.hover > 0.0 or state == State.DEAD or data.sound_for(&"step").is_empty():
+		_travelled = 0.0
+		return
+	_travelled += speed * delta
+	if _travelled < (StepDust.WALK_STRIDE if speed < StepDust.RUN_SPEED else StepDust.RUN_STRIDE):
+		return
+	_travelled = 0.0
+	var level := STEP_LEVEL if speed > StepDust.RUN_SPEED else STEP_LEVEL + StepDust.WALK_LEVEL
+	var effects := CombatEffects.of(self)
+	if effects.play_sound(data.sound_for(&"step"), global_position, level, SoundBank.Rank.STEP) == null:
+		return
+	var ground := GroundKind.below(self, global_position + Vector3.UP * 0.4, 0.9)
+	if ground.is_empty():
+		return
+	var kind := GroundKind.of_surface(get_tree(), ground["collider"], ground["position"])
+	var is_wet := GroundKind.is_under_water(get_tree(), ground["position"])
+	effects.play_sound(&"step_water" if is_wet else StepDust.STEP_SOUNDS[kind], global_position, level, SoundBank.Rank.STEP, STEP_PITCH)
 
 
 ## A thrown weapon or a shot bolt is back in its place.
@@ -263,10 +300,10 @@ func _breathe(delta: float) -> void:
 	var effects := CombatEffects.of(self)
 	if attack.shape == EnemyAttack.Shape.FAN:
 		var along := _aim.rotated(Vector3.UP, side * deg_to_rad(attack.angle))
-		effects.streak(from, from + along * attack.reach, data.color(), 0.9, 0.18)
+		EnemyEffects.breath(effects, from, along, attack.reach, deg_to_rad(attack.angle * 0.12), data.tone())
 	else:
 		var beside := _aim.cross(Vector3.UP) * side * attack.width
-		effects.streak(from + beside, from + beside + _aim * attack.reach, data.color(), 0.5, 0.2)
+		EnemyEffects.gust(effects, from + beside, _aim, attack.reach, data.tone())
 
 
 ## The rest of the clip belongs to the recovery, and a hop back has a clip of its own.
@@ -345,6 +382,7 @@ func _mind_distance() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var distance := camera.global_position.distance_to(global_position) if camera != null else 0.0
 	_is_near = distance < SMOOTH_RANGE
+	_is_close = distance < STEP_RANGE
 	var moves := not _cloth.is_empty() and distance < CLOTH_RANGE and _seen.is_on_screen() and _nearer_bodies(camera, distance) < CLOTH_BODIES
 	for part in _cloth:
 		part.active = moves

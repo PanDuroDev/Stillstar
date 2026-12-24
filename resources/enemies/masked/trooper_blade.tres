@@ -67,3 +67,9 @@ attacks = Array[ExtResource("2_attack")]([SubResource("Chop"), SubResource("Lung
 model_path = "res://assets/characters/trooper/trooper.scn"
 weapon = ExtResource("7_weapon")
 remains_time = 4.0
+cues = Dictionary[StringName, StringName]({
+&"effort": &"",
+&"fall": &"trooper_fall",
+&"hurt": &"trooper_hurt",
+&"notice": &"trooper_notice"
+})

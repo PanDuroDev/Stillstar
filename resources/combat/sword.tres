@@ -137,7 +137,6 @@ script = ExtResource("1_weapon")
 id = &"sword"
 display_name = "Pulse Cutter"
 model = ExtResource("2_model")
-trail_color = Color(0.72, 1, 0.1, 1)
 idle_clip = &"Sword_Idle"
 run_clip = &"Sword_Run"
 blade_start = 0.12

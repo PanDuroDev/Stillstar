@@ -28,14 +28,7 @@ enum State {
 enum Answer { NORMAL, WEAK, RESISTED }
 
 const TARGET_LAYER := 4
-const GOLD := Color(1.0, 0.8, 0.25)
 const DULL := Color(0.62, 0.62, 0.68)
-const CALM := Color(0.25, 0.85, 1.0)
-const HURT_COLOR := Color(1.0, 0.24, 0.2)
-## How large the mark of a blow on the player is. Several enemies strike at once, and the
-## marks must not hide the player.
-const LIGHT_MARK := 0.35
-const HEAVY_MARK := 0.5
 ## Of its running speed, while it waits for its turn.
 const CIRCLE_SPEED := 0.35
 ## It stops this far inside the range of its attack.
@@ -51,6 +44,10 @@ const BODY_DEPTH := 0.2
 const VANISH_AGAIN := 2.0
 const VANISH_GAP := 1.3
 const FLEE_TIME := 6.0
+## A crowd of blows does not make it cry out more often than this.
+const HURT_REST := 0.55
+## Moments that its voice carries.
+const VOICED: Array[StringName] = [&"notice", &"hurt", &"fall", &"effort", &"order"]
 const PATROL_REST := Vector2(3.0, 7.0)
 ## Seconds without getting anywhere before it gives up, and before it is put home.
 const STUCK_GIVES_UP := 5.0
@@ -90,6 +87,8 @@ var _has_struck: bool = false
 var _cut: int = -1
 var _has_begun: bool = false
 var _has_fled: bool = false
+var _has_glinted: bool = false
+var _quiet_until: float = 0.0
 var _stop_left: float = 0.0
 var _clock: float = 0.0
 var _choice_left: float = 0.0
@@ -175,6 +174,7 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_clock = 0.0
 	_choice_left = 0.0
 	_steady_until = 0.0
+	_quiet_until = 0.0
 	_rest_until = randf_range(PATROL_REST.x, PATROL_REST.y)
 	_ready_at.clear()
 	_shape.set_deferred(&"disabled", false)
@@ -263,14 +263,25 @@ func go_home_at_once() -> void:
 	reset_physics_interpolation()
 
 
-## Reports a moment by name and plays the recording that the data gives it.
-func cue(moment: StringName) -> void:
+## Reports a moment by name and plays the recording that the data gives it, or the one of
+## another moment.
+func cue(moment: StringName, sounds_as: StringName = &"") -> void:
 	if moment.is_empty():
 		return
 	var place := Damageable.middle_of(self)
 	cued.emit(moment, place)
-	if data.cues.has(moment):
-		CombatEffects.of(self).play_sound(data.cues[moment], place)
+	_say(sounds_as if not sounds_as.is_empty() else moment, place)
+
+
+func _say(moment: StringName, place: Vector3) -> void:
+	var sound := data.sound_for(moment)
+	if sound.is_empty():
+		return
+	var is_warning := moment == &"warning_parry" or moment == &"warning_dodge" or moment == &"glint"
+	CombatEffects.of(self).play_sound(
+		sound, place, 0.0, SoundBank.Rank.WARNING if is_warning else SoundBank.Rank.ENEMY,
+		data.voice_pitch if moment in VOICED else 1.0
+	)
 
 
 ## Where its projectiles leave.
@@ -320,13 +331,18 @@ func _on_damaged(hit: CombatHit, amount: float) -> void:
 	if _was_shielded:
 		answer = Answer.RESISTED
 	var is_big := hit.is_weak_point or damageable.is_dazed() or hit.impact > 1
-	var tone := GOLD if hit.is_weak_point or answer == Answer.WEAK else Color.WHITE
+	var tone := EffectPalette.tone(&"sword").base if hit.is_weak_point or answer == Answer.WEAK else Color.WHITE
 	if answer == Answer.RESISTED:
 		tone = DULL
 	var above := global_position + Vector3.UP * 1.7 * data.size.height / Damageable.USUAL_HEIGHT
 	CombatEffects.of(self).number(above, amount, tone, is_big)
 	velocity += hit.knockback * 2.0 * data.size.knockback_scale
 	struck.emit(hit, amount, answer)
+	if _was_shielded:
+		_say(&"blocked", hit.point)
+	elif damageable.is_alive() and not is_passive and _clock >= _quiet_until:
+		_quiet_until = _clock + HURT_REST
+		_say(&"hurt", Damageable.middle_of(self))
 	if state == State.OPEN or not damageable.is_alive():
 		return
 	if hit.impact >= _impact_needed() and _clock >= _steady_until:
@@ -345,14 +361,14 @@ func _impact_needed() -> int:
 
 func _on_dazed() -> void:
 	_enter(State.OPEN)
-	CombatEffects.of(self).flash(CombatEffects.Shape.RING, Damageable.middle_of(self), GOLD, 0.5, 4.2, 0.4)
+	EnemyEffects.daze(CombatEffects.of(self), Damageable.middle_of(self))
 	cue(&"daze")
 
 
 func _on_died() -> void:
 	_enter(State.DEAD)
 	_shape.set_deferred(&"disabled", true)
-	CombatEffects.of(self).impact(Damageable.middle_of(self), Vector3.UP, CALM, 2.2)
+	EnemyEffects.fall(CombatEffects.of(self), Damageable.middle_of(self), data.size.height / Damageable.USUAL_HEIGHT, data.tone())
 	cue(&"fall")
 
 
@@ -575,12 +591,12 @@ func _vanish(blow: EnemyAttack) -> bool:
 		if not place.is_finite():
 			continue
 		var effects := CombatEffects.of(self)
-		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color(), 2.4, 0.3, 0.25)
+		EnemyEffects.vanish(effects, Damageable.middle_of(self), data.tone(), true)
 		global_position = place
 		velocity = Vector3.ZERO
 		mover.reset()
 		_turn_to(middle)
-		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color(), 0.3, 2.4, 0.25)
+		EnemyEffects.vanish(effects, Damageable.middle_of(self), data.tone(), false)
 		cue(&"vanish")
 		reset_physics_interpolation()
 		return true
@@ -644,8 +660,10 @@ func _choose(distance: float) -> EnemyAttack:
 func _warn() -> Vector3:
 	if not _has_begun:
 		_has_begun = true
+		_has_glinted = false
 		_cut = -1
-		cue(attack.warning_cue)
+		var answer := &"order" if attack.is_help() else &"warning_parry" if attack.parry_time > 0.0 else &"warning_dodge"
+		cue(attack.warning_cue, answer if attack.warning_cue == &"warning" else &"")
 		attack_began.emit(attack)
 	if state_time >= attack.warning:
 		_enter(State.STRIKING)
@@ -653,7 +671,13 @@ func _warn() -> Vector3:
 	if state_time < attack.warning - attack.aim_fixed and director.player != null:
 		_turn_to(director.player.global_position)
 		_spot = director.player.global_position
-	_warning.show_at(attack, state_time, _spot)
+	if not _has_glinted and can_be_parried():
+		_has_glinted = true
+		_say(&"glint", Damageable.middle_of(self))
+	var travel := attack.lunge_length(data.acceleration) if attack.lunge > 0.0 else 0.0
+	var travelled := attack.lunge * maxf(state_time - attack.warning + attack.step_time, 0.0)
+	var body := BODY_DEPTH if data.swing_of(attack) != null else 0.0
+	_warning.show_at(attack, state_time, global_position, _aim, _spot, travel, travelled, body)
 	return _aim * attack.lunge if state_time > attack.warning - attack.step_time else Vector3.ZERO
 
 
@@ -662,8 +686,11 @@ func _strike() -> Vector3:
 		_has_begun = true
 		_warning.stop()
 		cue(attack.strike_cue)
+		if not attack.is_help():
+			_say(&"effort", Damageable.middle_of(self))
 		attack_struck.emit(attack)
 		director.note_strike(self, attack)
+		_show_strike()
 		match attack.shape:
 			EnemyAttack.Shape.AID:
 				director.mend_companions(self, attack)
@@ -689,6 +716,14 @@ func _strike() -> Vector3:
 	return _aim * attack.lunge
 
 
+## Only blows on a place of the ground have a picture here; weapons and shots draw their own.
+func _show_strike() -> void:
+	if attack.shape == EnemyAttack.Shape.SPOT:
+		EnemyEffects.strike_ground(CombatEffects.of(self), _spot, attack.reach, data.tone())
+	elif attack.shape == EnemyAttack.Shape.FAN and attack.angle >= 360.0:
+		EnemyEffects.strike_ground(CombatEffects.of(self), global_position, attack.reach, data.tone())
+
+
 func _nearest_of_player() -> Vector3:
 	var middle := director.player.global_position
 	if data.swing_of(attack) == null or attack.shape == EnemyAttack.Shape.SPOT:
@@ -709,7 +744,7 @@ func land(blow: EnemyAttack, point: Vector3, along: Vector3) -> Damageable.Resul
 	hit.sweep = along
 	var result := director.player_life.take(hit)
 	if result == Damageable.Result.LANDED:
-		CombatEffects.of(self).impact(point, along, HURT_COLOR, HEAVY_MARK if blow.impact > 1 else LIGHT_MARK)
+		HitEffects.on_player(CombatEffects.of(self), point, along, data.tone(), blow.impact > 1)
 	return result
 
 

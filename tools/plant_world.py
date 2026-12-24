@@ -36,6 +36,7 @@ SNOWS = {"White Birch": (244, 248, 255, 0.0), "Blue Ice": (184, 218, 250, 0.4), 
 HOME_GATE = np.array([-9.4, -10.1])
 STEEP_WAY = 1.0  # The player can climb 48 degrees. Paths keep away from ground steeper than 45, even in one spot.
 RAMP_FROM = 38.0  # Degrees from which the ground under a path is made gentler.
+CITY_MAP = 440  # Side of the map of covered ground around a city, in metres.
 DISTRICT_BEND = 110.0  # Metres by which the edge of a district leaves its straight line.
 
 
@@ -84,12 +85,25 @@ class Garden:
         self._slopes()
         self.rng = np.random.default_rng(SEED)
         self.built = np.full(self.height.shape, 1e9, np.float32)  # Metres to the edge of what is built.
+        self.town = np.full(self.height.shape, 1e9, np.float32)  # Metres to the edge of a city.
+        self.street_ends = {}
         for place in self.plan["places"]:
-            if place["kind"] not in ("waterfall", "lake", "ice", "island", "sky_island", "sea_gate", "viewpoint"):
+            if place["kind"] == "city":
+                self._mark_city(place)
+            elif place["kind"] not in ("waterfall", "lake", "ice", "island", "sky_island", "sea_gate", "viewpoint"):
                 self._mark(place["x"], place["z"], place["radius"] * (0.8 if place["kind"] == "world_tree" else 1.0))
-        town = next(p for p in self.plan["places"] if p["title"] == "Sector 07")
-        for along in range(120, 166, 8):
-            self._mark(town["x"] + along, town["z"], 9.0)
+
+    def _mark_city(self, place):
+        """What tools/build_ruined_cities.gd covers. Grass and trees grow in the gaps."""
+        file, half = place["title"].lower().replace(" ", "_"), SIZE // 2
+        cover = np.fromfile(CACHE / (file + ".u8"), np.uint8).reshape(CITY_MAP, CITY_MAP)
+        x, z = int(place["x"]) + half - CITY_MAP // 2, int(place["z"]) + half - CITY_MAP // 2
+        at = (slice(z, z + CITY_MAP), slice(x, x + CITY_MAP))
+        gap = ndimage.distance_transform_edt(cover == 0) - 0.5
+        self.built[at] = np.minimum(self.built[at], gap)
+        self.town[at] = np.minimum(self.town[at], np.hypot(self.x[at] - place["x"], self.z[at] - place["z"]) - place["radius"])
+        ends = np.array(json.loads((CACHE / (file + ".json")).read_text()))
+        self.street_ends[place["title"]] = ends[:, :2] + (place["x"], place["z"])
 
     def _mark(self, x, z, radius):
         half = SIZE // 2
@@ -151,6 +165,8 @@ class Garden:
         gates = spots.copy()
         rows, columns = np.mgrid[0:cost.shape[0], 0:cost.shape[1]] * step - SIZE / 2
         for place in ends:
+            if place["kind"] == "city":
+                cost += np.where(self.built[::step, ::step] < 3, 40, 0)
             if place["kind"] in ("camp", "leader", "house"):
                 cost += np.where(np.hypot(columns - place["x"], rows - place["z"]) < place["radius"] + 3, 200, 0)
         assert ends[0]["kind"] == "house"
@@ -170,6 +186,11 @@ class Garden:
                 rough = [cost[tuple(((spots[a] + way * reach)[::-1] + SIZE / 2).astype(int) // step)] + abs(t) for way, t in zip(tries, turns)]
                 ends[a]["gate"] = [round(float(v), 4) for v in tries[int(np.argmin(rough))]]
                 gates[a] = spots[a] + np.array(ends[a]["gate"]) * reach
+            for one, other in ((a, b), (b, a)):
+                # A path runs into the end of the street that is nearest to where it comes from.
+                if ends[one]["kind"] == "city":
+                    streets = self.street_ends[ends[one]["title"]]
+                    gates[one] = streets[np.argmin(np.hypot(*(streets - spots[other]).T))]
             way = find_way(cost, *((gates[a][::-1] + SIZE / 2) / step).astype(int), *((gates[b][::-1] + SIZE / 2) / step).astype(int))
             joined.append(a)
             open_ends.discard(a)
@@ -281,7 +302,7 @@ class Garden:
                 group.append((rng.integers(2, 5), cx + np.cos(angle) * away, cz + np.sin(angle) * away, largest * rng.uniform(0.3, 0.6)))
             for shape, px, pz, size in group:
                 wide = room[shape] * size
-                if self.at(self.slope, px, pz) > 38 or self.at(self.path, px, pz) > 0.1 or self.at(self.built, px, pz) < wide:
+                if self.at(self.slope, px, pz) > 38 or self.at(self.path, px, pz) > 0.1 or min(self.at(self.built, px, pz), self.at(self.town, px, pz)) < wide:
                     continue
                 if any(np.hypot(px - f[1], pz - f[2]) < wide * 1.8 + room[f[0]] * f[3] for f in found[-12:]):
                     continue
@@ -321,13 +342,15 @@ class Garden:
         roll, more = rng.random((2, x.size))
         mesh = np.full(x.size, -1)
         chance = (0.012 + smooth(0.1, 0.45, grove) * 0.30) * (1 - forest) + (0.42 + smooth(-0.3, 0.1, grove) * 0.36) * forest
+        # Trees have taken the yards and the park of the overgrown city.
+        chance = np.where((self.at(self.town, x, z) < 0) & (desert < 0.3), 0.4, chance)
         cedar = (looks[:, 1] == "Cedar") | ((looks[:, 1] == "Glowcap") & (kind % 4 == 0)) | (high > 52)
         green = np.where(cedar, CONIFER + kind % 2, BROADLEAF + kind % 3)
         mesh = np.where(roll < chance, green, mesh)
         mesh = np.where(desert > 0.4, np.where((above < 5) & (roll < 0.4), PALM, np.where((slope < 22) & (roll < 0.045), CACTUS, -1)), mesh)
         mesh = np.where(by_sea, np.where((roll < 0.12) & (snow < 0.3), PALM, -1), mesh)
         mesh = np.where(snow > 0.45, np.where((roll < 0.04 + smooth(0.0, 0.3, grove) * 0.36) & (high < 150), SNOWY, -1), mesh)
-        good = (mesh >= 0) & (slope < 34) & (above > 1) & ~meadow(x, z) & (self.at(self.built, x, z) > 4) & (self.at(self.path, x, z) < 0.05) & ~self.at(self.stony, x, z) & (self.at(self.border, x, z) > -60)
+        good = (mesh >= 0) & (slope < 34) & (above > 1) & ~meadow(x, z) & (self.at(self.built, x, z) > np.where(self.at(self.town, x, z) < 0, 2, 4)) & (self.at(self.path, x, z) < 0.05) & ~self.at(self.stony, x, z) & (self.at(self.border, x, z) > -60)
         x, z, mesh = x[good], z[good], mesh[good]
         kept = space_out(x, z, TREE_SPACING, SIZE, 8.0) > 0
         x, z, mesh = x[kept], z[kept], mesh[kept]
@@ -340,7 +363,7 @@ class Garden:
         # Low growth: tries on every square metre of green ground.
         limit = np.where(self.water <= SEA_LEVEL, 1.6, 0.7)
         green = (self.white < 0.35) & (self.desert < 0.35) & (self.slope < 33) & (self.height > self.water + limit) & (self.border > -12) & ~meadow(self.x, self.z)
-        green &= (self.built > -1) & (self.path < 0.35) & ~self.stony & (self.rock_share < 0.5) & (self.sand_share < 0.5)
+        green &= (self.built > np.where(self.town < 30, 0.4, -1)) & (self.path < 0.35) & ~self.stony & (self.rock_share < 0.5) & (self.sand_share < 0.5)
         roll = rng.random(self.height.shape, np.float32)
         def sow(mesh, share, low, high):
             rows, columns = np.nonzero(green & (rng.random(self.height.shape, np.float32) < share))

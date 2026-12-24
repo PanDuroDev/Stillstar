@@ -75,6 +75,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - Every sound in assets/audio/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
 - The training machine, combat effects, and interface in scripts/combat/.
 - The world heightfield, control map, water, and plant placement from tools/plan_world.py, tools/shape_land.py, tools/plant_world.py, and tools/create_first_terrain_region.gd, and the far land from tools/build_far_land.gd.
+- The effects: their shaders in resources/shaders/, and the wear map in assets/effects/, from tools/build_effect_textures.py.
 
 **License:** Original project content. The grass_medium_02, fern_02, shrub_03, and celandine_01 files in assets/vegetation/generated/ derive from the Poly Haven models above.
 

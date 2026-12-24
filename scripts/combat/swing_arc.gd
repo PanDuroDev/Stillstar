@@ -1,40 +1,50 @@
 class_name SwingArc
 extends MeshInstance3D
 ## The great crescent that a strong blow draws. It follows the blade's real path, enlarged,
-## so the picture and the cut always agree.
+## so the picture and the cut always agree. EffectStage keeps a few and uses them again.
 
-const SHADER := preload("res://resources/shaders/swing_arc.gdshader")
 ## Points along the crescent; the clip gives one pose per frame and the rest is curved in.
-const STEPS := 48
+const STEPS := 40
+## The hollow of the crescent, as a share of the blade's length from the grip.
+const HOLLOW := 0.42
 
-var _material := ShaderMaterial.new()
-var _sweep_time: float
-var _fade_time: float
-var _delay: float
-var _clock: float = 0.0
 ## Stops the picture during a hit stop.
 var is_held: Callable
+var is_busy: bool = false
+
+var _sweep_time: float
+var _fade_time: float
+var _spread: float
+var _thickness: float
+var _clock: float = 0.0
+var _sheet := ArrayMesh.new()
+
+
+func _init() -> void:
+	top_level = true
+	visible = false
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	extra_cull_margin = 4.0
+	mesh = _sheet
 
 
 ## `grips` and `tips` are the blade's ends over the cut, in world space.
-func _init(
-	grips: PackedVector3Array, tips: PackedVector3Array, size: float, color: Color, accent: Color,
-	sweep_time: float, fade_time: float, delay: float = 0.0, layer: int = 1
+func begin(
+	grips: PackedVector3Array, tips: PackedVector3Array, size: float, tone: EffectTone,
+	sweep_time: float, fade_time: float, thickness: float, layer: int
 ) -> void:
-	top_level = true
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sweep_time = maxf(sweep_time, 0.02)
 	_fade_time = fade_time
-	_delay = delay
-	_material.shader = SHADER
-	_material.render_priority = layer
-	_material.set_shader_parameter(&"color", color)
-	_material.set_shader_parameter(&"accent", accent)
-	_material.set_shader_parameter(&"seed", randf() * 50.0)
-	_material.set_shader_parameter(&"spread", size * 0.22)
-	material_override = _material
-	mesh = _build(grips, tips, size)
-	extra_cull_margin = 4.0
+	_thickness = thickness
+	_spread = size * 0.12
+	_clock = 0.0
+	is_busy = true
+	material_override = EffectStage.arc_material(layer)
+	tone.give(self)
+	set_instance_shader_parameter(&"play", Vector4(0.0, randf() * 20.0, 0.0, 0.0))
+	_build(grips, tips, size)
+	global_transform = Transform3D.IDENTITY
+	_show()
 
 
 static func curve_through(points: PackedVector3Array, at: float) -> Vector3:
@@ -46,7 +56,7 @@ static func curve_through(points: PackedVector3Array, at: float) -> Vector3:
 	)
 
 
-static func _build(grips: PackedVector3Array, tips: PackedVector3Array, size: float) -> ArrayMesh:
+func _build(grips: PackedVector3Array, tips: PackedVector3Array, size: float) -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -56,7 +66,7 @@ static func _build(grips: PackedVector3Array, tips: PackedVector3Array, size: fl
 		var grip := curve_through(grips, at)
 		var blade := curve_through(tips, at) - grip
 		for side in range(2):
-			vertices.append(grip + blade * size * (0.38 if side == 0 else 1.0))
+			vertices.append(grip + blade * size * (HOLLOW if side == 0 else 1.0))
 			normals.append(blade.normalized())
 			uvs.append(Vector2(part, side))
 	var arrays := []
@@ -64,19 +74,19 @@ static func _build(grips: PackedVector3Array, tips: PackedVector3Array, size: fl
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	var result := ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
-	return result
+	_sheet.clear_surfaces()
+	_sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
 
 
 func _process(delta: float) -> void:
-	if is_held.is_valid() and is_held.call():
+	if not is_busy or (is_held.is_valid() and is_held.call()):
 		return
 	_clock += delta
-	var time := _clock - _delay
-	visible = time >= 0.0
-	_material.set_shader_parameter(&"head", time / _sweep_time * 1.05)
-	var fade := 1.0 - clampf((time - _sweep_time) / _fade_time, 0.0, 1.0)
-	_material.set_shader_parameter(&"fade", fade)
-	if fade <= 0.0:
-		queue_free()
+	_show()
+
+
+func _show() -> void:
+	var left := 1.0 - clampf((_clock - _sweep_time) / _fade_time, 0.0, 1.0)
+	set_instance_shader_parameter(&"sweep", Vector4(_clock / _sweep_time * 1.05, left, _spread, _thickness))
+	is_busy = left > 0.0
+	visible = is_busy

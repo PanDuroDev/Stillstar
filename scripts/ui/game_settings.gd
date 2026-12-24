@@ -11,7 +11,7 @@ enum Smoothing { OFF, FXAA, MSAA_2X, MSAA_4X }
 
 ## Every setting that is kept, by the page it belongs to.
 const GROUPS: Dictionary[StringName, Array] = {
-	&"play": [&"look_scale", &"stick_scale", &"is_look_inverted", &"shake"],
+	&"play": [&"look_scale", &"stick_scale", &"is_look_inverted", &"shake", &"flashes"],
 	&"sound": [&"volume", &"world_volume", &"air_volume", &"interface_volume"],
 	&"picture": [&"display", &"has_vsync", &"shadows", &"render_scale", &"smoothing"],
 	&"interface": [&"interface_size", &"minimap", &"does_hud_fade", &"has_hints", &"text_speed", &"has_remarks"],
@@ -19,6 +19,7 @@ const GROUPS: Dictionary[StringName, Array] = {
 ## The lowest and the highest value of each number.
 const LIMITS: Dictionary[StringName, Vector2] = {
 	&"look_scale": Vector2(0.2, 3.0), &"stick_scale": Vector2(0.4, 2.0), &"shake": Vector2(0.0, 1.0),
+	&"flashes": Vector2(0.0, 1.0),
 	&"volume": Vector2(0.0, 1.0), &"world_volume": Vector2(0.0, 1.0),
 	&"air_volume": Vector2(0.0, 1.0), &"interface_volume": Vector2(0.0, 1.0),
 	&"display": Vector2(0, 2), &"shadows": Vector2(0, 3), &"render_scale": Vector2(0.5, 1.0),
@@ -47,6 +48,8 @@ var stick_scale: float = 1.0
 var is_look_inverted: bool = false
 ## Against the camera rig's own motion amount; 0 keeps the view still.
 var shake: float = 1.0
+## How much great blows may flash; 0 is for eyes that cannot bear it.
+var flashes: float = 1.0
 
 var volume: float = 1.0
 var world_volume: float = 1.0
@@ -135,6 +138,7 @@ func apply(window: Window, rig: ThirdPersonCameraRig, hud: CombatHud = null) -> 
 		var bus := AudioServer.get_bus_index(BUSES[key])
 		if bus >= 0:
 			AudioServer.set_bus_volume_linear(bus, get(key))
+	EffectScreen.flashes = flashes
 	if rig != null:
 		_apply_view(rig)
 	if hud != null:

@@ -118,7 +118,7 @@ func _ready() -> void:
 	strike.tree_struck.connect(_on_tree_struck)
 	gunplay.struck_world.connect(_on_world_shot)
 	gunplay.fired.connect(_on_fired)
-	gunplay.reloaded.connect(func() -> void: _play(&"reload_seat"))
+	gunplay.reloaded.connect(func() -> void: _play(&"reload_seat", _attachment.global_position))
 	damageable.guard = _guard
 	damageable.damaged.connect(_on_hurt)
 	damageable.died.connect(_on_fell)
@@ -189,6 +189,8 @@ func equip(index: int) -> void:
 	if chosen == weapon:
 		return
 	gunplay.holster()
+	if chosen == null:
+		_play(&"stow")
 	if _model != null:
 		_model.leave()
 		_model = null
@@ -202,7 +204,7 @@ func equip(index: int) -> void:
 	if weapon != null:
 		_model = WeaponModel.new(weapon)
 		_attachment.add_child(_model)
-		_play(&"draw")
+		_play(weapon.draw_sound, _attachment.global_position)
 		if weapon.is_gun():
 			gunplay.equip(weapon, _model)
 	else:
@@ -254,6 +256,7 @@ func _advance_timers(delta: float) -> void:
 		_combo_index = 0
 	_since_hurt += delta
 	if _since_hurt > REST_BEFORE_HEALING:
+		_effects.show_healing(damageable, delta)
 		damageable.heal(HEALING * delta)
 
 
@@ -266,7 +269,7 @@ func _start_next() -> void:
 		if _take_command(&"ultimate"):
 			_begin_ultimate()
 		elif _take_command(&"reload") and gunplay.reload():
-			_play(&"reload_out")
+			_play(&"reload_out", _attachment.global_position)
 	elif not body.is_on_floor():
 		if _take_command(&"heavy"):
 			_begin_plunge()
@@ -325,7 +328,7 @@ func _begin_ultimate() -> void:
 	_is_ultimate = true
 	_add_energy(-MAXIMUM_ENERGY)
 	_model.flash(1.0)
-	_play(&"ultimate")
+	_play(weapon.ultimate_sound)
 
 
 func _strike_direction() -> Vector3:
@@ -370,7 +373,7 @@ func _update_strike(delta: float) -> void:
 		_stop_action()
 		return
 	if strike.is_cutting() and not was_cutting:
-		_play(&"swing_heavy" if strike.attack.impact > 1 else &"swing_light")
+		_follow(_play(weapon.heavy_swing_sound if strike.attack.impact > 1 else weapon.swing_sound, _blade_tip()), _blade_tip)
 	if strike.charge >= 1.0 and not had_charged:
 		_model.flash(1.0)
 		_play(&"charged")
@@ -405,10 +408,10 @@ func _begin_dodge() -> void:
 	_action_left = DODGE_TIME
 	var wish := body.wish_direction()
 	_dodge_direction = wish.normalized() if wish.length_squared() > 0.01 else body.facing_direction()
-	_effects.start_dash(_dodge_direction, CombatEffects.VIOLET, DODGE_TIME)
+	_effects.start_dash(_dodge_direction, DODGE_TIME)
 	animator.play_action(&"Dodge", 0.0, 0.52 / DODGE_TIME, 0.06)
 	animator.set_action_pace(1.0)
-	_play(&"dodge")
+	_follow(_play(&"dodge", _middle()), _middle)
 
 
 func _update_dodge(_delta: float) -> void:
@@ -461,7 +464,7 @@ func _update_gun(delta: float) -> void:
 	var was_reloading := gunplay.is_reloading()
 	gunplay.advance(delta, _is_trigger_held, _was_trigger_pulled, action == Action.FREE)
 	if gunplay.is_reloading() and not was_reloading:
-		_play(&"reload_out")
+		_play(&"reload_out", _attachment.global_position)
 	camera_rig.is_aiming = gunplay.is_aiming and not gunplay.is_reloading()
 
 
@@ -536,8 +539,11 @@ func _targets_by_distance(reach: float, degrees: float) -> Array[Node3D]:
 func toggle_lock() -> void:
 	if is_instance_valid(lock_target):
 		lock_target = null
+		InterfaceSound.of(self).play(&"lock_off")
 	elif weapon != null:
 		lock_target = find_target(_view_direction(), LOCK_RANGE, 60.0)
+		if lock_target != null:
+			InterfaceSound.of(self).play(&"lock_on")
 
 
 # --- Blows given and taken ----------------------------------------------------
@@ -551,11 +557,10 @@ func _on_landed(hit: CombatHit, result: Damageable.Result) -> void:
 	var effects := CombatEffects.of(self)
 	var is_heavy := hit.impact > 1
 	if hit.is_melee:
-		effects.impact(hit.point, hit.sweep, weapon.trail_color, 1.15 if is_heavy else 0.75)
 		_effects.show_hit(hit, strike.attack, strike.charge)
-		_play(&"hit_heavy" if is_heavy else &"hit_light", hit.point)
+		_play(weapon.heavy_hit_sound if is_heavy else weapon.hit_sound, hit.point)
 	else:
-		effects.impact(hit.point, -hit.sweep, weapon.trail_color, 0.8 if hit.is_weak_point else 0.48)
+		HitEffects.shot_landed(effects, hit.point, hit.sweep, weapon.tone(), hit.is_weak_point)
 		_play(&"hit_shot", hit.point)
 
 
@@ -564,7 +569,7 @@ func _on_stone_struck(
 ) -> void:
 	var result := StoneBreaker.of(self).strike(stone, point, normal, sweep, damage)
 	_effects.show_stone(point, sweep, damage, result == StoneBreaker.Result.SHATTERED)
-	CombatEffects.of(self).flash(CombatEffects.Shape.STAR, point, weapon.trail_color, 0.3, 1.1, 0.1)
+	_effects.show_struck(point, sweep, weapon)
 
 
 func _on_tree_struck(
@@ -572,7 +577,7 @@ func _on_tree_struck(
 ) -> void:
 	var result := TreeFeller.of(self).strike(body, shape, point, normal, sweep, damage)
 	_effects.show_stone(point, sweep, damage, result == TreeFeller.Result.FELLED)
-	CombatEffects.of(self).flash(CombatEffects.Shape.STAR, point, weapon.trail_color, 0.3, 1.1, 0.1)
+	_effects.show_struck(point, sweep, weapon)
 
 
 ## Bullets chip stones and trees, and raise the ground's own dust.
@@ -580,6 +585,7 @@ func _on_world_shot(found: Dictionary, along: Vector3, damage: float) -> void:
 	var struck := found["collider"] as Node3D
 	var point: Vector3 = found["position"]
 	var normal: Vector3 = found["normal"]
+	_effects.show_world_shot(struck, point, normal, weapon)
 	if StoneBreaker.is_stone(struck):
 		StoneBreaker.of(self).strike(struck, point, normal, along, damage)
 	elif TreeFeller.is_tree(struck):
@@ -589,15 +595,8 @@ func _on_world_shot(found: Dictionary, along: Vector3, damage: float) -> void:
 
 
 func _on_fired(from: Vector3, to: Vector3) -> void:
-	var effects := CombatEffects.of(self)
-	if weapon.has_scope():
-		_effects.show_lance(from, to, weapon.trail_color, gunplay.is_scoped())
-	else:
-		effects.streak(from, to, weapon.trail_color, 0.09, 0.08)
-	if not gunplay.is_scoped():
-		effects.muzzle(from, to - from, weapon.trail_color, 0.8 if weapon.is_automatic else 1.15)
+	_effects.show_fire(from, to, weapon, gunplay.is_scoped())
 	_model.cycle()
-	effects.flash(CombatEffects.Shape.DISC, to, weapon.trail_color, 0.12, 0.35, 0.1)
 	_play(weapon.shot_sound, from)
 	_effects.show_shot(from.direction_to(to), weapon)
 
@@ -617,8 +616,7 @@ func _guard(_hit: CombatHit) -> bool:
 		_dodge_count = 0
 		_add_energy(8.0)
 		var middle := body.global_position + Vector3.UP
-		CombatEffects.of(self).flash(CombatEffects.Shape.RING, middle, CombatEffects.VIOLET, 0.6, 4.0, 0.35)
-		_effects.show_perfect_dodge()
+		_effects.show_perfect_dodge(middle, SLOW_TIME)
 		_play(&"perfect_dodge")
 		dodged_perfectly.emit()
 	return true
@@ -628,9 +626,6 @@ func _guard(_hit: CombatHit) -> bool:
 func reward_parry(point: Vector3) -> void:
 	_add_energy(12.0)
 	_effects.show_parry(point)
-	var effects := CombatEffects.of(self)
-	effects.flash(CombatEffects.Shape.STAR, point, Color(1.0, 0.85, 0.3), 0.8, 3.6, 0.22)
-	effects.flash(CombatEffects.Shape.RING, point, Color(1.0, 0.85, 0.3), 0.4, 3.2, 0.3)
 	_play(&"parry", point)
 	parried.emit()
 
@@ -661,6 +656,7 @@ func _on_fell() -> void:
 	_action_left = DOWN_TIME
 	lock_target = null
 	animator.play_action(&"Death", 0.0, 1.2, 0.1)
+	_play(&"player_fall")
 	animator.set_action_pace(1.0)
 	fell.emit()
 
@@ -669,10 +665,14 @@ func _stand_again() -> void:
 	damageable.restore()
 	_stop_action()
 	body.respawn()
+	_play(&"rise")
 
 
 func _add_energy(amount: float) -> void:
+	var was_full := energy >= MAXIMUM_ENERGY
 	energy = clampf(energy + amount, 0.0, MAXIMUM_ENERGY)
+	if energy >= MAXIMUM_ENERGY and not was_full:
+		InterfaceSound.of(self).play(&"energy_full")
 	energy_changed.emit(energy)
 
 
@@ -681,6 +681,18 @@ func play_sound(sound: StringName) -> void:
 	_play(sound)
 
 
-func _play(sound: StringName, point := Vector3.INF, volume_db: float = 0.0) -> void:
-	var place := point if point.is_finite() else body.global_position + Vector3.UP
-	CombatEffects.of(self).play_sound(sound, place, volume_db)
+func _play(sound: StringName, point := Vector3.INF, volume_db: float = 0.0) -> AudioStreamPlayer3D:
+	var place := point if point.is_finite() else _middle()
+	return CombatEffects.of(self).play_sound(sound, place, volume_db, SoundBank.Rank.PLAYER)
+
+
+func _follow(voice: AudioStreamPlayer3D, path: Callable) -> void:
+	CombatEffects.of(self).sounds().follow(voice, path)
+
+
+func _middle() -> Vector3:
+	return body.global_position + Vector3.UP
+
+
+func _blade_tip() -> Vector3:
+	return _attachment.global_transform * Vector3(0.0, weapon.blade_end if weapon != null else 0.0, 0.0)

@@ -14,7 +14,7 @@ Files describe an enemy and shared code runs it. No enemy lives in the open worl
 | EnemySenses, EnemyMover | Sight and hearing; steering, falling, flying |
 | EnemyDirector | Turns, calls, sleep, the budget, and the pool |
 | EnemyCamp, EnemyGroup, EnemySpawner | Who lives together, and where and when they appear |
-| EnemyShot, EnemyPatch, EnemyWarning | A projectile, ground that goes on hurting, the ring before a blow |
+| EnemyShot, EnemyPatch, EnemyWarning | A projectile, ground that goes on hurting, the sign and the place of a coming blow |
 | CharacterEnemy, PlaceholderEnemy | The looks: a character with a weapon, or plain shapes |
 
 The states are an enum and one match in Enemy: RESTING, PATROLLING, NOTICING, RETURNING, DEAD, CHASING, CIRCLING, KEEPING_AWAY, WARNING, STRIKING, RECOVERING, STAGGERED, OPEN (dazed), and FLEEING. One node per state would add files without a state ever being shared.
@@ -37,7 +37,7 @@ Growth is 0.12 for health and 0.05 for damage. The daze bar does not grow with t
 ## Fair fights
 
 - Two enemies may strike from near and one from afar at the same time; a heavy one takes two turns. The others circle. A leader adds one turn to each pool.
-- Gold warnings can be parried or dodged, red ones only dodged. The aim is fixed before the blow, so a step aside works.
+- Gold warnings, a whole closing ring, can be parried or dodged. Red ones, four broken blades, can only be dodged, and the ground shows where they strike ([effects.md](effects.md)). The aim is fixed before the blow, so a step aside works.
 - A perfect dodge slows all enemies, their warnings, and their projectiles through CombatClock.
 - HudTargets shows the elite's stone, the leader's crown, the filling spike of a warning, and an arrow for a warning outside the view.
 
@@ -106,7 +106,7 @@ placeholders/hound.tres was made this way.
 4. Set health and daze_limit for level 1, before the rank. Troopers have 45 to 65.
 5. Set walk_speed and run_speed, then senses, lose_range, and leash.
 6. Write two to four attacks: one common, one that closes the distance, and one with a cooldown. Check that each tells the player what to do.
-7. Keep scene_path on placeholder_enemy.tscn for shapes. For a character use character_enemy.tscn, model_path, and weapon, and name a swing of that weapon in each attack.
+7. Keep scene_path on placeholder_enemy.tscn for shapes. For a character use character_enemy.tscn, model_path, and weapon, and name a swing of that weapon in each attack. Give the weapon's owner a tone in resources/effects/palette.tres.
 8. Run the test part data and correct what it names: godot --headless --fixed-fps 60 --path . --script res://tests/godot/enemy_tests.gd -- data
 9. Add it to the rows or to a camp of the test ground, press F3, and fight it.
 10. Put it into an EnemyCamp, and add its file to tools/validate_project.py.
@@ -114,5 +114,3 @@ placeholders/hound.tres was made this way.
 ## Known gaps
 
 - No clip yet for a dazed body (it crouches), an order (the pose of verdict), side steps, blocking with the shield, or catching the ring.
-- Enemies have no recordings of their own; they use the game's combat sounds.
-- The ring of a red warning looks almost white in daylight. The spike beside the bar shows the colour.

@@ -14,667 +14,667 @@
 render_priority = 0
 shader = ExtResource("1_o1dv7")
 
-[node name="FarLand" type="Node3D" unique_id=1589607546]
+[node name="FarLand" type="Node3D" unique_id=135895988]
 
-[node name="North" type="MeshInstance3D" parent="." unique_id=1592416446]
+[node name="North" type="MeshInstance3D" parent="." unique_id=1844144129]
 material_override = SubResource("ShaderMaterial_t8r13")
 cast_shadow = 0
 mesh = ExtResource("2_dv0yc")
 
-[node name="South" type="MeshInstance3D" parent="." unique_id=768562950]
+[node name="South" type="MeshInstance3D" parent="." unique_id=1788197563]
 material_override = SubResource("ShaderMaterial_t8r13")
 cast_shadow = 0
 mesh = ExtResource("3_t2355")
 
-[node name="West" type="MeshInstance3D" parent="." unique_id=2014560072]
+[node name="West" type="MeshInstance3D" parent="." unique_id=1826586529]
 material_override = SubResource("ShaderMaterial_t8r13")
 cast_shadow = 0
 mesh = ExtResource("4_6ryi5")
 
-[node name="East" type="MeshInstance3D" parent="." unique_id=713865732]
+[node name="East" type="MeshInstance3D" parent="." unique_id=1851709760]
 material_override = SubResource("ShaderMaterial_t8r13")
 cast_shadow = 0
 mesh = ExtResource("5_5kkhc")
 
-[node name="SeaStacks" type="Node3D" parent="." unique_id=389270563]
+[node name="SeaStacks" type="Node3D" parent="." unique_id=27473493]
 
-[node name="Stack0_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1392103428]
+[node name="Stack0_0" type="MeshInstance3D" parent="SeaStacks" unique_id=446631272]
 transform = Transform3D(-11.142379, 0, 0.573496, 0, 13.849271, 0, -0.573496, 0, -11.142379, -679.5932, -10.214995, 2516.685)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack0_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1454887862]
+[node name="Stack0_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1515448381]
 transform = Transform3D(0.307402, 0, -4.1170783, 0, 4.9703603, 0, 4.1170783, 0, 0.307402, -694.90814, -7.512718, 2528.9695)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack0_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1150011765]
+[node name="Stack0_2" type="MeshInstance3D" parent="SeaStacks" unique_id=406694932]
 transform = Transform3D(1.3062804, 0, 2.0521846, 0, 2.8788753, 0, -2.0521846, 0, 1.3062804, -686.4127, -6.876179, 2532.651)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack0_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1628382317]
+[node name="Stack0_3" type="MeshInstance3D" parent="SeaStacks" unique_id=547276723]
 transform = Transform3D(-4.8766613, 0, 1.7362417, 0, 7.3209987, 0, -1.7362417, 0, -4.8766613, -682.56024, -8.22813, 2498.2148)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack1_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1552622621]
+[node name="Stack1_0" type="MeshInstance3D" parent="SeaStacks" unique_id=709171386]
 transform = Transform3D(-5.13426, 0, -13.727738, 0, 20.46925, 0, 13.727738, 0, -5.13426, 2034.889, -12.229772, 2498.4963)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack1_1" type="MeshInstance3D" parent="SeaStacks" unique_id=705884509]
+[node name="Stack1_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1036810108]
 transform = Transform3D(-9.885154, 0, 4.125738, 0, 10.719899, 0, -4.125738, 0, -9.885154, 2035.2583, -9.262578, 2532.1948)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack1_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1419909406]
+[node name="Stack1_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1998933651]
 transform = Transform3D(-2.1479156, 0, 2.430623, 0, 4.585062, 0, -2.430623, 0, -2.1479156, 2017.2329, -7.395454, 2526.4402)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack1_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1192707929]
+[node name="Stack1_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1408416532]
 transform = Transform3D(-5.2988157, 0, 3.934605, 0, 7.737622, 0, -3.934605, 0, -5.2988157, 2034.8844, -8.354928, 2518.0337)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack2_0" type="MeshInstance3D" parent="SeaStacks" unique_id=2047726958]
+[node name="Stack2_0" type="MeshInstance3D" parent="SeaStacks" unique_id=919759113]
 transform = Transform3D(-17.652771, 0, 12.417701, 0, 21.609339, 0, -12.417701, 0, -17.652771, -107.95205, -12.576756, 2215.369)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack2_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1081878787]
+[node name="Stack2_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1508903333]
 transform = Transform3D(5.767223, 0, -6.266319, 0, 8.2094965, 0, 6.266319, 0, 5.767223, -92.86265, -8.498543, 2253.936)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack3_0" type="MeshInstance3D" parent="SeaStacks" unique_id=843535863]
+[node name="Stack3_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1706217294]
 transform = Transform3D(9.024989, 0, 3.7793348, 0, 10.718768, 0, -3.7793348, 0, 9.024989, 292.63257, -9.262234, 2413.8298)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack3_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1422143496]
+[node name="Stack3_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1141241845]
 transform = Transform3D(-2.1044834, 0, 0.29181957, 0, 2.3414476, 0, -0.29181957, 0, -2.1044834, 290.18777, -6.7126145, 2424.155)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack3_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1246433962]
+[node name="Stack3_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1223992003]
 transform = Transform3D(1.7305115, 0, 1.1577703, 0, 2.2706475, 0, -1.1577703, 0, 1.7305115, 283.04037, -6.6910667, 2405.4543)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack4_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1603021857]
+[node name="Stack4_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1363429025]
 transform = Transform3D(13.160633, 0, -3.0715518, 0, 14.755822, 0, 3.0715518, 0, 13.160633, -2558.4575, -10.490903, 1539.5753)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack4_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1817364615]
+[node name="Stack4_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1700477097]
 transform = Transform3D(2.438996, 0, -2.0775187, 0, 3.2281547, 0, 2.0775187, 0, 2.438996, -2586.3918, -6.982482, 1550.91)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack4_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1396371008]
+[node name="Stack4_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1554178802]
 transform = Transform3D(6.251242, 0, -3.423704, 0, 7.5361257, 0, 3.423704, 0, 6.251242, -2550.2314, -8.293604, 1561.3412)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack4_3" type="MeshInstance3D" parent="SeaStacks" unique_id=549459721]
+[node name="Stack4_3" type="MeshInstance3D" parent="SeaStacks" unique_id=131109548]
 transform = Transform3D(-2.9486148, 0, 2.597686, 0, 3.8382227, 0, -2.597686, 0, -2.9486148, -2556.5647, -7.1681547, 1510.7627)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack4_4" type="MeshInstance3D" parent="SeaStacks" unique_id=31010438]
+[node name="Stack4_4" type="MeshInstance3D" parent="SeaStacks" unique_id=1778450454]
 transform = Transform3D(5.3950853, 0, -3.0811603, 0, 7.3888736, 0, 3.0811603, 0, 5.3950853, -2545.289, -8.248788, 1534.8511)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack5_0" type="MeshInstance3D" parent="SeaStacks" unique_id=749828167]
+[node name="Stack5_0" type="MeshInstance3D" parent="SeaStacks" unique_id=931271996]
 transform = Transform3D(9.791633, 0, 11.132723, 0, 16.266243, 0, -11.132723, 0, 9.791633, -2600.9917, -10.950596, 1209.2059)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack5_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1228837603]
+[node name="Stack5_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1043142316]
 transform = Transform3D(-0.29325828, 0, -4.1278176, 0, 4.0771947, 0, 4.1278176, 0, -0.29325828, -2577.9014, -7.2408853, 1231.2247)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack5_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1451847608]
+[node name="Stack5_2" type="MeshInstance3D" parent="SeaStacks" unique_id=2130965364]
 transform = Transform3D(-6.311029, 0, 1.0133286, 0, 7.7197948, 0, -1.0133286, 0, -6.311029, -2587.6978, -8.349503, 1236.4963)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack5_3" type="MeshInstance3D" parent="SeaStacks" unique_id=93723928]
+[node name="Stack5_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1085541254]
 transform = Transform3D(1.9269974, 0, 4.3100486, 0, 6.073882, 0, -4.3100486, 0, 1.9269974, -2608.2708, -7.8485727, 1174.3761)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack6_0" type="MeshInstance3D" parent="SeaStacks" unique_id=192286119]
+[node name="Stack6_0" type="MeshInstance3D" parent="SeaStacks" unique_id=447119291]
 transform = Transform3D(3.7662175, 0, 7.9213257, 0, 12.2155485, 0, -7.9213257, 0, 3.7662175, 1791.3412, -9.717775, 2615.7659)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack6_1" type="MeshInstance3D" parent="SeaStacks" unique_id=801962906]
+[node name="Stack6_1" type="MeshInstance3D" parent="SeaStacks" unique_id=337423825]
 transform = Transform3D(3.2624235, 0, -0.33033317, 0, 4.5382175, 0, 0.33033317, 0, 3.2624235, 1810.9791, -7.3811965, 2613.287)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack6_2" type="MeshInstance3D" parent="SeaStacks" unique_id=438479507]
+[node name="Stack6_2" type="MeshInstance3D" parent="SeaStacks" unique_id=275797827]
 transform = Transform3D(-3.6916847, 0, -2.318902, 0, 5.4125943, 0, 2.318902, 0, -3.6916847, 1792.8706, -7.647311, 2598.8496)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack6_3" type="MeshInstance3D" parent="SeaStacks" unique_id=519825606]
+[node name="Stack6_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1502247022]
 transform = Transform3D(-1.78815, 0, 1.8625618, 0, 2.5069249, 0, -1.8625618, 0, -1.78815, 1802.01, -6.762977, 2604.4468)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack7_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1492018060]
+[node name="Stack7_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1741248436]
 transform = Transform3D(17.758554, 0, -5.283601, 0, 22.750057, 0, 5.283601, 0, 17.758554, -2358.855, -12.92393, -1529.8916)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack7_1" type="MeshInstance3D" parent="SeaStacks" unique_id=889587938]
+[node name="Stack7_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1538230633]
 transform = Transform3D(5.843801, 0, 7.7636685, 0, 11.871821, 0, -7.7636685, 0, 5.843801, -2372.4038, -9.613163, -1544.414)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack7_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1205405506]
+[node name="Stack7_2" type="MeshInstance3D" parent="SeaStacks" unique_id=318327144]
 transform = Transform3D(-0.8674043, 0, -4.0718174, 0, 5.343406, 0, 4.0718174, 0, -0.8674043, -2363.4707, -7.626254, -1563.4747)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack7_3" type="MeshInstance3D" parent="SeaStacks" unique_id=894221672]
+[node name="Stack7_3" type="MeshInstance3D" parent="SeaStacks" unique_id=115565761]
 transform = Transform3D(-7.436845, 0, -2.6652315, 0, 10.465701, 0, 2.6652315, 0, -7.436845, -2386.2632, -9.185213, -1500.8994)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack8_0" type="MeshInstance3D" parent="SeaStacks" unique_id=976526689]
+[node name="Stack8_0" type="MeshInstance3D" parent="SeaStacks" unique_id=224785062]
 transform = Transform3D(-9.655158, 0, -6.7413626, 0, 12.150996, 0, 6.7413626, 0, -9.655158, -2034.7506, -9.69813, -2218.0374)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack8_1" type="MeshInstance3D" parent="SeaStacks" unique_id=292277209]
+[node name="Stack8_1" type="MeshInstance3D" parent="SeaStacks" unique_id=2003516197]
 transform = Transform3D(-3.7245371, 0, -3.3917112, 0, 5.3770404, 0, 3.3917112, 0, -3.7245371, -2027.2722, -7.6364903, -2228.934)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack8_2" type="MeshInstance3D" parent="SeaStacks" unique_id=94926479]
+[node name="Stack8_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1774576262]
 transform = Transform3D(2.0900316, 0, 3.8006806, 0, 4.567019, 0, -3.8006806, 0, 2.0900316, -2033.7826, -7.389962, -2203.678)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack9_0" type="MeshInstance3D" parent="SeaStacks" unique_id=528314081]
+[node name="Stack9_0" type="MeshInstance3D" parent="SeaStacks" unique_id=372900125]
 transform = Transform3D(3.3424506, 0, -8.056062, 0, 11.202613, 0, 8.056062, 0, 3.3424506, 1303.8245, -9.409491, 2689.5464)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack9_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1042081637]
+[node name="Stack9_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1038219206]
 transform = Transform3D(0.036358148, 0, -3.787122, 0, 4.6832514, 0, 3.787122, 0, 0.036358148, 1299.7415, -7.4253373, 2704.5615)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack9_2" type="MeshInstance3D" parent="SeaStacks" unique_id=2045867027]
+[node name="Stack9_2" type="MeshInstance3D" parent="SeaStacks" unique_id=728806551]
 transform = Transform3D(-0.96359324, 0, -5.797086, 0, 5.7260447, 0, 5.797086, 0, -0.96359324, 1294.8964, -7.742709, 2710.4802)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack10_0" type="MeshInstance3D" parent="SeaStacks" unique_id=10313500]
+[node name="Stack10_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1237236169]
 transform = Transform3D(-1.9277645, 0, -11.271946, 0, 15.605057, 0, 11.271946, 0, -1.9277645, -2644.7637, -10.749365, 29.697609)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack10_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1816815553]
+[node name="Stack10_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1196415728]
 transform = Transform3D(-2.662588, 0, 0.89324623, 0, 3.993457, 0, -0.89324623, 0, -2.662588, -2635.4736, -7.2154, 8.04969)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack11_0" type="MeshInstance3D" parent="SeaStacks" unique_id=149907732]
+[node name="Stack11_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1418417944]
 transform = Transform3D(4.5150495, 0, 25.45485, 0, 27.057968, 0, -25.45485, 0, 4.5150495, -2501.8599, -14.235034, 254.64618)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack11_1" type="MeshInstance3D" parent="SeaStacks" unique_id=300035015]
+[node name="Stack11_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1667497384]
 transform = Transform3D(-4.5397224, 0, -2.7106667, 0, 6.7109966, 0, 2.7106667, 0, -4.5397224, -2467.6902, -8.042478, 247.89125)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack12_0" type="MeshInstance3D" parent="SeaStacks" unique_id=17014542]
+[node name="Stack12_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1088478941]
 transform = Transform3D(9.552341, 0, -19.771175, 0, 24.125895, 0, 19.771175, 0, 9.552341, -1630.013, -13.342664, 2344.6414)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack12_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1564439217]
+[node name="Stack12_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1088679395]
 transform = Transform3D(-2.7279696, 0, -3.0430708, 0, 5.778778, 0, 3.0430708, 0, -2.7279696, -1626.6753, -7.7587585, 2307.5164)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack13_0" type="MeshInstance3D" parent="SeaStacks" unique_id=2072224347]
+[node name="Stack13_0" type="MeshInstance3D" parent="SeaStacks" unique_id=440662809]
 transform = Transform3D(-4.757276, 0, -22.528107, 0, 26.660519, 0, 22.528107, 0, -4.757276, 1714.4043, -14.114071, 2323.4326)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack13_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1076926962]
+[node name="Stack13_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1602333566]
 transform = Transform3D(2.1882753, 0, -3.8390605, 0, 5.7999253, 0, 3.8390605, 0, 2.1882753, 1721.7822, -7.765195, 2360.9614)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack13_2" type="MeshInstance3D" parent="SeaStacks" unique_id=853449850]
+[node name="Stack13_2" type="MeshInstance3D" parent="SeaStacks" unique_id=413134482]
 transform = Transform3D(-6.7364483, 0, 0.99926156, 0, 7.3723893, 0, -0.99926156, 0, -6.7364483, 1709.7089, -8.243771, 2279.7036)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack13_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1555819974]
+[node name="Stack13_3" type="MeshInstance3D" parent="SeaStacks" unique_id=2092003626]
 transform = Transform3D(-5.5218415, 0, -6.870044, 0, 10.940893, 0, 6.870044, 0, -5.5218415, 1704.5686, -9.329837, 2300.4473)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack14_0" type="MeshInstance3D" parent="SeaStacks" unique_id=681326533]
+[node name="Stack14_0" type="MeshInstance3D" parent="SeaStacks" unique_id=703222518]
 transform = Transform3D(10.018639, 0, -1.0542687, 0, 13.165518, 0, 1.0542687, 0, 10.018639, 757.8909, -10.006897, 2211.2551)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack14_1" type="MeshInstance3D" parent="SeaStacks" unique_id=707324877]
+[node name="Stack14_1" type="MeshInstance3D" parent="SeaStacks" unique_id=2095600142]
 transform = Transform3D(-3.533783, 0, -0.08229985, 0, 4.1796417, 0, 0.08229985, 0, -3.533783, 772.8848, -7.2720647, 2221.9863)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack14_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1593000243]
+[node name="Stack14_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1665734846]
 transform = Transform3D(-6.05233, 0, 1.3278215, 0, 6.143491, 0, -1.3278215, 0, -6.05233, 780.8288, -7.869758, 2199.072)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack14_3" type="MeshInstance3D" parent="SeaStacks" unique_id=295746483]
+[node name="Stack14_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1867525078]
 transform = Transform3D(-0.6550303, 0, 4.1013145, 0, 4.202403, 0, -4.1013145, 0, -0.6550303, 745.4142, -7.278992, 2218.0896)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack15_0" type="MeshInstance3D" parent="SeaStacks" unique_id=221644864]
+[node name="Stack15_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1977881372]
 transform = Transform3D(-14.835298, 0, 7.8619585, 0, 20.676363, 0, -7.8619585, 0, -14.835298, -152.51175, -12.292807, 2712.3965)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack15_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1347571317]
+[node name="Stack15_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1175894811]
 transform = Transform3D(0.06691798, 0, -4.0239773, 0, 4.8930345, 0, 4.0239773, 0, 0.06691798, -168.23177, -7.4891844, 2676.2085)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack15_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1213019042]
+[node name="Stack15_2" type="MeshInstance3D" parent="SeaStacks" unique_id=724931303]
 transform = Transform3D(-4.609605, 0, 5.1407113, 0, 8.458913, 0, -5.1407113, 0, -4.609605, -183.44682, -8.574451, 2717.516)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack15_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1899814023]
+[node name="Stack15_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1789222865]
 transform = Transform3D(-4.0058584, 0, 0.16672611, 0, 4.918374, 0, -0.16672611, 0, -4.0058584, -156.1941, -7.4968963, 2668.2285)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack16_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1758882370]
+[node name="Stack16_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1424904486]
 transform = Transform3D(-7.0593796, 0, -17.433472, 0, 23.360428, 0, 17.433472, 0, -7.0593796, -2335.4182, -13.109695, 1183.0298)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack16_1" type="MeshInstance3D" parent="SeaStacks" unique_id=782654391]
+[node name="Stack16_1" type="MeshInstance3D" parent="SeaStacks" unique_id=660681809]
 transform = Transform3D(-0.58024156, 0, -4.1171465, 0, 5.4365835, 0, 4.1171465, 0, -0.58024156, -2369.14, -7.6546125, 1194.974)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack16_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1274882806]
+[node name="Stack16_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1976654168]
 transform = Transform3D(-9.149875, 0, 5.4948273, 0, 10.483435, 0, -5.4948273, 0, -9.149875, -2374.5076, -9.190611, 1177.5632)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack16_3" type="MeshInstance3D" parent="SeaStacks" unique_id=502153970]
+[node name="Stack16_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1836274115]
 transform = Transform3D(-1.5315001, 0, 6.2850566, 0, 8.4309845, 0, -6.2850566, 0, -1.5315001, -2351.6191, -8.565951, 1213.6063)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack16_4" type="MeshInstance3D" parent="SeaStacks" unique_id=1839512145]
+[node name="Stack16_4" type="MeshInstance3D" parent="SeaStacks" unique_id=365838512]
 transform = Transform3D(1.0081236, 0, 4.797085, 0, 5.7950706, 0, -4.797085, 0, 1.0081236, -2302.8113, -7.763717, 1183.1191)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack17_0" type="MeshInstance3D" parent="SeaStacks" unique_id=519016256]
+[node name="Stack17_0" type="MeshInstance3D" parent="SeaStacks" unique_id=117384589]
 transform = Transform3D(6.305148, 0, 16.656649, 0, 19.189161, 0, -16.656649, 0, 6.305148, -2472.2485, -11.840179, -416.8979)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack17_1" type="MeshInstance3D" parent="SeaStacks" unique_id=459591271]
+[node name="Stack17_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1754852309]
 transform = Transform3D(-5.53943, 0, -3.1878262, 0, 7.7115455, 0, 3.1878262, 0, -5.53943, -2454.422, -8.3469925, -455.9648)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack18_0" type="MeshInstance3D" parent="SeaStacks" unique_id=24726359]
+[node name="Stack18_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1410736797]
 transform = Transform3D(4.491982, 0, 15.473444, 0, 21.92799, 0, -15.473444, 0, 4.491982, -1406.8217, -12.673737, 2394.1287)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack18_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1030065178]
+[node name="Stack18_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1383473112]
 transform = Transform3D(9.875634, 0, -0.39278147, 0, 10.284418, 0, 0.39278147, 0, 9.875634, -1375.0009, -9.13004, 2369.1128)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack18_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1262415641]
+[node name="Stack18_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1392677809]
 transform = Transform3D(-3.6692948, 0, -4.771224, 0, 7.754389, 0, 4.771224, 0, -3.6692948, -1419.4064, -8.360031, 2378.318)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack18_3" type="MeshInstance3D" parent="SeaStacks" unique_id=764251793]
+[node name="Stack18_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1288548846]
 transform = Transform3D(-4.348134, 0, -4.1475644, 0, 7.6311293, 0, 4.1475644, 0, -4.348134, -1370.2068, -8.322517, 2395.9644)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack18_4" type="MeshInstance3D" parent="SeaStacks" unique_id=357370102]
+[node name="Stack18_4" type="MeshInstance3D" parent="SeaStacks" unique_id=153487292]
 transform = Transform3D(-6.5141387, 0, 6.766473, 0, 9.297155, 0, -6.766473, 0, -6.5141387, -1402.1664, -8.829569, 2372.9011)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack19_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1879476927]
+[node name="Stack19_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1989628962]
 transform = Transform3D(8.655984, 0, 8.320766, 0, 13.061866, 0, -8.320766, 0, 8.655984, -2184.08, -9.97535, -876.0166)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack19_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1147187270]
+[node name="Stack19_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1627189919]
 transform = Transform3D(-1.7296641, 0, 3.3791523, 0, 3.797788, 0, -3.3791523, 0, -1.7296641, -2163.75, -7.1558485, -888.54456)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack19_2" type="MeshInstance3D" parent="SeaStacks" unique_id=809526667]
+[node name="Stack19_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1733909687]
 transform = Transform3D(0.0746073, 0, -2.1986136, 0, 2.6317904, 0, 2.1986136, 0, 0.0746073, -2175.8801, -6.8009796, -864.0996)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack19_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1497040733]
+[node name="Stack19_3" type="MeshInstance3D" parent="SeaStacks" unique_id=298095198]
 transform = Transform3D(3.7359025, 0, 4.183549, 0, 6.893962, 0, -4.183549, 0, 3.7359025, -2205.058, -8.098163, -878.02167)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack19_4" type="MeshInstance3D" parent="SeaStacks" unique_id=1215186586]
+[node name="Stack19_4" type="MeshInstance3D" parent="SeaStacks" unique_id=850708865]
 transform = Transform3D(0.12667416, 0, -7.03981, 0, 6.8818326, 0, 7.03981, 0, 0.12667416, -2179.4636, -8.094471, -864.7087)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack20_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1983252858]
+[node name="Stack20_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1666838299]
 transform = Transform3D(-7.460845, 0, -17.382526, 0, 19.998266, 0, 17.382526, 0, -7.460845, -2013.0217, -12.086429, 2267.464)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack20_1" type="MeshInstance3D" parent="SeaStacks" unique_id=902694395]
+[node name="Stack20_1" type="MeshInstance3D" parent="SeaStacks" unique_id=924414048]
 transform = Transform3D(4.6576614, 0, -1.6408428, 0, 5.708695, 0, 1.6408428, 0, 4.6576614, -2010.5385, -7.737429, 2308.434)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack21_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1793561715]
+[node name="Stack21_0" type="MeshInstance3D" parent="SeaStacks" unique_id=912948794]
 transform = Transform3D(11.709946, 0, 2.6936564, 0, 12.620215, 0, -2.6936564, 0, 11.709946, -1564.4911, -9.840935, 2119.8142)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack21_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1132275067]
+[node name="Stack21_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1815753812]
 transform = Transform3D(-1.239591, 0, -1.3528835, 0, 2.595539, 0, 1.3528835, 0, -1.239591, -1557.5918, -6.7899466, 2102.8982)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack21_2" type="MeshInstance3D" parent="SeaStacks" unique_id=11463329]
+[node name="Stack21_2" type="MeshInstance3D" parent="SeaStacks" unique_id=341683472]
 transform = Transform3D(-1.199682, 0, -3.0427892, 0, 4.282463, 0, 3.0427892, 0, -1.199682, -1590.4014, -7.303358, 2121.149)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack21_3" type="MeshInstance3D" parent="SeaStacks" unique_id=773597016]
+[node name="Stack21_3" type="MeshInstance3D" parent="SeaStacks" unique_id=647196286]
 transform = Transform3D(4.6320286, 0, 0.08848551, 0, 5.731349, 0, -0.08848551, 0, 4.6320286, -1564.9258, -7.7443237, 2131.6826)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack22_0" type="MeshInstance3D" parent="SeaStacks" unique_id=198520704]
+[node name="Stack22_0" type="MeshInstance3D" parent="SeaStacks" unique_id=631792193]
 transform = Transform3D(-4.107171, 0, 21.346888, 0, 22.321264, 0, -21.346888, 0, -4.107171, -1310.1117, -12.793428, 2196.2512)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack22_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1350053080]
+[node name="Stack22_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1789059686]
 transform = Transform3D(-0.11770564, 0, 5.8616, 0, 8.171143, 0, -5.8616, 0, -0.11770564, -1295.1583, -8.48687, 2172.388)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack23_0" type="MeshInstance3D" parent="SeaStacks" unique_id=359225931]
+[node name="Stack23_0" type="MeshInstance3D" parent="SeaStacks" unique_id=859533254]
 transform = Transform3D(5.71005, 0, -11.271641, 0, 14.215794, 0, 11.271641, 0, 5.71005, -2355.5488, -10.326546, -1262.402)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack23_1" type="MeshInstance3D" parent="SeaStacks" unique_id=274189498]
+[node name="Stack23_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1564620193]
 transform = Transform3D(0.16803503, 0, 2.5700872, 0, 3.4126363, 0, -2.5700872, 0, 0.16803503, -2378.9143, -7.0386286, -1254.4705)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack23_2" type="MeshInstance3D" parent="SeaStacks" unique_id=522116450]
+[node name="Stack23_2" type="MeshInstance3D" parent="SeaStacks" unique_id=199175276]
 transform = Transform3D(-4.2533965, 0, 3.0433378, 0, 7.467151, 0, -3.0433378, 0, -4.2533965, -2366.3987, -8.272612, -1282.1257)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack24_0" type="MeshInstance3D" parent="SeaStacks" unique_id=2101815715]
+[node name="Stack24_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1021028753]
 transform = Transform3D(-6.9401536, 0, -16.447836, 0, 20.976234, 0, 16.447836, 0, -6.9401536, -2335.4358, -12.384071, -2074.4434)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack24_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1782620338]
+[node name="Stack24_1" type="MeshInstance3D" parent="SeaStacks" unique_id=135488355]
 transform = Transform3D(5.865038, 0, 4.7606354, 0, 9.501094, 0, -4.7606354, 0, 5.865038, -2358.3506, -8.891638, -2058.2332)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack24_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1864707634]
+[node name="Stack24_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1635807846]
 transform = Transform3D(-4.1506186, 0, -7.863025, 0, 11.316453, 0, 7.863025, 0, -4.1506186, -2317.7217, -9.444138, -2036.5375)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack25_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1833355354]
+[node name="Stack25_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1364497482]
 transform = Transform3D(-23.447762, 0, -11.572488, 0, 25.462135, 0, 11.572488, 0, -23.447762, -2762.1233, -13.749346, -687.7186)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack25_1" type="MeshInstance3D" parent="SeaStacks" unique_id=968773595]
+[node name="Stack25_1" type="MeshInstance3D" parent="SeaStacks" unique_id=829408449]
 transform = Transform3D(-4.2266135, 0, 6.930051, 0, 10.623171, 0, -6.930051, 0, -4.2266135, -2725.781, -9.233139, -709.8172)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack25_2" type="MeshInstance3D" parent="SeaStacks" unique_id=455533300]
+[node name="Stack25_2" type="MeshInstance3D" parent="SeaStacks" unique_id=863631878]
 transform = Transform3D(-4.930561, 0, -1.1292832, 0, 5.731186, 0, 1.1292832, 0, -4.930561, -2752.4348, -7.744274, -708.04193)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack25_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1052572339]
+[node name="Stack25_3" type="MeshInstance3D" parent="SeaStacks" unique_id=47135948]
 transform = Transform3D(2.584945, 0, -4.6137204, 0, 5.9229283, 0, 4.6137204, 0, 2.584945, -2751.8645, -7.8026304, -663.96027)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack26_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1732929311]
+[node name="Stack26_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1325623855]
 transform = Transform3D(8.498216, 0, 13.265535, 0, 18.784378, 0, -13.265535, 0, 8.498216, 259.343, -11.716985, 2721.4888)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack26_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1116541917]
+[node name="Stack26_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1298532659]
 transform = Transform3D(0.92178, 0, 4.2174845, 0, 4.2198887, 0, -4.2174845, 0, 0.92178, 242.31183, -7.284314, 2752.2722)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack26_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1395236815]
+[node name="Stack26_2" type="MeshInstance3D" parent="SeaStacks" unique_id=2008811996]
 transform = Transform3D(1.0923871, 0, -4.401508, 0, 4.5125127, 0, 4.401508, 0, 1.0923871, 257.04666, -7.3733735, 2751.8105)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack26_3" type="MeshInstance3D" parent="SeaStacks" unique_id=237889077]
+[node name="Stack26_3" type="MeshInstance3D" parent="SeaStacks" unique_id=832869412]
 transform = Transform3D(3.2772264, 0, -2.4418252, 0, 4.4613776, 0, 2.4418252, 0, 3.2772264, 279.69373, -7.3578105, 2706.8276)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack26_4" type="MeshInstance3D" parent="SeaStacks" unique_id=545209084]
+[node name="Stack26_4" type="MeshInstance3D" parent="SeaStacks" unique_id=1461964860]
 transform = Transform3D(-4.7943687, 0, -1.2750765, 0, 6.4423876, 0, 1.2750765, 0, -4.7943687, 269.88367, -7.9607267, 2708.0374)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack27_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1126316190]
+[node name="Stack27_0" type="MeshInstance3D" parent="SeaStacks" unique_id=317909026]
 transform = Transform3D(-2.235198, 0, 16.493153, 0, 16.07373, 0, -16.493153, 0, -2.235198, -2151.7117, -10.892005, 95.51279)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack27_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1027990583]
+[node name="Stack27_1" type="MeshInstance3D" parent="SeaStacks" unique_id=474523252]
 transform = Transform3D(-1.4454843, 0, -3.8001485, 0, 5.4137063, 0, 3.8001485, 0, -1.4454843, -2172.2578, -7.64765, 92.7627)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack27_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1599602648]
+[node name="Stack27_2" type="MeshInstance3D" parent="SeaStacks" unique_id=1118892269]
 transform = Transform3D(-6.1758313, 0, -1.1390432, 0, 7.2392673, 0, 1.1390432, 0, -6.1758313, -2135.2249, -8.203256, 82.56279)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack27_3" type="MeshInstance3D" parent="SeaStacks" unique_id=2088252517]
+[node name="Stack27_3" type="MeshInstance3D" parent="SeaStacks" unique_id=925716981]
 transform = Transform3D(-1.3176124, 0, 6.1587543, 0, 7.5946555, 0, -6.1587543, 0, -1.3176124, -2182.4983, -8.311417, 109.667694)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack27_4" type="MeshInstance3D" parent="SeaStacks" unique_id=1436154874]
+[node name="Stack27_4" type="MeshInstance3D" parent="SeaStacks" unique_id=1203247850]
 transform = Transform3D(1.2962579, 0, -5.865736, 0, 7.2562375, 0, 5.865736, 0, 1.2962579, -2126.8596, -8.20842, 89.97245)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack28_0" type="MeshInstance3D" parent="SeaStacks" unique_id=2134769068]
+[node name="Stack28_0" type="MeshInstance3D" parent="SeaStacks" unique_id=788846341]
 transform = Transform3D(16.292349, 0, -5.1524386, 0, 23.602814, 0, 5.1524386, 0, 16.292349, -958.29584, -13.183465, 2158.864)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack28_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1266392276]
+[node name="Stack28_1" type="MeshInstance3D" parent="SeaStacks" unique_id=810397105]
 transform = Transform3D(-0.91778624, 0, 10.55843, 0, 10.530588, 0, -10.55843, 0, -0.91778624, -976.51996, -9.204962, 2170.272)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack28_2" type="MeshInstance3D" parent="SeaStacks" unique_id=426242929]
+[node name="Stack28_2" type="MeshInstance3D" parent="SeaStacks" unique_id=939562836]
 transform = Transform3D(4.5852456, 0, 10.655066, 0, 12.380035, 0, -10.655066, 0, 4.5852456, -920.07776, -9.767837, 2154.75)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack28_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1805192554]
+[node name="Stack28_3" type="MeshInstance3D" parent="SeaStacks" unique_id=642892189]
 transform = Transform3D(-4.786568, 0, -1.1667705, 0, 6.2840447, 0, 1.1667705, 0, -4.786568, -965.7004, -7.912535, 2129.798)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("9_c1itg")
 
-[node name="Stack29_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1481852855]
+[node name="Stack29_0" type="MeshInstance3D" parent="SeaStacks" unique_id=1771546642]
 transform = Transform3D(9.928455, 0, 8.628529, 0, 15.861853, 0, -8.628529, 0, 9.928455, -2142.3806, -10.82752, -1428.371)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack29_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1004018780]
+[node name="Stack29_1" type="MeshInstance3D" parent="SeaStacks" unique_id=1507205375]
 transform = Transform3D(-0.8620459, 0, 2.9782112, 0, 4.0706444, 0, -2.9782112, 0, -0.8620459, -2145.5752, -7.2388916, -1400.2032)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("8_4g22i")
 
-[node name="Stack29_2" type="MeshInstance3D" parent="SeaStacks" unique_id=835283824]
+[node name="Stack29_2" type="MeshInstance3D" parent="SeaStacks" unique_id=110488245]
 transform = Transform3D(-3.6543922, 0, 1.509633, 0, 4.3202076, 0, -1.509633, 0, -3.6543922, -2130.1475, -7.3148456, -1442.6825)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0
 mesh = ExtResource("7_0h1hn")
 
-[node name="Stack29_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1779353071]
+[node name="Stack29_3" type="MeshInstance3D" parent="SeaStacks" unique_id=1602918135]
 transform = Transform3D(0.33701253, 0, 5.830257, 0, 6.3618956, 0, -5.830257, 0, 0.33701253, -2127.161, -7.936229, -1436.8582)
 material_override = ExtResource("6_3i5lr")
 cast_shadow = 0

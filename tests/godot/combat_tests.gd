@@ -820,10 +820,10 @@ func _test_weapon_change() -> void:
 func _test_drawn_shapes_end() -> void:
 	var effects := CombatEffects.of(_player)
 	await _wait(60)
-	var before := effects.get_child_count()
+	var before := effects.stage.playing()
 	for _index in range(10):
-		effects.impact(Vector3.UP, Vector3.RIGHT, CombatEffects.LIME, 1.0)
-		effects.muzzle(Vector3.UP, Vector3.FORWARD, CombatEffects.LIME, 0.8)
-	_expect(effects.get_child_count() > before, "a blow must be drawn")
+		HitEffects.blow(effects, Vector3.UP, Vector3.RIGHT, EffectPalette.tone(&"sword"), HitEffects.Weight.HEAVY)
+		HitEffects.shot(effects, Vector3.UP, Vector3.UP + Vector3.FORWARD * 8.0, EffectPalette.tone(&"rifle"), 1)
+	_expect(effects.stage.playing() > before, "a blow must be drawn")
 	await _wait(60)
-	_expect(effects.get_child_count() <= before, "every drawn shape must end")
+	_expect(effects.stage.playing() <= before, "every drawn shape must end")

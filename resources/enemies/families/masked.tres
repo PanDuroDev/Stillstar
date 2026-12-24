@@ -6,3 +6,12 @@
 script = ExtResource("1_script")
 id = &"masked"
 display_name = "Masked"
+cues = Dictionary[StringName, StringName]({
+&"effort": &"masked_effort",
+&"fall": &"masked_fall",
+&"hurt": &"masked_hurt",
+&"notice": &"masked_notice",
+&"order": &"command",
+&"step": &"armor_step",
+&"vanish": &"vanish"
+})

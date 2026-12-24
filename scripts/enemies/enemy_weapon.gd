@@ -28,7 +28,6 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 ## Only for SHIELD.
 @export var left_model: PackedScene
 @export var hands: Hands = Hands.RIGHT
-@export var trail_color: Color = Color.WHITE
 
 @export_group("Clips")
 ## Clips that begin with "arms/" come from CLIPS, the others from the character itself.
@@ -49,7 +48,8 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 @export_group("Use")
 @export var attacks: Array[EnemyWeaponAttack]
 ## Names of SoundBank.
-@export var draw_sound: StringName = &"draw"
+## As it is raised for a blow, under the warning.
+@export var ready_sound: StringName
 @export var swing_sound: StringName
 
 

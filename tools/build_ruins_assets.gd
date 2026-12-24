@@ -2,7 +2,7 @@ extends SceneTree
 ## Gives the ruined cities' models their materials and collision, and saves them as scenes.
 ## 1. blender --background --factory-startup --python tools/build_ruins.py
 ## 2. godot --headless --path . --import
-## 3. godot --headless --path . --script res://tools/build_ruins_assets.gd
+## 3. godot --headless --path . --script res://tools/build_ruins_assets.gd [-- model ...]
 
 const RUINS_SHADER = preload("res://resources/shaders/ruins.gdshader")
 const DETAIL_TEXTURE := "res://assets/models/textures/rock.png"
@@ -39,8 +39,9 @@ func _initialize() -> void:
 		material.set_shader_parameter("dust_coverage", STYLES[style][1])
 		_save(material, OUTPUT + "/ruins_%s_material.tres" % style)
 		materials[style] = material
+	var wanted := OS.get_cmdline_user_args()
 	for file in DirAccess.get_files_at(MODELS):
-		if file.get_extension() == "glb":
+		if file.get_extension() == "glb" and (wanted.is_empty() or file.get_basename() in wanted):
 			_build(file.get_basename(), materials)
 	quit(1 if _failed else 0)
 
