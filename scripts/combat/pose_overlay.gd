@@ -9,6 +9,9 @@ enum Part { NONE, ARMS, UPPER }
 const SPINE: Array[StringName] = [&"J_Bip_C_Spine", &"J_Bip_C_Chest", &"J_Bip_C_UpperChest"]
 const WEAPON := &"Weapon"
 const MAXIMUM_TURN := deg_to_rad(100.0)
+## The arms' part of the gun's rise or fall; the spine takes the rest and the sideways turn.
+const ARM_RISE := 0.5
+const MAXIMUM_ARM_RISE := deg_to_rad(30.0)
 
 var aim_point: Vector3
 ## 0 leaves the pose alone, 1 points the weapon exactly at the aim point.
@@ -89,6 +92,9 @@ func _process_modification_with_delta(delta: float) -> void:
 func _point_weapon(skeleton: Skeleton3D, weight: float) -> void:
 	var weapon := skeleton.find_bone(WEAPON)
 	var target := skeleton.global_transform.affine_inverse() * aim_point
+	var gun := skeleton.get_bone_global_pose(weapon)
+	var rise := asin(gun.origin.direction_to(target).y) - asin(gun.basis.y.normalized().y)
+	LookPose.raise_arms(skeleton, clampf(rise * ARM_RISE, -MAXIMUM_ARM_RISE, MAXIMUM_ARM_RISE) * weight)
 	for index in range(SPINE.size()):
 		var held := skeleton.get_bone_global_pose(weapon)
 		var barrel := held.basis.y.normalized()
@@ -100,7 +106,4 @@ func _point_weapon(skeleton: Skeleton3D, weight: float) -> void:
 		# Each joint takes an equal share of what is left.
 		var turn := Quaternion(axis.normalized(), angle / (SPINE.size() - index))
 		var bone := skeleton.find_bone(SPINE[index])
-		var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bone)).basis
-		var own := skeleton.get_bone_global_pose(bone).basis
-		var turned := above.get_rotation_quaternion().inverse() * turn * own.get_rotation_quaternion()
-		skeleton.set_bone_pose_rotation(bone, turned)
+		LookPose.turn_bone(skeleton, bone, turn)

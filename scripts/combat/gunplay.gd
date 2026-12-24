@@ -304,7 +304,7 @@ func _trace(from: Vector3, to: Vector3, passed: Array[RID] = []) -> Dictionary:
 func _hold_up(aim: Vector3) -> void:
 	_animator.is_upper_body_busy = true
 	var overlay := _animator.overlay
-	overlay.aim_point = _lift(aim)
+	overlay.aim_point = _lift(aim) + _sway(aim)
 	overlay.aim_target = 1.0
 	var pace := weapon.shot_interval * FRAME_RATE
 	if _since_shot * FRAME_RATE < maxf(pace, weapon.fire_length) and _shot_index > 0:
@@ -331,6 +331,19 @@ func _lift(aim: Vector3) -> Vector3:
 		return aim
 	var climb := weapon.barrel_climb * minf(_since_shot / 0.045, 1.0) * exp(-_since_shot / 0.17)
 	return aim + Vector3.UP * tan(deg_to_rad(climb)) * _body.global_position.distance_to(aim)
+
+
+## Breath, and the steps of a walk, move the held gun a little. Shots do not follow it.
+func _sway(aim: Vector3) -> Vector3:
+	if is_scoped():
+		return Vector3.ZERO
+	var pace := minf(Vector2(_body.velocity.x, _body.velocity.z).length() / 3.0, 1.0)
+	var breath := Vector2(sin(_raised_time * 1.1), sin(_raised_time * 2.2 + 0.7)) * 0.35
+	var step := Vector2(sin(_raised_time * 7.0), absf(cos(_raised_time * 7.0))) * 0.6 * pace
+	var degrees := breath + step
+	var away := aim - _body.global_position
+	var side := away.cross(Vector3.UP).normalized()
+	return (side * degrees.x + Vector3.UP * degrees.y) * deg_to_rad(1.0) * away.length()
 
 
 ## Hips turn part of the way to where the legs walk; the spine keeps the gun on target.

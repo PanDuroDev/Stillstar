@@ -30,6 +30,7 @@ A jump or a change of weapon can cut an attack short once its next hit is open. 
 | scripts/combat/scope_view.gd | The picture in the scope; it also hides the player from the eye at the glass |
 | scripts/combat/damageable.gd | Health and daze of anything that can be hit; a child node named Damageable |
 | scripts/combat/pose_overlay.gd | Lays a weapon clip over the arms or upper body and points the gun |
+| scripts/player/look_pose.gd | Turns the head, chest, and a lowered gun towards the view, within a body's limits |
 | scripts/combat/clip_sampler.gd | Where a bone is at any moment of a clip |
 | scripts/combat/combat_effects.gd, slash_trail.gd, combat_hud.gd | Flashes, sounds, trails, and the interface; see [interface.md](interface.md) |
 | scripts/combat/strike_effects.gd, swing_arc.gd, after_image.gd | The picture and camera of strong blows, falls, dodges, and sprinting |
