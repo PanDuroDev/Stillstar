@@ -49,6 +49,20 @@ func level_at(point: Vector3) -> float:
 	return level
 
 
+## The point of a river's centre line nearest to a place, or INF for still water.
+func nearest_on_course(point: Vector3) -> Vector3:
+	var nearest := Vector3.INF
+	for index in range(1, course.size()):
+		var from := course[index - 1]
+		var to := course[index]
+		var closest := Geometry3D.get_closest_point_to_segment(
+			point, Vector3(from.x, from.y, from.z), Vector3(to.x, to.y, to.z)
+		)
+		if closest.distance_squared_to(point) < nearest.distance_squared_to(point):
+			nearest = closest
+	return nearest
+
+
 ## The highest water surface at a point, or -INF where there is no water.
 static func highest_level_at(tree: SceneTree, point: Vector3) -> float:
 	var highest := -INF

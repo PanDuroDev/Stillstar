@@ -1,7 +1,7 @@
 class_name AreaSound
 extends Node
-## The air of each area, its echo, and the dull hearing under water. The air makes way for
-## blows and shots: the bus "Air" is ducked by the bus "World".
+## The air of each area, the answer of its land to loud sounds, and the dull hearing under
+## water. The air makes way for blows and shots: the bus "Air" is ducked by the bus "World".
 
 const FOLDER := "res://assets/audio/ambience/%s.wav"
 ## Area names of AreaTracker and their loops. Every other area is a ruined city.
@@ -11,22 +11,31 @@ const LOOPS: Dictionary[String, StringName] = {
 const CITY := &"city"
 ## The files are recorded this much louder than they play.
 const LOOP_LEVEL := -18.0
-const SILENCE := -60.0
-const FADE_DB_PER_SECOND := 14.0
-## Share of echo in the open and between buildings.
-const OPEN_ECHO := 0.02
-const CITY_ECHO := 0.16
+const FADE_SECONDS := 4.0
+## Birds, gusts, and creaks sound from chance places around the listener, at chance times.
+const CALLS: Dictionary[StringName, StringName] = {
+	&"meadow": &"call_meadow", &"snow": &"call_snow", &"desert": &"call_desert",
+	&"coast": &"call_coast", &"city": &"call_city",
+}
+const CALL_VOICES := 4
+const SHORTEST_WAIT := 2.0
+const LONGEST_WAIT := 7.0
+const NEAREST_CALL := 14.0
+const FARTHEST_CALL := 45.0
 const WORLD_BUS := &"World"
 const AIR_BUS := &"Air"
-const ECHO := 0
-const MUFFLE := 1
+## Two short echoes off the fronts of a street. In the open there is nothing to echo.
+const STREET := 0
+const MUFFLE_OF: Dictionary[StringName, int] = {&"World": 1, &"Air": 1}
 
 @export var tracker_path: NodePath
 @export var underwater_view_path: NodePath
 
 var _airs: Dictionary[StringName, AudioStreamPlayer] = {}
+var _shares: Dictionary[StringName, float] = {}
 var _current: StringName = &""
-var _echo: AudioEffectReverb
+var _calls: Array[AudioStreamPlayer3D] = []
+var _until_call: float = 1.0
 
 @onready var _tracker: AreaTracker = get_node(tracker_path) as AreaTracker
 @onready var _underwater: UnderwaterView = get_node(underwater_view_path) as UnderwaterView
@@ -37,13 +46,20 @@ static func loop_for(area: String) -> StringName:
 
 
 func _ready() -> void:
-	_echo = AudioServer.get_bus_effect(AudioServer.get_bus_index(WORLD_BUS), ECHO) as AudioEffectReverb
-	_echo.wet = OPEN_ECHO
 	for loop: StringName in LOOPS.values() + [CITY]:
 		_airs[loop] = _air(loop)
+		_shares[loop] = 0.0
+	for _index in range(CALL_VOICES):
+		var voice := AudioStreamPlayer3D.new()
+		voice.bus = AIR_BUS
+		voice.unit_size = SoundBank.FULL_DISTANCE
+		voice.max_db = 0.0
+		add_child(voice)
+		_calls.append(voice)
 
 
 func _exit_tree() -> void:
+	_enable(WORLD_BUS, STREET, false)
 	_muffle(false)
 
 
@@ -51,14 +67,40 @@ func _process(delta: float) -> void:
 	_current = loop_for(_tracker.area)
 	for loop in _airs:
 		var air := _airs[loop]
-		var goal := LOOP_LEVEL if loop == _current else SILENCE
-		air.volume_db = move_toward(air.volume_db, goal, FADE_DB_PER_SECOND * delta)
-		if air.volume_db > SILENCE and not air.playing:
-			air.play()
-		elif air.volume_db <= SILENCE and air.playing:
+		var share := move_toward(_shares[loop], 1.0 if loop == _current else 0.0, delta / FADE_SECONDS)
+		_shares[loop] = share
+		# Equal power: two airs that trade places leave no dip between them.
+		air.volume_db = LOOP_LEVEL + linear_to_db(maxf(sin(share * PI * 0.5), 0.001))
+		if share > 0.0 and not air.playing:
+			air.play(randf() * air.stream.get_length())
+		elif share <= 0.0 and air.playing:
 			air.stop()
-	_echo.wet = move_toward(_echo.wet, CITY_ECHO if _current == CITY else OPEN_ECHO, delta * 0.08)
-	_muffle(_underwater.is_submerged())
+	var is_submerged := _underwater.is_submerged()
+	var is_street := _current == CITY and not is_submerged
+	_enable(WORLD_BUS, STREET, is_street)
+	_muffle(is_submerged)
+	var sounds := CombatEffects.of(self).sounds()
+	_until_call -= delta
+	if _until_call <= 0.0:
+		_until_call = randf_range(SHORTEST_WAIT, LONGEST_WAIT)
+		if not is_submerged:
+			_call()
+	sounds.returns = &"" if is_submerged else &"tail_city" if is_street else &"tail_open"
+
+
+## One creature or thing nearby makes itself heard.
+func _call() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not CALLS.has(_current):
+		return
+	for voice in _calls:
+		if voice.playing:
+			continue
+		var aside := Vector2.from_angle(randf() * TAU) * randf_range(NEAREST_CALL, FARTHEST_CALL)
+		voice.global_position = camera.global_position + Vector3(aside.x, randf_range(0.0, 8.0), aside.y)
+		voice.stream = CombatEffects.of(self).sounds().takes_of(CALLS[_current])
+		voice.play()
+		return
 
 
 func current_loop() -> StringName:
@@ -66,20 +108,27 @@ func current_loop() -> StringName:
 
 
 func _muffle(is_on: bool) -> void:
-	for bus_name: StringName in [WORLD_BUS, AIR_BUS]:
-		var bus := AudioServer.get_bus_index(bus_name)
-		if AudioServer.is_bus_effect_enabled(bus, MUFFLE) != is_on:
-			AudioServer.set_bus_effect_enabled(bus, MUFFLE, is_on)
+	for bus_name in MUFFLE_OF:
+		_enable(bus_name, MUFFLE_OF[bus_name], is_on)
 
 
-func _air(loop: StringName) -> AudioStreamPlayer:
+func _enable(bus_name: StringName, effect: int, is_on: bool) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
+	if AudioServer.is_bus_effect_enabled(bus, effect) != is_on:
+		AudioServer.set_bus_effect_enabled(bus, effect, is_on)
+
+
+static func load_loop(loop: StringName) -> AudioStreamWAV:
 	var sound := load(FOLDER % loop) as AudioStreamWAV
 	sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	sound.loop_end = roundi(sound.get_length() * sound.mix_rate)
+	return sound
+
+
+func _air(loop: StringName) -> AudioStreamPlayer:
 	var air := AudioStreamPlayer.new()
 	air.name = String(loop).to_pascal_case()
-	air.stream = sound
+	air.stream = load_loop(loop)
 	air.bus = AIR_BUS
-	air.volume_db = SILENCE
 	add_child(air)
 	return air

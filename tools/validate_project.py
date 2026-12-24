@@ -100,6 +100,7 @@ REQUIRED_PATHS = (
     ROOT / "default_bus_layout.tres",
     ROOT / "scripts/combat/sound_bank.gd",
     ROOT / "scripts/world/area_sound.gd",
+    ROOT / "scripts/world/water_sound.gd",
     ROOT / "tools/build_sounds.py",
     ROOT / "tests/godot/sound_tests.gd",
     ROOT / "resources/terrain/validation_meadow/assets.tres",

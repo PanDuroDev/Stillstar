@@ -16,10 +16,24 @@ const ECHO_MSEC := 35
 const FULL_DISTANCE := 7.0
 const HEARING_DISTANCE := 110.0
 
+## Loud sounds come back from the land around them: the level of their return, in dB.
+const RETURNS: Dictionary[StringName, float] = {
+	&"slam": 2.0, &"break": 0.0, &"pistol_shot": 0.0, &"rifle_shot": -4.0, &"hit_heavy": -7.0,
+	&"stone_break": -5.0, &"parry": -7.0, &"ultimate": -3.0,
+}
+## Automatic fire renews its return only this often.
+const RETURN_MSEC := 180
+
+## Where the returns come from: tail_open or tail_city. Empty under water.
+var returns: StringName = &"tail_open"
+
 var _takes: Dictionary[StringName, AudioStream] = {}
 var _last_played: Dictionary[StringName, int] = {}
 var _voices: Array[AudioStreamPlayer3D] = []
 var _next: int = 0
+var _return_voices: Array[AudioStreamPlayer] = []
+var _next_return: int = 0
+var _last_return: int = -RETURN_MSEC
 
 
 func _ready() -> void:
@@ -33,6 +47,12 @@ func _ready() -> void:
 		voice.panning_strength = 0.7
 		add_child(voice)
 		_voices.append(voice)
+	for _index in range(4):
+		# From all around the listener, so not from a point.
+		var voice := AudioStreamPlayer.new()
+		voice.bus = BUS
+		add_child(voice)
+		_return_voices.append(voice)
 
 
 func play(sound: StringName, point: Vector3, volume_db: float = 0.0) -> AudioStreamPlayer3D:
@@ -48,7 +68,23 @@ func play(sound: StringName, point: Vector3, volume_db: float = 0.0) -> AudioStr
 	# A louder call may reach past the ceiling of its file's level.
 	voice.max_db = maxf(volume_db, 0.0)
 	voice.play()
+	if RETURNS.has(sound):
+		_answer(point, volume_db + RETURNS[sound], now)
 	return voice
+
+
+## The land answers a loud sound. A far sound is quieter, but so is its return.
+func _answer(point: Vector3, volume_db: float, now: int) -> void:
+	if returns.is_empty() or now - _last_return < RETURN_MSEC:
+		return
+	_last_return = now
+	var camera := get_viewport().get_camera_3d()
+	var distance := camera.global_position.distance_to(point) if camera != null else 0.0
+	var voice := _return_voices[_next_return]
+	_next_return = (_next_return + 1) % _return_voices.size()
+	voice.stream = takes_of(returns)
+	voice.volume_db = volume_db + linear_to_db(FULL_DISTANCE / maxf(distance, FULL_DISTANCE)) * 0.5
+	voice.play()
 
 
 func takes_of(sound: StringName) -> AudioStream:

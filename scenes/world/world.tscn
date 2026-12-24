@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/world/area_tracker.gd" id="9_area_tracker"]
 [ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="10_game_menu"]
 [ext_resource type="Script" path="res://scripts/world/area_sound.gd" id="11_area_sound"]
+[ext_resource type="Script" path="res://scripts/world/water_sound.gd" id="12_water_sound"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -279,6 +280,10 @@ sea_path = NodePath("../Regions/ValidationMeadow/EnvironmentEffectsRoot/Sea")
 script = ExtResource("11_area_sound")
 tracker_path = NodePath("../AreaTracker")
 underwater_view_path = NodePath("../UnderwaterView")
+
+[node name="WaterSound" type="Node3D" parent="."]
+script = ExtResource("12_water_sound")
+waterfalls_path = NodePath("../Regions/ValidationMeadow/EnvironmentEffectsRoot")
 
 [node name="WorldBounds" type="StaticBody3D" parent="."]
 

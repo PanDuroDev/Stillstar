@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_repeated_sounds_have_takes()
 	_test_files_are_clean()
 	_test_mix_order()
+	_test_open_air()
 	_test_buses()
 	await _test_bank()
 	_test_area_loops()
@@ -45,6 +46,8 @@ func _test_every_asked_sound_exists() -> void:
 							names[found.get_string(group)] = true
 	for sound: StringName in StepDust.STEP_SOUNDS.values():
 		names[String(sound)] = true
+	for tail in ["tail_open", "tail_city"]:
+		names[tail] = true
 	_expect(names.size() >= 28, "The scripts must ask for at least 28 sounds, found %d." % names.size())
 	for sound in names:
 		_expect(SoundBank.load_takes(sound) != null, "The sound %s must exist." % sound)
@@ -82,6 +85,26 @@ func _test_mix_order() -> void:
 		)
 
 
+## Outdoors nothing answers at once: a shot is gone in a fifth of a second, and what the
+## land returns begins only after the shot and stays far below it.
+func _test_open_air() -> void:
+	for sound: StringName in [&"pistol_shot", &"rifle_shot", &"hit_light"]:
+		var samples := _samples(SoundBank.FOLDER % [sound, 1])
+		_expect(samples.size() < 48000 * 0.3, "%s must not ring on like in a room." % sound)
+	var tail := _samples(SoundBank.FOLDER % [&"tail_open", 1])
+	var early := 0.0
+	for index in range(0, 2 * 48 * 60):
+		early = maxf(early, absf(tail[index]))
+	_expect(early < 0.002, "The open land must answer after 60 ms, not at once.")
+	_expect(
+		_strongest_moment(&"tail_open") < _strongest_moment(&"pistol_shot") * 0.05,
+		"The answer of the open land must stay far below the shot."
+	)
+	var world := AudioServer.get_bus_index(&"World")
+	for effect in range(AudioServer.get_bus_effect_count(world)):
+		_expect(not AudioServer.get_bus_effect(world, effect) is AudioEffectReverb, "The world is not a room.")
+
+
 func _test_buses() -> void:
 	for bus: StringName in [&"World", &"Air", &"Interface"]:
 		_expect(AudioServer.get_bus_index(bus) > 0, "The bus %s must exist." % bus)
@@ -112,7 +135,9 @@ func _test_area_loops() -> void:
 	_expect(AreaSound.loop_for("Sector 07") == &"city", "A named city has the city's air.")
 	for loop: StringName in AreaSound.LOOPS.values() + [AreaSound.CITY]:
 		var stream := load(AreaSound.FOLDER % loop) as AudioStreamWAV
-		_expect(stream != null and stream.stereo and stream.get_length() > 10.0, "The loop %s must be long and stereo." % loop)
+		_expect(stream != null and stream.stereo and stream.get_length() > 20.0, "The loop %s must be long and stereo." % loop)
+		var calls := SoundBank.load_takes(AreaSound.CALLS[loop]) as AudioStreamRandomizer
+		_expect(calls != null and calls.streams_count >= 6, "The air %s needs six calls or more." % loop)
 
 
 func _test_steps_in_the_world() -> void:
@@ -142,8 +167,33 @@ func _test_steps_in_the_world() -> void:
 		Input.action_release("move_forward")
 		_expect(bank._last_played.has(place[1]), "Running here must sound like %s." % place[1])
 		_expect(sounds.current_loop() == place[2], "The air here must be %s, not %s." % [place[2], sounds.current_loop()])
+	_expect(bank.returns == &"tail_open", "Open land must answer as open land.")
+	await _test_water(world, player, bank)
 	world.queue_free()
 	await process_frame
+
+
+func _test_water(world: Node, player: PlayerController, bank: SoundBank) -> void:
+	var lake: Vector4 = preload("res://scripts/world/landscape_builder.gd").LAKES[0]
+	player.global_position = Vector3(lake.x, lake.w + 5.0, lake.y)
+	player.velocity = Vector3.ZERO
+	for _frame in range(90):
+		await physics_frame
+	_expect(bank._last_played.has(&"splash_in"), "Falling into a lake must splash.")
+	Input.action_press("move_forward")
+	for _frame in range(90):
+		await physics_frame
+	Input.action_release("move_forward")
+	_expect(bank._last_played.has(&"swim"), "Swimming must be heard.")
+	var water := world.get_node("WaterSound") as WaterSound
+	var river := world.find_child("River0", true, false) as WaterSurface
+	var ear := river.nearest_on_course(player.global_position)
+	water._sample(ear + Vector3(0, 2, 0))
+	_expect((water.get_node("River") as AudioStreamPlayer3D).playing, "A river must be heard from its bank.")
+	water._sample(ear + Vector3(0, 900, 0))
+	_expect(not (water.get_node("River") as AudioStreamPlayer3D).playing, "A far river must be silent.")
+	water._sample(water._falls[0] + Vector3(20, 0, 0))
+	_expect((water.get_node("Fall") as AudioStreamPlayer3D).playing, "A waterfall must be heard.")
 
 
 func _samples(path: String) -> PackedFloat32Array:

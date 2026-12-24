@@ -178,6 +178,10 @@ func _spray(mesh: Mesh, point: Vector3, along: Vector3, count: int, seconds: flo
 
 
 
+func sounds() -> SoundBank:
+	return _sounds
+
+
 func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> void:
 	_sounds.play(sound, point, volume_db)
 

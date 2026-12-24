@@ -1,6 +1,7 @@
 class_name StepDust
 extends Node
-## The sound of every footfall, and the dust that running feet raise. Wading leaves neither.
+## The sound of every footfall and swimming stroke, splashes, and the dust that running feet
+## raise. Wading raises none.
 
 ## Slower than this is a walk.
 const RUN_SPEED := 3.2
@@ -21,10 +22,17 @@ const STEP_SOUNDS: Dictionary[GroundKind.Kind, StringName] = {
 const WALK_LEVEL := -6.0
 const CROUCH_LEVEL := -12.0
 const SPRINT_LEVEL := 2.5
+## Metres between two strokes of a swimmer.
+const STROKE := 1.7
+## Falling into water faster than this splashes.
+const SPLASH_SPEED := 2.5
 const FOOT_WIDTH := 0.12
 
 var _travelled: float = 0.0
 var _side: float = 1.0
+var _was_wet: bool = false
+var _was_swimming: bool = false
+var _fall_speed: float = 0.0
 
 @onready var _body: PlayerController = get_parent() as PlayerController
 
@@ -35,9 +43,16 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var motion := _body.get_real_velocity()
+	_hear_water(motion.y)
 	motion.y = 0.0
 	var speed := motion.length()
-	if speed < SHUFFLE_SPEED or not _body.is_on_floor() or _body.is_swimming():
+	if _body.is_swimming():
+		_travelled += speed * delta
+		if _travelled >= STROKE:
+			_travelled = 0.0
+			CombatEffects.of(self).play_sound(&"swim", _body.global_position)
+		return
+	if speed < SHUFFLE_SPEED or not _body.is_on_floor():
 		_travelled = 0.0
 		return
 	var is_sprinting := speed > SPRINT_SPEED
@@ -59,6 +74,22 @@ func _physics_process(delta: float) -> void:
 	)
 
 
+## Splashes where the body breaks the surface, going in or coming out.
+func _hear_water(vertical_speed: float) -> void:
+	var is_wet := GroundKind.is_under_water(get_tree(), _body.global_position + Vector3.UP * 0.1)
+	var is_swimming := _body.is_swimming()
+	if is_wet and not _was_wet and -minf(vertical_speed, _fall_speed) > SPLASH_SPEED:
+		var fall := -minf(vertical_speed, _fall_speed)
+		CombatEffects.of(self).play_sound(&"splash_in", _body.global_position, clampf(fall - 9.0, -7.0, 4.0))
+	elif is_swimming and not _was_swimming:
+		CombatEffects.of(self).play_sound(&"splash_in", _body.global_position, -10.0)
+	elif _was_swimming and not is_swimming:
+		CombatEffects.of(self).play_sound(&"splash_out", _body.global_position)
+	_was_wet = is_wet
+	_was_swimming = is_swimming
+	_fall_speed = vertical_speed
+
+
 func _quiet_level() -> float:
 	return CROUCH_LEVEL if _body.is_crouching() else WALK_LEVEL
 
@@ -70,7 +101,10 @@ func _on_landed(speed: float) -> void:
 
 func _sound_step(foot: Vector3, level: float) -> void:
 	var ground := GroundKind.below(_body, foot + Vector3.UP * 0.4, 0.9)
-	if ground.is_empty() or GroundKind.is_under_water(get_tree(), ground["position"]):
+	if ground.is_empty():
+		return
+	if GroundKind.is_under_water(get_tree(), ground["position"]):
+		CombatEffects.of(self).play_sound(&"step_water", foot, level)
 		return
 	var kind := GroundKind.of_surface(get_tree(), ground["collider"], ground["position"])
 	CombatEffects.of(self).play_sound(STEP_SOUNDS[kind], foot, level)
