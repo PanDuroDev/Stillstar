@@ -64,3 +64,16 @@ In debug builds, T lets three hours run by, Y goes on to the next weather of the
 ```
 godot --headless --path . --script res://tests/godot/weather_tests.gd
 ```
+
+## Frame Cost
+
+Median frame times in ms on a GTX 1660 SUPER at 1600 by 900 without vertical sync, over about three seconds with a still camera at nine o'clock (night: midnight). "Before" is the world without this system.
+
+| View | Before | Clear | Night | Heaviest weather |
+|---|---|---|---|---|
+| Start meadow | 10.2 | 10.7 | 10.8 | 10.0 (heavy rain) |
+| City | 6.3 | 7.0 | not measured | 7.3 (heavy rain) |
+| Snow edge | 7.5 | 7.8 | not measured | not measured |
+| Peaks | 6.5 | not measured | not measured | 5.6 (blizzard) |
+
+Rain and snow are drawn, empty, in the first frames of the game, so that no shader is compiled when the weather turns.
