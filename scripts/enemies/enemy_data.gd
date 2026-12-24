@@ -41,6 +41,9 @@ const EVERYWHERE := 31
 @export_range(0.0, 1.0, 0.01) var weak_above: float = 1.0
 ## Further weak points as balls: place in x, y, z, with -z ahead of it, and radius in w.
 @export var weak_points: PackedVector4Array
+## Share of the damage of blows from ahead that a shield lets through while it does not
+## attack. Daze comes through in full, and so does a parry.
+@export_range(0.05, 1.0, 0.05) var front_scale: float = 1.0
 
 @export_group("Movement")
 @export_range(0.0, 30.0, 0.1) var walk_speed: float = 1.8
@@ -72,6 +75,21 @@ const EVERYWHERE := 31
 ## or when it has not seen the player for this many seconds.
 @export_range(0.5, 60.0, 0.5) var memory: float = 6.0
 @export var attacks: Array[EnemyAttack]
+## A leader: while it fights, companions of its family within this distance get one more turn
+## in each pool, and they falter when it falls. 0 leads nobody.
+@export_range(0.0, 100.0, 1.0) var leads_range: float = 0.0
+
+@export_group("Model")
+## For CharacterEnemy: a character with a Skeleton3D and an AnimationPlayer.
+@export_file("*.scn", "*.tscn") var model_path: String
+## Held in the right hand, on the bone "Weapon"; may stay empty.
+@export var weapon: PackedScene
+@export var idle_clip: StringName = &"Idle"
+@export var run_clip: StringName = &"Jog_Fwd"
+## The face it makes in a fight: Angry, Smile, or Surprise.
+@export var expression: StringName = &"Angry"
+## The light of its cuts and tricks.
+@export var color: Color = Color(1.0, 0.24, 0.2)
 
 @export_group("Look and sound")
 ## Recordings of SoundBank for moments: notice, warning, daze, fall, and any cue of an attack.
@@ -98,7 +116,7 @@ func lives_at(habitat: int, is_night: bool, weather: StringName) -> bool:
 func attack_range() -> float:
 	var farthest := 0.0
 	for attack in attacks:
-		if attack.shape != EnemyAttack.Shape.AID:
+		if not attack.is_help():
 			farthest = maxf(farthest, attack.to_range)
 	return farthest
 
@@ -131,6 +149,8 @@ func problems() -> PackedStringArray:
 		found.append("lose_range (%.1f) is shorter than sight_range (%.1f), so it would turn back at once" % [lose_range, sight_range])
 	if leash < sight_range:
 		found.append("leash (%.1f) is shorter than sight_range (%.1f), so it would turn back at once" % [leash, sight_range])
+	if not model_path.is_empty() and not ResourceLoader.exists(model_path):
+		found.append("model_path names no scene: '%s'" % model_path)
 	if attacks.is_empty():
 		found.append("it has no attacks")
 	var ids: Array[StringName] = []
@@ -142,7 +162,7 @@ func problems() -> PackedStringArray:
 		if ids.has(attack.id):
 			found.append("two attacks are named %s" % attack.id)
 		ids.append(attack.id)
-		if role != null and attack.shape != EnemyAttack.Shape.AID and attack.to_range <= role.keeps_away:
+		if role != null and not attack.is_help() and attack.to_range <= role.keeps_away:
 			found.append("attack %s ends at %.1f m, but the role %s keeps %.1f m away" % [attack.id, attack.to_range, role.id, role.keeps_away])
 	if not attacks.is_empty() and not attacks.has(null) and attacks.all(func(attack: EnemyAttack) -> bool: return attack.health_below < 1.0):
 		found.append("every attack waits for lost health, so it cannot begin a fight")

@@ -4,8 +4,9 @@ extends Resource
 ## and what it does. Times are seconds, distances metres, angles degrees.
 
 ## FAN is a slice of a circle round the enemy, LINE a lane ahead of it, SPOT a circle where
-## the player stood when the aim was fixed, SHOT a projectile, and AID mends companions.
-enum Shape { FAN, LINE, SPOT, SHOT, AID }
+## the player stood when the aim was fixed, SHOT a projectile, AID mends companions, and
+## ORDER sends companions to attack at once, beyond the usual turns.
+enum Shape { FAN, LINE, SPOT, SHOT, AID, ORDER }
 
 @export var id: StringName
 
@@ -33,10 +34,15 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID }
 @export_range(0.0, 500.0, 1.0) var parry_daze: float = 40.0
 ## No hit staggers the enemy out of it. A parry and a full daze bar still do.
 @export var is_unstoppable: bool = false
+## It vanishes as the warning begins and stands behind the player, whom the warning still
+## gives its whole time.
+@export var vanishes: bool = false
+## Metres per second that it springs back at the start of the recovery.
+@export_range(0.0, 40.0, 0.5) var hop_back: float = 0.0
 
 @export_group("Blow")
 @export var shape: Shape = Shape.FAN
-## FAN: radius. LINE: length. SPOT and AID: radius. SHOT: how far it flies.
+## FAN: radius. LINE: length. SPOT, AID, and ORDER: radius. SHOT: how far it flies.
 @export_range(0.1, 100.0, 0.1) var reach: float = 2.5
 ## FAN only: the whole angle; 360 strikes all round.
 @export_range(1.0, 360.0, 1.0) var angle: float = 120.0
@@ -54,6 +60,12 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID }
 @export_range(0.0, 1.0, 0.05) var ground_shake: float = 0.0
 ## AID only: the share of their health that companions get back.
 @export_range(0.0, 1.0, 0.01) var aid_share: float = 0.0
+## ORDER only: how many companions it sends.
+@export_range(1, 8) var order_count: int = 2
+## SPOT only: the ground goes on hurting for this many seconds,
+@export_range(0.0, 20.0, 0.5) var lingers: float = 0.0
+## with this damage every half second.
+@export_range(0.0, 100.0, 0.5) var linger_damage: float = 0.0
 
 @export_group("Projectile")
 @export_range(1.0, 100.0, 0.5) var shot_speed: float = 16.0
@@ -61,8 +73,13 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID }
 @export_file("*.tscn") var shot_scene: String
 
 @export_group("Look and sound")
-## The animation that a model plays; the system itself never reads it.
+## The clip that a model plays; the rules of the fight never read it. In frames of the clip:
+## where it begins, where the blow lands, which is held to the end of the warning, and where
+## it may stop.
 @export var animation: StringName
+@export var clip_start: float = 0.0
+@export var clip_strike: float = 0.0
+@export var clip_end: float = 0.0
 ## Names in EnemyData.cues for the moments of this attack.
 @export var warning_cue: StringName = &"warning"
 @export var strike_cue: StringName
@@ -90,6 +107,11 @@ func covers(from: Vector3, aim: Vector3, spot: Vector3, point: Vector3) -> bool:
 	return false
 
 
+## Whether it helps companions instead of striking.
+func is_help() -> bool:
+	return shape == Shape.AID or shape == Shape.ORDER
+
+
 ## How far the lunge carries a body that gains speed at this rate.
 func lunge_length(acceleration: float) -> float:
 	var rise := minf(lunge / acceleration, active)
@@ -107,10 +129,14 @@ func problems(acceleration: float) -> PackedStringArray:
 		found.append("%s can be parried for %.2f s, longer than its warning of %.2f s" % [name, parry_time, warning])
 	if aim_fixed > warning:
 		found.append("%s fixes its aim %.2f s early, before its warning of %.2f s begins" % [name, aim_fixed, warning])
-	if shape == Shape.AID:
-		if aid_share <= 0.0:
+	if not animation.is_empty() and not (clip_start < clip_strike and clip_strike < clip_end):
+		found.append("%s has clip frames out of order: %.0f, %.0f, %.0f" % [name, clip_start, clip_strike, clip_end])
+	if is_help():
+		if shape == Shape.AID and aid_share <= 0.0:
 			found.append("%s is an aid that mends nothing" % name)
 		return found
+	if lingers > 0.0 and (shape != Shape.SPOT or linger_damage <= 0.0):
+		found.append("%s lingers, which needs the shape SPOT and some linger_damage" % name)
 	if damage <= 0.0:
 		found.append("%s does no damage" % name)
 	# Shorter than this is faster than people react.
@@ -119,7 +145,7 @@ func problems(acceleration: float) -> PackedStringArray:
 	if shape == Shape.SHOT and parry_time > 0.0:
 		found.append("%s is a projectile, which cannot be parried; set parry_time to 0" % name)
 	var farthest := reach + lunge_length(acceleration)
-	if shape != Shape.SPOT and farthest < to_range:
+	if shape != Shape.SPOT and not vanishes and farthest < to_range:
 		found.append("%s begins at %.1f m but reaches only %.1f m" % [name, to_range, farthest])
 	if not shot_scene.is_empty() and not ResourceLoader.exists(shot_scene):
 		found.append("%s names a projectile scene that does not exist: %s" % [name, shot_scene])

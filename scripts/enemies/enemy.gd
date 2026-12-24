@@ -35,6 +35,10 @@ const CLOSE_IN := 0.8
 ## How often it thinks again about which attack comes next.
 const CHOICE_INTERVAL := 0.5
 const NOTICE_LIMIT := 4.0
+## A shield covers this many degrees to each side.
+const SHIELD_ANGLE := 65.0
+const HOP_TIME := 0.25
+const VANISH_AGAIN := 2.0
 const FLEE_TIME := 6.0
 const PATROL_REST := Vector2(3.0, 7.0)
 ## Seconds without getting anywhere before it gives up, and before it is put home.
@@ -69,6 +73,8 @@ var _spot := Vector3.ZERO
 ## The way it circles: 1 or -1.
 var _side: float = 1.0
 var _goal := Vector3.INF
+## The last blow met its shield.
+var _was_shielded: bool = false
 var _has_struck: bool = false
 var _has_begun: bool = false
 var _has_fled: bool = false
@@ -258,6 +264,9 @@ func cue(moment: StringName) -> void:
 
 
 func _guard(hit: CombatHit) -> bool:
+	_was_shielded = _is_shielded_from(hit)
+	if _was_shielded:
+		hit.damage *= data.front_scale
 	if not hit.is_melee or not can_be_parried():
 		return false
 	hurt_glow = 1.0
@@ -271,6 +280,16 @@ func _guard(hit: CombatHit) -> bool:
 	return true
 
 
+func _is_shielded_from(hit: CombatHit) -> bool:
+	if data.front_scale >= 1.0 or hit.source == null:
+		return false
+	if is_attacking() or state in [State.RECOVERING, State.STAGGERED, State.OPEN]:
+		return false
+	var towards := hit.source.global_position - global_position
+	towards.y = 0.0
+	return _aim.angle_to(towards) < deg_to_rad(SHIELD_ANGLE)
+
+
 func _on_damaged(hit: CombatHit, amount: float) -> void:
 	hurt_glow = 1.0
 	_stop_left = maxf(_stop_left, hit.hit_stop)
@@ -280,6 +299,8 @@ func _on_damaged(hit: CombatHit, amount: float) -> void:
 	var answer := Answer.NORMAL
 	if openness != 1.0:
 		answer = Answer.WEAK if openness > 1.0 else Answer.RESISTED
+	if _was_shielded:
+		answer = Answer.RESISTED
 	var is_big := hit.is_weak_point or damageable.is_dazed() or hit.impact > 1
 	var tone := GOLD if hit.is_weak_point or answer == Answer.WEAK else Color.WHITE
 	if answer == Answer.RESISTED:
@@ -383,6 +404,8 @@ func _act(delta: float) -> Vector3:
 		State.RECOVERING:
 			if state_time >= attack.recovery:
 				_enter(State.CHASING)
+			elif state_time < HOP_TIME:
+				return -_aim * attack.hop_back
 		State.STAGGERED:
 			if state_time >= data.stagger_time:
 				_enter(State.CHASING)
@@ -496,6 +519,10 @@ func _fight(delta: float) -> Vector3:
 		_side = director.open_side(self)
 	var has_turn := next_attack != null and director.has_turn(self)
 	if has_turn and next_attack.suits(distance):
+		if next_attack.vanishes and not _vanish(next_attack):
+			_ready_at[next_attack] = _clock + VANISH_AGAIN
+			next_attack = null
+			return Vector3.ZERO
 		director.take_turn(self)
 		attack = next_attack
 		next_attack = null
@@ -520,6 +547,32 @@ func _fight(delta: float) -> Vector3:
 	if not has_turn and distance < room - 1.0:
 		push -= _aim
 	return push * data.run_speed * CIRCLE_SPEED
+
+
+## Stands behind the player, or beside them when there is no room. False when there is none.
+func _vanish(blow: EnemyAttack) -> bool:
+	var middle := director.player.global_position
+	for turn: float in [0.0, 40.0, -40.0, 80.0, -80.0]:
+		var place := mover.free_place(middle + _aim.rotated(Vector3.UP, deg_to_rad(turn)) * blow.reach * 0.75, middle)
+		if not place.is_finite():
+			continue
+		var effects := CombatEffects.of(self)
+		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color, 2.4, 0.3, 0.25)
+		global_position = place
+		velocity = Vector3.ZERO
+		mover.reset()
+		_turn_to(middle)
+		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color, 0.3, 2.4, 0.25)
+		cue(&"vanish")
+		reset_physics_interpolation()
+		return true
+	return false
+
+
+## Its leader fell: it loses its turn and a moment.
+func falter() -> void:
+	if is_engaged() and state != State.OPEN:
+		_enter(State.STAGGERED)
 
 
 ## Changes between the ways to move in a fight without starting the state over each tick.
@@ -564,6 +617,8 @@ func _choose(distance: float) -> EnemyAttack:
 			continue
 		if one.shape == EnemyAttack.Shape.AID and not director.is_companion_hurt(self, one.reach):
 			continue
+		if one.shape == EnemyAttack.Shape.ORDER and director.waiting_companions(self, one.reach).is_empty():
+			continue
 		(best if one.suits(distance) else others).append(one)
 	return director.pick(best if not best.is_empty() else others)
 
@@ -596,6 +651,10 @@ func _strike() -> Vector3:
 				director.shoot(self, attack)
 			EnemyAttack.Shape.AID:
 				director.mend_companions(self, attack)
+			EnemyAttack.Shape.ORDER:
+				director.order_companions(self, attack)
+			EnemyAttack.Shape.SPOT when attack.lingers > 0.0:
+				director.leave_patch(self, attack, _spot)
 	if not _has_struck and director.player != null:
 		if attack.covers(global_position, _aim, _spot, director.player.global_position):
 			_has_struck = true
@@ -609,7 +668,7 @@ func _strike() -> Vector3:
 ## A blow or a projectile of this enemy reaches the player.
 func land(blow: EnemyAttack, point: Vector3, along: Vector3) -> Damageable.Result:
 	var hit := CombatHit.new()
-	hit.damage = EnemyScaling.damage(data, blow, level)
+	hit.damage = EnemyScaling.damage(data, blow.damage, level)
 	hit.impact = blow.impact
 	hit.source = self
 	hit.knockback = along * blow.knockback
@@ -619,6 +678,17 @@ func land(blow: EnemyAttack, point: Vector3, along: Vector3) -> Damageable.Resul
 	if result == Damageable.Result.LANDED:
 		CombatEffects.of(self).impact(point, along, HURT_COLOR, 0.9)
 	return result
+
+
+## Burning ground of this enemy hurts the player without a push.
+func singe(damage: float, point: Vector3) -> void:
+	var hit := CombatHit.new()
+	hit.damage = EnemyScaling.damage(data, damage, level)
+	hit.impact = 0
+	hit.source = self
+	hit.point = point
+	hit.sweep = Vector3.UP
+	director.player_life.take(hit)
 
 
 func _flee() -> Vector3:

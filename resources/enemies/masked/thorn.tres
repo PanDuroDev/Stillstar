@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/ranged.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/placeholder_weapon.tscn" id="7_weapon"]
+
+[sub_resource type="Resource" id="Quill"]
+script = ExtResource("2_attack")
+id = &"quill"
+weight = 3
+cooldown = 1
+to_range = 26
+warning = 1.05
+active = 0.1
+recovery = 1.1
+aim_fixed = 0.28
+parry_time = 0
+shape = 3
+reach = 40
+width = 0.25
+damage = 14
+knockback = 7
+shot_speed = 34
+animation = &"Sniper_Fire"
+clip_start = 0.0
+clip_strike = 2.0
+clip_end = 30.0
+
+[sub_resource type="Resource" id="Moult"]
+script = ExtResource("2_attack")
+id = &"moult"
+weight = 2
+cooldown = 7
+to_range = 24
+warning = 1.15
+active = 0.15
+recovery = 1.0
+parry_time = 0
+shape = 2
+reach = 2.8
+damage = 11
+knockback = 5
+animation = &"Rifle_Fire"
+clip_start = 28.0
+clip_strike = 30.0
+clip_end = 60.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"thorn"
+display_name = "Thorn"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 1
+health = 85
+daze_limit = 45
+own_scales = Dictionary[int, float]({0: 1.3})
+weak_above = 0.84
+walk_speed = 1.8
+run_speed = 4.8
+sight_range = 34
+sight_angle = 110
+call_range = 18
+lose_range = 46
+leash = 46
+attacks = Array[ExtResource("2_attack")]([SubResource("Quill"), SubResource("Moult")])
+model_path = "res://assets/characters/thorn/thorn.scn"
+weapon = ExtResource("7_weapon")
+idle_clip = &"Rifle_Idle"
+run_clip = &"Rifle_Run"
+color = Color(0.95, 0.9, 0.2, 1)
+remains_time = 4.0

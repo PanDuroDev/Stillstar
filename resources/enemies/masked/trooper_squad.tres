@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyCamp" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_camp.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_group.gd" id="2_group"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper.tres" id="3_trooper"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_rifle.tres" id="3_trooper_rifle"]
+
+[sub_resource type="Resource" id="trooper"]
+script = ExtResource("2_group")
+data = ExtResource("3_trooper")
+count = 5
+
+[sub_resource type="Resource" id="trooper_rifle"]
+script = ExtResource("2_group")
+data = ExtResource("3_trooper_rifle")
+count = 2
+
+[resource]
+script = ExtResource("1_script")
+id = &"trooper_squad"
+groups = Array[ExtResource("2_group")]([SubResource("trooper"), SubResource("trooper_rifle")])
+radius = 8.0

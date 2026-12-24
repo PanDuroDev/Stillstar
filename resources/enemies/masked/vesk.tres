@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/placeholder_weapon.tscn" id="7_weapon"]
+
+[sub_resource type="Resource" id="Sweep"]
+script = ExtResource("2_attack")
+id = &"sweep"
+weight = 3
+to_range = 2.6
+warning = 0.75
+active = 0.25
+recovery = 0.8
+reach = 3.3
+angle = 190
+damage = 12
+knockback = 7
+lunge = 4
+animation = &"Great_Combo"
+clip_start = 4.0
+clip_strike = 22.0
+clip_end = 44.0
+
+[sub_resource type="Resource" id="Reap"]
+script = ExtResource("2_attack")
+id = &"reap"
+weight = 2
+cooldown = 2
+to_range = 2.6
+warning = 0.6
+active = 0.25
+recovery = 0.9
+reach = 3.3
+angle = 190
+damage = 12
+knockback = 7
+lunge = 4
+animation = &"Great_Combo"
+clip_start = 46.0
+clip_strike = 61.0
+clip_end = 82.0
+
+[sub_resource type="Resource" id="Pounce"]
+script = ExtResource("2_attack")
+id = &"pounce"
+weight = 3
+cooldown = 6
+from_range = 3.5
+to_range = 7
+warning = 0.85
+active = 0.45
+recovery = 1.2
+shape = 1
+reach = 2.8
+width = 1.4
+damage = 16
+impact = 2
+knockback = 9
+lunge = 14
+animation = &"Great_Finisher"
+clip_start = 2.0
+clip_strike = 15.0
+clip_end = 50.0
+
+[sub_resource type="Resource" id="Frenzy"]
+script = ExtResource("2_attack")
+id = &"frenzy"
+weight = 5
+cooldown = 7
+to_range = 3
+health_below = 0.4
+warning = 0.9
+active = 0.3
+recovery = 1.4
+is_unstoppable = true
+reach = 3.6
+angle = 360
+damage = 17
+impact = 2
+knockback = 10
+lunge = 5
+animation = &"Great_Combo"
+clip_start = 83.0
+clip_strike = 102.0
+clip_end = 140.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"vesk"
+display_name = "Vesk"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 3
+health = 125
+daze_limit = 55
+own_scales = Dictionary[int, float]({1: 1.25})
+weak_above = 0.86
+walk_speed = 1.9
+run_speed = 5.6
+acceleration = 50
+sight_range = 22
+call_range = 16
+lose_range = 36
+leash = 44
+memory = 9
+attacks = Array[ExtResource("2_attack")]([SubResource("Sweep"), SubResource("Reap"), SubResource("Pounce"), SubResource("Frenzy")])
+model_path = "res://assets/characters/vesk/vesk.scn"
+weapon = ExtResource("7_weapon")
+idle_clip = &"Great_Idle"
+run_clip = &"Great_Run"
+color = Color(1, 0.1, 0.12, 1)
+remains_time = 4.0

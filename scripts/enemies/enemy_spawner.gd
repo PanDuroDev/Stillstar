@@ -65,6 +65,8 @@ func _ready() -> void:
 	for group in camp.groups:
 		# Loading a scene when its enemy is due would hold the picture.
 		_kept.append(load(group.data.scene_path))
+		if not group.data.model_path.is_empty():
+			_kept.append(load(group.data.model_path))
 	if mode == Mode.CAMP:
 		parties.append(_new_party(global_position))
 
@@ -206,7 +208,9 @@ func _find_area_place(director: EnemyDirector, here: Vector3) -> Vector3:
 	for party in parties:
 		if party.place.distance_to(place) < camp.radius * 2.0 + 20.0:
 			return Vector3.INF
-	return ground_at(self, place, 0.5)
+	var ground := ground_at(self, place, 0.5)
+	# In plain view it could not be filled.
+	return ground if ground.is_finite() and not director.is_in_view(ground, 1.8, UNSEEN_RANGE) else Vector3.INF
 
 
 # --- Where and when -----------------------------------------------------------------

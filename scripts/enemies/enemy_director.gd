@@ -29,10 +29,13 @@ const NOISE_GAP_MSEC := 250
 const STEP_NOISE := 1.0
 const SOFT_STEPS := 0.3
 const STRIKE_ALARM := 30.0
+## A leader in the fight adds this many turns to each pool.
+const LEADER_TURNS := 1
 
 var enemies: Array[Enemy] = []
 var player: PlayerController
 var player_life: Damageable
+var fighter: PlayerCombat
 var player_rids: Array[RID] = []
 ## How far the player's steps carry now.
 var step_noise: float = 0.0
@@ -40,6 +43,10 @@ var random := RandomNumberGenerator.new()
 
 ## Turns that enemies hold now.
 var _turns: Dictionary[Enemy, int] = {}
+## Those that a leader sent: they may attack beyond the usual turns.
+var _sent: Array[Enemy] = []
+var _patches: Array[EnemyPatch] = []
+var _free_patches: Array[EnemyPatch] = []
 var _fighting: Array[Enemy] = []
 var _check: int = 0
 var _pool: Dictionary[EnemyData, Array] = {}
@@ -93,6 +100,7 @@ func _physics_process(delta: float) -> void:
 		_check = (_check + 1) % enemies.size()
 		_consider_sleep(enemies[_check])
 	_advance_shots(delta * CombatClock.enemy_scale())
+	_advance_patches(delta * CombatClock.enemy_scale())
 
 
 func _find_player() -> void:
@@ -105,7 +113,7 @@ func _find_player() -> void:
 		return
 	player_rids.append(player.get_rid())
 	player_life = Damageable.of(player)
-	var fighter := player.get_node_or_null(^"Combat") as PlayerCombat
+	fighter = player.get_node_or_null(^"Combat") as PlayerCombat
 	if fighter == null:
 		return
 	# The same sounds that scare animals, and as far.
@@ -137,6 +145,9 @@ func _pass_on(hit: CombatHit, amount: float, answer: Enemy.Answer, enemy: Enemy)
 	enemy_struck.emit(enemy, hit, amount, answer)
 	if not enemy.damageable.is_alive():
 		enemy_fell.emit(enemy)
+		for other in _companions(enemy, enemy.data.leads_range):
+			_sent.erase(other)
+			other.falter()
 
 
 func note_fight(enemy: Enemy, is_begun: bool) -> void:
@@ -147,6 +158,7 @@ func note_fight(enemy: Enemy, is_begun: bool) -> void:
 		engaged.emit(enemy)
 	else:
 		_fighting.erase(enemy)
+		_sent.erase(enemy)
 		disengaged.emit(enemy)
 	if enemy.data.rank.has_boss_bar:
 		(boss_engaged if is_begun else boss_left).emit(enemy)
@@ -171,18 +183,19 @@ func _consider_sleep(enemy: Enemy) -> void:
 
 ## Whether an enemy could attack now, or holds a turn already.
 func has_turn(enemy: Enemy) -> bool:
-	if _turns.has(enemy):
+	if _turns.has(enemy) or _sent.has(enemy):
 		return true
 	var role := enemy.data.role
 	var taken := 0
 	for holder in _turns:
 		if holder.data.role.pool == role.pool:
 			taken += _turns[holder]
-	return taken + role.slots <= POOL_SLOTS[role.pool]
+	return taken + role.slots <= POOL_SLOTS[role.pool] + (LEADER_TURNS if _is_led(enemy) else 0)
 
 
 func take_turn(enemy: Enemy) -> void:
 	_turns[enemy] = enemy.data.role.slots
+	_sent.erase(enemy)
 
 
 func free_turn(enemy: Enemy) -> void:
@@ -253,6 +266,37 @@ func make_noise(place: Vector3, carries: float) -> void:
 			enemy.senses.hear(place, carries)
 
 
+## Those of the same family who fight within a distance.
+func _companions(enemy: Enemy, reach: float) -> Array[Enemy]:
+	return _fighting.filter(func(other: Enemy) -> bool:
+		return other != enemy and other.data.family.id == enemy.data.family.id and other.global_position.distance_to(enemy.global_position) <= reach)
+
+
+func _is_led(enemy: Enemy) -> bool:
+	for other in _fighting:
+		if other.data.leads_range > 0.0 and other != enemy and other.data.family.id == enemy.data.family.id:
+			if other.global_position.distance_to(enemy.global_position) <= other.data.leads_range:
+				return true
+	return false
+
+
+## Companions that only wait for a turn, the nearest to the player first.
+func waiting_companions(enemy: Enemy, reach: float) -> Array[Enemy]:
+	var found := _companions(enemy, reach).filter(func(other: Enemy) -> bool:
+		return other.state in [Enemy.State.CHASING, Enemy.State.CIRCLING, Enemy.State.KEEPING_AWAY] and not _sent.has(other))
+	var middle := enemy.senses.last_place
+	found.sort_custom(func(one: Enemy, other: Enemy) -> bool:
+		return one.global_position.distance_squared_to(middle) < other.global_position.distance_squared_to(middle))
+	return found
+
+
+func order_companions(enemy: Enemy, attack: EnemyAttack) -> void:
+	for other in waiting_companions(enemy, attack.reach).slice(0, attack.order_count):
+		_sent.append(other)
+		CombatEffects.of(self).flash(CombatEffects.Shape.RING, Damageable.middle_of(other), enemy.data.color, 1.8, 0.5, 0.35)
+		other.cue(&"ordered")
+
+
 func is_companion_hurt(enemy: Enemy, reach: float) -> bool:
 	return not _hurt_companions(enemy, reach).is_empty()
 
@@ -264,15 +308,8 @@ func mend_companions(enemy: Enemy, attack: EnemyAttack) -> void:
 
 
 func _hurt_companions(enemy: Enemy, reach: float) -> Array[Enemy]:
-	var found: Array[Enemy] = []
-	for other in _fighting:
-		if other == enemy or other.data.family.id != enemy.data.family.id:
-			continue
-		var life := other.damageable
-		var is_near := other.global_position.distance_to(enemy.global_position) <= reach
-		if is_near and life.is_alive() and life.health < life.maximum_health * 0.99:
-			found.append(other)
-	return found
+	return _companions(enemy, reach).filter(func(other: Enemy) -> bool:
+		return other.damageable.is_alive() and other.damageable.health < other.damageable.maximum_health * 0.99)
 
 
 ## A blow shakes the ground under the player and scares the animals.
@@ -379,6 +416,9 @@ func give_back(enemy: Enemy) -> void:
 	for shot: EnemyShot in _shots:
 		if shot.enemy == enemy:
 			shot.enemy = null
+	for patch in _patches:
+		if patch.enemy == enemy:
+			patch.enemy = null
 	enemy.get_parent().remove_child(enemy)
 	var spare: Array = _pool.get_or_add(enemy.data, [])
 	if spare.size() >= POOLED_PER_KIND:
@@ -423,3 +463,27 @@ func _advance_shots(delta: float) -> void:
 			_free_shots.append(shot)
 		else:
 			shot.queue_free()
+
+
+# --- Burning ground -----------------------------------------------------------------
+
+
+func leave_patch(enemy: Enemy, attack: EnemyAttack, place: Vector3) -> void:
+	var patch: EnemyPatch = _free_patches.pop_back() if not _free_patches.is_empty() else null
+	if patch == null:
+		patch = EnemyPatch.new()
+		add_child(patch)
+	patch.begin(enemy, attack, place)
+	_patches.append(patch)
+
+
+func patches() -> int:
+	return _patches.size()
+
+
+func _advance_patches(delta: float) -> void:
+	for index in range(_patches.size() - 1, -1, -1):
+		if not _patches[index].advance(delta, self):
+			_patches[index].visible = false
+			_free_patches.append(_patches[index])
+			_patches.remove_at(index)

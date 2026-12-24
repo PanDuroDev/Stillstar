@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless checks of the enemy system with plain placeholders: the data and its rules, every
 ## change of state, senses, turns, blows against the player, movement, and spawning.
-## A name after `--` runs one part: data, states, blows, movement, spawning, or world.
+## A name after `--` runs one part: data, states, blows, movement, spawning, masked, or world.
 
 const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const WORLD_SCENE := "res://scenes/world/world.tscn"
@@ -31,7 +31,7 @@ func _run() -> void:
 		_test_scaling()
 		_test_shapes()
 		_test_homes()
-	if wanted.is_empty() or Array(wanted).any(func(part: String) -> bool: return part in ["states", "blows", "movement", "spawning"]):
+	if wanted.is_empty() or Array(wanted).any(func(part: String) -> bool: return part in ["states", "blows", "movement", "spawning", "masked"]):
 		await _build_arena()
 		if wanted.is_empty() or "states" in wanted:
 			await _test_notice_and_chase()
@@ -65,6 +65,14 @@ func _run() -> void:
 			await _test_reuse()
 			await _test_overlay()
 			await _test_nothing_leaks()
+		if wanted.is_empty() or "masked" in wanted:
+			await _test_clips()
+			await _test_each_fights()
+			await _test_leader()
+			await _test_shield()
+			await _test_vanishing()
+			await _test_hop_and_patch()
+			await _test_masked_reuse()
 		await _tear_down()
 	if wanted.is_empty() or "world" in wanted:
 		await _test_world()
@@ -248,7 +256,7 @@ func _test_scaling() -> void:
 	var warden := _kind("warden")
 	_expect(is_equal_approx(EnemyScaling.health(grunt, 1), grunt.health), "level 1 is the number in the file")
 	_expect(is_equal_approx(EnemyScaling.health(grunt, 11), grunt.health * 2.2), "health grows by 12% of the first level")
-	_expect(is_equal_approx(EnemyScaling.damage(grunt, grunt.attacks[0], 11), grunt.attacks[0].damage * 1.5), "damage grows by 5%")
+	_expect(is_equal_approx(EnemyScaling.damage(grunt, grunt.attacks[0].damage, 11), grunt.attacks[0].damage * 1.5), "damage grows by 5%")
 	_expect(is_equal_approx(EnemyScaling.health(warden, 1), warden.health * warden.rank.health_scale), "a rank scales health")
 	_expect(EnemyScaling.daze_limit(warden) == warden.daze_limit * warden.rank.daze_scale, "a rank scales the daze bar")
 	_expect(EnemyScaling.health(grunt, 999) == EnemyScaling.health(grunt, EnemyScaling.HIGHEST_LEVEL), "levels end")
@@ -1026,3 +1034,183 @@ func _ground_near(place: Vector3) -> Vector3:
 		if ground.is_finite():
 			return ground
 	return Vector3.INF
+
+
+# --- The Masked -------------------------------------------------------------------
+
+const MASKED: Array[String] = [
+	"sovra", "vesk", "noct", "rook", "thorn", "cinder", "mirage", "wisp", "trooper", "trooper_rifle",
+]
+
+
+func _masked(name: String, changes: Dictionary = {}) -> EnemyData:
+	var data := (load(FOLDER + "/masked/%s.tres" % name) as EnemyData).duplicate() as EnemyData
+	for field: StringName in changes:
+		data.set(field, changes[field])
+	return data
+
+
+## The same enemy with one of its attacks only, ready at once.
+func _with_only(name: String, id: StringName) -> EnemyData:
+	var data := _masked(name, {&"notice_time": 0.0, &"sight_angle": 360.0})
+	for one in data.attacks:
+		if one.id == id:
+			var ready := one.duplicate() as EnemyAttack
+			ready.health_below = 1.0
+			data.attacks = [ready] as Array[EnemyAttack]
+	return data
+
+
+func _test_clips() -> void:
+	await _reset()
+	for name in MASKED:
+		var data := _masked(name)
+		var model := (load(data.model_path) as PackedScene).instantiate()
+		var clips := model.get_node(^"AnimationPlayer") as AnimationPlayer
+		for clip: StringName in [data.idle_clip, data.run_clip, CharacterEnemy.HURT_CLIP, CharacterEnemy.DEATH_CLIP, CharacterEnemy.OPEN_CLIP, CharacterEnemy.HOP_CLIP]:
+			_expect(clips.has_animation(clip), "%s has the clip %s" % [name, clip])
+		for attack in data.attacks:
+			_expect(clips.has_animation(attack.animation), "%s, %s has the clip %s" % [name, attack.id, attack.animation])
+			var length := clips.get_animation(attack.animation).length * CharacterEnemy.FRAME_RATE
+			_expect(attack.clip_end <= length + 0.5, "%s, %s ends inside its clip of %.0f frames" % [name, attack.id, length])
+		_expect((model.get_node(^"Skeleton3D") as Skeleton3D).find_bone(CharacterEnemy.HAND_BONE) >= 0, "%s has a hand for a weapon" % name)
+		model.free()
+	var last := 0.0
+	for step in range(101):
+		var share := CharacterEnemy.wind_up_share(step / 100.0)
+		_expect(share >= last and share <= 1.0, "a warning never runs back: %.2f" % share)
+		last = share
+	_expect(is_equal_approx(last, 1.0), "and ends at the blow")
+
+
+## Every one of them finds the player, strikes with each attack, and falls.
+func _test_each_fights() -> void:
+	for name in MASKED:
+		for attack in _masked(name).attacks:
+			if attack.is_help():
+				continue
+			await _reset()
+			var data := _with_only(name, attack.id)
+			var away := clampf(attack.to_range * 0.7, maxf(attack.from_range, data.role.keeps_away) + 0.8, 12.0)
+			var enemy := _add(data, Vector3(0, 0.05, -away)) as CharacterEnemy
+			var began := await _until(func() -> bool: return enemy.state == Enemy.State.WARNING, 400)
+			var warned := 0
+			while enemy.state == Enemy.State.WARNING and warned < 200:
+				warned += 1
+				await physics_frame
+			_expect(began and enemy.state == Enemy.State.STRIKING, "%s warns of %s and strikes" % [name, attack.id])
+			_expect(absf(warned / 60.0 - attack.warning) < 0.1, "%s, %s warns for %.2f s: %.2f" % [name, attack.id, attack.warning, warned / 60.0])
+			_expect(await _until(func() -> bool: return _combat.damageable.health < _combat.damageable.maximum_health, 90), "%s hits with %s" % [name, attack.id])
+			enemy.damageable.take(_hit(SLASH, 1e5))
+			_expect(enemy.state == Enemy.State.DEAD, "%s falls" % name)
+
+
+func _test_leader() -> void:
+	await _reset()
+	var squad: Array[Enemy] = []
+	for index in range(5):
+		squad.append(_add(_masked("trooper", {&"notice_time": 0.0}), Vector3(-6.0 + index * 3.0, 0.05, -6)))
+	await _until(func() -> bool: return _director.fighting().size() == 5, 200)
+	_expect(_director.fighting().size() == 5, "a squad fights")
+	var most := await _most_attackers(squad, 400)
+	_expect(most <= EnemyDirector.POOL_SLOTS[0], "without a leader %d strike at once" % most)
+	var leader := _add(_with_only("sovra", &"decree"), Vector3(0, 0.05, -10))
+	most = await _most_attackers(squad, 900)
+	_expect(most > EnemyDirector.POOL_SLOTS[0], "with their leader %d do" % most)
+	await _until(func() -> bool: return leader.is_engaged(), 100)
+	for one in squad:
+		one._enter(Enemy.State.CHASING)
+	_director._sent.assign(squad)
+	leader.damageable.take(_hit(SLASH, 1e5))
+	await _wait(2)
+	_expect(squad.all(func(one: Enemy) -> bool: return one.state == Enemy.State.STAGGERED), "and falter when she falls")
+	_expect(_director._sent.is_empty(), "and her orders end")
+
+
+func _most_attackers(squad: Array[Enemy], frames: int) -> int:
+	var most := 0
+	for _frame in range(frames):
+		await physics_frame
+		_player.global_position = Vector3(0, 0.05, 0)
+		_combat.damageable.restore()
+		most = maxi(most, squad.filter(func(one: Enemy) -> bool: return one.is_attacking()).size())
+	return most
+
+
+func _test_shield() -> void:
+	await _reset()
+	var rook := _add(_masked("rook", {&"notice_time": 0.0}), Vector3(0, 0.05, -9))
+	await _until(func() -> bool: return rook.state == Enemy.State.CHASING, 200)
+	var answers: Array[Enemy.Answer] = []
+	rook.struck.connect(func(_hit: CombatHit, _amount: float, answer: Enemy.Answer) -> void: answers.append(answer))
+	var before := rook.damageable.health
+	rook.damageable.take(_hit(CRUSH, 20.0))
+	var ahead := before - rook.damageable.health
+	_expect(answers.back() == Enemy.Answer.RESISTED, "a blow from ahead meets the shield")
+	rook._enter(Enemy.State.CHASING)
+	rook._aim = Vector3.FORWARD
+	before = rook.damageable.health
+	rook.damageable.take(_hit(CRUSH, 20.0))
+	_expect(is_equal_approx(before - rook.damageable.health, ahead / rook.data.front_scale), "one from behind does not")
+	rook._aim = Vector3.BACK
+	_expect(rook.is_weak_point(rook.global_position + Vector3(0, 1.2, -0.45)), "her back is a weak point")
+	_expect(not rook.is_weak_point(rook.global_position + Vector3(0, 1.2, 0.45)), "her chest is not")
+
+
+func _test_vanishing() -> void:
+	await _reset()
+	var mirage := _add(_with_only("mirage", &"behind_you"), Vector3(0, 0.05, -8))
+	await _until(func() -> bool: return mirage.state == Enemy.State.WARNING, 400)
+	var gap := mirage.global_position - _player.global_position
+	_expect(gap.z > 1.0 and gap.length() < 3.0, "she stands behind the player: %s" % gap)
+	_expect(mirage.aim().dot(Vector3.FORWARD) > 0.9, "and looks at them")
+	await _reset()
+	var wall := _box(Vector3(6, 4, 0.5), Vector3(0, 2, 1.2))
+	await _wait(2)
+	mirage = _add(_with_only("mirage", &"behind_you"), Vector3(0, 0.05, -8))
+	await _until(func() -> bool: return mirage.state == Enemy.State.WARNING, 400)
+	_expect(mirage.global_position.z < 1.0, "never inside or beyond a wall: %s" % mirage.global_position)
+	wall.free()
+
+
+func _test_hop_and_patch() -> void:
+	await _reset()
+	var wisp := _add(_with_only("wisp", &"flick"), Vector3(0, 0.05, -1.6))
+	await _until(func() -> bool: return wisp.state == Enemy.State.RECOVERING, 400)
+	var place := wisp.global_position
+	await _wait(18)
+	_expect(wisp.global_position.z < place.z - 1.0, "she springs back: %.1f m" % (place.z - wisp.global_position.z))
+	await _reset()
+	var cinder := _add(_with_only("cinder", &"kindle"), Vector3(0, 0.05, -10))
+	await _until(func() -> bool: return _director.patches() > 0, 400)
+	_expect(_director.patches() == 1, "fire stays on the ground")
+	cinder.damageable.take(_hit(SLASH, 1e5))
+	await _wait(20)
+	_player.global_position = _director._patches[0].global_position
+	_player.velocity = Vector3.ZERO
+	_combat.damageable.restore()
+	await _wait(70)
+	var lost := _combat.damageable.maximum_health - _combat.damageable.health
+	var bite := EnemyScaling.damage(cinder.data, cinder.data.attacks[0].linger_damage, 1)
+	_expect(is_equal_approx(lost, bite * 2.0) or is_equal_approx(lost, bite * 3.0), "and bites twice a second: %.1f" % lost)
+	_player.global_position = Vector3(20, 0.05, 20)
+	_combat.damageable.restore()
+	await _wait(60)
+	_expect(_combat.damageable.health == _combat.damageable.maximum_health, "but not beside it")
+	await _until(func() -> bool: return _director.patches() == 0, 400)
+	_expect(_director.patches() == 0, "it burns out")
+
+
+func _test_masked_reuse() -> void:
+	await _reset()
+	var data := _masked("vesk", {&"notice_time": 0.0})
+	var enemy := _director.fetch(data, 1, Vector3(0, 0.05, -3), Vector3.BACK, root) as CharacterEnemy
+	await _until(func() -> bool: return enemy.state == Enemy.State.STRIKING, 400)
+	enemy.damageable.take(_hit(SLASH, 1e5))
+	await _wait(30)
+	_director.give_back(enemy)
+	var again := _director.fetch(data, 1, Vector3(0, 0.05, -30), Vector3.BACK, root) as CharacterEnemy
+	_expect(again == enemy, "the pool gives the same body")
+	_expect(again._clips.current_animation == "Idle" and again.state == Enemy.State.RESTING, "which stands again")
+	_expect(again._trail == null and again.damageable.health == again.damageable.maximum_health, "whole, and without the light of its last cut")
+	_director.give_back(again)

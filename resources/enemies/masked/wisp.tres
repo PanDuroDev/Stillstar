@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/skirmisher.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/placeholder_weapon.tscn" id="7_weapon"]
+
+[sub_resource type="Resource" id="Flick"]
+script = ExtResource("2_attack")
+id = &"flick"
+weight = 3
+to_range = 2
+warning = 0.5
+active = 0.2
+recovery = 0.7
+hop_back = 12
+reach = 2.5
+angle = 110
+damage = 7
+knockback = 4
+lunge = 6
+animation = &"Sword_Combo"
+clip_start = 2.0
+clip_strike = 11.0
+clip_end = 30.0
+
+[sub_resource type="Resource" id="Dart"]
+script = ExtResource("2_attack")
+id = &"dart"
+weight = 3
+cooldown = 3
+from_range = 3.5
+to_range = 9
+warning = 0.65
+active = 0.5
+recovery = 0.8
+hop_back = 8
+shape = 1
+reach = 2.2
+width = 1.2
+damage = 9
+knockback = 6
+lunge = 20
+animation = &"Sword_Dash"
+clip_start = 4.0
+clip_strike = 14.0
+clip_end = 45.0
+
+[sub_resource type="Resource" id="Pirouette"]
+script = ExtResource("2_attack")
+id = &"pirouette"
+weight = 2
+cooldown = 5
+to_range = 2.2
+warning = 0.85
+active = 0.25
+recovery = 1.0
+hop_back = 8
+reach = 2.9
+angle = 360
+damage = 11
+knockback = 8
+lunge = 4
+animation = &"Sword_Combo"
+clip_start = 63.0
+clip_strike = 86.0
+clip_end = 125.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"wisp"
+display_name = "Wisp"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 9
+health = 72
+daze_limit = 40
+weak_above = 0.86
+walk_speed = 2.2
+run_speed = 7.0
+acceleration = 70
+sight_range = 22
+hearing = 1.6
+notice_time = 0.3
+call_range = 16
+lose_range = 40
+leash = 46
+attacks = Array[ExtResource("2_attack")]([SubResource("Flick"), SubResource("Dart"), SubResource("Pirouette")])
+model_path = "res://assets/characters/wisp/wisp.scn"
+weapon = ExtResource("7_weapon")
+idle_clip = &"Sword_Idle"
+run_clip = &"Sword_Run"
+expression = &"Smile"
+color = Color(1, 0.3, 0.75, 1)
+remains_time = 4.0

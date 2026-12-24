@@ -15,8 +15,8 @@ static func health(data: EnemyData, level: int) -> float:
 	return data.health * data.rank.health_scale * _growth(HEALTH_GROWTH, level)
 
 
-static func damage(data: EnemyData, attack: EnemyAttack, level: int) -> float:
-	return attack.damage * data.rank.damage_scale * _growth(DAMAGE_GROWTH, level)
+static func damage(data: EnemyData, base: float, level: int) -> float:
+	return base * data.rank.damage_scale * _growth(DAMAGE_GROWTH, level)
 
 
 static func daze_limit(data: EnemyData) -> float:

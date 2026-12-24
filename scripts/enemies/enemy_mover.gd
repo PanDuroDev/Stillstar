@@ -196,6 +196,26 @@ func is_clear(way: Vector3, reach: float) -> bool:
 	return space.cast_motion(_cast)[0] >= 1.0
 
 
+## The ground at a place where the body fits, level with `beside` and with nothing between
+## the two; INF when there is none.
+func free_place(place: Vector3, beside: Vector3) -> Vector3:
+	var space := _enemy.get_world_3d().direct_space_state
+	_ray.exclude = _enemy.director.player_rids
+	_ray.from = place + Vector3.UP * 1.2
+	_ray.to = place + Vector3.DOWN * 1.2
+	var found := space.intersect_ray(_ray)
+	if found.is_empty():
+		return Vector3.INF
+	var ground: Vector3 = found["position"]
+	if _enemy.director.water_level(ground) - ground.y > DEEPEST_WADE:
+		return Vector3.INF
+	var lift := Vector3.UP * (_ball.radius + STEP)
+	_cast.exclude = _enemy.director.player_rids
+	_cast.transform = Transform3D(Basis.IDENTITY, beside + lift)
+	_cast.motion = ground - beside
+	return ground + Vector3.UP * 0.05 if space.cast_motion(_cast)[0] >= 1.0 else Vector3.INF
+
+
 func _measure_floor() -> void:
 	var here := _enemy.global_position
 	_ray.exclude = _enemy.director.player_rids

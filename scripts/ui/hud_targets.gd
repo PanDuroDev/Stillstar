@@ -11,6 +11,8 @@ const PLATE := 156.0
 const SMALL_PLATE := 92.0
 const HIT_TIME := 0.16
 const HURT_TIME := 1.0
+## The leader's bar is this much wider.
+const LEADER_PLATE := 1.6
 ## The chosen target's bar stays this far inside the screen.
 const MARGIN := Vector2(120.0, 96.0)
 
@@ -89,7 +91,12 @@ func _is_shown(node: Node3D, life: Damageable) -> bool:
 	var gap := node.global_position.distance_to(combat.body.global_position)
 	if gap > RANGE:
 		return node == combat.lock_target
-	return _is_chosen(node) or life.health < life.maximum_health or gap < NEAR and combat.weapon != null
+	return _is_chosen(node) or _is_warning(node) or life.health < life.maximum_health or gap < NEAR and combat.weapon != null
+
+
+## An enemy that is about to strike.
+func _is_warning(node: Node3D) -> bool:
+	return node is Enemy and (node as Enemy).state == Enemy.State.WARNING and not (node as Enemy).attack.is_help()
 
 
 func _draw() -> void:
@@ -114,17 +121,23 @@ func _draw() -> void:
 		_draw_crosshair(camera)
 	if _hurt_left > 0.0:
 		_draw_hurt(camera)
+	for enemy: Node3D in get_tree().get_nodes_in_group(PlayerCombat.TARGET_GROUP):
+		if _is_warning(enemy) and not camera.is_position_in_frustum(enemy.global_position + Vector3.UP):
+			_draw_way(camera, enemy.global_position, 0.0, _warning_tone(enemy))
 
 
 func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool) -> void:
-	var above := node.global_position + Vector3.UP * 2.45
+	var life := Damageable.of(node)
+	var above := node.global_position + Vector3.UP * (life.body_height + 0.7)
 	if camera.is_position_behind(above):
 		return
-	var life := Damageable.of(node)
 	var place := camera.unproject_position(above)
 	if is_chosen:
 		place = place.clamp(MARGIN, size - MARGIN)
 	var wide := PLATE if is_chosen else SMALL_PLATE
+	var enemy := node as Enemy
+	if enemy != null and enemy.data.rank.has_boss_bar:
+		wide *= LEADER_PLATE
 	var high := 10.0 if is_chosen else 6.0
 	var bar := Rect2(place.x - wide * 0.5, place.y - 16.0, wide, high)
 	var share := life.health / life.maximum_health
@@ -138,6 +151,8 @@ func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool) -> void:
 		UiStyle.fill(self, low, daze, UiStyle.GOLD)
 		if is_chosen and daze > 0.0 and not life.is_dazed():
 			UiStyle.write(self, Vector2(low.end.x + 8.0, low.end.y + 3.0), "%d%%" % roundi(daze * 100.0), 18, UiStyle.GOLD, 8)
+	if enemy != null:
+		_draw_rank(enemy, bar, is_chosen)
 	if life.is_dazed():
 		var text := "DAZED  x1.5" if is_chosen else "DAZED"
 		var letters := 24 if is_chosen else 18
@@ -146,6 +161,35 @@ func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool) -> void:
 		var chest := node.global_position + Vector3.UP
 		if not camera.is_position_behind(chest):
 			_draw_mark(camera.unproject_position(chest), node == combat.lock_target)
+
+
+## Gold can be parried, red can only be dodged; the same colours as the ring on the enemy.
+func _warning_tone(enemy: Enemy) -> Color:
+	return UiStyle.GOLD if enemy.attack.parry_time > 0.0 else UiStyle.RED
+
+
+## The name of the chosen one, a stone for an elite, a crown for a leader, and a spike that
+## fills until the blow falls.
+func _draw_rank(enemy: Enemy, bar: Rect2, is_chosen: bool) -> void:
+	var mark := Vector2(bar.position.x - 13.0, bar.position.y + bar.size.y * 0.5)
+	if enemy.data.rank.has_boss_bar:
+		UiStyle.rimmed(self, PackedVector2Array([
+			mark + Vector2(-10, 7), mark + Vector2(-12, -7), mark + Vector2(-5, -1), mark + Vector2(0, -10),
+			mark + Vector2(5, -1), mark + Vector2(12, -7), mark + Vector2(10, 7)
+		]), UiStyle.GOLD)
+	elif enemy.data.rank.budget_cost > 1:
+		UiStyle.rimmed(self, PackedVector2Array([
+			mark + Vector2.UP * 8.0, mark + Vector2.RIGHT * 6.0, mark + Vector2.DOWN * 8.0, mark + Vector2.LEFT * 6.0
+		]), UiStyle.VIOLET_LIGHT)
+	if is_chosen and not enemy.damageable.is_dazed():
+		UiStyle.write(self, bar.position + Vector2(2.0, -9.0), enemy.data.display_name, 20, UiStyle.PAPER, 8)
+	if _is_warning(enemy):
+		var share := clampf(enemy.state_time / enemy.attack.warning, 0.0, 1.0)
+		var top := Vector2(bar.end.x + 14.0, bar.position.y + bar.size.y * 0.5)
+		var reach := 7.0 + 6.0 * share
+		UiStyle.rimmed(self, PackedVector2Array([
+			top + Vector2(-reach * 0.7, -reach), top + Vector2(reach * 0.7, -reach), top + Vector2(0.0, reach)
+		]), _warning_tone(enemy))
 
 
 ## Four corners hold a locked target; a small diamond only suggests one.
@@ -189,14 +233,17 @@ func _draw_crosshair(camera: Camera3D) -> void:
 
 ## A red splinter on a circle round the middle points at whoever struck the player.
 func _draw_hurt(camera: Camera3D) -> void:
-	var local := camera.global_basis.inverse() * (_hurt_from - combat.body.global_position)
+	_draw_way(camera, _hurt_from, 14.0 * (_hurt_left / HURT_TIME), Color(UiStyle.RED, minf(_hurt_left * 2.5, 1.0)))
+
+
+func _draw_way(camera: Camera3D, place: Vector3, farther: float, tone: Color) -> void:
+	var local := camera.global_basis.inverse() * (place - combat.body.global_position)
 	var way := Vector2(local.x, local.z).normalized()
 	if way == Vector2.ZERO:
 		return
 	var side := Vector2(-way.y, way.x)
 	var middle := size * 0.5
-	var near := 165.0 + 14.0 * (_hurt_left / HURT_TIME)
-	var tone := Color(UiStyle.RED, minf(_hurt_left * 2.5, 1.0))
+	var near := 165.0 + farther
 	draw_colored_polygon(PackedVector2Array([
 		middle + way * (near + 34.0), middle + way * near + side * 46.0, middle + way * (near + 10.0), middle + way * near - side * 46.0
 	]), tone)
