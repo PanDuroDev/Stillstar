@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_test_ground.gd" id="1_ground"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_director.gd" id="3_dialogue"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/sovra.tres" id="4_sovra"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyLook"]
+sky_horizon_color = Color(0.72, 0.8, 0.88, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.88, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyLook")
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Floor"]
+albedo_color = Color(0.5, 0.56, 0.5, 1)
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(160, 1, 160)
+
+[sub_resource type="BoxMesh" id="GroundMesh"]
+material = SubResource("Floor")
+size = Vector3(160, 1, 160)
+
+[node name="DialogueTestGround" type="Node3D"]
+script = ExtResource("1_ground")
+enemy = ExtResource("4_sovra")
+talks = Array[StringName]([&"sovra_gate", &"sovra_gate_maren"])
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.40558, 0.40558, 0, 0.707107, 0.707107, -0.573576, -0.579228, 0.579228, 0, 20, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.0, -0.0, 0, 0.0, 1.0, 0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("GroundShape")
+
+[node name="Look" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GroundMesh")
+
+[node name="PlayerSpawnPoint" type="Marker3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+terrain_path = NodePath("")
+
+[node name="Dialogue" type="Node" parent="."]
+script = ExtResource("3_dialogue")
+player_path = NodePath("../Player")

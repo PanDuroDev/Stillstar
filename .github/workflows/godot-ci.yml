@@ -171,6 +171,18 @@ jobs:
             exit 1
           fi
 
+      - name: Run dialogue tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/dialogue-tests.log"
+          "$GODOT_BIN" --headless --fixed-fps 60 --path . --script res://tests/godot/dialogue_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Dialogue tests reported an error."
+            exit 1
+          fi
+
       - name: Run enemy tests
         shell: bash
         run: |

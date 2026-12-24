@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scripts/world/weather_keys.gd" id="18_weather_keys"]
 [ext_resource type="Shader" path="res://resources/shaders/heat_haze.gdshader" id="19_heat_haze"]
 [ext_resource type="Script" path="res://scripts/map/world_atlas.gd" id="20_world_atlas"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_director.gd" id="21_dialogue"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -350,6 +351,10 @@ spawn_point_path = NodePath("../PlayerSpawnPoint")
 script = ExtResource("20_world_atlas")
 player_path = NodePath("../Actors/Player")
 region_path = NodePath("../Regions/ValidationMeadow")
+
+[node name="Dialogue" type="Node" parent="."]
+script = ExtResource("21_dialogue")
+player_path = NodePath("../Actors/Player")
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 process_mode = 3

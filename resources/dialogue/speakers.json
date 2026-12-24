@@ -1,0 +1,13 @@
+{
+	"heroine": {"about": "She has no name yet. Her label is name.heroine in text/en.json, the only place that holds it.", "tone": "lime", "voice": 1.1},
+	"maren": {"about": "Quick, warm, and practical. She shoots, and she jokes when she worries.", "tone": "gold", "voice": 1.0},
+	"sovra": {"about": "She gives orders and never raises her voice.", "tone": "red", "voice": 0.72, "enemy": "res://resources/enemies/masked/sovra.tres"},
+	"vesk": {"about": "Fierce, and fiercer when hurt. Few words.", "tone": "red", "voice": 0.84, "enemy": "res://resources/enemies/masked/vesk.tres"},
+	"noct": {"about": "Hunts at night, speaks slowly through a breathing mask.", "tone": "violet", "voice": 0.66, "enemy": "res://resources/enemies/masked/noct.tres"},
+	"rook": {"about": "Slow, heavy, and polite. A gate that walks.", "tone": "red", "voice": 0.6, "enemy": "res://resources/enemies/masked/rook.tres"},
+	"thorn": {"about": "Sees far, counts everything, and talks in numbers.", "tone": "red", "voice": 0.92, "enemy": "res://resources/enemies/masked/thorn.tres"},
+	"cinder": {"about": "Loves fire and her own jokes.", "tone": "red", "voice": 0.95, "enemy": "res://resources/enemies/masked/cinder.tres"},
+	"mirage": {"about": "Half black, half white, and never says anything only once.", "tone": "violet", "voice": 1.04, "enemy": "res://resources/enemies/masked/mirage.tres"},
+	"wisp": {"about": "The smiling fox. Everything is a game of catch.", "tone": "red", "voice": 1.2, "enemy": "res://resources/enemies/masked/wisp.tres"},
+	"trooper_blade": {"about": "A common soldier with a job to do.", "tone": "white", "voice": 0.8, "common": true, "enemy": "res://resources/enemies/masked/trooper_blade.tres"}
+}

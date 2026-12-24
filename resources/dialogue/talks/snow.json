@@ -1,0 +1,19 @@
+{
+	"about": "In the snowfields.",
+	"cast": ["heroine", "maren"],
+	"when": {"area": "snow"},
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Sad", "clip": "Open"},
+			{"who": "heroine", "line": "02", "face": "Smile", "clip": "Point", "shot": "close"},
+			{"who": "maren", "line": "03", "face": "Angry", "stand": "Stand_Folded"},
+			{"who": "heroine", "line": "04", "face": "Calm", "clip": "Shrug"},
+			{"who": "maren", "line": "05", "face": "Calm", "clip": "Talk_Two", "look": "away"},
+			{"who": "heroine", "line": "06", "face": "Calm", "clip": "Think", "shot": "close", "look": "down"},
+			{"who": "maren", "line": "07", "face": "Surprise", "clip": "Tilt"},
+			{"who": "heroine", "line": "08", "face": "Smile", "shot": "close", "pause": 0.6},
+			{"who": "maren", "line": "09", "face": "Joy", "clip": "Laugh", "stand": "Plain"},
+			{"end": true}
+		]
+	}
+}

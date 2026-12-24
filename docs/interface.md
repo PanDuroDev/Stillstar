@@ -22,6 +22,8 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudRack` | Above the weapon | While the player changes weapons, or stands unarmed near an enemy |
 | `HudParty` | Middle of the right edge | Always, with two or more characters: a picture of each, health when it is not full, and the button beside the next one |
 | `HudHints` | Lower left | Until an action has been used twice |
+| `HudRemark` | Left, above the hints | Somebody says a few words; [dialogue.md](dialogue.md) |
+| `HudPrompt` | Below the character | A talk is offered |
 | `HudMinimap` | Upper right | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
 | `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
 | `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
