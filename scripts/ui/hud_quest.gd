@@ -9,11 +9,14 @@ const ROW := 23.0
 ## Beside the small map, or in its corner while that is off.
 const BESIDE := 224.0
 const CORNER := 34.0
+## A new goal is shown this long, even to somebody who stands still.
+const NEWS := 10.0
 
 var story: StoryDirector
 
 var _title: String = ""
 var _goal := TextParagraph.new()
+var _news_left: float = 0.0
 
 
 func _init() -> void:
@@ -45,7 +48,7 @@ static func goal_text(of: StoryDirector, id: StringName) -> String:
 	return "%s  %d/%d" % [text, of.progress(id), step.count] if step.count > 1 else text
 
 
-func update(delta: float, wanted: float, is_map_off: bool) -> void:
+func update(delta: float, is_quiet: bool, is_watched: bool, is_map_off: bool) -> void:
 	if story == null:
 		story = StoryDirector.of(self)
 	if story == null:
@@ -54,12 +57,16 @@ func update(delta: float, wanted: float, is_map_off: bool) -> void:
 	if not words[1].is_empty() and [_title, words[1], is_map_off] != _facts:
 		_place(CORNER if is_map_off else BESIDE)
 		_title = words[0]
+		_news_left = NEWS
 		_goal.clear()
 		_goal.width = EXTENT.x
 		_goal.max_lines_visible = 2
 		_goal.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_goal.add_string(words[1], UiStyle.plain(), LETTERS)
-	refresh(delta, wanted if not words[1].is_empty() else 0.0, [_title, words[1], is_map_off])
+	var wanted := is_quiet and (is_watched or _news_left > 0.0) and not words[1].is_empty()
+	if is_quiet:
+		_news_left = maxf(_news_left - delta, 0.0)
+	refresh(delta, 1.0 if wanted else 0.0, [_title, words[1], is_map_off])
 
 
 func _draw() -> void:

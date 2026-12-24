@@ -27,7 +27,7 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudMinimap` | Upper right | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
 | `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
 | `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
-| `HudQuest` | Beside the small map, or in its corner | While walking or looking around: the followed task and its next goal; [quests.md](quests.md) |
+| `HudQuest` | Beside the small map, or in its corner | While walking or looking around, and for a moment when the goal is new: the followed task and what to do next; [quests.md](quests.md) |
 | `HudQuestGuide` | At the goal of the followed task, and at a talk that waits nearby | Outside a fight |
 | `QuestBanner` | Below the name of an area | A task opens or ends |
 | `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, upper right, below the character, screen edges | When something happens |

@@ -3,7 +3,7 @@
 	"kind": "side",
 	"after": ["first_road"],
 	"closes_with": "open_road",
-	"begin": {"talk": "blue_door", "at": "city_88_1072", "spot": [16, 0, -95.5], "reach": 6},
+	"begin": {"talk": "blue_door", "at": "city_88_1072", "spot": [12, 0, -175], "reach": 12},
 	"steps": [
 		{"kind": "talk", "talk": "blue_door_found", "at": "city_88_1072", "spot": [16, 0, -95.5], "reach": 6, "goal": "01"}
 	]

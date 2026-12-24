@@ -14,6 +14,8 @@ var is_followed: bool = false:
 func _init(of: StoryQuest) -> void:
 	super(DialogueBook.shared().text(of.title()).to_upper())
 	quest = of
+	# The list gives the width.
+	custom_minimum_size.x = 0.0
 
 
 func _gui_input(event: InputEvent) -> void:

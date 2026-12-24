@@ -5,8 +5,8 @@ extends WidePage
 
 const PITCH := 52.0
 ## The list takes this share of the field.
-const LIST := 0.44
-const GAP := 36.0
+const LIST := 0.45
+const GAP := 50.0
 const LETTERS_READ := 21
 const EMPTY: PackedStringArray = [
 	"The main story has no open task.", "Other tasks wait at golden signs on the map.", "Nothing is finished yet.",

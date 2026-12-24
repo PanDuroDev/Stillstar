@@ -194,7 +194,7 @@ func _update_compass(delta: float, is_kept: bool) -> void:
 	_guide.update(delta, 1.0)
 	_quest_guide.update(delta, _as_share(not is_fighting()))
 	_talk_guide.update(delta, _as_share(not is_fighting() and _talk_guide._goal != _quest_guide._goal))
-	_quest.update(delta, _as_share(is_watched and not is_fighting()), _minimap.is_off())
+	_quest.update(delta, not is_fighting(), is_watched, _minimap.is_off())
 	_compass.goal = _guide._goal if _guide._goal != null else _quest_guide._goal
 	var is_wanted: bool = is_watched and _minimap.is_off() and not is_fighting() and not _banner.visible
 	is_wanted = is_wanted and (_weather_keys == null or not _weather_keys.visible)

@@ -3,7 +3,7 @@
 	"music": "",
 	"shots": [
 		{
-			"about": "The first free road.", "place": "gate_row_-704_664", "from": [-21, 2.0, 1], "to": [-20, 2.0, -4], "look": [-0.98, 2, -6.93], "look_to": [-1.68, 2, -11.88], "fov": 46, "hour": 17.0, "seconds": 8, "enter": "black", "fade_in": 1.4,
+			"about": "The first free road.", "place": "gate_row_-704_664", "from": [-12.5, 1.8, -4], "to": [-12.5, 1.8, -8], "look": [-0.98, 2, -6.93], "look_to": [-1.68, 2, -11.88], "fov": 46, "hour": 17.0, "seconds": 8, "enter": "black", "fade_in": 1.4,
 			"cast": [
 				{"who": "maren", "at": [-0.28, 0, -1.98], "to": [-1.82, 0, -12.87], "facing": -172.0, "clip": "Walk"},
 				{"who": "heroine", "at": [1.14, 0, 2.36], "to": [-0.33, 0, -8.03], "facing": -172.0, "clip": "Walk"}

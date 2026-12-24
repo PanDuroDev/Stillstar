@@ -77,7 +77,7 @@ Enemies appear within 150 m of the edge of the camp, never in view nearer than 1
 
 ### In the open world
 
-Actors/WorldCamps in the world scene fills every camp. resources/world/camp_enemies.json says who lives where: for each place of [world_places.md](world_places.md) a level and its members in the order of the place's points, the leader first. An empty name leaves a point free. To change a camp, change its row and run tests/godot/world_camps_tests.gd.
+Actors/WorldCamps in the world scene fills every camp. resources/world/camp_enemies.json says who lives where: for each place of [world_places.md](world_places.md) a level and its members in the order of the place's points, the leader first. An empty name leaves a point free. To change a camp, change its row and run tests/godot/world_camps_tests.gd. leave_out keeps somebody whom the story has beaten away from her camp, and call_back brings her again; [quests.md](quests.md) uses both.
 
 - Each elite and Sovra leads exactly one camp; all others hold only troopers:
 
