@@ -6,18 +6,19 @@ extends RefCounted
 ## Streets run between crossings this far apart: one crossing and four tiles.
 const PITCH := 44.2
 const TILE := 8.0
+const ROAD_END := 157.7
 const STREET_HALF := 6.1
 const PLAZA_HALF := 14.1
 const LOT := 16.0
-const HALF_RUINED := {
+static var HALF_RUINED := {
 	"name": "Sector 07", "center": Landscape.TOWN_CENTER, "radius": Landscape.TOWN_RADIUS,
-	"style": "green", "seed": 7, "reach": 122.3, "side_reach": 82.3, "plaza": true,
+	"height": Landscape.TOWN_HEIGHT, "style": "green", "seed": 7, "reach": 122.3, "side_reach": 82.3, "plaza": true,
 }
-const DESTROYED := {
+static var DESTROYED := {
 	"name": "Fallen District", "center": Landscape.WRECK_CENTER, "radius": Landscape.WRECK_RADIUS,
-	"style": "dusty", "seed": 23, "reach": 66.3, "side_reach": 66.3, "plaza": false,
+	"height": Landscape.WRECK_HEIGHT, "style": "dusty", "seed": 23, "reach": 66.3, "side_reach": 66.3, "plaza": false,
 }
-const CITIES := [HALF_RUINED, DESTROYED]
+static var CITIES := [HALF_RUINED, DESTROYED]
 ## Models by how close to the middle they stand.
 const TALL := ["tower_twist", "capsules_sky", "tower_lilac", "capsules_white"]
 const SHOPS := ["shop_noodles", "shop_radio", "shop_arcade"]
@@ -126,13 +127,14 @@ func _lay_streets() -> void:
 					if not _is_in_crater(middle if along_x else line, line if along_x else middle, 9.0):
 						_lay_street(along_x, line, from, to)
 	if _city.plaza:
-		# The road to the other city.
-		var other: Vector2 = Landscape.WRECK_CENTER - Landscape.TOWN_CENTER
-		_lay_street(true, 0.0, _city.reach, other.x - float(DESTROYED.reach))
+		# The broken road that leaves the city.
+		_lay_street(true, 0.0, _city.reach, ROAD_END)
 
 
 func _is_in_crater(x: float, z: float, margin: float) -> bool:
-	var crater := Landscape.CRATER_CENTER - (_city.center as Vector2)
+	if _city.plaza:
+		return false
+	var crater: Vector2 = Landscape.CRATER_OFFSET
 	return Vector2(x, z).distance_to(crater) < Landscape.CRATER_RADIUS + margin
 
 

@@ -211,6 +211,14 @@ climate_map={
 "type": "sampler2D",
 "value": "res://resources/terrain/validation_meadow/climate_map.res"
 }
+crown_map={
+"type": "sampler2D",
+"value": "res://resources/terrain/validation_meadow/crown_map.res"
+}
+field_map={
+"type": "sampler2D",
+"value": "res://resources/terrain/validation_meadow/field_map.res"
+}
 climate_wet={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

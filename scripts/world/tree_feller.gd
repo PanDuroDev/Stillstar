@@ -184,6 +184,7 @@ func _take_from_terrain(foot: Vector3) -> Trunk:
 			# Only a cell that is marked as changed is drawn anew.
 			plants[mesh_id][cell][2] = true
 			terrain.get("instancer").call("update_mmis", mesh_id, location, false)
+			PlantStreamer.remember(get_tree(), location)
 			spot.origin += Vector3(corner.x, 0.0, corner.y)
 			return _stand(asset.call("get_mesh", 0) as Mesh, spot, is_cactus)
 	return null

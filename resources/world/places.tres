@@ -1,0 +1,1607 @@
+[gd_resource type="Resource" script_class="WorldPlaces" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_places.gd" id="1_qyldw"]
+
+[resource]
+script = ExtResource("1_qyldw")
+places = Array[Dictionary]([{
+"facing": Vector3(150, 2.0078125, 160),
+"id": "house_150_160",
+"kind": &"house",
+"landing": Vector3(176.1, 0.6796875, 160),
+"point": Vector3(150, 0.5078125, 160),
+"radius": 22.0,
+"reach": 36.0,
+"title": "Home"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "island_-1344_-1056",
+"kind": &"island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-1344, 9.296875, -1056),
+"radius": 33.599999999999994,
+"reach": 47.599999999999994,
+"title": "Island"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "island_-584_1752",
+"kind": &"island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-584, 21.007813, 1752),
+"radius": 59.49999999999999,
+"reach": 73.5,
+"title": "Silent Island"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "island_536_1840",
+"kind": &"island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(536, 14.90625, 1840),
+"radius": 42.0,
+"reach": 56.0,
+"title": "High Island"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "island_-1912_632",
+"kind": &"island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-1912, 14.640625, 632),
+"radius": 43.4,
+"reach": 57.4,
+"title": "Far Island"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "island_1208_1904",
+"kind": &"island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(1208, 16.867188, 1904),
+"radius": 38.5,
+"reach": 52.5,
+"title": "Lost Island"
+}, {
+"facing": Vector3(-1320, 178.23438, -1552),
+"id": "viewpoint_-1320_-1552",
+"kind": &"viewpoint",
+"landing": Vector3(-1315.7944, 176.41406, -1539.1718),
+"point": Vector3(-1320, 176.73438, -1552),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Old Lookout"
+}, {
+"facing": Vector3(-880, 65.84375, -1520),
+"id": "viewpoint_-880_-1520",
+"kind": &"viewpoint",
+"landing": Vector3(-866.8723, 64.40625, -1516.8513),
+"point": Vector3(-880, 64.34375, -1520),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Silent Lookout"
+}, {
+"facing": Vector3(-64, 143.89844, -1512),
+"id": "viewpoint_-64_-1512",
+"kind": &"viewpoint",
+"landing": Vector3(-53.319397, 142.01563, -1503.7432),
+"point": Vector3(-64, 142.39844, -1512),
+"radius": 10.0,
+"reach": 24.0,
+"title": "High Lookout"
+}, {
+"facing": Vector3(520, 222.14063, -1328),
+"id": "viewpoint_520_-1328",
+"kind": &"viewpoint",
+"landing": Vector3(526.9603, 220.625, -1316.4326),
+"point": Vector3(520, 220.64063, -1328),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Far Lookout"
+}, {
+"facing": Vector3(1344, 234.46094, -1272),
+"id": "viewpoint_1344_-1272",
+"kind": &"viewpoint",
+"landing": Vector3(1335.3546, 233.25781, -1261.6313),
+"point": Vector3(1344, 232.96094, -1272),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Lost Lookout"
+}, {
+"facing": Vector3(-440, 216.85938, -1104),
+"id": "viewpoint_-440_-1104",
+"kind": &"viewpoint",
+"landing": Vector3(-430.04327, 215.30469, -1094.8833),
+"point": Vector3(-440, 215.35938, -1104),
+"radius": 10.0,
+"reach": 24.0,
+"title": "First Lookout"
+}, {
+"facing": Vector3(-1528, 38.976563, -760),
+"id": "viewpoint_-1528_-760",
+"kind": &"viewpoint",
+"landing": Vector3(-1514.5798, 37.375, -758.5339),
+"point": Vector3(-1528, 37.476563, -760),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Last Lookout"
+}, {
+"facing": Vector3(-104, 81.17969, -736),
+"id": "viewpoint_-104_-736",
+"kind": &"viewpoint",
+"landing": Vector3(-91.011795, 79.39844, -739.68195),
+"point": Vector3(-104, 79.67969, -736),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Low Lookout"
+}, {
+"facing": Vector3(840, 199.08594, -376),
+"id": "viewpoint_840_-376",
+"kind": &"viewpoint",
+"landing": Vector3(848.2818, 197.52344, -365.33875),
+"point": Vector3(840, 197.58594, -376),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Bright Lookout"
+}, {
+"facing": Vector3(336, 68.234375, -256),
+"id": "viewpoint_336_-256",
+"kind": &"viewpoint",
+"landing": Vector3(348.61093, 66.65625, -260.8181),
+"point": Vector3(336, 66.734375, -256),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Old Lookout 2"
+}, {
+"facing": Vector3(-576, 167.61719, -248),
+"id": "viewpoint_-576_-248",
+"kind": &"viewpoint",
+"landing": Vector3(-562.59595, 165.97656, -246.3933),
+"point": Vector3(-576, 166.11719, -248),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Silent Lookout 2"
+}, {
+"facing": Vector3(1512, 180.57031, -224),
+"id": "viewpoint_1512_-224",
+"kind": &"viewpoint",
+"landing": Vector3(1498.5938, 178.48438, -225.58788),
+"point": Vector3(1512, 179.07031, -224),
+"radius": 10.0,
+"reach": 24.0,
+"title": "High Lookout 2"
+}, {
+"facing": Vector3(-1136, 205.375, -112),
+"id": "viewpoint_-1136_-112",
+"kind": &"viewpoint",
+"landing": Vector3(-1143.364, 203.75, -123.314674),
+"point": Vector3(-1136, 203.875, -112),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Far Lookout 2"
+}, {
+"facing": Vector3(-272, 58.507813, 240),
+"id": "viewpoint_-272_240",
+"kind": &"viewpoint",
+"landing": Vector3(-258.78363, 56.960938, 242.75276),
+"point": Vector3(-272, 57.007813, 240),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Lost Lookout 2"
+}, {
+"facing": Vector3(-848, 71.05469, 304),
+"id": "viewpoint_-848_304",
+"kind": &"viewpoint",
+"landing": Vector3(-849.9279, 69.3125, 290.63837),
+"point": Vector3(-848, 69.55469, 304),
+"radius": 10.0,
+"reach": 24.0,
+"title": "First Lookout 2"
+}, {
+"facing": Vector3(816, 195.38281, 416),
+"id": "viewpoint_816_416",
+"kind": &"viewpoint",
+"landing": Vector3(811.1563, 193.96094, 428.60114),
+"point": Vector3(816, 193.88281, 416),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Last Lookout 2"
+}, {
+"facing": Vector3(-1480, 43.148438, 472),
+"id": "viewpoint_-1480_472",
+"kind": &"viewpoint",
+"landing": Vector3(-1466.7407, 41.570313, 469.46204),
+"point": Vector3(-1480, 41.648438, 472),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Low Lookout 2"
+}, {
+"facing": Vector3(-296, 203.42969, 768),
+"id": "viewpoint_-296_768",
+"kind": &"viewpoint",
+"landing": Vector3(-285.1147, 201.78906, 775.985),
+"point": Vector3(-296, 201.92969, 768),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Bright Lookout 2"
+}, {
+"facing": Vector3(1352, 216.82031, 784),
+"id": "viewpoint_1352_784",
+"kind": &"viewpoint",
+"landing": Vector3(1350.8386, 215.00781, 797.44995),
+"point": Vector3(1352, 215.32031, 784),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Old Lookout 3"
+}, {
+"facing": Vector3(-960, 78.96875, 824),
+"id": "viewpoint_-960_824",
+"kind": &"viewpoint",
+"landing": Vector3(-946.6444, 77.328125, 822.0307),
+"point": Vector3(-960, 77.46875, 824),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Silent Lookout 3"
+}, {
+"facing": Vector3(328, 50.226563, 1032),
+"id": "viewpoint_328_1032",
+"kind": &"viewpoint",
+"landing": Vector3(330.56732, 48.445313, 1018.74634),
+"point": Vector3(328, 48.726563, 1032),
+"radius": 10.0,
+"reach": 24.0,
+"title": "High Lookout 3"
+}, {
+"facing": Vector3(960, 53.226563, 1064),
+"id": "viewpoint_960_1064",
+"kind": &"viewpoint",
+"landing": Vector3(965.8415, 51.507813, 1051.8292),
+"point": Vector3(960, 51.726563, 1064),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Far Lookout 3"
+}, {
+"facing": Vector3(304, 133.35938, 1360),
+"id": "viewpoint_304_1360",
+"kind": &"viewpoint",
+"landing": Vector3(307.5366, 131.83594, 1346.9714),
+"point": Vector3(304, 131.85938, 1360),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Lost Lookout 3"
+}, {
+"facing": Vector3(-1200, 172.35938, 1464),
+"id": "viewpoint_-1200_1464",
+"kind": &"viewpoint",
+"landing": Vector3(-1200.234, 170.74219, 1477.4979),
+"point": Vector3(-1200, 170.85938, 1464),
+"radius": 10.0,
+"reach": 24.0,
+"title": "First Lookout 3"
+}, {
+"facing": Vector3(88, 15.0546875, 1072),
+"id": "city_88_1072",
+"kind": &"city",
+"landing": Vector3(97.817795, 13.5078125, 927.5833),
+"point": Vector3(88, 13.5546875, 1072),
+"radius": 135.0,
+"reach": 115.0,
+"title": "Sector 07"
+}, {
+"facing": Vector3(480, 40.0625, -1008),
+"id": "city_480_-1008",
+"kind": &"city",
+"landing": Vector3(490.67703, 38.539063, -917.4271),
+"point": Vector3(480, 38.5625, -1008),
+"radius": 84.0,
+"reach": 64.0,
+"title": "Fallen District"
+}, {
+"facing": Vector3(-376, 31.28125, 368),
+"id": "world_tree_-376_368",
+"kind": &"world_tree",
+"landing": Vector3(-326.3416, 29.632813, 348.36322),
+"point": Vector3(-376, 29.78125, 368),
+"radius": 48.0,
+"reach": 62.0,
+"title": "World Tree"
+}, {
+"facing": Vector3(1536, 42.078125, -1000),
+"id": "leader_1536_-1000",
+"kind": &"leader",
+"landing": Vector3(1482.1665, 40.53125, -954.9445),
+"point": Vector3(1536, 40.578125, -1000),
+"radius": 64.0,
+"reach": 78.0,
+"setting": "desert",
+"size": "stronghold",
+"strength": 14,
+"suits": "Sovra with her elites and troopers",
+"title": "Sovra's Stronghold"
+}, {
+"facing": Vector3(-504, 41.046875, -1784),
+"id": "camp_-504_-1784",
+"kind": &"camp",
+"landing": Vector3(-491.66016, 39.523438, -1747.3201),
+"point": Vector3(-504, 39.546875, -1784),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "desert",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Cinder or Mirage",
+"title": "Dustmark"
+}, {
+"facing": Vector3(1032, 76.921875, -1792),
+"id": "camp_1032_-1792",
+"kind": &"camp",
+"landing": Vector3(1020.3883, 75.390625, -1766.3016),
+"point": Vector3(1032, 75.421875, -1792),
+"radius": 24.0,
+"reach": 38.0,
+"setting": "snow",
+"size": "outpost",
+"strength": 3,
+"suits": "a trooper group with Rook",
+"title": "Frostgate"
+}, {
+"facing": Vector3(-1704, -0.7265625, 16),
+"id": "camp_-1704_16",
+"kind": &"camp",
+"landing": Vector3(-1669.5, -2.21875, 33.53406),
+"point": Vector3(-1704, -2.2265625, 16),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "coast",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Wisp",
+"title": "Saltwatch"
+}, {
+"facing": Vector3(-128, 16.523438, -440),
+"id": "camp_-128_-440",
+"kind": &"camp",
+"landing": Vector3(-106.433464, 15.0078125, -393.45352),
+"point": Vector3(-128, 15.0234375, -440),
+"radius": 46.0,
+"reach": 60.0,
+"setting": "green",
+"size": "fort",
+"strength": 8,
+"suits": "a trooper group with Noct at night",
+"title": "Millfield Camp"
+}, {
+"facing": Vector3(728, 27.15625, 16),
+"id": "camp_728_16",
+"kind": &"camp",
+"landing": Vector3(696.88654, 25.609375, 39.01399),
+"point": Vector3(728, 25.65625, 16),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "forest",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Thorn or Vesk",
+"title": "Hollow Bough Camp"
+}, {
+"facing": Vector3(1312, 23.609375, 1424),
+"id": "camp_1312_1424",
+"kind": &"camp",
+"landing": Vector3(1292.9148, 22.109375, 1403.2395),
+"point": Vector3(1312, 22.109375, 1424),
+"radius": 24.0,
+"reach": 38.0,
+"setting": "desert",
+"size": "outpost",
+"strength": 3,
+"suits": "a trooper group with Cinder or Mirage",
+"title": "Redledge Camp"
+}, {
+"facing": Vector3(-888, 93.99219, -120),
+"id": "camp_-888_-120",
+"kind": &"camp",
+"landing": Vector3(-857.33685, 92.49219, -96.38942),
+"point": Vector3(-888, 92.49219, -120),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "snow",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Rook",
+"title": "White Post"
+}, {
+"facing": Vector3(-792, 2.921875, 1352),
+"id": "camp_-792_1352",
+"kind": &"camp",
+"landing": Vector3(-760.19257, 1.3828125, 1311.7511),
+"point": Vector3(-792, 1.421875, 1352),
+"radius": 46.0,
+"reach": 60.0,
+"setting": "coast",
+"size": "fort",
+"strength": 8,
+"suits": "a trooper group with Wisp",
+"title": "Driftwood Camp"
+}, {
+"facing": Vector3(1664, 58.453125, 640),
+"id": "camp_1664_640",
+"kind": &"camp",
+"landing": Vector3(1634.3936, 57.015625, 615.0772),
+"point": Vector3(1664, 56.953125, 640),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "green",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Noct at night",
+"title": "Hillgate"
+}, {
+"facing": Vector3(-1600, 3.4765625, 840),
+"id": "camp_-1600_840",
+"kind": &"camp",
+"landing": Vector3(-1571.8069, 2, 840.6227),
+"point": Vector3(-1600, 1.9765625, 840),
+"radius": 24.0,
+"reach": 38.0,
+"setting": "forest",
+"size": "outpost",
+"strength": 3,
+"suits": "a trooper group with Thorn or Vesk",
+"title": "Greenwatch"
+}, {
+"facing": Vector3(64, 47.054688, -1800),
+"id": "camp_64_-1800",
+"kind": &"camp",
+"landing": Vector3(37.86083, 45.5625, -1771.4617),
+"point": Vector3(64, 45.554688, -1800),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "desert",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Cinder or Mirage",
+"title": "Kiln Post"
+}, {
+"facing": Vector3(-176, 112.88281, -1344),
+"id": "camp_-176_-1344",
+"kind": &"camp",
+"landing": Vector3(-146.7739, 111.40625, -1301.8394),
+"point": Vector3(-176, 111.38281, -1344),
+"radius": 46.0,
+"reach": 60.0,
+"setting": "snow",
+"size": "fort",
+"strength": 8,
+"suits": "a trooper group with Rook",
+"title": "Rime Yard"
+}, {
+"facing": Vector3(-1728, -0.3125, -1536),
+"id": "camp_-1728_-1536",
+"kind": &"camp",
+"landing": Vector3(-1699.2787, -1.8046875, -1510.0621),
+"point": Vector3(-1728, -1.8125, -1536),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "coast",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Wisp",
+"title": "Tidewall"
+}, {
+"facing": Vector3(-40, 1.5625, 1560),
+"id": "camp_-40_1560",
+"kind": &"camp",
+"landing": Vector3(-36.207623, 0.0546875, 1532.0562),
+"point": Vector3(-40, 0.0625, 1560),
+"radius": 24.0,
+"reach": 38.0,
+"setting": "green",
+"size": "outpost",
+"strength": 3,
+"suits": "a trooper group with Noct at night",
+"title": "Barrow Post"
+}, {
+"facing": Vector3(-832, 18.867188, -872),
+"id": "camp_-832_-872",
+"kind": &"camp",
+"landing": Vector3(-805.3226, 17.34375, -843.96423),
+"point": Vector3(-832, 17.367188, -872),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "forest",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Thorn or Vesk",
+"title": "Owl Post"
+}, {
+"facing": Vector3(544, 2.4375, 1160),
+"id": "camp_544_1160",
+"kind": &"camp",
+"landing": Vector3(544.89136, 0.96875, 1108.7078),
+"point": Vector3(544, 0.9375, 1160),
+"radius": 46.0,
+"reach": 60.0,
+"setting": "desert",
+"size": "fort",
+"strength": 8,
+"suits": "a trooper group with Cinder or Mirage",
+"title": "Sunscar Yard"
+}, {
+"facing": Vector3(1064, 113.07031, -592),
+"id": "camp_1064_-592",
+"kind": &"camp",
+"landing": Vector3(1075.2799, 111.57031, -554.98035),
+"point": Vector3(1064, 111.57031, -592),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "snow",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Rook",
+"title": "Coldhorn Camp"
+}, {
+"facing": Vector3(-1584, 0.2421875, 1648),
+"id": "camp_-1584_1648",
+"kind": &"camp",
+"landing": Vector3(-1558.8438, -1.2265625, 1660.7438),
+"point": Vector3(-1584, -1.2578125, 1648),
+"radius": 24.0,
+"reach": 38.0,
+"setting": "coast",
+"size": "outpost",
+"strength": 3,
+"suits": "a trooper group with Wisp",
+"title": "Gull Post"
+}, {
+"facing": Vector3(-224, 30.382813, 432),
+"id": "camp_-224_432",
+"kind": &"camp",
+"landing": Vector3(-185.77357, 28.882813, 438.03577),
+"point": Vector3(-224, 28.882813, 432),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "green",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Noct at night",
+"title": "Longgrass Yard"
+}, {
+"facing": Vector3(-1016, 19, 512),
+"id": "camp_-1016_512",
+"kind": &"camp",
+"landing": Vector3(-964.9538, 17.546875, 517.09656),
+"point": Vector3(-1016, 17.5, 512),
+"radius": 46.0,
+"reach": 60.0,
+"setting": "forest",
+"size": "fort",
+"strength": 8,
+"suits": "a trooper group with Thorn or Vesk",
+"title": "Mossgate"
+}, {
+"facing": Vector3(1712, 58.28125, -264),
+"id": "camp_1712_-264",
+"kind": &"camp",
+"landing": Vector3(1681.3741, 56.78125, -240.34096),
+"point": Vector3(1712, 56.78125, -264),
+"radius": 34.0,
+"reach": 48.0,
+"setting": "desert",
+"size": "camp",
+"strength": 5,
+"suits": "a trooper group with Cinder or Mirage",
+"title": "Drywell Fort"
+}, {
+"facing": Vector3(1528, 62.679688, -1616),
+"id": "camp_1528_-1616",
+"kind": &"camp",
+"landing": Vector3(1503.5027, 61.164063, -1602.0315),
+"point": Vector3(1528, 61.179688, -1616),
+"radius": 24.0,
+"reach": 38.0,
+"setting": "snow",
+"size": "outpost",
+"strength": 3,
+"suits": "a trooper group with Rook",
+"title": "Icefall Watch"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sea_gate_1776_1920",
+"kind": &"landmark",
+"landing": Vector3(inf, inf, inf),
+"model": "sea_gate",
+"point": Vector3(1776, -7.9453125, 1920),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Gate of the Tides"
+}, {
+"facing": Vector3(1016, 72.09375, -1000),
+"id": "obelisk_1016_-1000",
+"kind": &"landmark",
+"landing": Vector3(1006.6676, 70.35156, -987.4993),
+"model": "obelisk",
+"point": Vector3(1016, 70.59375, -1000),
+"radius": 12.0,
+"reach": 26.0,
+"title": "Star Obelisk"
+}, {
+"facing": Vector3(-368, 3.015625, 1280),
+"id": "giant_sword_-368_1280",
+"kind": &"landmark",
+"landing": Vector3(-367.1983, 1.5390625, 1260.2162),
+"model": "giant_sword",
+"point": Vector3(-368, 1.515625, 1280),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Fallen Star Blade"
+}, {
+"facing": Vector3(-1456, 89.94531, -384),
+"id": "bell_tower_-1456_-384",
+"kind": &"landmark",
+"landing": Vector3(-1448.1611, 88.171875, -368.13043),
+"model": "bell_tower",
+"point": Vector3(-1456, 88.44531, -384),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Bell Tower"
+}, {
+"facing": Vector3(952, -2.4140625, 1584),
+"id": "giant_tree_952_1584",
+"kind": &"landmark",
+"landing": Vector3(949.3734, -3.9609375, 1562.258),
+"model": "giant_tree",
+"point": Vector3(952, -3.9140625, 1584),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Old Giant"
+}, {
+"facing": Vector3(-512, 20.375, -632),
+"id": "relay_-512_-632",
+"kind": &"landmark",
+"landing": Vector3(-501.8507, 18.921875, -651.40625),
+"model": "relay",
+"point": Vector3(-512, 18.875, -632),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Relay"
+}, {
+"facing": Vector3(-1264, 23.476563, 1072),
+"id": "moon_gate_-1264_1072",
+"kind": &"landmark",
+"landing": Vector3(-1249.1255, 21.945313, 1062.4063),
+"model": "moon_gate",
+"point": Vector3(-1264, 21.976563, 1072),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Moon Gate"
+}, {
+"facing": Vector3(1736, 58.484375, -1320),
+"id": "windmill_1736_-1320",
+"kind": &"landmark",
+"landing": Vector3(1723.0592, 57.023438, -1307.9241),
+"model": "windmill",
+"point": Vector3(1736, 56.984375, -1320),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Windmill"
+}, {
+"facing": Vector3(-704, 7.21875, 664),
+"id": "gate_row_-704_664",
+"kind": &"landmark",
+"landing": Vector3(-706.4779, 5.6953125, 646.4743),
+"model": "gate_row",
+"point": Vector3(-704, 5.71875, 664),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Red Gates"
+}, {
+"facing": Vector3(480, 55.46875, -1720),
+"id": "tea_house_480_-1720",
+"kind": &"landmark",
+"landing": Vector3(490.16348, 53.539063, -1705.5088),
+"model": "tea_house",
+"point": Vector3(480, 53.96875, -1720),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Tea House"
+}, {
+"facing": Vector3(680, 56.976563, -736),
+"id": "koi_banners_680_-736",
+"kind": &"landmark",
+"landing": Vector3(684.92236, 55.304688, -716.8216),
+"model": "koi_banners",
+"point": Vector3(680, 55.476563, -736),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Banner Field"
+}, {
+"facing": Vector3(-1400, 15.4453125, 184),
+"id": "lantern_shrine_-1400_184",
+"kind": &"landmark",
+"landing": Vector3(-1380.2024, 13.9453125, 183.69345),
+"model": "lantern_shrine",
+"point": Vector3(-1400, 13.9453125, 184),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Lantern Shrine"
+}, {
+"facing": Vector3(-832, 45.921875, -480),
+"id": "glow_caps_-832_-480",
+"kind": &"landmark",
+"landing": Vector3(-815.4119, 44.609375, -469.18906),
+"model": "glow_caps",
+"point": Vector3(-832, 44.421875, -480),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Glowcap Ring"
+}, {
+"facing": Vector3(-576, 20.476563, 1096),
+"id": "pillars_-576_1096",
+"kind": &"landmark",
+"landing": Vector3(-557.4295, 19.085938, 1072.0579),
+"model": "pillars",
+"point": Vector3(-576, 18.976563, 1096),
+"radius": 26.0,
+"reach": 40.0,
+"title": "Stone Pillars"
+}, {
+"facing": Vector3(1408, 41.914063, 1128),
+"id": "stone_faces_1408_1128",
+"kind": &"landmark",
+"landing": Vector3(1390.6436, 40.28125, 1114.6447),
+"model": "stone_faces",
+"point": Vector3(1408, 40.414063, 1128),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Watching Heads"
+}, {
+"facing": Vector3(144, 41.867188, -1504),
+"id": "blossom_tree_144_-1504",
+"kind": &"landmark",
+"landing": Vector3(117.98568, 40.078125, -1493.1145),
+"model": "blossom_tree",
+"point": Vector3(144, 40.367188, -1504),
+"radius": 24.0,
+"reach": 38.0,
+"title": "Thousand-Year Blossom"
+}, {
+"facing": Vector3(-1296, 2.046875, 1752),
+"id": "lighthouse_-1296_1752",
+"kind": &"landmark",
+"landing": Vector3(-1279.9913, 0.578125, 1744.4493),
+"model": "lighthouse",
+"point": Vector3(-1296, 0.546875, 1752),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Lighthouse"
+}, {
+"facing": Vector3(480, 16.367188, 488),
+"id": "stone_ring_480_488",
+"kind": &"landmark",
+"landing": Vector3(464.46738, 14.7890625, 472.5615),
+"model": "stone_ring",
+"point": Vector3(480, 14.8671875, 488),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Ring of Standing Stones"
+}, {
+"facing": Vector3(1728, 51.546875, -864),
+"id": "giant_tree_1728_-864",
+"kind": &"landmark",
+"landing": Vector3(1709.9558, 41.0625, -876.41046),
+"model": "giant_tree",
+"point": Vector3(1728, 50.046875, -864),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Old Giant"
+}, {
+"facing": Vector3(1288, 52.960938, -1776),
+"id": "bell_tower_1288_-1776",
+"kind": &"landmark",
+"landing": Vector3(1279.0305, 46.6875, -1760.741),
+"model": "bell_tower",
+"point": Vector3(1288, 51.460938, -1776),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Silent Bell Tower"
+}, {
+"facing": Vector3(-1504, 0.6328125, 1368),
+"id": "ship_wreck_-1504_1368",
+"kind": &"landmark",
+"landing": Vector3(-1486.3146, -0.8828125, 1355.0835),
+"model": "ship_wreck",
+"point": Vector3(-1504, -0.8671875, 1368),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Stranded Ship"
+}, {
+"facing": Vector3(1752, 46.265625, 8),
+"id": "moon_gate_1752_8",
+"kind": &"landmark",
+"landing": Vector3(1750.3281, 44.84375, -9.620862),
+"model": "moon_gate",
+"point": Vector3(1752, 44.765625, 8),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Silent Moon Gate"
+}, {
+"facing": Vector3(816, 56.054688, -1256),
+"id": "rock_arch_816_-1256",
+"kind": &"landmark",
+"landing": Vector3(805.7853, 54.421875, -1234.2822),
+"model": "rock_arch",
+"point": Vector3(816, 54.554688, -1256),
+"radius": 20.0,
+"reach": 34.0,
+"title": "Wind Arch"
+}, {
+"facing": Vector3(-272, 43.671875, -1848),
+"id": "crystals_-272_-1848",
+"kind": &"landmark",
+"landing": Vector3(-248.41199, 42.15625, -1843.5723),
+"model": "crystals",
+"point": Vector3(-272, 42.171875, -1848),
+"radius": 20.0,
+"reach": 34.0,
+"title": "Crystal Grove"
+}, {
+"facing": Vector3(-1168, 44.335938, -1824),
+"id": "giant_sword_-1168_-1824",
+"kind": &"landmark",
+"landing": Vector3(-1157.0438, 42.742188, -1807.5076),
+"model": "giant_sword",
+"point": Vector3(-1168, 42.835938, -1824),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Silent Fallen Star Blade"
+}, {
+"facing": Vector3(344, -1.1875, 1640),
+"id": "colossus_344_1640",
+"kind": &"landmark",
+"landing": Vector3(370.24908, -2.546875, 1624.8647),
+"model": "colossus",
+"point": Vector3(344, -2.6875, 1640),
+"radius": 26.0,
+"reach": 40.0,
+"title": "Sleeping Colossus"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sea_gate_-936_1640",
+"kind": &"landmark",
+"landing": Vector3(inf, inf, inf),
+"model": "sea_gate",
+"point": Vector3(-936, -7.3359375, 1640),
+"radius": 10.0,
+"reach": 24.0,
+"title": "Silent Gate of the Tides"
+}, {
+"facing": Vector3(-1736, -2.296875, -280),
+"id": "lighthouse_-1736_-280",
+"kind": &"landmark",
+"landing": Vector3(-1718.7628, -3.765625, -275.9786),
+"model": "lighthouse",
+"point": Vector3(-1736, -3.796875, -280),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Silent Lighthouse"
+}, {
+"facing": Vector3(1288, 81.390625, -928),
+"id": "ice_arch_1288_-928",
+"kind": &"landmark",
+"landing": Vector3(1287.5082, 79.99219, -906.1055),
+"model": "ice_arch",
+"point": Vector3(1288, 79.890625, -928),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Ice Arch"
+}, {
+"facing": Vector3(432, 9.8515625, 64),
+"id": "relay_432_64",
+"kind": &"landmark",
+"landing": Vector3(430.5867, 7.0625, 85.85435),
+"model": "relay",
+"point": Vector3(432, 8.3515625, 64),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Silent Relay"
+}, {
+"facing": Vector3(1336, 65.578125, -488),
+"id": "gate_row_1336_-488",
+"kind": &"landmark",
+"landing": Vector3(1322.2152, 70.44531, -499.10266),
+"model": "gate_row",
+"point": Vector3(1336, 64.078125, -488),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Silent Red Gates"
+}, {
+"facing": Vector3(248, 5.0546875, 672),
+"id": "tea_house_248_672",
+"kind": &"landmark",
+"landing": Vector3(244.67252, 4.0703125, 654.6156),
+"model": "tea_house",
+"point": Vector3(248, 3.5546875, 672),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Silent Tea House"
+}, {
+"facing": Vector3(1072, 23.789063, 104),
+"id": "sky_wreck_1072_104",
+"kind": &"landmark",
+"landing": Vector3(1039.6595, 22.640625, 105.96427),
+"model": "sky_wreck",
+"point": Vector3(1072, 22.289063, 104),
+"radius": 28.0,
+"reach": 42.0,
+"title": "Fallen Skyship"
+}, {
+"facing": Vector3(-1488, 1.1953125, -1344),
+"id": "ship_wreck_-1488_-1344",
+"kind": &"landmark",
+"landing": Vector3(-1471.8687, -0.4296875, -1329.1882),
+"model": "ship_wreck",
+"point": Vector3(-1488, -0.3046875, -1344),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Stranded Ship"
+}, {
+"facing": Vector3(-1120, 17.109375, 160),
+"id": "moon_gate_-1120_160",
+"kind": &"landmark",
+"landing": Vector3(-1102.3, 15.8984375, 160),
+"model": "moon_gate",
+"point": Vector3(-1120, 15.609375, 160),
+"radius": 14.0,
+"reach": 28.0,
+"title": "High Moon Gate"
+}, {
+"facing": Vector3(-1704, -0.359375, 288),
+"id": "koi_banners_-1704_288",
+"kind": &"landmark",
+"landing": Vector3(-1684.2471, -1.609375, 286.63626),
+"model": "koi_banners",
+"point": Vector3(-1704, -1.859375, 288),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Silent Banner Field"
+}, {
+"facing": Vector3(160, 34.226563, -792),
+"id": "lantern_shrine_160_-792",
+"kind": &"landmark",
+"landing": Vector3(182.6273, 39.65625, -782.3478),
+"model": "lantern_shrine",
+"point": Vector3(160, 32.726563, -792),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Silent Lantern Shrine"
+}, {
+"facing": Vector3(904, 1.5703125, 1296),
+"id": "windmill_904_1296",
+"kind": &"landmark",
+"landing": Vector3(894.2118, 0.078125, 1281.2528),
+"model": "windmill",
+"point": Vector3(904, 0.0703125, 1296),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Silent Windmill"
+}, {
+"facing": Vector3(-1368, 102.21875, -144),
+"id": "obelisk_-1368_-144",
+"kind": &"landmark",
+"landing": Vector3(-1359.35, 100.421875, -131.01782),
+"model": "obelisk",
+"point": Vector3(-1368, 100.71875, -144),
+"radius": 12.0,
+"reach": 26.0,
+"title": "Silent Star Obelisk"
+}, {
+"facing": Vector3(-1728, -2.4765625, -560),
+"id": "giant_tree_-1728_-560",
+"kind": &"landmark",
+"landing": Vector3(-1707.5513, -3.8515625, -552.1603),
+"model": "giant_tree",
+"point": Vector3(-1728, -3.9765625, -560),
+"radius": 18.0,
+"reach": 32.0,
+"title": "High Old Giant"
+}, {
+"facing": Vector3(88, 18.703125, -128),
+"id": "pillars_88_-128",
+"kind": &"landmark",
+"landing": Vector3(113.454575, 17.1875, -111.56362),
+"model": "pillars",
+"point": Vector3(88, 17.203125, -128),
+"radius": 26.0,
+"reach": 40.0,
+"title": "Silent Stone Pillars"
+}, {
+"facing": Vector3(-480, 28.78125, 8),
+"id": "stone_faces_-480_8",
+"kind": &"landmark",
+"landing": Vector3(-476.59845, 27.203125, 29.634218),
+"model": "stone_faces",
+"point": Vector3(-480, 27.28125, 8),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Watching Heads"
+}, {
+"facing": Vector3(1432, 66.15625, 456),
+"id": "rock_arch_1432_456",
+"kind": &"landmark",
+"landing": Vector3(1411.6466, 64.69531, 468.71765),
+"model": "rock_arch",
+"point": Vector3(1432, 64.65625, 456),
+"radius": 20.0,
+"reach": 34.0,
+"title": "Silent Wind Arch"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sea_gate_-1216_-1248",
+"kind": &"landmark",
+"landing": Vector3(inf, inf, inf),
+"model": "sea_gate",
+"point": Vector3(-1216, -7.3046875, -1248),
+"radius": 10.0,
+"reach": 24.0,
+"title": "High Gate of the Tides"
+}, {
+"facing": Vector3(552, 1.4296875, 1448),
+"id": "lighthouse_552_1448",
+"kind": &"landmark",
+"landing": Vector3(553.5938, 0, 1430.372),
+"model": "lighthouse",
+"point": Vector3(552, -0.0703125, 1448),
+"radius": 14.0,
+"reach": 28.0,
+"title": "High Lighthouse"
+}, {
+"facing": Vector3(1160, 83.32031, -1480),
+"id": "crystals_1160_-1480",
+"kind": &"landmark",
+"landing": Vector3(1156.193, 81.83594, -1456.3038),
+"model": "crystals",
+"point": Vector3(1160, 81.82031, -1480),
+"radius": 20.0,
+"reach": 34.0,
+"title": "Silent Crystal Grove"
+}, {
+"facing": Vector3(544, 48.039063, -384),
+"id": "blossom_tree_544_-384",
+"kind": &"landmark",
+"landing": Vector3(516.5694, 46.820313, -390.54224),
+"model": "blossom_tree",
+"point": Vector3(544, 46.539063, -384),
+"radius": 24.0,
+"reach": 38.0,
+"title": "Silent Thousand-Year Blossom"
+}, {
+"facing": Vector3(-248, 28.601563, 1064),
+"id": "obelisk_-248_1064",
+"kind": &"landmark",
+"landing": Vector3(-241.7141, 27.1875, 1049.7225),
+"model": "obelisk",
+"point": Vector3(-248, 27.101563, 1064),
+"radius": 12.0,
+"reach": 26.0,
+"title": "High Star Obelisk"
+}, {
+"facing": Vector3(16, 24.359375, 624),
+"id": "colossus_16_624",
+"kind": &"landmark",
+"landing": Vector3(34.907, 22.65625, 600.3227),
+"model": "colossus",
+"point": Vector3(16, 22.859375, 624),
+"radius": 26.0,
+"reach": 40.0,
+"title": "Silent Sleeping Colossus"
+}, {
+"facing": Vector3(-336, 37.609375, -1568),
+"id": "glow_caps_-336_-1568",
+"kind": &"landmark",
+"landing": Vector3(-330.63925, 37.703125, -1548.9395),
+"model": "glow_caps",
+"point": Vector3(-336, 36.109375, -1568),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Silent Glowcap Ring"
+}, {
+"facing": Vector3(672, 62.125, -1616),
+"id": "ice_arch_672_-1616",
+"kind": &"landmark",
+"landing": Vector3(682.49036, 60.257813, -1596.776),
+"model": "ice_arch",
+"point": Vector3(672, 60.625, -1616),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Ice Arch"
+}, {
+"facing": Vector3(-1056, 69.53906, 1248),
+"id": "stone_ring_-1056_1248",
+"kind": &"landmark",
+"landing": Vector3(-1070.6697, 68.27344, 1231.7393),
+"model": "stone_ring",
+"point": Vector3(-1056, 68.03906, 1248),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Silent Ring of Standing Stones"
+}, {
+"facing": Vector3(672, 24.007813, 720),
+"id": "bell_tower_672_720",
+"kind": &"landmark",
+"landing": Vector3(655.89514, 22.328125, 712.65674),
+"model": "bell_tower",
+"point": Vector3(672, 22.507813, 720),
+"radius": 14.0,
+"reach": 28.0,
+"title": "High Bell Tower"
+}, {
+"facing": Vector3(-1008, 26.984375, -360),
+"id": "gate_row_-1008_-360",
+"kind": &"landmark",
+"landing": Vector3(-979.81213, 20.570313, -359.17203),
+"model": "gate_row",
+"point": Vector3(-1008, 25.484375, -360),
+"radius": 14.0,
+"reach": 28.0,
+"title": "High Red Gates"
+}, {
+"facing": Vector3(560, 18.3125, 216),
+"id": "lantern_shrine_560_216",
+"kind": &"landmark",
+"landing": Vector3(544.2334, 16.804688, 227.97722),
+"model": "lantern_shrine",
+"point": Vector3(560, 16.8125, 216),
+"radius": 16.0,
+"reach": 30.0,
+"title": "High Lantern Shrine"
+}, {
+"facing": Vector3(-1032, -2.5078125, -1048),
+"id": "tea_house_-1032_-1048",
+"kind": &"landmark",
+"landing": Vector3(-1019.6211, -3.765625, -1035.3488),
+"model": "tea_house",
+"point": Vector3(-1032, -4.0078125, -1048),
+"radius": 14.0,
+"reach": 28.0,
+"title": "High Tea House"
+}, {
+"facing": Vector3(1776, 4.2890625, 1728),
+"id": "windmill_1776_1728",
+"kind": &"landmark",
+"landing": Vector3(1763.259, 2.8046875, 1715.7135),
+"model": "windmill",
+"point": Vector3(1776, 2.7890625, 1728),
+"radius": 14.0,
+"reach": 28.0,
+"title": "High Windmill"
+}, {
+"facing": Vector3(-568, 32.476563, -768),
+"id": "sky_wreck_-568_-768",
+"kind": &"landmark",
+"landing": Vector3(-539.87616, 30.804688, -751.9125),
+"model": "sky_wreck",
+"point": Vector3(-568, 30.976563, -768),
+"radius": 28.0,
+"reach": 42.0,
+"title": "Silent Fallen Skyship"
+}, {
+"facing": Vector3(1520, 185.78906, 912),
+"id": "relay_1520_912",
+"kind": &"landmark",
+"landing": Vector3(1506.296, 184.03125, 894.91754),
+"model": "relay",
+"point": Vector3(1520, 184.28906, 912),
+"radius": 18.0,
+"reach": 32.0,
+"title": "High Silent Relay"
+}, {
+"facing": Vector3(-688, 78.15625, -1096),
+"id": "ice_arch_-688_-1096",
+"kind": &"landmark",
+"landing": Vector3(-675.8454, 77.28906, -1077.7826),
+"model": "ice_arch",
+"point": Vector3(-688, 76.65625, -1096),
+"radius": 18.0,
+"reach": 32.0,
+"title": "High Ice Arch"
+}, {
+"facing": Vector3(-112, 6.3359375, 1312),
+"id": "blossom_tree_-112_1312",
+"kind": &"landmark",
+"landing": Vector3(-116.745155, 4.84375, 1284.2021),
+"model": "blossom_tree",
+"point": Vector3(-112, 4.8359375, 1312),
+"radius": 24.0,
+"reach": 38.0,
+"title": "High Thousand-Year Blossom"
+}, {
+"facing": Vector3(784, 66.015625, -992),
+"id": "stone_faces_784_-992",
+"kind": &"landmark",
+"landing": Vector3(805.0332, 64.42969, -998.10034),
+"model": "stone_faces",
+"point": Vector3(784, 64.515625, -992),
+"radius": 18.0,
+"reach": 32.0,
+"title": "High Watching Heads"
+}, {
+"facing": Vector3(1024, 37.34375, -1256),
+"id": "glow_caps_1024_-1256",
+"kind": &"landmark",
+"landing": Vector3(1028.5603, 35.804688, -1236.7323),
+"model": "glow_caps",
+"point": Vector3(1024, 35.84375, -1256),
+"radius": 16.0,
+"reach": 30.0,
+"title": "High Glowcap Ring"
+}, {
+"facing": Vector3(-1840, -2.375, -1752),
+"id": "koi_banners_-1840_-1752",
+"kind": &"landmark",
+"landing": Vector3(-1825.7223, -3.71875, -1738.2819),
+"model": "koi_banners",
+"point": Vector3(-1840, -3.875, -1752),
+"radius": 16.0,
+"reach": 30.0,
+"title": "High Banner Field"
+}, {
+"facing": Vector3(272, 35.929688, -1800),
+"id": "pillars_272_-1800",
+"kind": &"landmark",
+"landing": Vector3(292.05292, 34.117188, -1777.285),
+"model": "pillars",
+"point": Vector3(272, 34.429688, -1800),
+"radius": 26.0,
+"reach": 40.0,
+"title": "High Stone Pillars"
+}, {
+"facing": Vector3(-464, 123.25, 872),
+"id": "bell_tower_-464_872",
+"kind": &"landmark",
+"landing": Vector3(-448.19104, 121.890625, 864.0397),
+"model": "bell_tower",
+"point": Vector3(-464, 121.75, 872),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Far Bell Tower"
+}, {
+"facing": Vector3(-416, 55.773438, -352),
+"id": "stone_ring_-416_-352",
+"kind": &"landmark",
+"landing": Vector3(-414.90433, 53.882813, -330.1274),
+"model": "stone_ring",
+"point": Vector3(-416, 54.273438, -352),
+"radius": 18.0,
+"reach": 32.0,
+"title": "High Ring of Standing Stones"
+}, {
+"facing": Vector3(1424, -2.4453125, 1648),
+"id": "ship_wreck_1424_1648",
+"kind": &"landmark",
+"landing": Vector3(1402.1654, -3.921875, 1646.3082),
+"model": "ship_wreck",
+"point": Vector3(1424, -3.9453125, 1648),
+"radius": 18.0,
+"reach": 32.0,
+"title": "High Stranded Ship"
+}, {
+"facing": Vector3(-624, 32.78125, 408),
+"id": "giant_tree_-624_408",
+"kind": &"landmark",
+"landing": Vector3(-603.1444, 31.148438, 401.3176),
+"model": "giant_tree",
+"point": Vector3(-624, 31.28125, 408),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Far Old Giant"
+}, {
+"facing": Vector3(1528, 35.664063, 144),
+"id": "tea_house_1528_144",
+"kind": &"landmark",
+"landing": Vector3(1519.3849, 41.804688, 123.86571),
+"model": "tea_house",
+"point": Vector3(1528, 34.164063, 144),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Far Tea House"
+}, {
+"facing": Vector3(240, 58.796875, -1368),
+"id": "windmill_240_-1368",
+"kind": &"landmark",
+"landing": Vector3(245.80026, 57.265625, -1351.2773),
+"model": "windmill",
+"point": Vector3(240, 57.296875, -1368),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Far Windmill"
+}, {
+"facing": Vector3(1088, 21.304688, 984),
+"id": "pillars_1088_984",
+"kind": &"landmark",
+"landing": Vector3(1059.3162, 19.710938, 974.23627),
+"model": "pillars",
+"point": Vector3(1088, 19.804688, 984),
+"radius": 26.0,
+"reach": 40.0,
+"title": "Far Stone Pillars"
+}, {
+"facing": Vector3(-352, 131.5, -1376),
+"id": "obelisk_-352_-1376",
+"kind": &"landmark",
+"landing": Vector3(-338.08813, 130.07031, -1368.9417),
+"model": "obelisk",
+"point": Vector3(-352, 130, -1376),
+"radius": 12.0,
+"reach": 26.0,
+"title": "Far Star Obelisk"
+}, {
+"facing": Vector3(-528, 87.359375, 568),
+"id": "crystals_-528_568",
+"kind": &"landmark",
+"landing": Vector3(-504.70905, 86.24219, 573.7906),
+"model": "crystals",
+"point": Vector3(-528, 85.859375, 568),
+"radius": 20.0,
+"reach": 34.0,
+"title": "High Crystal Grove"
+}, {
+"facing": Vector3(-1232, 27.742188, 856),
+"id": "relay_-1232_856",
+"kind": &"landmark",
+"landing": Vector3(-1215.4142, 26.164063, 870.301),
+"model": "relay",
+"point": Vector3(-1232, 26.242188, 856),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Far Silent Relay"
+}, {
+"facing": Vector3(424, 36.640625, -744),
+"id": "moon_gate_424_-744",
+"kind": &"landmark",
+"landing": Vector3(418.8658, 34.890625, -727.061),
+"model": "moon_gate",
+"point": Vector3(424, 35.140625, -744),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Far Moon Gate"
+}, {
+"facing": Vector3(1184, -2.3515625, 1648),
+"id": "koi_banners_1184_1648",
+"kind": &"landmark",
+"landing": Vector3(1172.7013, -3.9140625, 1631.7402),
+"model": "koi_banners",
+"point": Vector3(1184, -3.8515625, 1648),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Far Banner Field"
+}, {
+"facing": Vector3(1712, 41.765625, -448),
+"id": "lantern_shrine_1712_-448",
+"kind": &"landmark",
+"landing": Vector3(1692.2046, 40.164063, -448.42566),
+"model": "lantern_shrine",
+"point": Vector3(1712, 40.265625, -448),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Far Lantern Shrine"
+}, {
+"facing": Vector3(-1040, 41.523438, -1488),
+"id": "rock_arch_-1040_-1488",
+"kind": &"landmark",
+"landing": Vector3(-1034.4656, 40.046875, -1464.6469),
+"model": "rock_arch",
+"point": Vector3(-1040, 40.023438, -1488),
+"radius": 20.0,
+"reach": 34.0,
+"title": "High Wind Arch"
+}, {
+"facing": Vector3(872, 38.898438, -840),
+"id": "stone_ring_872_-840",
+"kind": &"landmark",
+"landing": Vector3(853.3613, 37.382813, -828.5017),
+"model": "stone_ring",
+"point": Vector3(872, 37.398438, -840),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Far Ring of Standing Stones"
+}, {
+"facing": Vector3(64, 5.328125, 288),
+"id": "glow_caps_64_288",
+"kind": &"landmark",
+"landing": Vector3(53.041744, 4, 271.50888),
+"model": "glow_caps",
+"point": Vector3(64, 3.828125, 288),
+"radius": 16.0,
+"reach": 30.0,
+"title": "Far Glowcap Ring"
+}, {
+"facing": Vector3(-136, 82.91406, -1088),
+"id": "gate_row_-136_-1088",
+"kind": &"landmark",
+"landing": Vector3(-118.74724, 81.46094, -1091.9537),
+"model": "gate_row",
+"point": Vector3(-136, 81.41406, -1088),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Far Red Gates"
+}, {
+"facing": Vector3(-1424, 53.460938, -512),
+"id": "stone_faces_-1424_-512",
+"kind": &"landmark",
+"landing": Vector3(-1439.6521, 51.765625, -496.68268),
+"model": "stone_faces",
+"point": Vector3(-1424, 51.960938, -512),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Far Watching Heads"
+}, {
+"facing": Vector3(520, 24.109375, -168),
+"id": "rock_arch_520_-168",
+"kind": &"landmark",
+"landing": Vector3(502.04077, 22.726563, -152.07938),
+"model": "rock_arch",
+"point": Vector3(520, 22.609375, -168),
+"radius": 20.0,
+"reach": 34.0,
+"title": "Far Wind Arch"
+}, {
+"facing": Vector3(1728, 48.601563, -1040),
+"id": "blossom_tree_1728_-1040",
+"kind": &"landmark",
+"landing": Vector3(1724.1979, 46.945313, -1012.0575),
+"model": "blossom_tree",
+"point": Vector3(1728, 47.101563, -1040),
+"radius": 24.0,
+"reach": 38.0,
+"title": "Far Thousand-Year Blossom"
+}, {
+"facing": Vector3(1304, 71.453125, -112),
+"id": "crystals_1304_-112",
+"kind": &"landmark",
+"landing": Vector3(1280.6401, 69.74219, -106.49403),
+"model": "crystals",
+"point": Vector3(1304, 69.953125, -112),
+"radius": 20.0,
+"reach": 34.0,
+"title": "Far Crystal Grove"
+}, {
+"facing": Vector3(-80, 10.40625, 104),
+"id": "moon_gate_-80_104",
+"kind": &"landmark",
+"landing": Vector3(-95.12135, 10.703125, 113.19971),
+"model": "moon_gate",
+"point": Vector3(-80, 8.90625, 104),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Lost Moon Gate"
+}, {
+"facing": Vector3(-1664, -0.90625, 608),
+"id": "bell_tower_-1664_608",
+"kind": &"landmark",
+"landing": Vector3(-1661.3448, -2.46875, 590.5003),
+"model": "bell_tower",
+"point": Vector3(-1664, -2.40625, 608),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Lost Bell Tower"
+}, {
+"facing": Vector3(112, 23.664063, -368),
+"id": "tea_house_112_-368",
+"kind": &"landmark",
+"landing": Vector3(113.27058, 19.234375, -350.34567),
+"model": "tea_house",
+"point": Vector3(112, 22.164063, -368),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Lost Tea House"
+}, {
+"facing": Vector3(768, 14.296875, 936),
+"id": "gate_row_768_936",
+"kind": &"landmark",
+"landing": Vector3(776.5721, 12.765625, 920.5142),
+"model": "gate_row",
+"point": Vector3(768, 12.796875, 936),
+"radius": 14.0,
+"reach": 28.0,
+"title": "Lost Red Gates"
+}, {
+"facing": Vector3(1752, 57.6875, 864),
+"id": "obelisk_1752_864",
+"kind": &"landmark",
+"landing": Vector3(1740.7362, 56.0625, 874.7929),
+"model": "obelisk",
+"point": Vector3(1752, 56.1875, 864),
+"radius": 12.0,
+"reach": 26.0,
+"title": "Lost Star Obelisk"
+}, {
+"facing": Vector3(-1280, 165.52344, -248),
+"id": "ice_arch_-1280_-248",
+"kind": &"landmark",
+"landing": Vector3(-1266.3896, 163.90625, -265.15714),
+"model": "ice_arch",
+"point": Vector3(-1280, 164.02344, -248),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Far Ice Arch"
+}, {
+"facing": Vector3(1376, 17.6875, -696),
+"id": "pillars_1376_-696",
+"kind": &"landmark",
+"landing": Vector3(1351.1564, 16.140625, -678.65405),
+"model": "pillars",
+"point": Vector3(1376, 16.1875, -696),
+"radius": 26.0,
+"reach": 40.0,
+"title": "Lost Stone Pillars"
+}, {
+"facing": Vector3(-1600, -2.4765625, -968),
+"id": "relay_-1600_-968",
+"kind": &"landmark",
+"landing": Vector3(-1587.5343, -3.90625, -949.994),
+"model": "relay",
+"point": Vector3(-1600, -3.9765625, -968),
+"radius": 18.0,
+"reach": 32.0,
+"title": "Lost Silent Relay"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_-1368_1624",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-1368, 52.445313, 1624),
+"radius": 60.0,
+"reach": 74.0,
+"title": "Floating Isles"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_-1656_-224",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-1656, 0.6796875, -224),
+"radius": 60.0,
+"reach": 74.0,
+"title": "Silent Floating Isles"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_1160_1648",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(1160, -4.2265625, 1648),
+"radius": 60.0,
+"reach": 74.0,
+"title": "High Floating Isles"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_-1488_-1328",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-1488, -0.5546875, -1328),
+"radius": 60.0,
+"reach": 74.0,
+"title": "Far Floating Isles"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_664_272",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(664, 54.25, 272),
+"radius": 60.0,
+"reach": 74.0,
+"title": "Lost Floating Isles"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_-440_-848",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-440, 48.234375, -848),
+"radius": 60.0,
+"reach": 74.0,
+"title": "First Floating Isles"
+}, {
+"facing": Vector3(inf, inf, inf),
+"id": "sky_island_-1136_640",
+"kind": &"sky_island",
+"landing": Vector3(inf, inf, inf),
+"point": Vector3(-1136, 15.0859375, 640),
+"radius": 60.0,
+"reach": 74.0,
+"title": "Last Floating Isles"
+}])
+border = PackedVector2Array(-2000, -1800, -1760, -1860, -1300, -1925, -820, -1900, -300, -1945, 220, -1915, 760, -1950, 1250, -1910, 1640, -1790, 1790, -1330, 1845, -880, 1790, -420, 1850, 60, 1795, 560, 1845, 1040, 1800, 1480, 1850, 1990, 1300, 1985, 700, 1960, 0, 1950, -700, 1965, -1300, 1960, -1820, 1900, -1975, 1450, -1990, 700, -1985, -200, -1990, -1000)

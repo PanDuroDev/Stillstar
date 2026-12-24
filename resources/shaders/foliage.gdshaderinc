@@ -57,6 +57,8 @@ varying float v_tint;
 // Grass covers the screen in many thin layers, so it hands on as little as it can.
 // Snow, wet, and how far it has turned to straw.
 varying vec3 v_low;
+// The colour of the district's meadow.
+varying vec4 v_field;
 #else
 // Colour that season and drought give the leaves, with its strength.
 varying vec4 v_turned;
@@ -104,6 +106,7 @@ void vertex() {
 	float early = is_turning ? hash12(origin.xz * 0.37 + 5.0) : 0.0;
 	float autumn = is_turning ? smoothstep(early * 0.55, early * 0.55 + 0.45, season_share.z) : 0.0;
 #ifdef LOW_GROWTH
+	v_field = district_tint(field_map, origin.xz);
 	v_low = vec3(here.snow, here.wet, max(max(here.dry * 0.92, autumn * 0.78), season_share.w * 0.7));
 #else
 	v_model = VERTEX;
@@ -126,6 +129,16 @@ void vertex() {
 	} else {
 		v_turned = vec4(0.42, 0.44, 0.16, season_kind == EVERGREEN ? here.dry * 0.6 : 0.0);
 		v_state.w = season_kind == FLOWER ? season_share.w : 0.0;
+	}
+	if (season_kind == LEAF_TREE && VERTEX.y > 0.0) {
+		// Blossom, maple, and glowcap woods keep their colour all year; neighbours differ a little.
+		vec4 crown = district_tint(crown_map, origin.xz);
+		float own = crown.a * (0.82 + 0.18 * step(0.12, chance)) * (1.0 - v_turned.a * step(0.001, season_share.w));
+		vec3 shade = crown.rgb * mix(vec3(0.86, 0.80, 0.92), vec3(1.12, 1.08, 1.0), hash12(origin.xz * 2.3));
+		v_turned = mix(v_turned, vec4(shade, 1.0), own);
+	} else if (season_kind == FLOWER) {
+		vec4 petal = district_tint(field_map, origin.xz);
+		v_turned = vec4(petal.rgb * 1.15, smoothstep(0.1, 0.4, petal.a));
 	}
 	if (season_kind == SNOW_CLAD) {
 		// The snow that is painted on these trees slides off in a warm summer.
@@ -155,6 +168,7 @@ void fragment() {
 	float lightness = use_vertex_gradient ? v_tip : clamp(tone, 0.0, 1.0);
 #ifdef LOW_GROWTH
 	base.rgb *= mix(vec3(1.0), vec3(1.02, 1.08, 0.86), season_share.x) * mix(vec3(1.0), vec3(0.84, 0.95, 0.80), season_share.y);
+	base.rgb = mix(base.rgb, v_field.rgb * mix(0.45, 1.15, lightness), v_field.a * lightness * 0.8);
 	vec3 straw = mix(vec3(0.80, 0.60, 0.22), vec3(0.64, 0.58, 0.44), season_share.w);
 	base.rgb = mix(base.rgb, straw * mix(0.42, 1.08, lightness), v_low.z);
 	if (v_low.x > 0.01) {

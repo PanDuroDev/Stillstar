@@ -4,6 +4,10 @@
 
 // Snowy land, desert, nearness of water, and nearness of the sea; see climate_field.gd.
 global uniform sampler2D climate_map : filter_linear, repeat_disable;
+// Colours of the district: crowns of trees, and ground with its flowers, linear, with their
+// strength in alpha. See tools/plant_world.py.
+global uniform sampler2D crown_map : filter_linear, repeat_disable;
+global uniform sampler2D field_map : filter_linear, repeat_disable;
 // Wet ground and fresh snow in the temperate land, the snowfields, the desert, and the coast.
 global uniform vec4 climate_wet;
 global uniform vec4 climate_fresh_snow;
@@ -15,8 +19,8 @@ global uniform vec4 weather_now;
 global uniform vec4 sky_tint;
 global uniform vec4 sky_mirror;
 
-const vec2 CLIMATE_ORIGIN = vec2(-1024.0);
-const float CLIMATE_SIZE = 2048.0;
+const vec2 CLIMATE_ORIGIN = vec2(-2048.0);
+const float CLIMATE_SIZE = 4096.0;
 
 struct Climate {
 	float dry;    // Thirst: grass turns to straw near the desert.
@@ -29,6 +33,12 @@ struct Climate {
 
 vec4 climate_field(vec2 place) {
 	return textureLod(climate_map, (place - CLIMATE_ORIGIN) / CLIMATE_SIZE, 0.0);
+}
+
+// A district's colour at a place, already linear.
+vec4 district_tint(sampler2D map, vec2 place) {
+	vec4 tint = textureLod(map, (place - CLIMATE_ORIGIN) / CLIMATE_SIZE, 0.0);
+	return vec4(tint.rgb * tint.rgb * (tint.rgb * 0.3 + 0.7), tint.a);
 }
 
 Climate climate_at(vec3 place) {

@@ -122,7 +122,6 @@ func _gather() -> void:
 			elif model.begins_with("leaning_tower"):
 				_add(&"tower", "Leaning Tower", thing.global_position, 28.0)
 	_add(&"crater", "Crater", Vector3(Landscape.CRATER_CENTER.x, 0.0, Landscape.CRATER_CENTER.y), 22.0)
-	_add(&"island", "Island", Vector3(Landscape.SEA_ISLAND.x, 0.0, Landscape.SEA_ISLAND.y), 45.0)
 	for water: WaterSurface in get_tree().get_nodes_in_group(WaterSurface.GROUP):
 		if not water.course.is_empty():
 			_add_river(water.course)
