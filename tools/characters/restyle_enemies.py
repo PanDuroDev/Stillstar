@@ -1,4 +1,5 @@
-"""The masked enemies: eight characters on the body of the player character.
+"""The masked enemies: a commander and her seven best, on the body of the player character.
+Their common soldier is in restyle_trooper.py.
 
 Usage: blender --background --factory-startup --python tools/characters/restyle_enemies.py [-- name ...]
 Then run tools/characters/restyle.py and tools/build_restyle.gd with the name of each.
@@ -383,6 +384,7 @@ ENEMIES = {
                    straps=(0.60,), boots=SHORT_BOOTS, sole="lime"), (64.0, 296.0)),
 }
 
-wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(ENEMIES)
-for enemy in wanted:
-    r.sew(enemy, *ENEMIES[enemy])
+if __name__ == "__main__":
+    wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(ENEMIES)
+    for enemy in wanted:
+        r.sew(enemy, *ENEMIES[enemy])

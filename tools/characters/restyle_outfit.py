@@ -147,7 +147,7 @@ def build_legs(skin, bottoms):
     o.box("Tag", place + o.UP * 0.014 + out * 0.034, out, (0.016, 0.014, 0.004), "mark", skin)
 
 
-def sew(name, colors, build, coat_angles):
+def sew(name, colors, build, coat_angles, full_gloves=False):
     """Reads the body, lets build(parts) make the clothes, and writes them for tools/build_restyle.gd."""
     o.COLORS.clear()
     o.COLORS.update(colors)
@@ -168,10 +168,28 @@ def sew(name, colors, build, coat_angles):
     o.measure_legs((parts["Body"], parts["Bottoms"]))
     o.keep_skin(parts["Body"])
     o.keep_whole(parts["HairBack"], "HairBack_00_HAIR")
+    if full_gloves:
+        cover_fingers()
     split_glow()
     with open(os.path.join(o.CACHE, name + "_outfit.json"), "w", encoding="utf-8") as file:
         json.dump({"colors": list(o.COLORS.values()), "coat": o.coat, "surfaces": o.surfaces}, file)
     print("OUTFIT", name, {n: len(s["weights"]) // 3 for n, s in o.surfaces.items()}, "triangles")
+
+
+def cover_fingers():
+    """Hands that keep_skin left bare become part of the gloves."""
+    skin, cloth = o.surfaces["Body_00_SKIN"], o.surfaces["Outfit"]
+    black = (o.NAMES.index("black") + 0.5) / len(o.NAMES)
+    kept = {key: [] for key in skin}
+    for corner in range(0, len(skin["weights"]), 3):
+        covered = abs(skin["points"][corner * 3]) > 0.3
+        for key, size in (("points", 3), ("normals", 3), ("hulls", 3), ("weights", 1)):
+            (cloth if covered else kept)[key].extend(skin[key][corner * size:(corner + 3) * size])
+        if covered:
+            cloth["uvs"] += [black, 0.55] * 3
+        else:
+            kept["uvs"] += skin["uvs"][corner * 2:(corner + 3) * 2]
+    o.surfaces["Body_00_SKIN"] = kept
 
 
 def split_glow():

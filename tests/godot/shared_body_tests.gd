@@ -3,7 +3,9 @@ extends SceneTree
 ## clothes. The enemies also wear a mask that shines.
 ##   godot --headless --path . --script res://tests/godot/shared_body_tests.gd
 
-const NAMES: Array[String] = ["maren", "sovra", "vesk", "noct", "rook", "thorn", "cinder", "mirage", "wisp"]
+const NAMES: Array[String] = ["maren", "sovra", "vesk", "noct", "rook", "thorn", "cinder", "mirage", "wisp", "trooper"]
+## Stands in the scene many times: no face, no hair, few surfaces, and lighter versions for the distance.
+const COMMON := "trooper"
 const SCENE := "res://assets/characters/%s/%s.scn"
 const HEROINE := "res://assets/characters/anime_girl/anime_girl.scn"
 const SHAPES: Array[String] = ["Blink", "Smile", "Angry", "Surprise"]
@@ -20,7 +22,10 @@ func _initialize() -> void:
 		_test_skeleton(mine.get_node(^"Skeleton3D"), heroine.get_node(^"Skeleton3D"))
 		_test_clips(mine.get_node(^"AnimationPlayer"), heroine.get_node(^"AnimationPlayer"))
 		_test_meshes(mine.get_node(^"Skeleton3D"), heroine.get_node(^"Skeleton3D"))
-		_test_face(mine.get_node(^"Skeleton3D/Face"))
+		if character == COMMON:
+			_test_common(mine)
+		else:
+			_test_face(mine.get_node(^"Skeleton3D/Face"))
 		if character != "maren":
 			_test_mask((mine.get_node(^"Skeleton3D/Body") as MeshInstance3D).mesh)
 		print("%s: %d triangles, %s" % [character, _triangles(mine.get_node(^"Skeleton3D")), "ok" if _failures == before else "FAILED"])
@@ -90,6 +95,15 @@ func _triangles(skeleton: Skeleton3D) -> int:
 func _test_face(face: MeshInstance3D) -> void:
 	for shape in SHAPES:
 		_check(face.find_blend_shape_by_name(shape) >= 0, "No expression named %s." % shape)
+
+
+func _test_common(mine: Node) -> void:
+	_check(mine.find_children("*", "Node").size() == 3, "The common soldier has more than bones, clips, and a body.")
+	var body := (mine.get_node(^"Skeleton3D/Body") as MeshInstance3D).mesh as ArrayMesh
+	_check(body.get_surface_count() == 2, "The common soldier has %d surfaces." % body.get_surface_count())
+	_check(_triangles(mine.get_node(^"Skeleton3D")) < 27000, "The common soldier is too heavy.")
+	var data: Array = body.get(&"_surfaces")
+	_check((data[0]["lods"] as Array).size() >= 6, "The common soldier has no lighter versions.")
 
 
 func _test_mask(body: ArrayMesh) -> void:

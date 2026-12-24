@@ -55,7 +55,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - **Source:** https://github.com/vrm-c/vrm-specification/tree/94e82dd346fa6cf0337c4421728640e5252dd38e/samples/VRM1_Constraint_Twist_Sample
 - **License:** VRM Public License 1.0, https://vrm.dev/en/licenses/1.0/.
 - **License settings:** Everyone may use, modify, and redistribute it, including commercially and in modified form. Credit is not required. Antisocial or hate use is not allowed.
-- **Files:** assets/characters/anime_girl/, and the characters made from the same body in assets/characters/ (maren, sovra, vesk, noct, rook, thorn, cinder, mirage, wisp), each with the settings and list of changes in its LICENSE.txt. The project license does not cover these folders.
+- **Files:** assets/characters/anime_girl/, and the characters made from the same body in assets/characters/ (maren, sovra, vesk, noct, rook, thorn, cinder, mirage, wisp, trooper), each with the settings and list of changes in its LICENSE.txt. The project license does not cover these folders.
 
 ## Original Project Assets
 
@@ -65,7 +65,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - The ruined cities: buildings, streets, cars, and props from tools/build_ruins.py, in assets/models/ruins/ and, with materials, assets/ruins/.
 - The animals: models, coats, and faces from tools/build_animals.py, in assets/models/animals/ and, with materials, assets/animals/.
 - The display weapons and animation tools in tools/character_motion/. The animations they build are adapted from the two Quaternius libraries above.
-- The outfit designs in tools/character_motion/outfit.py, tools/characters/restyle_outfit.py, and tools/characters/restyle_enemies.py, with the masks. The meshes they build derive from the player character above and stay under that license.
+- The outfit designs in tools/character_motion/outfit.py, tools/characters/restyle_outfit.py, tools/characters/restyle_enemies.py, and tools/characters/restyle_trooper.py, with the masks and the helmet. The meshes they build derive from the player character above and stay under that license.
 - The four weapons in assets/weapons/, from tools/character_motion/weapon_designs.py.
 - Every sound in assets/audio/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
 - The training machine, combat effects, and interface in scripts/combat/.
