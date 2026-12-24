@@ -271,6 +271,15 @@ func _build_home(place: Dictionary) -> void:
 			_garden(middle, "fence", along, 11.6, 0.0)
 	for index in range(6):
 		_garden(middle, "fence", -13.5, -7.4 + index * 3.1, PI * 0.5)
+	# On the lawn before the house the two may talk in the evening.
+	var talk := DialogueSpot.new()
+	talk.name = "TalkAtHome"
+	talk.place = &"home"
+	talk.radius = 5.0
+	var lawn := middle * Vector3(6.4, 0.0, 9.0)
+	talk.position = _ground(lawn.x, lawn.z)
+	_group.add_child(talk)
+	talk.owner = _scene
 	var doorstep := middle * Vector3(-1.6, 0.0, 8.0)
 	place["landing"] = _ground(doorstep.x, doorstep.z)
 	place["facing"] = middle.origin + Vector3.UP * 1.5

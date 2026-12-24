@@ -71,6 +71,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - The five weapons in assets/weapons/, from tools/character_motion/weapon_designs.py.
 - The enemies' weapons in assets/weapons/enemies/, from tools/character_motion/enemy_weapons.py.
 - The enemies' clips in assets/animations/enemy_arms.res, from tools/character_motion/enemy_clips.py. They are adapted from the two Quaternius libraries (CC0) above.
+- The gestures of conversations in assets/animations/talk.res, from tools/character_motion/talk_clips.py. They start from the idle clip of the same libraries (CC0).
 - Every sound in assets/audio/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
 - The training machine, combat effects, and interface in scripts/combat/.
 - The world heightfield, control map, water, and plant placement from tools/plan_world.py, tools/shape_land.py, tools/plant_world.py, and tools/create_first_terrain_region.gd, and the far land from tools/build_far_land.gd.

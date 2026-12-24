@@ -21,7 +21,9 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| interact | E / X | Reserved for a future world interaction |
+| interact | E / X | Accept the offer of a talk, and go on in it |
+| dialogue_auto | F / Y | In a talk: lines go on by themselves |
+| dialogue_log | Tab / LB | In a talk: what was said |
 
 ## Combat
 

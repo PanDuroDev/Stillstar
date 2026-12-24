@@ -1,0 +1,20 @@
+{
+	"about": "In a ruined city.",
+	"cast": ["heroine", "maren"],
+	"when": {"area": "city"},
+	"parts": {
+		"start": [
+			{"who": "heroine", "line": "01", "face": "Calm", "clip": "Point", "shot": "wide", "look": "away"},
+			{"who": "maren", "line": "02", "face": "Smile", "clip": "Tilt"},
+			{"who": "heroine", "line": "03", "face": "Sad", "shot": "close"},
+			{"who": "maren", "line": "04", "face": "Calm", "clip": "Talk_One", "look": "up"},
+			{"who": "heroine", "line": "05", "face": "Smile"},
+			{"who": "maren", "line": "06", "face": "Smile", "clip": "Heart", "shot": "close"},
+			{"who": "heroine", "line": "07", "face": "Sad", "clip": "Tilt", "shot": "close", "pause": 0.5},
+			{"who": "maren", "line": "08", "face": "Smile", "clip": "Talk_Two"},
+			{"who": "heroine", "line": "09", "face": "Smile", "clip": "Nod"},
+			{"who": "maren", "line": "10", "face": "Joy", "clip": "Laugh"},
+			{"end": true}
+		]
+	}
+}

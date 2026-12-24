@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/world/world_edge.gd" id="21_world_edge"]
 [ext_resource type="PackedScene" path="res://scenes/world/far_land.tscn" id="22_far_land"]
 [ext_resource type="PackedScene" path="res://scenes/world/places.tscn" id="23_places"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_director.gd" id="21_dialogue"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -360,6 +361,10 @@ places_file = "res://resources/world/places.tres"
 
 [node name="WorldEdge" type="Node" parent="."]
 script = ExtResource("21_world_edge")
+player_path = NodePath("../Actors/Player")
+
+[node name="Dialogue" type="Node" parent="."]
+script = ExtResource("21_dialogue")
 player_path = NodePath("../Actors/Player")
 
 [node name="GameMenu" type="CanvasLayer" parent="."]

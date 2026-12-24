@@ -14,6 +14,7 @@ const GROUPS: Array[Array] = [
 		["Closer, farther", [&"camera_zoom_in", &"camera_zoom_out"]],
 		["Look ahead", [&"camera_reset"]],
 		["Lock on", [&"lock_on"]],
+		["Talk", [&"interact"]],
 		["Map, pause", [&"open_world_map", &"pause_game"]],
 	]],
 	["FIGHT", [

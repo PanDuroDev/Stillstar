@@ -1,22 +1,23 @@
 extends "res://tools/fit_character_motion.gd"
-## Fits the clips made by tools/character_motion/enemy_clips.py to the shared body and stores
-## them as an animation library of their own. The character scene is only read.
+## Fits the clips made by tools/character_motion/enemy_clips.py or talk_clips.py to the shared
+## body and stores them as an animation library of their own. The character scene is only read.
 ##
-## godot --headless --path . --script res://tools/fit_enemy_motion.gd
+## godot --headless --path . --script res://tools/fit_enemy_motion.gd [-- talk]
 
-const ENEMY_MOTION := "res://.asset_cache/character/enemy/motion.glb"
-const ENEMY_DETAILS := "res://.asset_cache/character/enemy/motion.json"
-const LIBRARY := "res://assets/animations/enemy_arms.res"
+const FOLDER := "res://.asset_cache/character/%s/motion."
+const LIBRARIES := {"enemy": "res://assets/animations/enemy_arms.res", "talk": "res://assets/animations/talk.res"}
 
 
 func _initialize() -> void:
+	var kind := "talk" if "talk" in OS.get_cmdline_user_args() else "enemy"
+	var destination: String = LIBRARIES[kind]
 	# Loading the original model fills in the twist constraints.
 	var state := GLTFState.new()
 	var original := _load_model(MODEL, state)
 	var document := GLTFDocument.new()
 	var motion_state := GLTFState.new()
-	if original == null or document.append_from_file(ENEMY_MOTION, motion_state) != OK:
-		push_error("Run tools/character_motion/enemy_clips.py in Blender first.")
+	if original == null or document.append_from_file(FOLDER % kind + "glb", motion_state) != OK:
+		push_error("Run tools/character_motion/%s_clips.py in Blender first." % kind)
 		quit(1)
 		return
 	if _json.is_empty():
@@ -33,7 +34,7 @@ func _initialize() -> void:
 		if target >= 0:
 			map[target] = bone
 	var constraints := _read_constraints(skeleton)
-	var details: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ENEMY_DETAILS))
+	var details: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FOLDER % kind + "json"))
 	var library := AnimationLibrary.new()
 	for clip: String in details:
 		var fitted := _fit_animation(player.get_animation(clip), source, skeleton, map, constraints, 1.0)
@@ -44,7 +45,7 @@ func _initialize() -> void:
 		library.add_animation(clip, fitted)
 	motion.free()
 	character.free()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LIBRARY.get_base_dir()))
-	var error := ResourceSaver.save(library, LIBRARY, ResourceSaver.FLAG_COMPRESS)
-	print("Fitted %d enemy animations: %s" % [library.get_animation_list().size(), error_string(error)])
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(destination.get_base_dir()))
+	var error := ResourceSaver.save(library, destination, ResourceSaver.FLAG_COMPRESS)
+	print("Fitted %d %s animations: %s" % [library.get_animation_list().size(), kind, error_string(error)])
 	quit(0 if error == OK else 1)

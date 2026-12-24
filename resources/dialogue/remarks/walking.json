@@ -1,0 +1,12 @@
+{
+	"boots": {"on": "explore", "when": {"area": "meadow"}, "say": ["maren", "heroine"]},
+	"quiet": {"on": "explore", "say": ["heroine"]},
+	"whistle": {"on": "explore", "say": ["maren", "heroine"]},
+	"cat": {"on": "explore", "when": {"area": "meadow"}, "say": ["heroine", "maren"]},
+	"wind_far": {"on": "explore", "when": {"area": "snow"}, "say": ["maren"]},
+	"wall": {"on": "explore", "when": {"area": "city"}, "say": ["heroine"]},
+	"echo": {"on": "explore", "when": {"area": "city"}, "say": ["maren"]},
+	"shells": {"on": "explore", "when": {"area": "coast"}, "say": ["maren", "heroine"]},
+	"sand": {"on": "explore", "when": {"area": "desert"}, "say": ["heroine"]},
+	"stars": {"on": "explore", "when": {"hours": [21, 4]}, "say": ["heroine"]}
+}

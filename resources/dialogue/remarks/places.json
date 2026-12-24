@@ -1,0 +1,12 @@
+{
+	"meadow": {"on": "area", "when": {"area": "meadow"}, "say": ["heroine"]},
+	"meadow_two": {"on": "area", "when": {"area": "meadow"}, "say": ["maren"]},
+	"snow": {"on": "area", "when": {"area": "snow"}, "say": ["maren", "heroine"]},
+	"desert": {"on": "area", "when": {"area": "desert"}, "say": ["heroine"]},
+	"coast": {"on": "area", "when": {"area": "coast"}, "say": ["maren"]},
+	"city": {"on": "area", "when": {"area": "city"}, "say": ["maren", "heroine"]},
+	"city_two": {"on": "area", "when": {"area": "city"}, "say": ["heroine"]},
+	"found": {"on": "found", "say": ["heroine"]},
+	"found_two": {"on": "found", "say": ["maren", "heroine"]},
+	"found_three": {"on": "found", "say": ["maren"]}
+}
