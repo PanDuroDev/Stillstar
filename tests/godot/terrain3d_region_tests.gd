@@ -40,6 +40,10 @@ func _run() -> void:
 	preview_camera.current = true
 	root.add_child(preview_camera)
 
+	# Held still, or a slow machine builds trunks round the camera before they are counted.
+	var held := region_root.get_node_or_null("VegetationRoot/TreeColliders")
+	if held != null:
+		held.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(region_root)
 	current_scene = region_root
 	await process_frame
