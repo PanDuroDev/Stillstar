@@ -40,14 +40,14 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - **Creator:** Quaternius, https://quaternius.com/packs/universalanimationlibrary.html.
 - **License:** CC0 1.0.
 - **Downloaded from:** https://github.com/J-Ponzo/gltf-universal-animation-library, commit e24c23cf2a1323488a3faa226ea7ea21f644b73e.
-- **Files:** Ten animations, fitted to the player character by tools/build_character_assets.gd and stored in assets/characters/anime_girl/anime_girl.scn.
+- **Files:** Animations adapted by tools/character_motion/, fitted to the player character by tools/fit_character_motion.gd, and stored in assets/characters/anime_girl/anime_girl.scn.
 
 ### Quaternius Universal Animation Library 2 (Standard edition)
 
 - **Creator:** Quaternius, https://quaternius.itch.io/universal-animation-library-2.
 - **License:** CC0 1.0 (License.txt in the archive).
 - **Downloaded from:** the page above, 24 December 2026. UAL2_Standard_RM.glb, SHA-256 814eee878f82934992d3ea746c539df25e981487109c591f5efbb8dd03286f99.
-- **Files:** None stored here. tools/character_motion/ reads it to build the weapon and attack animations.
+- **Files:** Weapon and dodge animations adapted by tools/character_motion/ and stored in assets/characters/anime_girl/anime_girl.scn.
 
 ### VRM1_Constraint_Twist_Sample (player character)
 
@@ -63,6 +63,9 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - Grass tufts from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
 - The foliage, rock and bark, water, underwater, waterfall, ice, sky/cloud, and anime character shaders in resources/shaders/.
 - The display weapons and animation tools in tools/character_motion/. The animations they build are adapted from the two Quaternius libraries above.
+- The four weapons in assets/weapons/, from tools/character_motion/weapon_designs.py.
+- The combat sounds in assets/audio/combat/, synthesized by tools/build_combat_sounds.py.
+- The training machine, combat effects, and interface in scripts/combat/.
 - The world heightfield, control map, water, and plant placement from scripts/world/landscape_builder.gd and tools/create_first_terrain_region.gd.
 
 **License:** Original project content. The grass_medium_02, fern_02, shrub_03, and celandine_01 files in assets/vegetation/generated/ derive from the Poly Haven models above.

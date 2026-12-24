@@ -6,8 +6,8 @@
 
 ## Project Stage
 - The initial world-authoring foundation and first Terrain3D validation region are complete.
-- The baseline player controller and third-person camera are now in scope as defined by ISSUE #4.
-- Keep this milestone limited to replaceable character movement and camera behavior. Do not add combat, weapons, health, inventory, quests, NPCs, progression, multiplayer, or save systems.
+- The baseline player controller and third-person camera are complete.
+- Combat with a sword, a greatsword, a pistol, and a rifle is in scope; docs/combat.md describes it. Do not add a spear, inventory, quests, NPCs, progression, multiplayer, or save systems.
 - Named Input Map actions are already defined in project.godot. Gameplay scripts must use these action names instead of hard-coded physical keys.
 
 ## Engine and Dependencies

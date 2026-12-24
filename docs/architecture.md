@@ -56,6 +56,7 @@ The world Actors container keeps gameplay actors separate from region authoring.
 The player is a dedicated CharacterBody3D scene at scenes/player/player.tscn:
 
 - CollisionShape3D and the Character model under VisualRoot form a replaceable visual/collision baseline. PlayerAnimator only reads controller state.
+- scripts/combat/ owns weapons, attacks, damage, and the training machines; docs/combat.md describes it. It moves the player only through the controller's drive().
 - scripts/player/player_controller.gd owns movement, gravity, jumping, crouching, floor behavior, and movement-facing direction.
 - resources/player/default_player_movement.tres stores tuning values separately from movement logic.
 - CameraRig is a separate scene component with its own typed script. It feeds orbit input to Phantom Camera, which owns follow behavior and camera collision.

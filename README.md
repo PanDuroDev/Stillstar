@@ -63,6 +63,10 @@ Read docs/world_regions.md before adding another region. It defines naming, dime
 
 Read docs/player_controller.md for the controller/camera boundaries, tuning resource, controls, and manual verification checklist. The character model is replaceable.
 
+## Combat
+
+Press 1 to 4 to draw a weapon; training machines stand north of the spawn point. docs/combat.md explains the rules and the code, and docs/input_map.md lists the controls.
+
 ## Rebuilding the Art Assets
 
 The finished assets are committed, so this is only needed after changing a builder or an asset list:
@@ -70,17 +74,20 @@ The finished assets are committed, so this is only needed after changing a build
     python tools/fetch_free_assets.py
     blender --background --factory-startup --python tools/build_blender_assets.py
 
-Build the weapon and attack animations, then fit them to the character (needs the two animation libraries listed in docs/player_controller.md):
+Build the animations (needs the two animation libraries listed in docs/player_controller.md):
 
     blender --background --factory-startup --python tools/character_motion/build_motion.py
 
-    godot --headless --path . --script res://tools/fit_character_motion.gd -- output.scn
     godot --headless --path . --script res://tools/pack_terrain_textures.gd
     godot --headless --path . --import
     godot --headless --path . --script res://tools/build_vegetation_assets.gd
     godot --headless --path . --script res://tools/build_character_assets.gd -- --textures
     godot --headless --path . --import
     godot --headless --path . --script res://tools/build_character_assets.gd
+
+Rebuilding the character leaves only its movement clips. Fit the animations last, and copy the result over assets/characters/anime_girl/anime_girl.scn:
+
+    godot --headless --path . --script res://tools/fit_character_motion.gd -- output.scn
 
 Regenerate the validation region afterwards.
 

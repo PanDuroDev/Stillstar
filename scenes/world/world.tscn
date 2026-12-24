@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/world/underwater_view.gd" id="4_underwater_view"]
 [ext_resource type="Shader" path="res://resources/shaders/underwater.gdshader" id="5_underwater"]
 [ext_resource type="Script" path="res://scripts/world/biome_weather.gd" id="6_biome_weather"]
+[ext_resource type="PackedScene" path="res://scenes/combat/training_sentinel.tscn" id="7_sentinel"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -174,3 +175,13 @@ shape = SubResource("BoundsWallZ")
 position = Vector3(112.64, 0, 128)
 
 [node name="Player" parent="Actors" instance=ExtResource("2_player")]
+
+[node name="TrainingSentinelTarget" parent="Actors" instance=ExtResource("7_sentinel")]
+position = Vector3(104, 60, 108)
+is_passive = true
+
+[node name="TrainingSentinelEast" parent="Actors" instance=ExtResource("7_sentinel")]
+position = Vector3(120, 60, 103)
+
+[node name="TrainingSentinelNorth" parent="Actors" instance=ExtResource("7_sentinel")]
+position = Vector3(113, 60, 97)

@@ -1,0 +1,349 @@
+class_name Gunplay
+extends Node
+## Raises, fires, and reloads a gun with the upper body while the legs stay free.
+## The camera decides where the player aims; the bullet still leaves from the muzzle, so
+## nothing standing between the gun and the target is skipped.
+
+signal fired(from: Vector3, to: Vector3)
+signal landed(hit: CombatHit, result: Damageable.Result)
+signal reloaded
+signal magazine_changed(rounds: int, size: int)
+
+const WORLD_AND_TARGETS := 1 | 4
+const FRAME_RATE := 60.0
+const RAISE_TIME := 0.12
+## The gun stays up this long after the last shot.
+const LOWER_DELAY := 0.9
+const SPREAD_RECOVERY := 7.0
+const LEFT_HAND := &"J_Bip_L_Hand"
+const HOLDING := PoseOverlay.Part.UPPER
+
+var weapon: WeaponData
+var is_aiming: bool = false
+## The enemy that unaimed shots lean towards; null shoots straight ahead.
+var target: Node3D
+var added_spread: float = 0.0
+
+var _rounds: Dictionary[StringName, int] = {}
+var _body: PlayerController
+var _animator: PlayerAnimator
+var _camera_rig: ThirdPersonCameraRig
+var _skeleton: Skeleton3D
+var _model: WeaponModel
+var _raised_time: float = 0.0
+var _lower_left: float = 0.0
+var _shot_left: float = 0.0
+var _shot_index: int = 0
+var _since_shot: float = 10.0
+var _reload_frame: float = -1.0
+var _did_drop: bool = false
+var _hand_grip: Transform3D
+var _burst_left: int = 0
+var _burst_targets: Array[Node3D] = []
+
+
+## Half the crosshair's gap, in degrees.
+static func spread_for(data: WeaponData, aiming: bool, added: float) -> float:
+	return (data.aim_spread if aiming else data.hip_spread) + added
+
+
+## A direction inside a cone; the two numbers are 0..1 and pick the spot.
+static func scatter(direction: Vector3, degrees: float, turn: float, reach: float) -> Vector3:
+	var side := direction.cross(Vector3.UP)
+	if side.length_squared() < 1e-4:
+		side = direction.cross(Vector3.RIGHT)
+	var tilted := direction.rotated(side.normalized(), deg_to_rad(degrees) * sqrt(reach))
+	return tilted.rotated(direction.normalized(), TAU * turn).normalized()
+
+
+func setup(
+	body: PlayerController, animator: PlayerAnimator, rig: ThirdPersonCameraRig,
+	skeleton: Skeleton3D
+) -> void:
+	_body = body
+	_animator = animator
+	_camera_rig = rig
+	_skeleton = skeleton
+	# Only here does the skeleton show its final pose, with the upper body laid over the legs.
+	_skeleton.skeleton_updated.connect(_carry_magazine)
+
+
+func equip(data: WeaponData, model: WeaponModel) -> void:
+	holster()
+	weapon = data
+	_model = model
+	if not _rounds.has(data.id):
+		_rounds[data.id] = data.magazine_size
+	var clip := _animator.clip(data.reload_clip)
+	var seated := data.magazine_seated / FRAME_RATE
+	var hand := ClipSampler.new(clip, _skeleton, LEFT_HAND).at(seated)
+	var gun := ClipSampler.new(clip, _skeleton, PoseOverlay.WEAPON).at(seated)
+	# Where the magazine's own frame sits in the palm when the hand seats it.
+	_hand_grip = hand.affine_inverse() * gun
+	magazine_changed.emit(_rounds[data.id], data.magazine_size)
+
+
+func holster() -> void:
+	cancel_reload()
+	weapon = null
+	_model = null
+	is_aiming = false
+	_burst_left = 0
+	_raised_time = 0.0
+	_lower_left = 0.0
+	added_spread = 0.0
+	if _animator != null:
+		_animator.is_upper_body_busy = false
+		_animator.overlay.aim_target = 0.0
+	if _body != null:
+		_body.facing = Vector3.ZERO
+		_body.speed_scale = 1.0
+
+
+func rounds() -> int:
+	return _rounds.get(weapon.id, 0) if weapon != null else 0
+
+
+func is_reloading() -> bool:
+	return _reload_frame >= 0.0
+
+
+func is_raised() -> bool:
+	return _raised_time > 0.0
+
+
+func is_bursting() -> bool:
+	return _burst_left > 0
+
+
+func reload() -> bool:
+	if weapon == null or is_reloading() or is_bursting() or rounds() >= weapon.magazine_size:
+		return false
+	_reload_frame = 0.0
+	_did_drop = false
+	return true
+
+
+func cancel_reload() -> void:
+	if is_reloading() and _model != null:
+		_model.seat_magazine()
+	_reload_frame = -1.0
+
+
+func burst(targets: Array[Node3D]) -> void:
+	cancel_reload()
+	_burst_targets = targets
+	_burst_left = weapon.ultimate_shots
+	_shot_left = 0.0
+
+
+## Lowers the gun at once, for example to dodge.
+func interrupt() -> void:
+	cancel_reload()
+	_burst_left = 0
+	_lower_left = 0.0
+
+
+## One physics tick. `trigger` is held; `just_pulled` is this tick's fresh press.
+func advance(delta: float, trigger: bool, just_pulled: bool, can_act: bool) -> void:
+	if weapon == null:
+		return
+	added_spread = maxf(added_spread - SPREAD_RECOVERY * delta, 0.0)
+	_shot_left = maxf(_shot_left - delta, 0.0)
+	_since_shot += delta
+	_lower_left = maxf(_lower_left - delta, 0.0)
+	if not can_act:
+		_raised_time = 0.0
+		_release_body()
+		return
+
+	var wants_shot := is_bursting() or just_pulled or (trigger and weapon.is_automatic)
+	if wants_shot and not is_reloading():
+		if rounds() <= 0 and not is_bursting():
+			reload()
+		else:
+			_lower_left = LOWER_DELAY
+	if is_reloading():
+		_advance_reload(delta)
+		return
+	if not (is_aiming or _lower_left > 0.0):
+		_raised_time = 0.0
+		_release_body()
+		return
+
+	_raised_time += delta
+	var aim := aim_point()
+	_hold_up(aim)
+	if _raised_time >= RAISE_TIME and _shot_left <= 0.0 and (wants_shot or _is_queued):
+		_is_queued = false
+		_shoot(aim)
+	elif just_pulled:
+		_is_queued = true
+
+
+## A press while the gun is still coming up counts once it is there.
+var _is_queued: bool = false
+
+
+func _release_body() -> void:
+	_is_queued = false
+	_animator.is_upper_body_busy = false
+	_animator.overlay.aim_target = 0.0
+	_body.facing = Vector3.ZERO
+	_body.speed_scale = 1.0
+
+
+## Where the shot should end before spread.
+func aim_point() -> Vector3:
+	if is_bursting() and not _burst_targets.is_empty():
+		var chosen := _burst_targets[_burst_left % _burst_targets.size()]
+		if is_instance_valid(chosen):
+			return _middle(chosen)
+	if not is_aiming and is_instance_valid(target):
+		return _middle(target)
+	var ray := _camera_rig.aim_ray()
+	# Start beyond the player, or the camera's own line could end on something behind them.
+	var start := ray[0] + ray[1] * ray[0].distance_to(_body.global_position + Vector3.UP * 1.4)
+	var end := start + ray[1] * weapon.shot_range
+	var found := _trace(start, end)
+	return found["position"] if not found.is_empty() else end
+
+
+func _middle(node: Node3D) -> Vector3:
+	return node.global_position + Vector3.UP * 1.0
+
+
+func _trace(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, WORLD_AND_TARGETS, [_body.get_rid()])
+	return _body.get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _hold_up(aim: Vector3) -> void:
+	_animator.is_upper_body_busy = true
+	var overlay := _animator.overlay
+	overlay.aim_point = aim
+	overlay.aim_target = 1.0
+	var pace := weapon.shot_interval * FRAME_RATE
+	if _since_shot * FRAME_RATE < maxf(pace, 18.0) and _shot_index > 0:
+		var first := weapon.fire_frames[(_shot_index - 1) % weapon.fire_frames.size()]
+		# A fast gun's next kick starts where this one ends; a slow gun's settles by itself.
+		var length := 6.0 if weapon.is_automatic else 18.0
+		overlay.show_clip(_animator.clip(weapon.fire_clip), HOLDING, 0.05)
+		overlay.time = (first + minf(_since_shot * FRAME_RATE, length)) / FRAME_RATE
+	else:
+		overlay.show_clip(_animator.clip(weapon.aim_clip), HOLDING, 0.1)
+		overlay.time = weapon.aim_frame / FRAME_RATE
+
+	var towards := aim - _body.global_position
+	towards.y = 0.0
+	if towards.length_squared() < 0.01:
+		return
+	towards = towards.normalized()
+	_body.facing = _leg_direction(towards, _body.wish_direction())
+	_body.speed_scale = weapon.aim_move_scale
+
+
+## Hips turn part of the way to where the legs walk; the spine keeps the gun on target.
+static func _leg_direction(aim: Vector3, wish: Vector3) -> Vector3:
+	if wish.length_squared() < 0.01:
+		return aim
+	var angle := aim.signed_angle_to(wish.normalized(), Vector3.UP)
+	if absf(angle) > deg_to_rad(100.0):
+		angle = wrapf(angle + PI, -PI, PI)
+	return aim.rotated(Vector3.UP, clampf(angle, -deg_to_rad(50.0), deg_to_rad(50.0)))
+
+
+func _shoot(aim: Vector3) -> void:
+	var is_burst := is_bursting()
+	var muzzle := _model.muzzle_position()
+	var towards := muzzle.direction_to(aim)
+	# The muzzle can poke through a wall the player hugs; then the chest decides.
+	var chest := _body.global_position + Vector3.UP * 1.25
+	if not _trace(chest, muzzle).is_empty():
+		muzzle = chest
+		towards = chest.direction_to(aim)
+	var cone := 0.2 if is_burst else spread_for(weapon, is_aiming, added_spread)
+	var end := muzzle + scatter(towards, cone, randf(), randf()) * weapon.shot_range
+	var found := _trace(muzzle, end)
+	if not found.is_empty():
+		end = found["position"]
+		_hit(found, muzzle.direction_to(end), is_burst)
+	if is_burst:
+		_burst_left -= 1
+		_shot_left = weapon.ultimate_interval
+	else:
+		_rounds[weapon.id] = rounds() - 1
+		_shot_left = weapon.shot_interval
+		added_spread = minf(added_spread + weapon.spread_per_shot, weapon.maximum_added_spread)
+	_since_shot = 0.0
+	_shot_index += 1
+	_lower_left = LOWER_DELAY
+	_camera_rig.add_recoil(weapon.recoil * (0.4 if is_burst else 1.0))
+	magazine_changed.emit(rounds(), weapon.magazine_size)
+	fired.emit(muzzle, end)
+
+
+func _hit(found: Dictionary, along: Vector3, is_burst: bool) -> void:
+	var struck := found["collider"] as Node3D
+	var damageable := Damageable.of(struck)
+	if damageable == null:
+		return
+	var hit := CombatHit.new()
+	hit.source = _body
+	hit.point = found["position"]
+	hit.sweep = along
+	hit.knockback = along * 0.15
+	hit.is_weak_point = struck.has_method(&"is_weak_point") and struck.call(&"is_weak_point", hit.point)
+	hit.damage = weapon.shot_damage * (weapon.ultimate_damage_multiplier if is_burst else 1.0)
+	hit.damage *= weapon.weak_point_multiplier if hit.is_weak_point else 1.0
+	hit.daze = weapon.shot_daze
+	hit.impact = 1 if hit.is_weak_point or is_burst else 0
+	hit.hit_stop = 0.02
+	landed.emit(hit, damageable.take(hit))
+
+
+func _advance_reload(delta: float) -> void:
+	_reload_frame += delta * FRAME_RATE * weapon.reload_speed
+	var clip := _animator.clip(weapon.reload_clip)
+	_animator.is_upper_body_busy = true
+	_animator.overlay.show_clip(clip, HOLDING, 0.12)
+	_animator.overlay.time = _reload_frame / FRAME_RATE
+	_animator.overlay.aim_target = 0.0
+	_body.facing = Vector3.ZERO
+	_body.speed_scale = weapon.aim_move_scale
+	_move_magazine()
+	if _reload_frame >= clip.length * FRAME_RATE:
+		_reload_frame = -1.0
+		_animator.is_upper_body_busy = false
+
+
+func _move_magazine() -> void:
+	if _reload_frame >= weapon.magazine_seated:
+		if rounds() < weapon.magazine_size:
+			_rounds[weapon.id] = weapon.magazine_size
+			_model.seat_magazine()
+			magazine_changed.emit(rounds(), weapon.magazine_size)
+			reloaded.emit()
+		return
+	if _reload_frame < weapon.magazine_out:
+		return
+	var is_in_hand := is_magazine_in_hand()
+	_model.set_magazine_visible(is_in_hand)
+	if not is_in_hand and not _did_drop and _model.magazine() != null:
+		_did_drop = true
+		CombatEffects.of(_body).drop(_model.magazine())
+
+
+func is_magazine_in_hand() -> bool:
+	if weapon == null or _reload_frame < weapon.magazine_out or _reload_frame >= weapon.magazine_seated:
+		return false
+	return _reload_frame < weapon.magazine_dropped or _reload_frame >= weapon.magazine_taken
+
+
+func _carry_magazine() -> void:
+	if not is_magazine_in_hand():
+		return
+	var hand := _skeleton.get_bone_global_pose(_skeleton.find_bone(LEFT_HAND))
+	_model.place_magazine(
+		_skeleton.global_transform * hand * _hand_grip * _model.magazine_seat()
+	)

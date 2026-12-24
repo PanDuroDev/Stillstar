@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sword_pulse.glb" id="2_model"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="3_attack"]
+
+[sub_resource type="Resource" id="Combo1"]
+script = ExtResource("3_attack")
+clip = &"Sword_Combo"
+start_frame = 2.0
+end_frame = 33.0
+chain_frame = 20.0
+speed = 1.15
+cuts = PackedVector2Array(11, 18)
+damage = PackedFloat32Array(24)
+daze = PackedFloat32Array(6)
+impact = 1
+knockback = 1.0
+hit_stop = 0.05
+shake = 0.2
+charge_frame = -1.0
+reach_assist = 1.5
+
+[sub_resource type="Resource" id="Combo2"]
+script = ExtResource("3_attack")
+clip = &"Sword_Combo"
+start_frame = 33.0
+end_frame = 63.0
+chain_frame = 50.0
+speed = 1.15
+cuts = PackedVector2Array(39, 48)
+damage = PackedFloat32Array(27)
+daze = PackedFloat32Array(6)
+impact = 1
+knockback = 1.0
+hit_stop = 0.05
+shake = 0.2
+charge_frame = -1.0
+reach_assist = 1.5
+
+[sub_resource type="Resource" id="Combo3"]
+script = ExtResource("3_attack")
+clip = &"Sword_Combo"
+start_frame = 63.0
+end_frame = 150.0
+chain_frame = 104.0
+speed = 1.25
+cuts = PackedVector2Array(86, 97)
+damage = PackedFloat32Array(42)
+daze = PackedFloat32Array(12)
+impact = 2
+knockback = 2.5
+hit_stop = 0.09
+shake = 0.4
+charge_frame = -1.0
+reach_assist = 1.0
+
+[sub_resource type="Resource" id="Heavy"]
+script = ExtResource("3_attack")
+clip = &"Sword_Heavy"
+start_frame = 0.0
+end_frame = 78.0
+chain_frame = 38.0
+speed = 1.0
+cuts = PackedVector2Array(20, 28)
+damage = PackedFloat32Array(62)
+daze = PackedFloat32Array(20)
+impact = 2
+knockback = 3.0
+hit_stop = 0.1
+shake = 0.45
+charge_frame = 14.0
+reach_assist = 2.0
+
+[sub_resource type="Resource" id="Dash"]
+script = ExtResource("3_attack")
+clip = &"Sword_Dash"
+start_frame = 4.0
+end_frame = 80.0
+chain_frame = 34.0
+speed = 1.1
+cuts = PackedVector2Array(14, 23)
+damage = PackedFloat32Array(46)
+daze = PackedFloat32Array(14)
+impact = 1
+knockback = 2.0
+hit_stop = 0.07
+shake = 0.35
+charge_frame = -1.0
+reach_assist = 1.5
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("3_attack")
+clip = &"Sword_Finisher"
+start_frame = 0.0
+end_frame = 112.0
+chain_frame = 82.0
+speed = 1.1
+cuts = PackedVector2Array(52, 61)
+damage = PackedFloat32Array(230)
+daze = PackedFloat32Array(45)
+impact = 2
+knockback = 5.0
+hit_stop = 0.16
+shake = 1.0
+charge_frame = -1.0
+reach_assist = 3.5
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"sword"
+display_name = "Pulse Cutter"
+model = ExtResource("2_model")
+trail_color = Color(0.72, 1, 0.1, 1)
+idle_clip = &"Sword_Idle"
+run_clip = &"Sword_Run"
+blade_start = 0.12
+blade_end = 0.86
+blade_radius = 0.2
+combo = Array[ExtResource("3_attack")]([SubResource("Combo1"), SubResource("Combo2"), SubResource("Combo3")])
+heavy = SubResource("Heavy")
+dash = SubResource("Dash")
+ultimate = SubResource("Ultimate")

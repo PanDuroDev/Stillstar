@@ -1,0 +1,173 @@
+class_name CombatEffects
+extends Node3D
+## Short-lived flashes, sparks, tracers, numbers, and sounds in world space.
+## Any fighter may use it through CombatEffects.of(node).
+
+enum Shape { DISC, STAR, RING, STREAK }
+
+const GROUP := &"combat_effects"
+const GLOW := preload("res://resources/shaders/combat_glow.gdshader")
+const SOUND_FOLDER := "res://assets/audio/combat/%s.wav"
+const VOICES := 12
+const LIME := Color(0.72, 1.0, 0.1)
+const VIOLET := Color(0.55, 0.3, 1.0)
+
+var _materials: Dictionary[String, ShaderMaterial] = {}
+var _sounds: Dictionary[StringName, AudioStream] = {}
+var _voices: Array[AudioStreamPlayer3D] = []
+var _next_voice: int = 0
+var _quad := QuadMesh.new()
+
+
+## Finds the shared effects node, or adds one beside the running scene.
+static func of(node: Node) -> CombatEffects:
+	var tree := node.get_tree()
+	var found := tree.get_first_node_in_group(GROUP) as CombatEffects
+	if found == null:
+		found = CombatEffects.new()
+		found.name = "CombatEffects"
+		found.add_to_group(GROUP)
+		var home: Node = tree.current_scene if tree.current_scene != null else tree.root
+		home.add_child(found)
+	return found
+
+
+func _ready() -> void:
+	top_level = true
+	for _index in range(VOICES):
+		var voice := AudioStreamPlayer3D.new()
+		voice.unit_size = 12.0
+		voice.max_distance = 90.0
+		add_child(voice)
+		_voices.append(voice)
+
+
+func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> void:
+	if not _sounds.has(sound):
+		var path := SOUND_FOLDER % sound
+		_sounds[sound] = load(path) as AudioStream if ResourceLoader.exists(path) else null
+	if _sounds[sound] == null:
+		return
+	var voice := _voices[_next_voice]
+	_next_voice = (_next_voice + 1) % _voices.size()
+	voice.stream = _sounds[sound]
+	voice.global_position = point
+	voice.volume_db = volume_db
+	voice.pitch_scale = randf_range(0.94, 1.06)
+	voice.play()
+
+
+## One flat shape that grows from one size to another while it fades.
+func flash(
+	shape: Shape, point: Vector3, color: Color, from_size: float, to_size: float,
+	seconds: float, roll: float = 0.0
+) -> void:
+	var sheet := _sheet(shape, color, true)
+	add_child(sheet)
+	sheet.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * from_size), point)
+	var tween := sheet.create_tween().set_parallel()
+	tween.tween_property(sheet, ^"scale", Vector3.ONE * to_size, seconds).set_ease(
+		Tween.EASE_OUT
+	).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_method(_set_fade.bind(sheet), 1.0, 0.0, seconds).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(sheet.queue_free)
+	if roll != 0.0:
+		sheet.rotate_z(roll)
+
+
+## A line of light between two points.
+func streak(from: Vector3, to: Vector3, color: Color, width: float, seconds: float) -> void:
+	var length := from.distance_to(to)
+	if length < 0.05:
+		return
+	var sheet := _sheet(Shape.STREAK, color, false)
+	add_child(sheet)
+	var along := from.direction_to(to)
+	var camera := get_viewport().get_camera_3d()
+	var towards := Vector3.UP if camera == null else from.direction_to(camera.global_position)
+	var across := along.cross(towards)
+	if across.length_squared() < 1e-4:
+		across = along.cross(Vector3.RIGHT)
+	across = across.normalized()
+	sheet.global_transform = Transform3D(
+		Basis(across * width, along * length, across.cross(along)), (from + to) * 0.5
+	)
+	var tween := sheet.create_tween()
+	tween.tween_method(_set_fade.bind(sheet), 1.0, 0.0, seconds)
+	tween.tween_callback(sheet.queue_free)
+
+
+## The burst of a blow: a star, a ring, and splinters thrown along the blow.
+func impact(point: Vector3, along: Vector3, color: Color, size: float) -> void:
+	flash(Shape.STAR, point, color.lightened(0.5), size * 0.5, size * 1.5, 0.12)
+	flash(Shape.RING, point, color, size * 0.3, size * 1.9, 0.22)
+	for index in range(6):
+		var scatter := Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))
+		var way := (along.normalized() + scatter * 0.8).normalized()
+		var start := point + way * size * 0.25
+		var tone := color if index % 2 == 0 else VIOLET
+		streak(start, start + way * size * randf_range(0.7, 1.5), tone, 0.05 * size + 0.02, 0.18)
+
+
+func number(point: Vector3, amount: float, color: Color, is_big: bool) -> void:
+	var label := Label3D.new()
+	label.text = str(roundi(amount))
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.fixed_size = true
+	label.pixel_size = 0.0011
+	label.font_size = 58 if is_big else 40
+	label.outline_size = 14
+	label.modulate = color
+	label.outline_modulate = Color(0.06, 0.03, 0.12)
+	label.render_priority = 10
+	label.outline_render_priority = 9
+	add_child(label)
+	var side := Vector3(randf_range(-0.35, 0.35), randf_range(0.0, 0.25), randf_range(-0.35, 0.35))
+	label.global_position = point + side
+	label.scale = Vector3.ONE * 1.6
+	var tween := label.create_tween()
+	tween.tween_property(label, ^"scale", Vector3.ONE, 0.12).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, ^"position:y", label.position.y + 0.55, 0.5)
+	tween.parallel().tween_property(label, ^"modulate:a", 0.0, 0.5).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(label, ^"outline_modulate:a", 0.0, 0.5).set_ease(Tween.EASE_IN)
+	tween.tween_callback(label.queue_free)
+
+
+## Drops a copy of a small part, such as an empty magazine, to the ground below.
+func drop(part: Node3D) -> void:
+	var copy := part.duplicate() as Node3D
+	add_child(copy)
+	copy.global_transform = part.global_transform
+	var start := copy.global_position
+	var query := PhysicsRayQueryParameters3D.create(start, start + Vector3.DOWN * 4.0, 1)
+	var found := get_world_3d().direct_space_state.intersect_ray(query)
+	var floor_height: float = found["position"].y if not found.is_empty() else start.y - 1.0
+	var fall := sqrt(2.0 * maxf(start.y - floor_height, 0.01) / 9.8)
+	var tween := copy.create_tween()
+	tween.tween_property(copy, ^"global_position:y", floor_height + 0.03, fall).set_ease(
+		Tween.EASE_IN
+	).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(copy, ^"rotation:x", copy.rotation.x + 1.4, fall)
+	tween.tween_interval(3.0)
+	tween.tween_callback(copy.queue_free)
+
+
+func _sheet(shape: Shape, color: Color, is_billboard: bool) -> MeshInstance3D:
+	var key := "%d%s%s" % [shape, color.to_html(), is_billboard]
+	if not _materials.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = GLOW
+		material.set_shader_parameter(&"shape", shape)
+		material.set_shader_parameter(&"color", color)
+		material.set_shader_parameter(&"billboard", is_billboard)
+		_materials[key] = material
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = _quad
+	sheet.material_override = _materials[key]
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return sheet
+
+
+func _set_fade(value: float, sheet: MeshInstance3D) -> void:
+	sheet.set_instance_shader_parameter(&"fade", value)

@@ -13,7 +13,17 @@ extends CharacterBody3D
 
 ## The swim stroke lies flat, so the body is raised to keep the back at the surface.
 const SWIM_STROKE_LIFT := 0.3
+## How fast attacks and dodges turn the character.
+const ACTION_TURN_SPEED := 26.0
 
+## While set, the character faces this way instead of where it walks.
+var facing := Vector3.ZERO
+## Slows walking, for example while aiming.
+var speed_scale: float = 1.0
+
+var _is_driven: bool = false
+var _drive_velocity := Vector3.ZERO
+var _drive_facing := Vector3.ZERO
 var _capsule_shape: CapsuleShape3D
 var _current_height: float = 1.8
 var _is_crouched: bool = false
@@ -142,6 +152,34 @@ func is_swimming() -> bool:
 	return _is_swimming
 
 
+## An action such as an attack or a dodge moves the body for the next physics tick.
+## Walking and jumping wait until nothing drives it. A direction turns the character fast.
+func drive(horizontal_velocity: Vector3, direction := Vector3.ZERO) -> void:
+	_is_driven = true
+	_drive_velocity = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
+	_drive_facing = direction
+
+
+## The movement the player asks for, relative to the camera; at most one metre long.
+func wish_direction() -> Vector3:
+	var move_input := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	var movement_basis := (
+		_camera_rig.get_movement_basis()
+		if _camera_rig != null
+		else Basis(Vector3.UP, global_rotation.y)
+	)
+	return movement_basis * Vector3(move_input.x, 0.0, move_input.y)
+
+
+## Where the visible character looks, level with the ground.
+func facing_direction() -> Vector3:
+	return -_visual_root.global_basis.z
+
+
+func respawn() -> void:
+	_place_at_spawn()
+
+
 ## Depth of the player's feet below the highest water surface here; negative when dry.
 func _water_depth() -> float:
 	return WaterSurface.highest_level_at(get_tree(), global_position) - global_position.y
@@ -155,31 +193,24 @@ func _physics_process(delta: float) -> void:
 	_update_crouch_state()
 	_update_capsule_height(delta)
 
-	var move_input := Input.get_vector(
-		"move_left",
-		"move_right",
-		"move_forward",
-		"move_backward"
-	)
-	var movement_basis := (
-		_camera_rig.get_movement_basis()
-		if _camera_rig != null
-		else Basis(Vector3.UP, global_rotation.y)
-	)
-	var wish_direction := movement_basis * Vector3(move_input.x, 0.0, move_input.y)
+	var is_driven := _is_driven
+	_is_driven = false
+	var wish := Vector3.ZERO if is_driven else wish_direction()
 	var is_sprinting := Input.is_action_pressed("sprint") and not _is_crouched
-	var target_speed := movement_config.speed_for(_is_crouched, is_sprinting)
+	var target_speed := movement_config.speed_for(_is_crouched, is_sprinting) * speed_scale
 	if _is_swimming:
 		target_speed = movement_config.swim_speed
 	var horizontal_velocity := calculate_horizontal_velocity(
 		velocity,
-		wish_direction,
+		wish,
 		target_speed,
 		movement_config.acceleration,
 		movement_config.deceleration,
 		delta,
 		1.0 if is_on_floor() else movement_config.air_control
 	)
+	if is_driven:
+		horizontal_velocity = _drive_velocity
 
 	_coyote_time_left = decay_timer(_coyote_time_left, delta)
 	if is_on_floor():
@@ -188,7 +219,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_left = movement_config.jump_buffer_time
 	var jump_requested := resolve_jump_requested(
-		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched or _is_swimming
+		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched or _is_swimming or is_driven
 	)
 	if jump_requested:
 		_jump_buffer_left = 0.0
@@ -224,12 +255,17 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_water_rings(water_depth)
-	var is_stroking := _is_swimming and wish_direction.length_squared() > 0.001
+	var is_stroking := _is_swimming and wish.length_squared() > 0.001
 	_visual_root.position.y = move_toward(
 		_visual_root.position.y, SWIM_STROKE_LIFT if is_stroking else 0.0, delta
 	)
-	if wish_direction.length_squared() > 0.001:
-		face_direction(wish_direction, delta)
+	if is_driven:
+		if _drive_facing.length_squared() > 0.001:
+			face_direction(_drive_facing, delta, ACTION_TURN_SPEED)
+	elif facing.length_squared() > 0.001:
+		face_direction(facing, delta)
+	elif wish.length_squared() > 0.001:
+		face_direction(wish, delta)
 
 
 ## Tells the water shader where to draw rings: around a body that crosses the surface.
@@ -247,11 +283,11 @@ func _update_water_rings(water_depth: float) -> void:
 
 
 ## Turns the visible character towards a direction without rotating the body.
-func face_direction(direction: Vector3, delta: float) -> void:
+func face_direction(direction: Vector3, delta: float, turn_speed: float = 0.0) -> void:
 	_visual_root.rotation.y = lerp_angle(
 		_visual_root.rotation.y,
 		atan2(-direction.x, -direction.z),
-		1.0 - exp(-movement_config.rotation_speed * delta)
+		1.0 - exp(-(turn_speed if turn_speed > 0.0 else movement_config.rotation_speed) * delta)
 	)
 
 

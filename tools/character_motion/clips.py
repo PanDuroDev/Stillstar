@@ -398,5 +398,18 @@ def rifle(lib):
     return made
 
 
+def reactions(lib):
+    """A low rush on both feet, a flinch, and a fall."""
+    rush = lib["Shield_Dash"]
+    length = len(rush) - 1
+    dodge = mv.retime(rush, (0, length * 0.11), (16, length * 0.42), (30, length * 0.62))
+    return [
+        clip("Dodge", mv.gaze(dodge, 6), note="Low rush; the game sets its distance"),
+        clip("Hit", mv.gaze(lib["Hit_Chest"], 4), note="Short flinch"),
+        clip("Death", lib["Death01"], note="Falls on the back"),
+    ]
+
+
 def build(lib):
-    return movement(lib) + unarmed(lib) + sword(lib) + greatsword(lib) + spear(lib) + pistol(lib) + rifle(lib)
+    """The clips the game uses. The unarmed and spear recipes are kept but not built."""
+    return movement(lib) + reactions(lib) + sword(lib) + greatsword(lib) + pistol(lib) + rifle(lib)

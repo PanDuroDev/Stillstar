@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://assets/weapons/pistol_pulse.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"pistol"
+display_name = "Pulse Box"
+model = ExtResource("2_model")
+trail_color = Color(0.72, 1, 0.1, 1)
+idle_clip = &"Pistol_Idle"
+run_clip = &"Pistol_Run"
+muzzle = Vector3(0, 0.23, 0.075)
+magazine_size = 12
+is_automatic = false
+shot_interval = 0.24
+shot_damage = 22.0
+shot_daze = 4.0
+weak_point_multiplier = 2.0
+shot_range = 70.0
+hip_spread = 1.2
+aim_spread = 0.1
+spread_per_shot = 0.7
+maximum_added_spread = 2.5
+recoil = 1.1
+aim_clip = &"Pistol_Idle"
+aim_frame = 0.0
+fire_clip = &"Pistol_Fire"
+fire_frames = PackedFloat32Array(2, 22, 42)
+reload_clip = &"Pistol_Reload"
+reload_speed = 1.5
+magazine_out = 14.0
+magazine_dropped = 14.0
+magazine_taken = 33.0
+magazine_seated = 70.0
+ultimate_shots = 10
+ultimate_interval = 0.1
+ultimate_damage_multiplier = 1.6
+aim_move_scale = 0.7

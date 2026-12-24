@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://assets/weapons/rifle_pulse.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"rifle"
+display_name = "Pulse Rail"
+model = ExtResource("2_model")
+trail_color = Color(0.72, 1, 0.1, 1)
+idle_clip = &"Rifle_Idle"
+run_clip = &"Rifle_Run"
+muzzle = Vector3(0, 0.65, 0.073)
+magazine_size = 30
+is_automatic = true
+shot_interval = 0.1
+shot_damage = 11.0
+shot_daze = 1.6
+weak_point_multiplier = 1.6
+shot_range = 110.0
+hip_spread = 1.8
+aim_spread = 0.35
+spread_per_shot = 0.8
+maximum_added_spread = 2.6
+recoil = 0.38
+aim_clip = &"Rifle_Fire"
+aim_frame = 28.0
+fire_clip = &"Rifle_Fire"
+fire_frames = PackedFloat32Array(30, 36, 42, 48, 54, 60)
+reload_clip = &"Rifle_Reload"
+reload_speed = 1.4
+magazine_out = 26.0
+magazine_dropped = 38.0
+magazine_taken = 55.0
+magazine_seated = 84.0
+ultimate_shots = 30
+ultimate_interval = 0.05
+ultimate_damage_multiplier = 1.5
+aim_move_scale = 0.6

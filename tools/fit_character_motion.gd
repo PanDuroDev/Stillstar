@@ -4,11 +4,16 @@ extends "res://tools/build_character_assets.gd"
 ## godot --headless --path . --script res://tools/fit_character_motion.gd -- output.scn
 ##
 ## The output is the character with the new animations and a "Weapon" bone in its right hand.
+## Attacks and other clips that travel keep their path as "travel" metadata, one point per
+## 1/60 s, instead of moving the hips, so the game can move the body with it.
 
 const HAND_MADE := "res://.asset_cache/character/motion.glb"
 const DETAILS := "res://.asset_cache/character/motion.json"
 const CHARACTER := OUTPUT + "/anime_girl.scn"
 const WEAPON := "Weapon"
+## Hip sway shorter than this many frames stays in the clip.
+const SWAY_FRAMES := 8
+const TRAVEL_THRESHOLD := 0.25
 
 
 func _initialize() -> void:
@@ -45,6 +50,8 @@ func _initialize() -> void:
 	var library := AnimationLibrary.new()
 	for name: String in details:
 		var fitted := _fit_animation(player.get_animation(name), source, skeleton, map, constraints, 1.0)
+		if not details[name]["loop"]:
+			_extract_travel(fitted)
 		fitted.optimize(0.002, 0.002, 4)
 		fitted.loop_mode = Animation.LOOP_LINEAR if details[name]["loop"] else Animation.LOOP_NONE
 		library.add_animation(name, fitted)
@@ -79,6 +86,31 @@ func _add_weapon_bone(skeleton: Skeleton3D, source: Skeleton3D) -> void:
 	var above := skeleton.get_bone_global_rest(hand)
 	skeleton.set_bone_rest(bone, above.affine_inverse() * Transform3D(Basis.IDENTITY, place))
 	skeleton.reset_bone_pose(bone)
+
+
+## Moves the hips' smoothed path over the ground from the hip track to metadata.
+func _extract_travel(animation: Animation) -> void:
+	var track := animation.find_track(^"Skeleton3D:J_Bip_C_Hips", Animation.TYPE_POSITION_3D)
+	var count := animation.track_get_key_count(track)
+	var path := PackedVector3Array()
+	for key in range(count):
+		path.append(animation.track_get_key_value(track, key))
+	if Vector2(path[-1].x - path[0].x, path[-1].z - path[0].z).length() < TRAVEL_THRESHOLD:
+		return
+	var travel := PackedVector2Array()
+	for key in range(count):
+		# The window shrinks at the ends, so the clip starts and stops exactly on its path.
+		var reach := mini(SWAY_FRAMES, mini(key, count - 1 - key))
+		var sum := Vector3.ZERO
+		for near in range(key - reach, key + reach + 1):
+			sum += path[near]
+		var middle := sum / (2 * reach + 1) - path[0]
+		travel.append(Vector2(middle.x, middle.z))
+	for key in range(count):
+		animation.track_set_key_value(
+			track, key, path[key] - Vector3(travel[key].x, 0.0, travel[key].y)
+		)
+	animation.set_meta("travel", travel)
 
 
 ## Fast strikes need every frame that Blender baked.

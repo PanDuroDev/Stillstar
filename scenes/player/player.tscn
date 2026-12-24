@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_controller"]
 [ext_resource type="Resource" path="res://resources/player/default_player_movement.tres" id="2_movement"]
@@ -8,6 +8,16 @@
 [ext_resource type="PackedScene" path="res://assets/characters/anime_girl/anime_girl.scn" id="6_character"]
 [ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="8_animator"]
 [ext_resource type="Script" path="res://scripts/player/fly_mode.gd" id="9_fly_mode"]
+[ext_resource type="Script" path="res://scripts/combat/player_combat.gd" id="10_combat"]
+[ext_resource type="Script" path="res://scripts/combat/melee_strike.gd" id="11_strike"]
+[ext_resource type="Script" path="res://scripts/combat/gunplay.gd" id="12_gunplay"]
+[ext_resource type="Script" path="res://scripts/combat/damageable.gd" id="13_damageable"]
+[ext_resource type="Script" path="res://scripts/combat/combat_hud.gd" id="14_hud"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="15_weapon"]
+[ext_resource type="Resource" path="res://resources/combat/sword.tres" id="16_sword"]
+[ext_resource type="Resource" path="res://resources/combat/greatsword.tres" id="17_greatsword"]
+[ext_resource type="Resource" path="res://resources/combat/pistol.tres" id="18_pistol"]
+[ext_resource type="Resource" path="res://resources/combat/rifle.tres" id="19_rifle"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
 radius = 0.35
@@ -16,9 +26,9 @@ height = 1.8
 [sub_resource type="SphereShape3D" id="CameraCollisionShape"]
 radius = 0.2
 
-[node name="Player" type="CharacterBody3D"]
+[node name="Player" type="CharacterBody3D" groups=["player"]]
 collision_layer = 1
-collision_mask = 1
+collision_mask = 5
 floor_max_angle = 0.837758
 floor_snap_length = 0.35
 floor_constant_speed = true
@@ -43,6 +53,22 @@ script = ExtResource("8_animator")
 
 [node name="FlyMode" type="Node" parent="."]
 script = ExtResource("9_fly_mode")
+
+[node name="Damageable" type="Node" parent="."]
+script = ExtResource("13_damageable")
+
+[node name="Combat" type="Node" parent="."]
+script = ExtResource("10_combat")
+weapons = Array[ExtResource("15_weapon")]([ExtResource("16_sword"), ExtResource("17_greatsword"), ExtResource("18_pistol"), ExtResource("19_rifle")])
+
+[node name="MeleeStrike" type="Node" parent="Combat"]
+script = ExtResource("11_strike")
+
+[node name="Gunplay" type="Node" parent="Combat"]
+script = ExtResource("12_gunplay")
+
+[node name="CombatHud" type="CanvasLayer" parent="."]
+script = ExtResource("14_hud")
 
 [node name="CameraRig" type="Node3D" parent="."]
 top_level = true

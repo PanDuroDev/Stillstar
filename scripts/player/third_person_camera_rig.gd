@@ -17,7 +17,34 @@ extends Node3D
 ## Right-stick orbit speed at full deflection, in degrees per second.
 @export_range(30.0, 360.0, 5.0) var stick_look_speed_degrees: float = 150.0
 
+@export_group("Combat view")
+## Shoulder offset, distance, and field of view while aiming a gun.
+@export var aim_shoulder: Vector3 = Vector3(0.55, 0.12, 0.0)
+@export_range(1.0, 5.0, 0.1) var aim_distance: float = 2.2
+@export_range(20.0, 90.0, 1.0) var aim_fov: float = 52.0
+@export_range(0.1, 1.0, 0.05) var aim_sensitivity: float = 0.6
+
+const AIM_BLEND_SPEED := 7.0
+const LOCK_TURN_SPEED := 7.0
+const LOCK_PITCH := -14.0
+const SHAKE_SIZE := 0.09
+const SHAKE_FADE := 3.2
+
 @onready var _phantom_camera: Node3D = $PhantomCamera3D
+@onready var _camera: Camera3D = $Camera3D
+
+var is_aiming: bool = false
+## With a gun out the view moves aside, so the crosshair does not sit on the character.
+var is_gun_out: bool = false
+## The camera keeps this target ahead of the player until it is cleared.
+var lock_target: Node3D
+
+var _aim_blend: float = 0.0
+var _side_blend: float = 0.0
+var _shake: float = 0.0
+var _recoil_left: float = 0.0
+var _base_offset := Vector3(0.0, 1.4, 0.0)
+var _base_fov: float = 70.0
 
 var _yaw: float = 0.0
 var _pitch: float = -12.0
@@ -44,6 +71,8 @@ static func step_zoom_distance(
 
 func _ready() -> void:
 	_follow_target = get_node_or_null(target_path) as Node3D
+	_base_offset = _phantom_camera.get("follow_offset")
+	_base_fov = _camera.fov
 	_yaw = _behind_target_yaw()
 	_pitch = clamp_pitch_degrees(default_pitch_degrees, minimum_pitch_degrees, maximum_pitch_degrees)
 	_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
@@ -89,9 +118,54 @@ func _process(delta: float) -> void:
 		_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
 		_apply_orbit_rotation()
 	_applied_distance = move_toward(_applied_distance, _target_distance, zoom_speed * delta)
+	_update_lock(delta)
+	_update_combat_view(delta)
 	_apply_follow_target()
 	_apply_spring()
 	_apply_orbit_rotation()
+
+
+## Lifts the view like a gun's kick; the player pulls it back down.
+func add_recoil(degrees: float) -> void:
+	_recoil_left += degrees
+
+
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, clampf(strength, 0.0, 1.0))
+
+
+## The line through the middle of the screen: origin and direction.
+func aim_ray() -> Array[Vector3]:
+	return [_camera.global_position, -_camera.global_basis.z]
+
+
+func _update_lock(delta: float) -> void:
+	if not is_instance_valid(lock_target) or _follow_target == null:
+		lock_target = null
+		return
+	var towards := lock_target.global_position - _follow_target.global_position
+	if Vector2(towards.x, towards.z).length() < 0.5:
+		return
+	var weight := 1.0 - exp(-LOCK_TURN_SPEED * delta)
+	var wanted := rad_to_deg(atan2(-towards.x, -towards.z))
+	_yaw += wrapf(wanted - _yaw, -180.0, 180.0) * weight
+	_pitch = lerpf(_pitch, LOCK_PITCH, weight * 0.5)
+
+
+func _update_combat_view(delta: float) -> void:
+	_aim_blend = move_toward(_aim_blend, 1.0 if is_aiming else 0.0, AIM_BLEND_SPEED * delta)
+	_side_blend = move_toward(_side_blend, 1.0 if is_gun_out else 0.0, AIM_BLEND_SPEED * 0.5 * delta)
+	var weight := smoothstep(0.0, 1.0, _aim_blend)
+	var side := smoothstep(0.0, 1.0, _side_blend)
+	_phantom_camera.set("follow_offset", _base_offset + get_movement_basis() * aim_shoulder * side)
+	_phantom_camera.set("fov", lerpf(_base_fov, aim_fov, weight))
+	var kick := minf(_recoil_left, maxf(_recoil_left, 0.4) * 18.0 * delta)
+	_recoil_left -= kick
+	_pitch = clamp_pitch_degrees(_pitch + kick, minimum_pitch_degrees, maximum_pitch_degrees)
+	_shake = move_toward(_shake, 0.0, SHAKE_FADE * delta)
+	var size := _shake * _shake * SHAKE_SIZE * 4.0
+	_camera.h_offset = randf_range(-size, size)
+	_camera.v_offset = randf_range(-size, size)
 
 
 ## The player body never rotates; its VisualRoot turns to face movement, so
@@ -138,9 +212,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		_yaw -= rad_to_deg(motion.relative.x * mouse_sensitivity)
+		var sensitivity := mouse_sensitivity * (aim_sensitivity if is_aiming else 1.0)
+		_yaw -= rad_to_deg(motion.relative.x * sensitivity)
 		_pitch = clamp_pitch_degrees(
-			_pitch - rad_to_deg(motion.relative.y * mouse_sensitivity),
+			_pitch - rad_to_deg(motion.relative.y * sensitivity),
 			minimum_pitch_degrees,
 			maximum_pitch_degrees
 		)
@@ -172,4 +247,5 @@ func _apply_orbit_rotation() -> void:
 func _apply_spring() -> void:
 	if _phantom_camera == null or _phantom_camera.get("_follow_third_person_shape_cast") == null:
 		return
-	_phantom_camera.call("set_spring_length", _applied_distance)
+	var distance := lerpf(_applied_distance, aim_distance, smoothstep(0.0, 1.0, _aim_blend))
+	_phantom_camera.call("set_spring_length", distance)

@@ -10,7 +10,7 @@
 - scenes/world/world.tscn owns the Actors container and PlayerSpawnPoint. Player actors are not children of region scenes.
 - The player reads the rendered spawn surface elevation with Terrain3DData.get_surface_height(). The scene does not hard-code a terrain height.
 
-Keep the controller and camera replaceable independently. Do not add combat, health, inventory, quests, NPCs, progression, multiplayer, save/load, or a complex animation framework in this milestone.
+Keep the controller and camera replaceable independently. Combat is separate and described in docs/combat.md. Do not add inventory, quests, NPCs, progression, multiplayer, save/load, or a complex animation framework in this milestone.
 
 ## Validation Meadow Terrain Integration
 
@@ -127,9 +127,9 @@ Run the project in the exact Godot 4.8 desktop build used for development and re
 
 Record automated and manual results separately. Do not describe headless checks as manual gameplay verification.
 
-## Weapon and attack animations (awaiting review)
+## Animations
 
-tools/character_motion/ builds 37 animations in Blender: the ten the game uses now with small corrections, and ready poses, runs, and attacks for bare hands, a sword, a greatsword, a spear, a pistol, and a rifle. The game does not use them yet, and no combat behavior exists.
+tools/character_motion/ builds the game's 32 animations in Blender: movement, a dodge, a flinch, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle. The recipes for bare hands and a spear are kept but not built.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 
@@ -139,9 +139,9 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - moves.py also keeps weapons and free hands out of the trunk and legs, and returns a weapon to its guard on an arc in front of the body. The build stops if a sword or greatsword meets its target with anything but its edge.
 - clips.py is the list of recipes, one per clip.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
-- weapon_designs.py builds twelve original anime-style designs (four weapons in three styles) with the same grips, magazines, and reach, so the clips fit them unchanged. They are looks only; the game does not load them.
+- weapon_designs.py builds twelve original anime-style designs (four weapons in three styles) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
 
 tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
 
-The attacks move the hips forward as root motion, which a future controller must consume. motion.json, written beside the output, lists each clip's impact frames. For reloads it also lists the frames when the magazine leaves the gun, is taken from the hip, and is seated; the pistol and rifle files keep the magazine as a separate object.
+The attacks move the hips forward as root motion. The fitting tool stores that path beside the clip, and combat drives the body along it. motion.json, written beside the output, lists each clip's impact frames. For reloads it also lists the frames when the magazine leaves the gun, is taken from the hip, and is seated; the pistol and rifle files keep the magazine as a separate object.
