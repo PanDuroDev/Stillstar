@@ -36,6 +36,14 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | reload | R / Y | Reload the gun |
 | lock_on | Middle Mouse Button / D-pad left | Keep the camera on a target |
 
+## Weather and Time
+
+| Action | Default binding | Intended use |
+|---|---|---|
+| skip_time | T | Debug builds only: let three hours of the day run by |
+| next_weather | Y | Debug builds only: the next weather of the climate around the camera |
+| next_season | U | Debug builds only: run on to the middle of the next season |
+
 ## Menus and World Navigation
 
 | Action | Default binding | Intended use |

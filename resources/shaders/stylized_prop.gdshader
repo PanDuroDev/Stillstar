@@ -4,6 +4,8 @@ shader_type spatial;
 // two paints, worn edges in UV2.y catch the light, and up-facing surfaces can carry a cap of moss, snow, or sand.
 render_mode specular_disabled;
 
+#include "climate.gdshaderinc"
+
 uniform sampler2D detail_texture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 dark_color : source_color = vec3(0.35, 0.37, 0.45);
 uniform vec3 light_color : source_color = vec3(0.72, 0.73, 0.76);
@@ -21,11 +23,17 @@ uniform vec3 shade_tint : source_color = vec3(0.75, 0.8, 0.95);
 varying vec3 v_world_normal;
 varying vec3 v_model_normal;
 varying vec3 v_model_position;
+varying vec3 v_world;
+// Snow, wet, thirst, and thaw.
+varying vec4 v_state;
 
 void vertex() {
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_model_normal = NORMAL;
 	v_model_position = VERTEX;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	Climate here = climate_at(v_world);
+	v_state = vec4(here.snow, here.wet, max(here.dry, season_share.z * 0.6), here.thaw);
 }
 
 float detail_tone(vec2 uv) {
@@ -50,7 +58,18 @@ void fragment() {
 	// Strokes break the edge light up, so it never reads as an outline.
 	float edge = smoothstep(0.3, 0.55, UV2.y + (detail - 0.5) * 1.1) * edge_strength;
 	paint = mix(paint, edge_color, edge);
-	ALBEDO = mix(paint, top_color * (0.88 + detail * 0.24), top * step(0.001, top_coverage));
+	// Moss browns where the grass does.
+	vec3 cap = mix(top_color, vec3(0.52, 0.40, 0.16), v_state.z * step(top_color.b, top_color.g * 0.8));
+	paint = mix(paint, cap * (0.88 + detail * 0.24), top * step(0.001, top_coverage));
+	if (v_state.x > 0.01) {
+		float reach = v_world_normal.y + (detail - 0.5) * 0.5 + (climate_blotch(v_world.xz * 0.7) - 0.5) * 0.35;
+		paint = mix(paint, SNOW_LIT * (0.9 + detail * 0.12), smoothstep(1.28 - v_state.x, 1.40 - v_state.x, reach));
+	}
+	ALBEDO = soaked(paint, v_state.y * 0.8);
+	if (v_state.y > 0.01) {
+		float glance = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		EMISSION = sky_mirror.rgb * glance * v_state.y * 0.3 * smoothstep(0.1, 0.7, v_world_normal.y);
+	}
 	ROUGHNESS = 1.0;
 }
 

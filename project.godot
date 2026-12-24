@@ -102,6 +102,18 @@ pause_game={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6,"pressed":true)]
 }
+skip_time={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":84)]
+}
+next_weather={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":89)]
+}
+next_season={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":85)]
+}
 open_inventory={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":73)]
@@ -165,4 +177,32 @@ enabled=PackedStringArray("res://addons/world_region_builder/plugin.cfg", "res:/
 water_swimmer={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
+}
+climate_map={
+"type": "sampler2D",
+"value": "res://resources/terrain/validation_meadow/climate_map.res"
+}
+climate_wet={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+climate_fresh_snow={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+season_share={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+weather_now={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+sky_tint={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+sky_mirror={
+"type": "vec4",
+"value": Vector4(0.39, 0.75, 0.96, 1)
 }

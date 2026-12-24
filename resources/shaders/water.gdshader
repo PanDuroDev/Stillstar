@@ -7,12 +7,12 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
 
 #include "water_pattern.gdshaderinc"
 #include "falling_water.gdshaderinc"
+#include "climate.gdshaderinc"
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec3 shallow_color : source_color = vec3(0.36, 0.82, 0.85);
 uniform vec3 deep_color : source_color = vec3(0.05, 0.33, 0.62);
-uniform vec3 sky_color : source_color = vec3(0.66, 0.88, 0.98);
 uniform vec3 foam_color : source_color = vec3(0.97, 1.0, 1.0);
 // Share of red, green, and blue light lost per metre of water.
 uniform vec3 absorption = vec3(0.42, 0.13, 0.09);
@@ -72,6 +72,13 @@ float fall_foam(vec2 place, float level) {
 }
 
 void fragment() {
+	// The hour's light on the water's own colours.
+	vec3 shallow_lit = shallow_color * sky_tint.rgb;
+	vec3 deep_lit = deep_color * sky_tint.rgb;
+	vec3 foam_lit = foam_color * sky_tint.rgb;
+	vec3 fall_foam_lit = fall_foam_color * sky_tint.rgb;
+	vec3 fall_water_lit = fall_water_color * sky_tint.rgb;
+	vec3 sky_color = sky_mirror.rgb;
 	// Streaks stay as wide as the fall where the river narrows towards it.
 	float falling = flows_along_uv ? COLOR.r * (1.0 - smoothstep(7.8, 8.8, abs(UV.x))) : 0.0;
 	// Grows over the last metres of level water and is full at the lip.
@@ -101,6 +108,12 @@ void fragment() {
 		ripple += from_swimmer / max(swimmer_distance, 0.1) * ring * 2.5;
 	}
 
+	// Raindrops draw rings close by, on water that lies level.
+	float drops = 0.0;
+	if (weather_now.x > 0.01 && distance_to_camera < 45.0 && falling < 0.1) {
+		drops = rain_rings(v_world.xz, TIME, weather_now.x) * smoothstep(45.0, 18.0, distance_to_camera);
+	}
+
 	vec3 bed = world_behind(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
 	vec3 water;
 	float cover = 1.0;
@@ -110,9 +123,9 @@ void fragment() {
 		float window = smoothstep(0.45, 0.72, facing + ripple.x * 0.05);
 		vec2 bent_uv = SCREEN_UV + ripple * 0.012 / (1.0 + distance_to_camera * 0.06);
 		vec3 above = mix(texture(screen_texture, bent_uv).rgb, sky_color, 0.35);
-		water = mix(mix(deep_color, shallow_color, 0.45), above, window);
-		water = mix(water, foam_color, (1.0 - smoothstep(0.0, 0.12, border)) * near * 0.4);
-		water = mix(water, fall_foam_color, fall_foam(v_world.xz, v_world.y) * 0.75);
+		water = mix(mix(deep_lit, shallow_lit, 0.45), above, window);
+		water = mix(water, foam_lit, (1.0 - smoothstep(0.0, 0.12, border)) * near * 0.4);
+		water = mix(water, fall_foam_lit, fall_foam(v_world.xz, v_world.y) * 0.75);
 	} else {
 		float depth = max(v_world.y - bed.y, 0.0);
 		// Past the lip there is no bed, only the valley far below, which is not deep water.
@@ -145,10 +158,11 @@ void fragment() {
 		float deep = smoothstep(0.0, depth_range, depth);
 		behind += behind * caustics(bed, TIME) * near * smoothstep(0.1, 0.6, depth) * 0.45;
 		// Light scattered by the water itself lifts everything in it, shadows included.
-		vec3 body = mix(mix(shallow_color, deep_color, deep), fall_water_color, lip * 0.45);
+		vec3 body = mix(mix(shallow_lit, deep_lit, deep), fall_water_lit, lip * 0.45);
 		water = mix(body, behind, clear * mix(0.9, 0.72, smoothstep(0.0, 1.5, depth)) * (1.0 - max(lip * 0.9, open)));
 		water = mix(water, sky_color, pow(1.0 - facing, 4.0) * 0.6);
-		water = mix(water, foam_color, lines * mix(0.34, 0.14, deep));
+		water = mix(water, foam_lit, drops * 0.4);
+		water = mix(water, foam_lit, lines * mix(0.34, 0.14, deep));
 
 		// Wide foam belongs on beaches; a body standing in the water only gets a thin line.
 		vec3 slope = cross(dFdx(bed), dFdy(bed));
@@ -157,9 +171,9 @@ void fragment() {
 		float shore = depth + wobble * 0.02 - (1.0 - smoothstep(0.0, 0.3, border)) * 0.04;
 		float foam = mix(1.0 - smoothstep(0.015, 0.03, depth), 1.0 - smoothstep(0.05, 0.08, shore), beach);
 		foam = max(foam, smoothstep(0.6, 0.8, ring - (1.0 - smoothstep(0.0, 0.25, border)) * 0.4) * 0.35);
-		water = mix(water, foam_color, foam * 0.9);
+		water = mix(water, foam_lit, foam * 0.9);
 		// The same white as the foot of the fall, so the two run into each other.
-		water = mix(water, fall_foam_color, fall_foam(v_world.xz, v_world.y));
+		water = mix(water, fall_foam_lit, fall_foam(v_world.xz, v_world.y));
 		cover = smoothstep(0.0, 0.05, depth);
 	}
 
@@ -177,9 +191,9 @@ void fragment() {
 		float at_bank = smoothstep(0.1, 0.45, falling) * (1.0 - sheet);
 		float past_bank = abs(UV.x) - 6.7 + churn * 0.9;
 		float bank = smoothstep(0.0, 0.1, past_bank + 0.45) * at_bank;
-		water = mix(water, fall_color(streaks + 0.06), sheet);
-		water = mix(water, fall_foam_color, max(max(threads * smoothstep(0.04, 0.4, falling) * 0.85, crest * 0.9), bank));
-		water = mix(water, fall_foam_color, fall_breakup(UV2.x, streaks) * step(0.5, falling));
+		water = mix(water, fall_color(streaks + 0.06) * sky_tint.rgb, sheet);
+		water = mix(water, fall_foam_lit, max(max(threads * smoothstep(0.04, 0.4, falling) * 0.85, crest * 0.9), bank));
+		water = mix(water, fall_foam_lit, fall_breakup(UV2.x, streaks) * step(0.5, falling));
 		cover = mix(cover, 1.0, smoothstep(0.5, 0.8, falling)) * (1.0 - smoothstep(0.0, 0.1, past_bank) * at_bank);
 		// Below the pool only wisps remain.
 		cover *= smoothstep(-0.5, -0.05, UV2.x);

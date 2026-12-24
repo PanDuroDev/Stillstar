@@ -2,7 +2,16 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, specular_disabled;
 // Shared foliage shader: wind sway, painted colour palettes, colour patches
 // across the meadow, and soft two-tone lighting. Used by the procedural grass and tree leaves and by the
-// Poly Haven grass, fern, flower, and shrub models.
+// Poly Haven grass, fern, flower, and shrub models. Seasons, drought, frost, and rain repaint it.
+
+#include "climate.gdshaderinc"
+
+const int LOW = 0;
+const int LEAF_TREE = 1;
+const int EVERGREEN = 2;
+const int SNOW_CLAD = 3;
+const int FLOWER = 4;
+const int PALM = 5;
 
 group_uniforms surface;
 uniform bool use_albedo_texture = false;
@@ -28,6 +37,9 @@ uniform vec3 shade_tint : source_color = vec3(0.60, 0.74, 0.88);
 // Keep authored normals on back faces, so crowns and grass shade as one volume.
 uniform bool volume_normals = true;
 uniform float color_variation : hint_range(0.0, 0.5) = 0.12;
+// How the plant lives through the year: grass and shrubs, trees that drop their leaves,
+// evergreens, evergreens painted under snow, flowers, and palms.
+uniform int season_kind : hint_range(0, 5) = 0;
 
 group_uniforms wind;
 // Sway amplitude in metres at the reference height.
@@ -42,6 +54,11 @@ uniform float flutter = 0.0;
 varying float v_tip;
 varying float v_height;
 varying vec3 v_instance_tint;
+// Colour that season and drought give the leaves, with its strength.
+varying vec4 v_turned;
+// Snow, wet, upward facing, and leaves lost.
+varying vec4 v_state;
+varying vec3 v_model;
 
 float patch_noise(vec2 p) {
 	return sin(p.x * 0.11 + sin(p.y * 0.07) * 2.0) * sin(p.y * 0.13 + sin(p.x * 0.05) * 2.0);
@@ -55,25 +72,61 @@ float hash12(vec2 p) {
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	float phase = hash12(origin.xz) * 6.2831;
+	float chance = hash12(origin.xz);
+	float phase = chance * 6.2831;
+	float gale = 1.0 + weather_now.z * 1.6;
 	float height_factor = clamp(VERTEX.y / max(sway_height, 0.001), 0.0, 1.5);
 	height_factor *= height_factor;
 	vec3 world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float gust = sin(TIME * wind_speed * 0.37 + dot(origin.xz, vec2(0.031, 0.027))) * 0.5 + 0.5;
 	float sway = sin(TIME * wind_speed + phase + dot(world_vertex.xz, wind_direction) * 0.35);
 	vec2 dir = normalize(wind_direction);
-	vec3 offset = vec3(dir.x, 0.0, dir.y) * (sway * 0.6 + 0.4) * wind_strength * (0.5 + gust) * height_factor;
+	vec3 offset = vec3(dir.x, 0.0, dir.y) * (sway * 0.6 + 0.4) * wind_strength * (0.5 + gust) * height_factor * gale;
 	offset += vec3(
 		sin(TIME * 7.3 + world_vertex.x * 3.1 + phase),
 		sin(TIME * 6.1 + world_vertex.z * 2.7) * 0.5,
 		cos(TIME * 6.7 + world_vertex.y * 3.3 + phase)
-	) * flutter * height_factor;
+	) * flutter * height_factor * gale;
 	// Convert the world-space offset back into model space.
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(offset, 0.0)).xyz;
 	v_tip = COLOR.r;
 	v_height = clamp(VERTEX.y / max(sway_height, 0.001), 0.0, 1.0);
 	float tint = (hash12(origin.xz * 1.7) - 0.5) * 0.5 + patch_noise(origin.xz) * 0.5;
 	v_instance_tint = vec3(1.0 + tint * color_variation, 1.0 + tint * color_variation * 0.4, 1.0 - tint * color_variation);
+
+	Climate here = climate_at(origin);
+	v_model = VERTEX;
+	v_state = vec4(here.snow, here.wet, normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y, 0.0);
+	v_turned = vec4(1.0);
+	// Neighbours turn one after the other, never all on one day.
+	float early = hash12(origin.xz * 0.37 + 5.0);
+	float autumn = smoothstep(early * 0.55, early * 0.55 + 0.45, season_share.z);
+	if (season_kind == LEAF_TREE) {
+		vec3 gold = mix(vec3(0.95, 0.66, 0.10), vec3(0.90, 0.33, 0.05), smoothstep(0.35, 0.6, chance));
+		gold = mix(gold, vec3(0.74, 0.09, 0.06), smoothstep(0.7, 0.85, chance));
+		float winter = smoothstep(early * 0.4, early * 0.4 + 0.5, season_share.w);
+		float blossom = step(0.62, chance) * smoothstep(early * 0.3, early * 0.3 + 0.6, season_share.x);
+		v_turned = vec4(mix(vec3(0.62, 0.55, 0.16), gold, max(autumn, winter)), max(max(autumn, winter), here.dry * 0.55));
+		// What still hangs on in winter is brown and dry.
+		v_turned.rgb = mix(v_turned.rgb, vec3(0.42, 0.27, 0.17), winter * 0.8);
+		v_turned = mix(v_turned, vec4(0.98, 0.52, 0.66, 1.0), blossom);
+		// Some crowns stand bare in winter, and the rest keep a few leaves under the snow.
+		v_state.w = winter * mix(0.62, 0.96, step(0.4, early));
+	} else if (season_kind == LOW) {
+		vec3 straw = mix(vec3(0.80, 0.60, 0.22), vec3(0.64, 0.58, 0.44), season_share.w);
+		float fade = max(max(here.dry * 0.92, autumn * 0.78), season_share.w * 0.7);
+		v_turned = vec4(straw, fade);
+		v_instance_tint *= mix(vec3(1.0), vec3(1.02, 1.08, 0.86), season_share.x) * mix(vec3(1.0), vec3(0.84, 0.95, 0.80), season_share.y);
+	} else if (season_kind == PALM) {
+		v_turned = vec4(0.62, 0.50, 0.16, max(here.dry * 0.25, season_share.w * 0.2));
+	} else {
+		v_turned = vec4(0.42, 0.44, 0.16, season_kind == EVERGREEN ? here.dry * 0.6 : 0.0);
+		v_state.w = season_kind == FLOWER ? season_share.w : 0.0;
+	}
+	if (season_kind == SNOW_CLAD) {
+		// The snow that is painted on these trees slides off in a warm summer.
+		v_state.x = -here.thaw;
+	}
 }
 
 void fragment() {
@@ -94,6 +147,28 @@ void fragment() {
 		base.rgb *= mix(root_color.rgb, tip_color.rgb, v_tip);
 	}
 	base.rgb *= v_instance_tint;
+	if (v_state.w > 0.01) {
+		// Whole tufts fall, not single pixels.
+		vec3 tuft = floor(v_model * (season_kind == FLOWER ? 9.0 : 2.6));
+		if (hash12(tuft.xz + tuft.y * 7.7) < v_state.w) {
+			discard;
+		}
+	}
+	float lightness = use_vertex_gradient ? v_tip : clamp(tone, 0.0, 1.0);
+	base.rgb = mix(base.rgb, v_turned.rgb * mix(0.42, 1.08, lightness), v_turned.a);
+	if (season_kind == SNOW_CLAD) {
+		base.rgb = mix(base.rgb, mix(vec3(0.02, 0.10, 0.09), vec3(0.17, 0.42, 0.16), lightness), -v_state.x);
+	} else if (v_state.x > 0.01) {
+		// Frost takes the tips of the grass and the top of a crown first.
+		bool is_low = season_kind == LOW || season_kind == FLOWER;
+		float height = use_vertex_gradient ? v_tip : (is_low ? v_height : v_state.z * 0.5 + 0.5);
+		float reach = height * 0.75 + lightness * 0.25 + (hash12(floor(v_model.xz * 6.0)) - 0.5) * 0.25;
+		// Boughs of evergreens carry it on top and stay dark below.
+		float load = season_kind == EVERGREEN ? v_state.x * 0.86 : v_state.x;
+		float white = smoothstep(1.02 - load, 1.2 - load, reach);
+		base.rgb = mix(base.rgb, SNOW_LIT * mix(0.62, 1.0, lightness), white);
+	}
+	base.rgb = soaked(base.rgb, v_state.y * 0.45);
 	ALBEDO = base.rgb;
 	ALPHA = base.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_scissor;

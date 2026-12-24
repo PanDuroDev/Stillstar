@@ -25,6 +25,7 @@ shader_parameter/alpha_scissor = null
 shader_parameter/shade_tint = null
 shader_parameter/volume_normals = null
 shader_parameter/color_variation = null
+shader_parameter/season_kind = 4
 shader_parameter/wind_strength = 0.02
 shader_parameter/wind_speed = null
 shader_parameter/wind_direction = null
