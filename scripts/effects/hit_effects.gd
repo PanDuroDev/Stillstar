@@ -4,8 +4,8 @@ class_name HitEffects
 
 enum Weight { LIGHT, MEDIUM, HEAVY, ULTIMATE }
 
-const BURST_SIZES: Array[float] = [0.95, 1.35, 1.8, 2.5]
-const CUT_SIZES: Array[float] = [1.7, 2.6, 3.9, 5.6]
+const BURST_SIZES: Array[float] = [0.95, 1.35, 1.7, 2.0]
+const CUT_SIZES: Array[float] = [1.7, 2.6, 3.6, 4.4]
 const TIMES: Array[float] = [0.16, 0.2, 0.26, 0.36]
 const SHARDS: Array[int] = [7, 12, 20, 32]
 const LIGHTS: Array[float] = [0.0, 0.5, 0.9, 1.3]

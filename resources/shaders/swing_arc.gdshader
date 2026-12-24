@@ -30,7 +30,7 @@ void fragment() {
 	float inside = min((1.0 - depth) * thick * 3.0, (fibre - wear) * 1.3);
 	inside = min(inside, (1.0 - UV.y) * 22.0 + 0.3) * step(0.0, behind);
 	float cool = smoothstep(0.42, 0.5, depth + age * 0.5 - 0.1);
-	vec4 paint = effect_paint(inside, 0.035, 9.0, cool);
+	vec4 paint = effect_paint(inside, 0.075, 9.0, cool);
 	float soft = max(fwidth(depth), 0.001);
 	// Ink also draws a line between the two colours.
 	paint.rgb = mix(paint.rgb, tone_dark.rgb, 0.5 * (1.0 - smoothstep(0.02, 0.02 + soft, abs(depth + age * 0.5 - 0.56))));

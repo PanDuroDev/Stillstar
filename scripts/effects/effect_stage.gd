@@ -112,7 +112,7 @@ func _ready() -> void:
 	for _index in range(CASING_COUNT):
 		var casing := Casing.new()
 		casing.sheet = _new_sheet(brass, _material(SOLID_SHADER))
-		EffectPalette.tone(&"plain").give(casing.sheet)
+		EffectPalette.tone(&"fall").give(casing.sheet)
 		_casings.append(casing)
 
 

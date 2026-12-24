@@ -12,8 +12,11 @@ static var _sign_paint: ShaderMaterial
 var _ring: MeshInstance3D
 var _area: MeshInstance3D
 var _ring_size: float
-## The measures drawn now: the kind, half the angle or width, the length, and the reach.
 var _kind := EffectStage.Ground.CIRCLE
+## What is drawn now. Colours, measures, and the ground are only looked up when they change.
+var _shown: EnemyAttack
+var _drawn_from := Vector3.INF
+var _drawn_aim := Vector3.INF
 
 
 func _init(body_height: float) -> void:
@@ -42,33 +45,43 @@ func show_at(
 	# Bright from the moment a parry works, or the aim is fixed.
 	var is_near := time > attack.warning - (attack.parry_time if is_parry else attack.aim_fixed)
 	var play := Vector4(progress, 0.0, 0.0, 1.0 if is_near else 0.0)
-	var tone := EffectPalette.tone(&"parry" if is_parry else &"dodge")
-	_ring.visible = not attack.is_help()
-	_ring.scale = Vector3.ONE * 3.0 * _ring_size
-	tone.give(_ring)
+	if _shown != attack:
+		_shown = attack
+		_drawn_from = Vector3.INF
+		var tone := EffectPalette.tone(&"parry" if is_parry else &"dodge")
+		tone.give(_ring)
+		tone.give(_area)
+		_ring.scale = Vector3.ONE * 3.0 * _ring_size
+		_ring.set_instance_shader_parameter(&"form", Vector4(0.0 if is_parry else 1.0, 0.0, 0.0, 0.0))
+		_ring.visible = not attack.is_help()
+		_area.visible = has_area(attack)
 	_ring.set_instance_shader_parameter(&"play", play)
-	_ring.set_instance_shader_parameter(&"form", Vector4(0.0 if is_parry else 1.0, 0.0, 0.0, 0.0))
-	_area.visible = has_area(attack)
 	if not _area.visible:
 		return
-	var kind := kind_of(attack)
-	if kind != _kind:
-		_kind = kind
-		_area.material_override = EffectStage.ground_material(kind)
-	var measures := measures_of(attack, travel, body)
+	_area.set_instance_shader_parameter(&"play", Vector4(progress, travel, body, play.w))
 	var middle := spot if attack.shape == EnemyAttack.Shape.SPOT else from - aim * travelled
+	if middle.distance_squared_to(_drawn_from) > 0.0004 or not aim.is_equal_approx(_drawn_aim):
+		_drawn_from = middle
+		_drawn_aim = aim
+		_lay(attack, middle, aim, measures_of(attack, travel, body))
+
+
+## Lays the drawn area on the slope below its middle.
+func _lay(attack: EnemyAttack, middle: Vector3, aim: Vector3, measures: Vector4) -> void:
+	if kind_of(attack) != _kind:
+		_kind = kind_of(attack)
+		_area.material_override = EffectStage.ground_material(_kind)
 	var normal := Vector3.UP
-	var floor_ := GroundKind.below(self, middle + Vector3.UP * 0.6, 3.0)
-	if not floor_.is_empty():
-		middle.y = (floor_["position"] as Vector3).y
-		normal = floor_["normal"]
+	var ground := GroundKind.below(self, middle + Vector3.UP * 0.6, 3.0)
+	if not ground.is_empty():
+		middle.y = (ground["position"] as Vector3).y
+		normal = ground["normal"]
 	_area.global_transform = EffectStage.ground_place(middle, normal, aim, measures.z, 0.45 + measures.z * 0.1)
-	tone.give(_area)
-	_area.set_instance_shader_parameter(&"play", play)
 	_area.set_instance_shader_parameter(&"form", measures)
 
 
 func stop() -> void:
+	_shown = null
 	_ring.visible = false
 	_area.visible = false
 
@@ -110,11 +123,16 @@ static func measures_of(attack: EnemyAttack, travel: float, body: float) -> Vect
 
 ## Metres from a place to the border of the drawn area, positive within it. `ahead` and
 ## `beside` are measured along the aim and across it. The shader holds the same rule.
-static func inside(kind: EffectStage.Ground, measures: Vector4, beside: float, ahead: float) -> float:
+static func inside(
+	kind: EffectStage.Ground, measures: Vector4, beside: float, ahead: float, travel: float = 0.0, body: float = 0.0
+) -> float:
 	var away := Vector2(beside, ahead).length()
 	match kind:
 		EffectStage.Ground.LANE:
-			return minf(measures.x - absf(beside), minf(ahead, measures.y - ahead))
+			# Beside the enemy a body is struck a little outside the lane.
+			var away_beside := Vector2(beside, maxf(ahead - travel, 0.0)).length()
+			var struck_beside := absf(beside) * (1.0 - body / maxf(away_beside, maxf(body, 0.01)))
+			return minf(measures.x - struck_beside, minf(ahead, measures.y - ahead))
 		EffectStage.Ground.SLICE:
 			var side := absf(atan2(beside, ahead))
 			var gap := away

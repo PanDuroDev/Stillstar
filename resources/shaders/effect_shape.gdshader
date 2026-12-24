@@ -36,7 +36,7 @@ void fragment() {
 	float grown = 1.0 - pow(1.0 - clamp(progress * 3.0 + 0.35, 0.0, 1.0), 3.0);
 	float d = length(at);
 	float inside = -1.0;
-	float ink = 0.1;
+	float ink = 0.17;
 	float core = 0.42;
 	float cool = 0.0;
 	if (kind == 0) {
@@ -62,7 +62,8 @@ void fragment() {
 		inside = (width - abs(at.y - 0.05 * (along * along - 0.4))) / 0.11;
 		inside -= smoothstep(0.35, 1.0, progress) * (0.5 + 0.5 * (1.0 - along) * 0.5) * frayed;
 		cool = smoothstep(0.42, 0.5, progress + max(-along, 0.0) * 0.5);
-		core = 0.44 + progress * 0.7;
+		ink = 0.24;
+		core = 0.52 + progress * 0.7;
 	} else if (kind == 2) {
 		// A ring, or with form.x below 1 the arc of it around the x axis; it thins at its ends.
 		float share = form.x <= 0.0 ? 1.0 : form.x;
@@ -73,14 +74,15 @@ void fragment() {
 		float worn = texture(wear_map, vec2(atan(at.y, at.x) / TAU * 3.0, 0.3 + play.y)).r;
 		inside = (width - abs(d - radius)) / 0.1 - smoothstep(0.3, 1.0, progress) * worn * 1.6;
 		cool = step(d, radius);
-		core = 0.78;
+		ink = 0.2;
+		core = 0.8;
 	} else if (kind == 3) {
 		// Four thin arms: a glint of metal.
 		float open = 1.0 - abs(progress * 2.0 - 0.7) / 1.3;
 		vec2 arms = abs(at) / max(vec2(0.62, 1.0) * open, 0.01);
 		inside = (1.0 - pow(arms.x, 0.5) - pow(arms.y, 0.5)) * 1.4;
-		ink = 0.05;
-		core = 0.3;
+		ink = 0.09;
+		core = 0.5;
 	} else if (kind == 4) {
 		// form.x is the share of the way that the tail covers. It runs from the lower end up.
 		float y = 1.0 - UV.y;
@@ -89,7 +91,7 @@ void fragment() {
 		float back = (head - y) / tail;
 		float width = step(0.0, back) * max(1.0 - back, 0.0) * smoothstep(-0.02, 0.06, back);
 		inside = (width - abs(at.x)) * 0.8;
-		ink = 0.14;
+		ink = 0.2;
 		cool = smoothstep(0.4, 0.55, back);
 		core = 0.36;
 	} else {
@@ -111,8 +113,8 @@ void fragment() {
 			leaf = max(leaf, jet * 1.8);
 		}
 		inside = leaf - (1.0 - shrink) * (0.25 + 0.5 * texture(wear_map, vec2(at.x * 0.4, y * 0.5 + play.y)).g);
-		ink = 0.06;
-		core = 0.24 + progress * 0.4;
+		ink = 0.09;
+		core = 0.27 + progress * 0.4;
 		cool = smoothstep(0.55, 0.62, y);
 	}
 	vec4 paint = effect_paint(inside, ink, core, cool);

@@ -14,13 +14,13 @@ static func strike_ground(effects: CombatEffects, point: Vector3, reach: float, 
 ## One breath of fire. Its puffs come to rest at the end of the danger area.
 static func breath(effects: CombatEffects, from: Vector3, along: Vector3, reach: float, half_angle: float, tone: EffectTone) -> void:
 	var spread := clampf(half_angle / (PI * 0.5), 0.05, 1.0) * 0.8
-	effects.stage.puffs(from, along, tone, 5, reach * 5.0, 0.22 + reach * 0.07, 0.34, spread, false, 5.0)
-	effects.stage.tracer(from, from + along * reach, tone, 0.16, 0.16, 0.8)
+	effects.stage.puffs(from, along, tone, 9, reach * 5.0, 0.22 + reach * 0.07, 0.34, spread, false, 5.0)
 
 
 ## One stroke of a blast of wind along a lane.
 static func gust(effects: CombatEffects, from: Vector3, along: Vector3, reach: float, tone: EffectTone) -> void:
 	effects.stage.tracer(from, from + along * reach, tone, 0.2, 0.2, 0.7)
+	effects.stage.shards(EffectStage.Piece.TILE, from, along, tone, 7, reach * 5.0, 0.13, 0.4, 0.12, 1.0)
 	effects.stage.shape(EffectStage.Shape.RING, from + along * reach * randf_range(0.2, 0.8), tone, 0.9, 0.2, effects.stage.turn_of(along), 0.4)
 
 
@@ -51,9 +51,9 @@ static func daze(effects: CombatEffects, middle: Vector3) -> void:
 ## An enemy goes: it falls apart into ink and light, never into anything of a body.
 static func fall(effects: CombatEffects, middle: Vector3, height: float, tone: EffectTone) -> void:
 	var stage := effects.stage
-	stage.shape(EffectStage.Shape.BURST, middle, tone, 1.5 * height, 0.24, PI * 0.5, 0.3)
+	stage.shape(EffectStage.Shape.BURST, middle, tone, 2.1 * height, 0.28, PI * 0.5, 0.3)
 	stage.shape(EffectStage.Shape.CUT, middle, tone, 3.2 * height, 0.3, 0.6)
-	stage.shards(EffectStage.Piece.TILE, middle, Vector3.UP, tone, 30, 3.4, 0.15, 0.95, 2.0, -0.4)
+	stage.shards(EffectStage.Piece.TILE, middle, Vector3.UP, tone, 32, 4.6, 0.2, 1.0, 2.0, -0.4)
 	stage.puffs(middle + Vector3.DOWN * 0.4, Vector3.UP, EffectPalette.tone(&"fall"), 8, 2.4, 0.5 * height, 0.7, 1.0, true)
 
 

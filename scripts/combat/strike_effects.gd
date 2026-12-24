@@ -189,7 +189,7 @@ func show_fire(from: Vector3, to: Vector3, weapon: WeaponData, is_scoped: bool) 
 		var right := way.cross(Vector3.UP).normalized()
 		var port := from - way * minf(weapon.muzzle.length() * 0.7, 0.55)
 		var speed := right * randf_range(1.6, 2.4) + Vector3.UP * randf_range(1.8, 2.6) - way * 0.4
-		effects.stage.casing(port, speed, 1.8 if weapon.has_scope() else 1.2)
+		effects.stage.casing(port, speed, 1.3 if weapon.has_scope() else 0.85)
 
 
 func show_healing(life: Damageable, delta: float) -> void:

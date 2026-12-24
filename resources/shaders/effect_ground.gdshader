@@ -11,7 +11,7 @@ uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nea
 // 5 ground that goes on hurting, 6 the mark of a bullet.
 uniform int kind = 0;
 
-const float BORDER = 0.07;
+const float BORDER = 0.09;
 
 // Metres to the border of a danger area, positive within it. form.xy are its measures: half the
 // angle for a slice, half the width and the length for a lane.
@@ -24,7 +24,10 @@ float area_inside(vec2 at, float reach) {
 		return min(reach - away, gap);
 	}
 	if (kind == 4) {
-		return min(form.x - abs(at.x), min(at.y, form.y - at.y));
+		// play.y is the way of the lunge and play.z the depth of a body: beside the enemy a body
+		// is struck a little outside the lane.
+		float beside = abs(at.x) * (1.0 - play.z / max(length(vec2(at.x, max(at.y - play.y, 0.0))), max(play.z, 0.01)));
+		return min(form.x - beside, min(at.y, form.y - at.y));
 	}
 	return reach - away;
 }
@@ -38,6 +41,10 @@ void fragment() {
 	vec2 at = metres.xz / reach;
 	float d = length(at);
 	float height = 1.0 - smoothstep(0.75, 1.0, abs(metres.y) / sizes.y);
+	// Grass carries a danger area, but legs that stand in it stay clear.
+	if (kind >= 2 && kind <= 5) {
+		height *= 1.0 - 0.85 * smoothstep(0.35, 0.55, metres.y);
+	}
 	if (height <= 0.0 || d > 1.45) {
 		discard;
 	}
@@ -89,7 +96,7 @@ void fragment() {
 		float filled = smoothstep(-soft, soft, inside - fill);
 		float runner = 1.0 - smoothstep(0.03, 0.03 + soft * 2.0, abs(inside - fill));
 		// play.w is 1 once the aim is fixed.
-		alpha = mix(0.1, 0.24, filled) + strokes * mix(0.1, 0.22, play.w);
+		alpha = mix(0.16, 0.3, filled) + strokes * mix(0.1, 0.22, play.w);
 		alpha = max(alpha, runner * 0.8 * step(0.02, progress));
 		paint = mix(tone_base.rgb, tone_dark.rgb, 0.0);
 		alpha = max(alpha, ink * 0.75);
