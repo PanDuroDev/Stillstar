@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_s25fp"]
+[ext_resource type="ArrayMesh" path="res://assets/places/windmill_b_mesh.res" id="2_msxu2"]
+[ext_resource type="Shape3D" path="res://assets/places/windmill_b_shape.res" id="3_conhp"]
+
+[node name="WindmillB" type="StaticBody3D" unique_id=1251025075 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1138131666]
+material_override = ExtResource("1_s25fp")
+mesh = ExtResource("2_msxu2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=538021330]
+shape = ExtResource("3_conhp")

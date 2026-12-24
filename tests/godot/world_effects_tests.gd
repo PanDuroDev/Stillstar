@@ -74,13 +74,10 @@ func _test_ground_kinds() -> void:
 
 
 func _test_area_names() -> void:
-	var kinds := GroundKind.Kind
-	_expect(AreaTracker.name_for(kinds.SNOW, false, 90.0) == "Snowfields", "snow names the snowfields")
-	_expect(AreaTracker.name_for(kinds.GRASS, false, 9.0) == "Meadow", "grass names the meadow")
-	_expect(AreaTracker.name_for(kinds.SAND, true, 9.0) == "Desert", "eastern sand is desert")
-	_expect(AreaTracker.name_for(kinds.SAND, false, 2.0) == "Coast", "low western sand is coast")
-	_expect(AreaTracker.name_for(kinds.SAND, false, 60.0) == "", "a sandy lake shore changes nothing")
-	_expect(AreaTracker.name_for(kinds.ROCK, false, 60.0) == "", "bare rock changes nothing")
+	_expect(AreaTracker.land_name(Vector3(131, 0, 146)) == "Skybell Meadow", "the start lies in the Skybell Meadow")
+	_expect(AreaTracker.land_name(Vector3(-211, 0, -1406)).contains("Snow"), "snow names the snowfields")
+	_expect(AreaTracker.land_name(Vector3(1434, 0, 1583)).contains("Desert"), "sand inland is desert")
+	_expect(AreaTracker.land_name(Vector3(-211, 0, -1406)) != AreaTracker.land_name(Vector3(1081, 0, 639)), "two snowfields have two names")
 
 
 func _test_toughness() -> void:
@@ -348,7 +345,7 @@ func _test_world() -> void:
 	var combat := player.get_node(^"Combat") as PlayerCombat
 	_expect(not GameMenu.is_launched(world), "a script run is not a launched game")
 	_expect(not menu.is_open() and not paused, "tests control the player at once")
-	_expect((world.get_node(^"AreaTracker") as AreaTracker).area == "Meadow", "the game starts in the meadow")
+	_expect((world.get_node(^"AreaTracker") as AreaTracker).area == "Skybell Meadow", "the game starts in the meadow")
 	var kind := GroundKind.of_terrain(self, player.global_position)
 	_expect(kind == GroundKind.Kind.GRASS, "the spawn point stands on grass")
 

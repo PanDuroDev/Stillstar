@@ -64,6 +64,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - Grass tufts from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
 - The foliage, rock and bark, water, underwater, waterfall, ice, sky/cloud, and anime character shaders in resources/shaders/.
 - The ruined cities: buildings, streets, cars, and props from tools/build_ruins.py, in assets/models/ruins/ and, with materials, assets/ruins/.
+- The camps, the house, and the landmarks from tools/build_place_models.py, in assets/models/places/ and, with materials, assets/places/.
 - The animals: models, coats, and faces from tools/build_animals.py, in assets/models/animals/ and, with materials, assets/animals/.
 - The display weapons and animation tools in tools/character_motion/. The animations they build are adapted from the two Quaternius libraries above.
 - The outfit designs in tools/character_motion/outfit.py, tools/characters/restyle_outfit.py, tools/characters/restyle_enemies.py, and tools/characters/restyle_trooper.py, with the masks and the helmet. The meshes they build derive from the player character above and stay under that license.
@@ -72,7 +73,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - The enemies' clips in assets/animations/enemy_arms.res, from tools/character_motion/enemy_clips.py. They are adapted from the two Quaternius libraries (CC0) above.
 - Every sound in assets/audio/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
 - The training machine, combat effects, and interface in scripts/combat/.
-- The world heightfield, control map, water, and plant placement from scripts/world/landscape_builder.gd and tools/create_first_terrain_region.gd.
+- The world heightfield, control map, water, and plant placement from tools/plan_world.py, tools/shape_land.py, tools/plant_world.py, and tools/create_first_terrain_region.gd, and the far land from tools/build_far_land.gd.
 
 **License:** Original project content. The grass_medium_02, fern_02, shrub_03, and celandine_01 files in assets/vegetation/generated/ derive from the Poly Haven models above.
 

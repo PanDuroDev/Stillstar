@@ -1,0 +1,59 @@
+# World Places
+
+resources/world/places.tres lists every place that other systems may need. tools/build_places.gd writes it from the plan of the world, together with the scene scenes/world/places.tscn that holds the buildings. Do not edit either by hand.
+
+    var world_places := WorldPlaces.read()
+    var home := world_places.of_kind(&"house")[0]
+    var camp := world_places.find("camp_728_16")
+    world_places.has_point(point)   # Inside the walkable world?
+    world_places.inwards(point)     # x and z: the way inwards; y: metres to the border, negative beyond it
+
+## Keys
+
+Every place has these:
+
+| Key | Type | Meaning |
+|---|---|---|
+| id | String | kind, x, and z at the time it was made. Never used again for another place |
+| kind | StringName | See the next table |
+| title | String | The name to show |
+| point | Vector3 | On the ground, in the middle |
+| reach | float | Within this many metres one has found it |
+| radius | float | How far its buildings go |
+| landing | Vector3 | A safe dry spot to arrive at, or Vector3.INF if there is none |
+| facing | Vector3 | What somebody who arrives should look at |
+
+A landmark also has model, the shape that stands there, such as windmill or shipwreck. Camps and the stronghold have these too:
+
+| Key | Type | Meaning |
+|---|---|---|
+| size | String | outpost, camp, fort, or stronghold |
+| setting | String | forest, green, desert, snow, or coast |
+| strength | int | How many enemies the site is made for |
+| suits | PackedStringArray | Files of resources/enemies/masked that would suit it |
+| points | PackedVector3Array | Where enemies may stand, the leader first; some are on tower floors and in huts |
+| gate | Vector3 | From the middle to the main entrance, one metre long |
+
+No camp has enemies yet. To fill one:
+
+    parent.add_child(EnemySpawner.make(enemy_camp, camp["point"], camp["gate"], camp["points"]))
+
+## Kinds
+
+| Kind | What it is |
+|---|---|
+| city | A ruined city |
+| camp | A camp of the Masked |
+| leader | Sovra's stronghold |
+| house | The player's house. The game starts beside it |
+| viewpoint | A summit or ledge with a view |
+| island | An island that can be reached by swimming |
+| world_tree | The World Tree, seen from most of the world |
+| sky_island | An island in the air, out of reach |
+| landmark | Anything else worth a walk |
+
+A new kind needs a line here, and one in MapMark.GROUPS so that the map shows it.
+
+## The border
+
+border is a polygon in x and z. On land steep cliffs stand on it, and at sea WorldEdge pushes a swimmer back from 130 m before it, faster than anyone can swim. The invisible walls at the last metre of the terrain are only there if both fail. What lies beyond is scenes/world/far_land.tscn: it has no collision and is not part of Terrain3D.

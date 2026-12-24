@@ -6,11 +6,12 @@ const WORLD_SCENE := "res://scenes/world/world.tscn"
 const STEP := 1.0 / 60.0
 const FAR_AWAY := Vector3(0, -1000, 0)
 const MEADOW := Vector3(100, 0, 140)
-const STREET := Vector3(62, 0, 500)
-const LAKE := Vector3(-130, 6, -185)
-const SEA := Vector3(-120, -6, 860)
-const WOOD := Vector3(-598, 0, 292)
-const RIVER := Vector3(415, 2, -20)
+const STREET := Vector3(60, 0, 1042)
+const LAKE := Vector3(254, 7, 369)
+const SEA := Vector3(722, -6, 1543)
+const WOOD := Vector3(212, 0, 276)
+const BEACH := Vector3(-91, 0, 1603)
+const RIVER := Vector3(994, 20, -74)
 
 var _assertion_count := 0
 var _failure_count := 0
@@ -319,7 +320,7 @@ func _test_voices() -> void:
 func _test_gulls_have_a_place() -> void:
 	_wildlife.clear()
 	_wildlife.player = _player
-	var beach := Vector3(-200, 0, 775)
+	var beach := BEACH
 	var inland := beach + Vector3(0, 0, -75)
 	for place: Vector3 in [inland, beach]:
 		place.y = Habitat.terrain_height(_terrain, place) + 0.1
@@ -432,7 +433,7 @@ func _test_habitat() -> void:
 ## Hundreds of plans in different areas: the numbers stay bounded and the kinds fit.
 func _test_population() -> void:
 	_wildlife.player = _player
-	for area: Array in [["meadow", MEADOW], ["lake", LAKE + Vector3(26, 0, 0)], ["city", STREET], ["coast", Vector3(-200, 0, 775)]]:
+	for area: Array in [["meadow", MEADOW], ["lake", LAKE + Vector3(26, 0, 0)], ["city", STREET], ["coast", BEACH]]:
 		var place: Vector3 = area[1]
 		place.y = Habitat.terrain_height(_terrain, place) + 0.1
 		_player.global_position = place

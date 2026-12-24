@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_1qoxn"]
+[ext_resource type="ArrayMesh" path="res://assets/places/bell_tower_a_mesh.res" id="2_vsgqc"]
+[ext_resource type="Shape3D" path="res://assets/places/bell_tower_a_shape.res" id="3_qvjx2"]
+
+[node name="BellTowerA" type="StaticBody3D" unique_id=1136838423 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1403900197]
+material_override = ExtResource("1_1qoxn")
+mesh = ExtResource("2_vsgqc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=947275655]
+shape = ExtResource("3_qvjx2")

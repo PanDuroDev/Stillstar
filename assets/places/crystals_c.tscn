@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_ck7fh"]
+[ext_resource type="ArrayMesh" path="res://assets/places/crystals_c_mesh.res" id="2_wee7b"]
+[ext_resource type="Shape3D" path="res://assets/places/crystals_c_shape.res" id="3_hot64"]
+
+[node name="CrystalsC" type="StaticBody3D" unique_id=1374811194 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=749439212]
+material_override = ExtResource("1_ck7fh")
+mesh = ExtResource("2_wee7b")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1402716357]
+shape = ExtResource("3_hot64")

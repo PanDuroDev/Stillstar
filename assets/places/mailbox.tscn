@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_gnbvf"]
+[ext_resource type="ArrayMesh" path="res://assets/places/mailbox_mesh.res" id="2_vbwrk"]
+[ext_resource type="Shape3D" path="res://assets/places/mailbox_shape.res" id="3_lvaa1"]
+
+[node name="Mailbox" type="StaticBody3D" unique_id=480358221 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=967256641]
+material_override = ExtResource("1_gnbvf")
+visibility_range_end = 140.0
+mesh = ExtResource("2_vbwrk")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1475108982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = ExtResource("3_lvaa1")

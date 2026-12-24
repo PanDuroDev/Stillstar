@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_8psrp"]
+[ext_resource type="ArrayMesh" path="res://assets/places/fort_stairs_mesh.res" id="2_ow5aj"]
+[ext_resource type="Shape3D" path="res://assets/places/fort_stairs_shape.res" id="3_s17u7"]
+
+[node name="FortStairs" type="StaticBody3D" unique_id=1046055083 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=120554381]
+material_override = ExtResource("1_8psrp")
+mesh = ExtResource("2_ow5aj")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=842069851]
+shape = ExtResource("3_s17u7")

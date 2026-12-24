@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_ubibx"]
+[ext_resource type="ArrayMesh" path="res://assets/places/brazier_mesh.res" id="2_f76pf"]
+[ext_resource type="Shape3D" path="res://assets/places/brazier_shape.res" id="3_5samy"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_uvfg4"]
+
+[node name="Brazier" type="StaticBody3D" unique_id=212840917 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1734348517]
+material_override = ExtResource("1_ubibx")
+visibility_range_end = 220.0
+mesh = ExtResource("2_f76pf")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=821451135]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = ExtResource("3_5samy")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=1087354750]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+light_color = Color(1, 0.6, 0.28, 1)
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0
+omni_range = 10.0
+script = ExtResource("4_uvfg4")

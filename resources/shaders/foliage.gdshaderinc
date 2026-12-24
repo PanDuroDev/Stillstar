@@ -10,6 +10,8 @@ const int SNOW_CLAD = 3;
 const int FLOWER = 4;
 const int PALM = 5;
 
+// How much the colours of the district rule this plant's crown.
+uniform float district_share : hint_range(0.0, 1.0) = 1.0;
 group_uniforms surface;
 uniform bool use_albedo_texture = false;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -132,7 +134,7 @@ void vertex() {
 	}
 	if (season_kind == LEAF_TREE && VERTEX.y > 0.0) {
 		// Blossom, maple, and glowcap woods keep their colour all year; neighbours differ a little.
-		vec4 crown = district_tint(crown_map, origin.xz);
+		vec4 crown = district_tint(crown_map, origin.xz) * vec4(1.0, 1.0, 1.0, district_share);
 		// Pink over green turns grey, so each tree is one or the other.
 		float own = step(hash12(origin.xz * 5.7 + 3.0), smoothstep(0.08, 0.6, crown.a)) * 0.97 * (1.0 - v_turned.a * step(0.001, season_share.w));
 		vec3 shade = crown.rgb * mix(vec3(0.86, 0.80, 0.92), vec3(1.12, 1.08, 1.0), hash12(origin.xz * 2.3));

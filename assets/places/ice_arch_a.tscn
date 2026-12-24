@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_fy4m5"]
+[ext_resource type="ArrayMesh" path="res://assets/places/ice_arch_a_mesh.res" id="2_8t2na"]
+[ext_resource type="Shape3D" path="res://assets/places/ice_arch_a_shape.res" id="3_2avi7"]
+
+[node name="IceArchA" type="StaticBody3D" unique_id=1910832845 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2048374884]
+material_override = ExtResource("1_fy4m5")
+mesh = ExtResource("2_8t2na")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1918213329]
+shape = ExtResource("3_2avi7")

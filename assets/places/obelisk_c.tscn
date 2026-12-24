@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_832x6"]
+[ext_resource type="ArrayMesh" path="res://assets/places/obelisk_c_mesh.res" id="2_7hjax"]
+[ext_resource type="Shape3D" path="res://assets/places/obelisk_c_shape.res" id="3_fvbmj"]
+
+[node name="ObeliskC" type="StaticBody3D" unique_id=428426722 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1734334832]
+material_override = ExtResource("1_832x6")
+mesh = ExtResource("2_7hjax")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=178083355]
+shape = ExtResource("3_fvbmj")

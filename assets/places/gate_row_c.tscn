@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_x17aa"]
+[ext_resource type="ArrayMesh" path="res://assets/places/gate_row_c_mesh.res" id="2_a0wky"]
+[ext_resource type="Shape3D" path="res://assets/places/gate_row_c_shape.res" id="3_e08aw"]
+
+[node name="GateRowC" type="StaticBody3D" unique_id=1848532880 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=539761360]
+material_override = ExtResource("1_x17aa")
+mesh = ExtResource("2_a0wky")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2063643557]
+shape = ExtResource("3_e08aw")

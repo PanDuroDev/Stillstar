@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/ruins.gdshader" id="1_mdltu"]
+[ext_resource type="Texture2D" path="res://assets/models/textures/rock.png" id="2_51202"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mdltu")
+shader_parameter/detail_texture = ExtResource("2_51202")
+shader_parameter/shade_tint = null
+shader_parameter/frame_color = null
+shader_parameter/circuit_color = null
+shader_parameter/moss_color = null
+shader_parameter/moss_coverage = 0.06
+shader_parameter/dust_color = null
+shader_parameter/dust_coverage = -0.45
+shader_parameter/glow_energy = null

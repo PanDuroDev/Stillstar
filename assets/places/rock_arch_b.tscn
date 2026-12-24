@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_py5u8"]
+[ext_resource type="ArrayMesh" path="res://assets/places/rock_arch_b_mesh.res" id="2_tctp4"]
+[ext_resource type="Shape3D" path="res://assets/places/rock_arch_b_shape.res" id="3_qhiti"]
+
+[node name="RockArchB" type="StaticBody3D" unique_id=1530704727 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=393278262]
+material_override = ExtResource("1_py5u8")
+mesh = ExtResource("2_tctp4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1710496264]
+shape = ExtResource("3_qhiti")

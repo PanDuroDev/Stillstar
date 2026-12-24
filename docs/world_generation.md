@@ -1,0 +1,43 @@
+# World Generation
+
+The world is 4096 x 4096 m, from -2048 m to 2047 m on x and z. Python works out everything heavy, and Godot packs it. The same numbers always make the same world.
+
+## Steps
+
+Run them in this order. Blender is only needed when a model changes. The Python scripts need NumPy, SciPy, Numba, and Matplotlib.
+
+| Command | Makes |
+|---|---|
+| Godot, tools/export_start_meadow.gd | The heights of the start meadow for the next step |
+| Python, tools/shape_land.py | Plans the world with tools/plan_world.py, shapes it at 1 m, and writes resources/world/land_plan.json |
+| Python, tools/plant_world.py | Paints the ground and places paths, rocks, and plants |
+| Godot, tools/create_first_terrain_region.gd --replace-existing | Terrain, water, bridges, rocks, and plant files |
+| Godot, tools/build_climate_map.gd | climate_map, crown_map, and field_map |
+| Godot, tools/build_far_land.gd | The land and sea beyond the border |
+| Blender, tools/build_place_models.py | Camps, house, and landmarks in assets/models/places/. Add -- name to build only some |
+| Godot, tools/build_place_assets.gd | Their scenes with material, collision, and lamps in assets/places/ |
+| Godot, tools/build_places.gd | places.tres and scenes/world/places.tscn |
+| Godot, tools/build_map_land.gd | The picture and the data of the map |
+
+What passes between the Python and the Godot steps lies in .asset_cache/world/ and is not in the repository.
+
+## Rules of the plan
+
+The numbers are constants at the top of tools/plan_world.py, with their reasons.
+
+- Someone who walks finds something of interest within about 200 m: 45 seconds at 4.5 m/s.
+- Snow, desert, forest, and open green each lie in many parts of the world.
+- Camps stand on level ground, away from the house and from each other.
+- Water only runs downhill, into a lake or the sea.
+
+tests/godot/world_places_tests.gd checks the finished world against these rules.
+
+## Areas
+
+The world has 38 districts. Each gives its forest, green, desert, and snow a name and a colour of its own, so two snowfields differ. AreaTracker.land_name(point) and AreaTracker.kind_at(tree, point) answer for any point, near or far.
+
+## Plants and trunks
+
+1.4 million plants would not fit in memory at once. PlantStreamer reads one file per tile while the camera moves: trees within 660 m, and grass within 100 m. A file that is missing or broken leaves bare ground. TreeColliders gives trunks their bodies within 200 m. TreeFeller tells the streamer about felled trees, so they stay felled.
+
+The ground itself is solid only around the camera (Terrain3D collision mode 1).

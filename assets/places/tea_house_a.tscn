@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_yj3ac"]
+[ext_resource type="ArrayMesh" path="res://assets/places/tea_house_a_mesh.res" id="2_na0ed"]
+[ext_resource type="Shape3D" path="res://assets/places/tea_house_a_shape.res" id="3_spvqm"]
+
+[node name="TeaHouseA" type="StaticBody3D" unique_id=1093390077 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=604666088]
+material_override = ExtResource("1_yj3ac")
+mesh = ExtResource("2_na0ed")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1916568184]
+shape = ExtResource("3_spvqm")

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_rnudi"]
+[ext_resource type="ArrayMesh" path="res://assets/places/giant_trunk_b_mesh.res" id="2_2t88x"]
+[ext_resource type="Shape3D" path="res://assets/places/giant_trunk_b_shape.res" id="3_fqwsq"]
+
+[node name="GiantTrunkB" type="StaticBody3D" unique_id=138274993 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1108287288]
+material_override = ExtResource("1_rnudi")
+mesh = ExtResource("2_2t88x")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=453636285]
+shape = ExtResource("3_fqwsq")

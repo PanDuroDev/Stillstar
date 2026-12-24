@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_mu4o1"]
+[ext_resource type="ArrayMesh" path="res://assets/places/ship_wreck_b_mesh.res" id="2_stisx"]
+[ext_resource type="Shape3D" path="res://assets/places/ship_wreck_b_shape.res" id="3_ddat4"]
+
+[node name="ShipWreckB" type="StaticBody3D" unique_id=1286510888]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1831610979]
+material_override = ExtResource("1_mu4o1")
+mesh = ExtResource("2_stisx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1320576111]
+shape = ExtResource("3_ddat4")

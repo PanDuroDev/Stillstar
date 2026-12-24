@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_63yjl"]
+[ext_resource type="ArrayMesh" path="res://assets/places/crates_b_mesh.res" id="2_8rx3v"]
+[ext_resource type="Shape3D" path="res://assets/places/crates_b_shape.res" id="3_gv1tg"]
+
+[node name="CratesB" type="StaticBody3D" unique_id=1068950397]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=787668378]
+material_override = ExtResource("1_63yjl")
+visibility_range_end = 200.0
+mesh = ExtResource("2_8rx3v")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1365354428]
+shape = ExtResource("3_gv1tg")

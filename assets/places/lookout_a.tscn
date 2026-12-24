@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_igfcm"]
+[ext_resource type="ArrayMesh" path="res://assets/places/lookout_a_mesh.res" id="2_cnkrt"]
+[ext_resource type="Shape3D" path="res://assets/places/lookout_a_shape.res" id="3_jhmgl"]
+
+[node name="LookoutA" type="StaticBody3D" unique_id=829303991 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1759468531]
+material_override = ExtResource("1_igfcm")
+mesh = ExtResource("2_cnkrt")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1434052461]
+shape = ExtResource("3_jhmgl")

@@ -74,6 +74,7 @@ class Shape:
         self._meadow(MEADOW_BLEND)
         self._lakes()
         self._rivers()
+        self._open_lakes()
         self._meadow(10.0)
         self._cliffs()
         self.height = np.round(self.height * STEPS) / STEPS
@@ -183,6 +184,14 @@ class Shape:
             self.height[at] = high
             disc = away < radius * pw.LAKE_REACH
             self.level[at] = np.where(disc, np.maximum(self.level[at], level), self.level[at])
+
+    def _open_lakes(self):
+        """Digs the lakes out again, where rivers have carried their banks into them."""
+        for x, z, radius, level in self.water.lakes:
+            at = self._window(x, z, radius)
+            away = np.hypot(self.x[at] - x, self.z[at] - z)
+            bowl = level - 0.3 - min(9.0, 1.5 + radius * 0.13) * smooth(radius * 0.92, radius * 0.4, away)
+            self.height[at] = np.where(away < radius * 0.92, np.minimum(self.height[at], bowl), self.height[at])
 
     def _rivers(self):
         wobble = wk.fbm(self.x, self.z, 10.0, 2, SEED + 60)

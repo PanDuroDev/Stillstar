@@ -8,8 +8,8 @@ const MOVEMENT_CONFIG_PATH := "res://resources/player/default_player_movement.tr
 const PLAYER_SCENE_PATH := "res://scenes/player/player.tscn"
 const WORLD_SCENE_PATH := "res://scenes/world/world.tscn"
 const TERRAIN_EXTENSION_PATH := "res://addons/terrain_3d/terrain.gdextension"
-const SPAWN_X := 112.64
-const SPAWN_Z := 128.0
+const SPAWN_X := 131.0
+const SPAWN_Z := 146.0
 
 var _assertion_count := 0
 var _failure_count := 0
@@ -386,7 +386,7 @@ func _test_water_and_bridge(
 		_expect(view.is_submerged() == (depth > 0.0), "Water must fill the view only below the surface.")
 	var weather := world.get_node("BiomeWeather")
 	for area in [
-		["Snowfall", Vector3(-100, 60, -640)], ["Dust", Vector3(700, 30, 480)], ["", Vector3(60, 20, 530)],
+		["Snowfall", Vector3(-211, 125, -1406)], ["Dust", Vector3(1434, 16, 1583)], ["", Vector3(60, 28, 1042)],
 	]:
 		diver.global_position = area[1]
 		# One area fades out completely while the next fades in.
@@ -548,8 +548,8 @@ func _test_world_composition_and_runtime_movement() -> void:
 		return
 
 	_expect(
-		int(terrain.get("collision_mode")) == 3,
-		"The validation region must generate Full/Game collision for every region at runtime."
+		int(terrain.get("collision_mode")) == 1,
+		"The ground must be solid around the camera; the whole world at once takes too much memory."
 	)
 	_expect(
 		absf(spawn_point.global_position.x - SPAWN_X) < 0.01
@@ -575,18 +575,18 @@ func _test_world_composition_and_runtime_movement() -> void:
 	_expect(semi_flat_slope_b <= 5.0, "The second semi-flat region must remain walkable (<=5 degrees).")
 
 	for boundary_point in [
-		Vector2(-1022.0, 128.0),
-		Vector2(1021.0, 128.0),
-		Vector2(128.0, -1022.0),
-		Vector2(128.0, 1021.0),
+		Vector2(-2046.0, 128.0),
+		Vector2(2045.0, 128.0),
+		Vector2(128.0, -2046.0),
+		Vector2(128.0, 2045.0),
 	]:
 		_expect(
 			is_finite(_surface_height(terrain_data, boundary_point.x, boundary_point.y)),
 			"The saved terrain surface must be queryable near every world boundary."
 		)
 	_expect(
-		not is_finite(_surface_height(terrain_data, -1026.0, 128.0))
-		and not is_finite(_surface_height(terrain_data, 1026.0, 128.0)),
+		not is_finite(_surface_height(terrain_data, -2050.0, 128.0))
+		and not is_finite(_surface_height(terrain_data, 2050.0, 128.0)),
 		"Terrain height queries outside the saved world must be rejected."
 	)
 
@@ -596,7 +596,7 @@ func _test_world_composition_and_runtime_movement() -> void:
 		"Player spawn elevation must use Terrain3DData.get_surface_height()."
 	)
 
-	# Confirm that the Terrain3D Full/Game mesh exists in the physics space.
+	# Confirm that the Terrain3D collision exists in the physics space.
 	var ray_start := Vector3(SPAWN_X, spawn_surface + 8.0, SPAWN_Z)
 	var ray_end := Vector3(SPAWN_X, spawn_surface - 8.0, SPAWN_Z)
 	var ray_query := PhysicsRayQueryParameters3D.create(ray_start, ray_end, 1, [player.get_rid()])

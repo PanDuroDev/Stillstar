@@ -1,0 +1,262 @@
+extends SceneTree
+## Checks of the large world: its places and what others read from them, how evenly they are
+## spread, the end of the world, the plants that come and go, and a walk through the house,
+## the camps, and against the border.
+## godot --headless --fixed-fps 60 --path . --script res://tests/godot/world_places_tests.gd
+
+const WORLD_SCENE := "res://scenes/world/world.tscn"
+## From docs/world_generation.md. A walker looks for something new every 150 to 250 m.
+const MEAN_WAY := 110.0
+const FARTHEST_WAY := 260.0
+const KINDS := [&"city", &"camp", &"leader", &"house", &"viewpoint", &"island", &"world_tree", &"sky_island", &"landmark"]
+const SAMPLE := 64.0
+const FOOT_OF_THE_CLIFF := 20.0
+
+var _assertions := 0
+var _failures := 0
+var _world: Node
+var _player: PlayerController
+var _data: Object
+var _places: WorldPlaces
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_places = WorldPlaces.read()
+	_test_entries()
+	_test_climates()
+	_world = (load(WORLD_SCENE) as PackedScene).instantiate()
+	root.add_child(_world)
+	current_scene = _world
+	for _frame in range(30):
+		await physics_frame
+	_player = _world.get_node(^"Actors/Player") as PlayerController
+	_data = GroundKind.find_terrain(self).get("data")
+	_test_spread()
+	_test_ground()
+	_test_names()
+	_test_plants()
+	_test_current()
+	await _test_house()
+	await _test_camps()
+	await _test_border()
+	print("World places tests: %d assertions, %d failures." % [_assertions, _failures])
+	_world.queue_free()
+	await process_frame
+	quit(0 if _failures == 0 else 1)
+
+
+func _expect(condition: bool, description: String) -> void:
+	_assertions += 1
+	if not condition:
+		_failures += 1
+		printerr("FAIL: " + description)
+
+
+func _height(x: float, z: float) -> float:
+	return _data.call("get_height", Vector3(x, 0.0, z))
+
+
+func _test_entries() -> void:
+	var ids := {}
+	for place in _places.places:
+		var id: String = place["id"]
+		_expect(not ids.has(id), "%s is used once" % id)
+		ids[id] = true
+		_expect(place["kind"] in KINDS, "%s has a known kind" % id)
+		_expect(not String(place["title"]).is_empty() and float(place["reach"]) > 0.0, "%s has a title and a reach" % id)
+		if place["kind"] != &"sky_island":
+			_expect(_places.has_point(place["point"]), "%s lies inside the border" % id)
+	_expect(_places.of_kind(&"house").size() == 1 and _places.of_kind(&"leader").size() == 1 and _places.of_kind(&"city").size() == 2, "one house, one leader, two cities")
+	_expect(_places.of_kind(&"camp").size() >= 16, "many camps")
+	for camp in _places.of_kind(&"camp") + _places.of_kind(&"leader"):
+		var points: PackedVector3Array = camp["points"]
+		_expect(points.size() >= int(camp["strength"]), "%s has room for its enemies (%d of %d)" % [camp["id"], points.size(), camp["strength"]])
+
+
+## Asks every 64 m of land that can be walked on for the nearest place.
+func _test_spread() -> void:
+	var total := 0.0
+	var farthest := 0.0
+	var count := 0
+	for x in range(-1984, 2048, int(SAMPLE)):
+		for z in range(-1984, 2048, int(SAMPLE)):
+			var here := Vector3(x, 0.0, z)
+			if _places.inwards(here).y < FOOT_OF_THE_CLIFF or not _is_walkable(here):
+				continue
+			var nearest := INF
+			for place in _places.places:
+				var point: Vector3 = place["point"]
+				nearest = minf(nearest, maxf(Vector2(point.x - x, point.z - z).length() - float(place["radius"]), 0.0))
+			total += nearest
+			farthest = maxf(farthest, nearest)
+			count += 1
+	print("Nearest place: %.0f m on average, %.0f m at most, over %d spots" % [total / count, farthest, count])
+	_expect(total / count < MEAN_WAY, "something of interest is near on average")
+	_expect(farthest < FARTHEST_WAY, "no lonely area")
+
+
+func _is_walkable(at: Vector3) -> bool:
+	if _height(at.x, at.z) < LandscapeBuilder.SEA_LEVEL:
+		return false
+	return (_data.call("get_normal", at) as Vector3).y > cos(deg_to_rad(40.0))
+
+
+## Snow, desert, and green land each lie in many quarters of the world, not in one.
+func _test_climates() -> void:
+	var quarters := {}
+	for x in range(-1984, 2048, 32):
+		for z in range(-1984, 2048, 32):
+			var climate := ClimateField.strongest(ClimateField.shares(ClimateField.sample(Vector3(x, 0.0, z))))
+			var quarter := Vector2i(floori(x / 1024.0), floori(z / 1024.0))
+			if not quarters.has(climate):
+				quarters[climate] = {}
+			quarters[climate][quarter] = quarters[climate].get(quarter, 0) + 1
+	for climate: ClimateField.Climate in ClimateField.Climate.values():
+		var many: Array = (quarters[climate] as Dictionary).values().filter(func(cells: int) -> bool: return cells > 24)
+		_expect(many.size() >= 7, "climate %d lies in many of the 16 quarters (%d)" % [climate, many.size()])
+
+
+func _test_ground() -> void:
+	for place in _places.places:
+		var id: String = place["id"]
+		var landing: Vector3 = place["landing"]
+		if landing.is_finite():
+			_expect(absf(_height(landing.x, landing.z) - landing.y) < 0.3, "%s has its landing on the ground" % id)
+			_expect(WaterSurface.highest_level_at(self, landing) < landing.y + 0.2, "%s has a dry landing" % id)
+		if place["kind"] in [&"camp", &"leader"]:
+			for point: Vector3 in place["points"]:
+				var above := point.y - _height(point.x, point.z)
+				_expect(above > -0.2 and above < 5.6, "%s has its enemies on a floor (%.1f)" % [id, above])
+	var home := _places.of_kind(&"house")[0]
+	_expect(_player.global_position.distance_to(home["point"]) < 45.0, "the game begins beside the house")
+
+
+func _test_names() -> void:
+	var names := {}
+	for district: Dictionary in LandscapeBuilder.plan["districts"]:
+		var name := AreaTracker.land_name(Vector3(district["x"], 0.0, district["z"]))
+		_expect(not name.is_empty(), "every district has a name")
+		names[name] = true
+	_expect(names.size() >= 25, "separate areas have names of their own (%d)" % names.size())
+	_expect(AreaTracker.kind_at(self, LandscapeBuilder.place_named("Sector 07").get("point", Vector3(88, 0, 1072))) == AreaTracker.CITY, "a far city is known from anywhere")
+
+
+func _test_plants() -> void:
+	var streamer := get_first_node_in_group(PlantStreamer.GROUP) as PlantStreamer
+	streamer.set_process(false)
+	streamer.fill(Vector3(131, 0, 146))
+	var region: Object = _data.call("get_region", Vector2i.ZERO)
+	_expect((region.get("instances") as Dictionary).has(0) and (region.get("instances") as Dictionary).has(1), "grass and trees stand at the start")
+	streamer.fill(Vector3(1500, 0, 1500))
+	_expect(not (region.get("instances") as Dictionary).has(0), "grass far away is let go")
+	# A tile without a file, and one whose file is broken, leave bare ground and no error.
+	var folder := streamer.folder
+	streamer.folder = "res://resources/world"
+	streamer.fill(Vector3(-1500, 0, 1500))
+	_expect(streamer._tasks.is_empty(), "missing plant files are passed over")
+	streamer._tasks[WorkerThreadPool.add_task(func() -> void: pass)] = [0, Vector2i(-6, 5), []]
+	streamer.fill(Vector3(-1500, 0, 1500))
+	_expect(streamer._tasks.is_empty(), "a tile that could not be read stays bare")
+	streamer.folder = folder
+	streamer.fill(Vector3(131, 0, 146))
+	_expect((region.get("instances") as Dictionary).has(0), "the grass comes back")
+	streamer.set_process(true)
+
+
+func _test_current() -> void:
+	var edge := _world.get_node(^"WorldEdge") as WorldEdge
+	_expect(edge.current_at(Vector3(131, 0, 146)).length() < 0.01, "no current inland")
+	var swim := _player.movement_config.swim_speed
+	for spot: Vector3 in [Vector3(-2010, -6, 100), Vector3(300, -6, 1985)]:
+		var push := edge.current_at(spot)
+		_expect(push.length() > swim * 1.3 and push.dot(Vector3(spot.x, 0, spot.z)) < 0.0, "the sea turns swimmers back at %s (%.1f m/s)" % [spot, push.length()])
+
+
+func _put(at: Vector3) -> void:
+	_player.velocity = Vector3.ZERO
+	_player.global_position = at
+	# Collision is built around the camera, which needs a moment to arrive.
+	for _frame in range(20):
+		await physics_frame
+		_player.global_position = at
+		_player.velocity = Vector3.ZERO
+	(_world.find_child("TreeColliders", true, false) as TreeColliders).build_around(at)
+
+
+## Walks towards a point as a player does, and returns how near she came.
+func _walk(to: Vector3, seconds: float, run := false, jump := false) -> float:
+	var nearest := INF
+	for frame in range(int(seconds * 60.0)):
+		var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
+		var way := (to - _player.global_position).slide(Vector3.UP)
+		nearest = minf(nearest, way.length())
+		if way.length() < 0.5:
+			break
+		var local := rig.get_view_basis().inverse() * way.normalized()
+		var flat := Vector2(local.x, local.z).normalized()
+		_press("move_right", maxf(flat.x, 0.0))
+		_press("move_left", maxf(-flat.x, 0.0))
+		_press("move_backward", maxf(flat.y, 0.0))
+		_press("move_forward", maxf(-flat.y, 0.0))
+		_press("sprint", 1.0 if run else 0.0)
+		_press("jump", 1.0 if jump and frame % 40 < 4 else 0.0)
+		await physics_frame
+	for action in ["move_right", "move_left", "move_backward", "move_forward", "sprint", "jump"]:
+		_press(action, 0.0)
+	return nearest
+
+
+func _press(action: String, strength: float) -> void:
+	if strength > 0.01:
+		Input.action_press(action, strength)
+	else:
+		Input.action_release(action)
+
+
+func _test_house() -> void:
+	var home := _places.of_kind(&"house")[0]
+	var house := _world.find_child("Home", true, false) as Node3D
+	var inside := house.global_transform * Vector3(-1.6, 0.4, 1.9)
+	await _put(home["landing"] + Vector3.UP * 0.1)
+	_expect(await _walk(inside, 6.0) < 0.6, "one can walk in through the front door")
+	_expect(_player.global_position.y > house.global_position.y + 0.2, "she stands on the floor of the house")
+	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
+	_expect(rig.get_view_basis().determinant() > 0.5, "the camera keeps working inside")
+	_expect(await _walk(house.global_transform * Vector3(3.6, 0.4, 1.6), 5.0) < 0.6, "there is room to walk inside")
+	_expect(await _walk(house.global_transform * Vector3(7.6, 0.4, 2.0), 5.0) < 0.6, "the side door leads to the terrace")
+
+
+func _test_camps() -> void:
+	for camp in _places.of_kind(&"camp") + _places.of_kind(&"leader"):
+		var gate: Vector3 = camp["gate"]
+		var point: Vector3 = camp["point"]
+		var out := float(camp["radius"]) + 4.0
+		var start := point + gate * out
+		start.y = _height(start.x, start.z) + 0.1
+		await _put(start)
+		var goal := point + gate * 5.0
+		var near := await _walk(goal, out / 6.0 + 4.0, true)
+		_expect(near < 0.8, "%s can be entered by its gate (%.1f m left)" % [camp["id"], near])
+
+
+## Runs and jumps at the border from inside; nobody may end up beyond the cliff.
+func _test_border() -> void:
+	var border := _places.border
+	for index in range(border.size()):
+		var on := border[index].lerp(border[(index + 1) % border.size()], 0.5)
+		var way := _places.inwards(Vector3(on.x, 0.0, on.y) * 0.97)
+		var outward := -Vector3(way.x, 0.0, way.z)
+		var start := Vector3(on.x, 0.0, on.y) - outward * 60.0
+		var ground := _height(start.x, start.z)
+		if ground < LandscapeBuilder.SEA_LEVEL - 1.0:
+			start.y = LandscapeBuilder.SEA_LEVEL - 1.0
+		else:
+			start.y = ground + 0.1
+		await _put(start)
+		await _walk(start + outward * 400.0, 22.0, true, true)
+		var beyond := -_places.inwards(_player.global_position).y
+		_expect(beyond < 45.0, "border %d holds (%.0f m beyond)" % [index, beyond])

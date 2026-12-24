@@ -123,8 +123,13 @@ func _finish_one() -> void:
 			WorkerThreadPool.wait_for_task_completion(task)
 			var job := _tasks[task]
 			_tasks.erase(task)
-			_show(job[0], job[1], job[2][0])
+			_show(job[0], job[1], _plants_of(job[2]))
 			return
+
+
+## A tile whose file could not be read stays bare.
+static func _plants_of(box: Array) -> Dictionary:
+	return box[0] if not box.is_empty() and box[0] is Dictionary else {}
 
 
 func _show(index: int, tile: Vector2i, plants: Dictionary) -> void:
@@ -169,7 +174,7 @@ func fill(eye: Vector3) -> void:
 			WorkerThreadPool.wait_for_task_completion(task)
 			var job := _tasks[task]
 			_tasks.erase(task)
-			_show(job[0], job[1], job[2][0])
+			_show(job[0], job[1], _plants_of(job[2]))
 
 
 func _exit_tree() -> void:

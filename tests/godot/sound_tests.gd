@@ -153,8 +153,8 @@ func _test_steps_in_the_world() -> void:
 	var sounds := world.get_node("AreaSound") as AreaSound
 	var bank := CombatEffects.of(player).get_node("Sounds") as SoundBank
 	for place: Array in [
-		[Vector3(90, 5.3, 530), &"step_concrete", &"city"],
-		[Vector3(-100, NAN, -640), &"step_snow", &"snow"],
+		[Vector3(90, NAN, 1072), &"step_concrete", &"city"],
+		[Vector3(-211, NAN, -1406), &"step_snow", &"snow"],
 	]:
 		var point: Vector3 = place[0]
 		if is_nan(point.y):

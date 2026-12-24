@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://scripts/map/world_atlas.gd" id="20_world_atlas"]
 [ext_resource type="Script" path="res://scripts/world/world_edge.gd" id="21_world_edge"]
 [ext_resource type="PackedScene" path="res://scenes/world/far_land.tscn" id="22_far_land"]
+[ext_resource type="PackedScene" path="res://scenes/world/places.tscn" id="23_places"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -294,7 +295,6 @@ draw_pass_1 = SubResource("AshFlake")
 [node name="AreaTracker" type="Node" parent="."]
 script = ExtResource("9_area_tracker")
 player_path = NodePath("../Actors/Player")
-sea_path = NodePath("../Regions/ValidationMeadow/EnvironmentEffectsRoot/Sea")
 
 [node name="AreaSound" type="Node" parent="."]
 script = ExtResource("11_area_sound")
@@ -330,7 +330,7 @@ shape = SubResource("BoundsWallZ")
 [node name="Actors" type="Node3D" parent="."]
 
 [node name="PlayerSpawnPoint" type="Marker3D" parent="Actors"]
-position = Vector3(112.64, 0, 128)
+position = Vector3(131, 0, 146)
 
 [node name="Player" parent="Actors" instance=ExtResource("2_player")]
 
@@ -355,6 +355,8 @@ region_path = NodePath("../Regions/ValidationMeadow")
 places_file = "res://resources/world/places.tres"
 
 [node name="FarLand" parent="." instance=ExtResource("22_far_land")]
+
+[node name="Places" parent="." instance=ExtResource("23_places")]
 
 [node name="WorldEdge" type="Node" parent="."]
 script = ExtResource("21_world_edge")
