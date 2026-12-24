@@ -1,0 +1,46 @@
+class_name HudRack
+extends HudPart
+## The four weapons in the order of their keys, above the one in hand. The rack comes while
+## the player chooses, or stands unarmed near an enemy, and leaves again by itself.
+
+const SLOT := Vector2(108.0, 48.0)
+const GAP := 6.0
+const PITCH := SLOT.x - SLOT.y * UiStyle.SLANT + GAP
+const EXTENT := Vector2(PITCH * 3.0 + SLOT.x, SLOT.y + 30.0)
+const LENGTH := 92.0
+const SPEED := 9.0
+
+var _lit := PackedFloat32Array()
+var _title: String = ""
+
+
+func _init() -> void:
+	super()
+	pin(Vector2.ONE, Vector2(-EXTENT.x - 40.0, -EXTENT.y - 26.0 - HudSkills.EXTENT.y - 18.0), EXTENT)
+
+
+func update(delta: float, wanted: float) -> void:
+	_lit.resize(combat.weapons.size())
+	for index in range(_lit.size()):
+		_lit[index] = move_toward(_lit[index], 1.0 if combat.weapons[index] == combat.weapon else 0.0, delta * SPEED)
+	if combat.weapon != null:
+		_title = combat.weapon.display_name.to_upper()
+	refresh(delta, wanted, [combat.weapon, _lit.duplicate(), InputGlyph.is_gamepad])
+
+
+func _draw() -> void:
+	if combat.weapon != null:
+		UiStyle.write(self, Vector2(EXTENT.x - 8.0 - UiStyle.text_width(_title, 20), 20.0), _title, 20, UiStyle.PAPER, 7)
+	for index in range(combat.weapons.size()):
+		_draw_slot(index, Rect2(Vector2(index * PITCH, EXTENT.y - SLOT.y), SLOT), smoothstep(0.0, 1.0, _lit[index]))
+
+
+## The one in hand is a white slab with a dark weapon; the others are dark with a light one.
+func _draw_slot(index: int, box: Rect2, lit: float) -> void:
+	var data := combat.weapons[index]
+	UiStyle.slab(self, box, UiStyle.SHADE.lerp(UiStyle.PAPER, lit))
+	var drop := 0.0 if InputGlyph.is_gamepad else 5.0
+	var length := WeaponShapes.length_within(data.id, LENGTH * WeaponShapes.SIZES[data.id], box.size.y - 16.0)
+	WeaponShapes.draw(self, data.id, box.get_center() + Vector2(0.0, drop), length, UiStyle.PAPER.lerp(UiStyle.INK, lit), UiStyle.LIME.lerp(UiStyle.INK, lit))
+	if not InputGlyph.is_gamepad:
+		UiStyle.write(self, box.position + Vector2(box.size.y * UiStyle.SLANT + 4.0, 17.0), str(index + 1), 17, UiStyle.PAPER.lerp(UiStyle.INK, lit))

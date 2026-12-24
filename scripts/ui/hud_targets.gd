@@ -149,7 +149,7 @@ func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool) -> void:
 ## Four corners hold a locked target; a small diamond only suggests one.
 func _draw_mark(place: Vector2, is_locked: bool) -> void:
 	if not is_locked:
-		if not combat.weapon.is_gun():
+		if combat.weapon != null and not combat.weapon.is_gun():
 			UiStyle.rimmed(self, PackedVector2Array([
 				place + Vector2.UP * 6.0, place + Vector2.RIGHT * 6.0, place + Vector2.DOWN * 6.0, place + Vector2.LEFT * 6.0
 			]), UiStyle.PAPER)

@@ -5,7 +5,7 @@ extends CanvasLayer
 
 ## Every blow, shot, and enemy nearby keeps the fight on the screen this much longer.
 const FIGHT_TIME := 6.0
-const CHANGE_TIME := 3.5
+const CHANGE_TIME := 2.5
 const ENEMY_NEAR := 16.0
 ## The compass goes after this much standing still.
 const REST_TIME := 5.0
@@ -20,6 +20,7 @@ var has_hints: bool = true
 var _vitals := HudVitals.new()
 var _skills := HudSkills.new()
 var _weapons := HudWeapons.new()
+var _rack := HudRack.new()
 var _targets := HudTargets.new()
 var _combo := HudCombo.new()
 var _notice := HudNotice.new()
@@ -61,7 +62,7 @@ func _ready() -> void:
 
 ## Every part, from the back to the front.
 func parts() -> Array[HudPart]:
-	return [_edges, _targets, _compass, _hints, _vitals, _weapons, _skills, _combo, _notice]
+	return [_edges, _targets, _compass, _hints, _vitals, _weapons, _rack, _skills, _combo, _notice]
 
 
 ## A world without named areas has no tracker.
@@ -110,7 +111,8 @@ func _process(delta: float) -> void:
 	var is_recent := _change_left > 0.0
 	_vitals.update(delta, _as_share(is_busy or life.health < life.maximum_health))
 	_skills.update(delta, _as_share((is_busy or is_recent) and is_armed))
-	_weapons.update(delta, _as_share(is_busy or is_recent or is_enemy_near))
+	_weapons.update(delta, _as_share((is_busy or is_recent) and is_armed))
+	_rack.update(delta, _as_share(is_recent or is_enemy_near and not is_armed))
 	_targets.update(delta)
 	_combo.update(delta)
 	_notice.update(delta)

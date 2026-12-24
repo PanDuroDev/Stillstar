@@ -41,6 +41,7 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | Action | Default binding | Intended use |
 |---|---|---|
 | pause_game | Escape / Start | Open or close the pause menu |
+| menu_previous, menu_next | Q, E / LB, RB | Previous and next tab of a menu page |
 | open_inventory | I | Reserved for a future inventory |
 | open_world_map | M | Reserved for a future world map |
 

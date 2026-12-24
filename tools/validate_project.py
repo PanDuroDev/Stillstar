@@ -107,6 +107,7 @@ REQUIRED_PATHS = (
     ROOT / "scripts/ui/ui_style.gd",
     ROOT / "scripts/ui/menu_page.gd",
     ROOT / "scripts/ui/menu_backdrop.gd",
+    ROOT / "scripts/ui/menu_view.gd",
     ROOT / "scripts/ui/settings_page.gd",
     ROOT / "scripts/ui/input_glyph.gd",
     ROOT / "scripts/ui/weapon_shapes.gd",

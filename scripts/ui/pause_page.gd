@@ -18,9 +18,9 @@ func hints() -> Array[Array]:
 
 
 func _head_room() -> float:
-	return 52.0
+	return 64.0
 
 
 func _draw() -> void:
 	super()
-	UiStyle.write(self, _word.position + Vector2(4.0, -22.0), area.to_upper(), 32, Color(UiStyle.PAPER, arrival))
+	UiStyle.write(self, _word.position + Vector2(4.0, -36.0), area.to_upper(), 32, Color(UiStyle.PAPER, arrival))

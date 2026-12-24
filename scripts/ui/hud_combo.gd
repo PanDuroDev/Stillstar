@@ -2,7 +2,7 @@ class_name HudCombo
 extends HudPart
 ## Hits in a row and the damage they did, at the right edge above the weapons.
 
-const EXTENT := Vector2(260.0, 118.0)
+const EXTENT := Vector2(220.0, 92.0)
 const LASTS := 2.6
 const FEWEST := 2
 
@@ -41,13 +41,13 @@ func update(delta: float) -> void:
 
 func _draw() -> void:
 	var right := EXTENT.x
-	var label := UiStyle.text_width("HITS", 26)
-	UiStyle.write(self, Vector2(right - label, 62.0), "HITS", 26, UiStyle.PAPER, 9)
-	var letters := 70 + roundi(_punch * 16.0)
+	var label := UiStyle.text_width("HITS", 20)
+	UiStyle.write(self, Vector2(right - label, 46.0), "HITS", 20, UiStyle.PAPER, 7)
+	var letters := 50 + roundi(_punch * 12.0)
 	var count := str(hits)
-	UiStyle.write(self, Vector2(right - label - 10.0 - UiStyle.text_width(count, letters), 62.0), count, letters, UiStyle.LIME.lerp(Color.WHITE, _punch), 16)
-	var line := Rect2(right - 150.0, 74.0, 150.0, 5.0)
+	UiStyle.write(self, Vector2(right - label - 10.0 - UiStyle.text_width(count, letters), 46.0), count, letters, UiStyle.LIME.lerp(Color.WHITE, _punch), 12)
+	var line := Rect2(right - 110.0, 56.0, 110.0, 4.0)
 	UiStyle.meter(self, line, 1.0, UiStyle.SHADE)
 	UiStyle.fill(self, line, _left / LASTS, UiStyle.LIME)
 	var total := "%d DAMAGE" % roundi(damage)
-	UiStyle.write(self, Vector2(right - UiStyle.text_width(total, 20), 104.0), total, 20, UiStyle.PAPER, 8)
+	UiStyle.write(self, Vector2(right - UiStyle.text_width(total, 18), 82.0), total, 18, UiStyle.PAPER, 7)

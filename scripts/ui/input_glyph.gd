@@ -193,8 +193,9 @@ static func _stick(canvas: CanvasItem, place: Vector2, text: String, high: float
 		return high
 	var middle := place + Vector2.ONE * high * 0.5
 	UiStyle.rimmed(canvas, _capsule(middle, Vector2.ONE * high * 0.5), UiStyle.PAPER)
-	canvas.draw_arc(middle, high * 0.39, 0.0, TAU, 24, UiStyle.INK, 1.5, true)
-	_letter(canvas, Rect2(place, Vector2.ONE * high), text, roundi(high * (0.54 if text.length() < 2 else 0.44)), UiStyle.INK)
+	if text.length() < 2:
+		canvas.draw_arc(middle, high * 0.39, 0.0, TAU, 24, UiStyle.INK, 1.5, true)
+	_letter(canvas, Rect2(place, Vector2.ONE * high), text, roundi(high * (0.54 if text.length() < 2 else 0.52)), UiStyle.INK)
 	return high
 
 

@@ -6,7 +6,7 @@ extends Control
 const SHOW_TIME := 3.2
 const ENTER_TIME := 0.3
 const LEAVE_TIME := 0.25
-const LETTERS := 64
+const LETTERS := 48
 const LEFT := 64.0
 
 var _name: String = ""
@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 
 ## Where the banner is drawn while it is whole.
 func bounds() -> Rect2:
-	return Rect2(0.0, size.y * 0.15, LEFT + UiStyle.text_width(_name, LETTERS) + 90.0, 96.0)
+	return Rect2(0.0, size.y * 0.15, LEFT + UiStyle.text_width(_name, LETTERS) + 70.0, 72.0)
 
 
 func _draw() -> void:
@@ -56,5 +56,5 @@ func _draw() -> void:
 	]), Color(UiStyle.INK, 0.9))
 	UiStyle.stroke(self, Vector2(wide + 14.0, top), Vector2(wide + 14.0 - lean, top + high), 5.0, UiStyle.LIME)
 	if leave <= 0.0:
-		var place := Vector2(LEFT - (1.0 - follow) * 90.0, box.position.y + 71.0)
+		var place := Vector2(LEFT - (1.0 - follow) * 90.0, box.position.y + 53.0)
 		UiStyle.write(self, place, _name, LETTERS, Color(UiStyle.PAPER, follow))

@@ -3,7 +3,7 @@ extends HudPart
 ## A strip at the top: the way the view looks, the cities, and the name of the area. It goes
 ## away when the player stands still and during a fight.
 
-const EXTENT := Vector2(500.0, 74.0)
+const EXTENT := Vector2(420.0, 74.0)
 ## Half of the strip shows this many degrees.
 const HALF_VIEW := 80.0
 const LETTERS := {0: "N", 90: "E", 180: "S", 270: "W"}

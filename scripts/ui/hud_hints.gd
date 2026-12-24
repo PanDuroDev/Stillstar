@@ -1,7 +1,6 @@
 class_name HudHints
 extends HudPart
-## What the player could do here, with the right button, in the lower left corner above
-## the health. A hint that
+## What the player could do here, with the right button, in the lower left corner. A hint that
 ## teaches goes away for good once its action has been used a few times.
 
 const ROW := 38.0
@@ -17,6 +16,7 @@ const HINTS: Dictionary[StringName, Array] = {
 	&"dive": ["Hold to dive", [&"crouch"]],
 	&"draw": ["Draw a weapon", [&"weapon_1", &"next_weapon"]],
 	&"lock": ["Lock on", [&"lock_on"]],
+	&"attack": ["Attack", [&"primary_action"]],
 	&"heavy": ["Hold for a heavy blow", [&"secondary_action"]],
 	&"aim": ["Hold to aim", [&"secondary_action"]],
 	&"reload": ["Reload", [&"reload"]],
@@ -28,7 +28,7 @@ var _shown: Array[StringName] = []
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(44.0, -EXTENT.y - 28.0 - HudVitals.EXTENT.y - 14.0), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(44.0, -EXTENT.y - 26.0), EXTENT)
 
 
 ## `is_enemy_near` and `can_lock` come from the interface, which already knows the enemies.
@@ -46,6 +46,7 @@ func wanted_hints(is_enemy_near: bool) -> Array[StringName]:
 		if weapon.is_gun() and combat.gunplay.rounds() == 0 and not combat.gunplay.is_reloading():
 			return [&"reload"]
 		if is_enemy_near:
+			found.append(&"attack")
 			found.append(&"aim" if weapon.is_gun() else &"heavy")
 			if combat.lock_target == null:
 				found.append(&"lock")

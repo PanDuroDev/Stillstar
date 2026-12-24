@@ -421,7 +421,7 @@ func _test_sizes() -> void:
 func _check_hud(label: String) -> void:
 	var screen := Rect2(Vector2.ZERO, _hud._banner.size)
 	_hud._banner._name = "FALLEN DISTRICT"
-	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._hints, _hud._combo, _hud._notice]
+	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice]
 	var boxes: Dictionary[String, Rect2] = {"compass": _hud._compass.get_rect(), "banner": _hud._banner.bounds()}
 	for part in fight:
 		boxes[(part.get_script() as Script).get_global_name()] = part.get_rect()
@@ -484,7 +484,9 @@ func _test_quiet() -> void:
 	_combat.damageable.restore()
 	_combat.equip(2)
 	await _settle(0.5)
-	_expect(_hud._weapons.visible and _hud._skills.visible, "drawing a weapon brings the skills")
+	_expect(_hud._weapons.visible and _hud._skills.visible and _hud._rack.visible, "drawing a weapon brings the skills and the rack")
+	await _settle(4.0)
+	_expect(not _hud._rack.visible, "the rack leaves after the choice")
 	_combat.equip(-1)
 	_hud.does_fade = false
 	await _settle(1.0)

@@ -97,8 +97,7 @@ static func rimmed(canvas: CanvasItem, points: PackedVector2Array, color: Color,
 
 
 ## The empty part of a bar, a little larger than what fills it.
-static func meter(canvas: CanvasItem, bar: Rect2, share: float, color: Color) -> void:
-	var rim := 2.5
+static func meter(canvas: CanvasItem, bar: Rect2, share: float, color: Color, rim: float = 2.5) -> void:
 	fill(canvas, Rect2(bar.position - Vector2(rim + rim * SLANT, rim), bar.size + Vector2(rim * (1.0 + SLANT) * 2.0, rim * 2.0)), share, color)
 
 

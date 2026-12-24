@@ -1,12 +1,12 @@
 class_name MenuView
 extends Camera3D
-## The picture beside an open menu: the character, sharp and well lit, in the room that the
+## The picture beside an open menu: the character from the knees up, sharp and well lit, in the room that the
 ## page leaves free, with the land behind her out of focus. Where there is no room for a
 ## portrait, such as in deep water, it keeps the place of the game's own camera.
 
-const DISTANCE := 2.75
-const HEIGHT := 1.25
-const LOOK_HEIGHT := 0.95
+const DISTANCE := 2.05
+const HEIGHT := 1.32
+const LOOK_HEIGHT := 1.17
 const CHEST := 1.2
 const LENS := 42.0
 const SWAY := 5.0
@@ -32,6 +32,7 @@ var _aim_now: float = 0.4
 var _borrowed: Transform3D
 var _lens := CameraAttributesPractical.new()
 var _light := SpotLight3D.new()
+var _gaze: MenuGaze
 
 
 func _init() -> void:
@@ -58,7 +59,19 @@ func show_player(player: PlayerController, game_view: Camera3D, can_pose: bool) 
 	_light.visible = is_portrait
 	_place()
 	_light.look_at(player.global_position + Vector3.UP * CHEST)
+	if is_portrait:
+		_gaze = MenuGaze.new()
+		_gaze.eye = self
+		var skeleton := player.get_node(^"VisualRoot/Character").find_children("*", "Skeleton3D")[0] as Skeleton3D
+		skeleton.add_child(_gaze)
+		# The hair must hang from the turned head, so its springs run later.
+		skeleton.move_child(_gaze, skeleton.get_node(^"SpringBones").get_index())
 	make_current()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_gaze):
+		_gaze.queue_free()
 
 
 func _process(delta: float) -> void:
