@@ -16,6 +16,8 @@ var frame := Rect2(0.0, 0.0, 1600.0, 900.0):
 		frame = value
 		settle()
 var middle := Vector2.ZERO
+## A cross in the middle has to reach every place, so then the view may pass the edge.
+var is_loose: bool = false
 var scale: float = 1.0
 
 
@@ -47,13 +49,11 @@ func zoom(factor: float, point: Vector2) -> void:
 ## Keeps the scale in its limits and the world in the frame.
 func settle() -> void:
 	scale = clampf(scale, smallest(), LARGEST)
+	if is_loose:
+		middle = middle.clamp(world.position, world.end)
+		return
 	var half := frame.size * 0.5 / scale
 	for axis in range(2):
 		var low := world.position[axis] + half[axis]
 		var high := world.end[axis] - half[axis]
 		middle[axis] = clampf(middle[axis], low, high) if low < high else world.get_center()[axis]
-
-
-## 0 for the whole world, 1 for the closest look.
-func closeness() -> float:
-	return inverse_lerp(log(smallest()), log(LARGEST), log(scale))

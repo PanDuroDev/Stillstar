@@ -33,6 +33,8 @@ func open() -> void:
 
 
 func _run(from: float, to: float) -> void:
+	# Busy from the first moment, so nothing else can start.
+	_move(maxf(from, 0.001))
 	var tween := create_tween()
 	tween.tween_method(_move, from, to, TIME).set_ease(
 		Tween.EASE_OUT if to < 1.5 else Tween.EASE_IN

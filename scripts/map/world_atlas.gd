@@ -38,7 +38,7 @@ var places: Array[MapMark] = []
 var land: MapLand
 ## What the journal has opened, for the shader.
 var veil: ImageTexture
-## Empty while nothing may be written, as in tests and tools.
+## Where the journal is kept. Empty while nothing may be written, as in tests and tools.
 var file: String = ""
 
 var _shown_land: int = -1

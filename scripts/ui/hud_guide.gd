@@ -3,7 +3,8 @@ extends HudPart
 ## The chosen target in the world: a sign above it with the distance, or at the edge of the
 ## screen when the view looks elsewhere.
 
-const MARGIN := Vector2(90.0, 90.0)
+## Clear of the portraits and the weapons.
+const MARGIN := Vector2(230.0, 150.0)
 ## The sign floats this far above the ground there.
 const LIFT := 3.0
 ## Closer than this the player sees the place itself.

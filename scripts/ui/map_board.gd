@@ -72,6 +72,7 @@ func open(room: Rect2) -> void:
 	_pressed_at = Vector2.INF
 	_is_dragging = false
 	_uses_cross = InputGlyph.is_gamepad
+	view.is_loose = _uses_cross
 	hovered = null
 	refresh()
 
@@ -143,6 +144,7 @@ func _move_by_keys(delta: float) -> void:
 		view.zoom(exp(closer * KEY_ZOOM * delta), cursor())
 	if push.length() > 0.1:
 		_uses_cross = true
+		view.is_loose = true
 		_stop_glide()
 		view.pan(-push * PAN_SPEED * delta)
 	elif _uses_cross and InputGlyph.is_gamepad and _glide == null and absf(closer) < 0.1:
