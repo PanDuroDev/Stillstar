@@ -1,9 +1,10 @@
-"""Builds the character's hand-made animations and display weapons in Blender 5.
+"""Builds the character's animations and display weapons in Blender 5.
 
 blender --background --factory-startup --python tools/character_motion/build_motion.py
 
-Writes .asset_cache/character/motion.glb (a bare skeleton with one action per clip) and
-one GLB per weapon beside it. tools/fit_character_motion.gd fits them to the character.
+Reads the two Quaternius libraries in .asset_cache/character, applies the recipes in clips.py,
+and writes motion.glb (a bare skeleton with one action per clip) and one GLB per weapon beside
+them. tools/fit_character_motion.gd fits them to the character.
 """
 
 import json
@@ -11,22 +12,19 @@ import os
 import sys
 
 import bpy
-from bpy_extras import anim_utils
-from mathutils import Matrix
+import numpy as np
+from bpy_extras import anim_utils  # noqa: F401  (layered actions need Blender 4.4 or later)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import clips  # noqa: E402
+import library  # noqa: E402
+import moves  # noqa: E402
 import rig  # noqa: E402
 import weapons  # noqa: E402
 
-OUTPUT = os.path.join(HERE, "..", "..", ".asset_cache", "character")
-TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
-
-
-def to_blender(rotation):
-    return (TO_BLENDER @ rotation.to_matrix() @ TO_BLENDER.transposed()).to_quaternion()
+OUTPUT = library.CACHE
+TO_BLENDER = library.TO_RIG.T
 
 
 def build_armature(bones):
@@ -37,8 +35,8 @@ def build_armature(bones):
     bpy.ops.object.mode_set(mode="EDIT")
     for name, (parent, place) in bones.items():
         bone = data.edit_bones.new(name)
-        bone.head = TO_BLENDER @ place
-        bone.tail = bone.head + TO_BLENDER @ rig.Y * 0.04
+        bone.head = TO_BLENDER @ np.array(place)
+        bone.tail = bone.head + rig.Vector((0, 0, 0.04))
         bone.roll = 0
         bone.parent = data.edit_bones[parent] if parent else None
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -47,56 +45,41 @@ def build_armature(bones):
     return body
 
 
-def bake(body, bones, solver, clip):
+def bake(body, bones, clip):
     """One layered action with a slot for the skeleton and a key on every frame."""
-    action = bpy.data.actions.new(clip.name)
+    motion = clip["motion"]
+    action = bpy.data.actions.new(clip["name"])
     slot = action.slots.new(id_type="OBJECT", name="Motion")
-    strip = action.layers.new("Base").strips.new(type="KEYFRAME")
-    bag = strip.channelbag(slot, ensure=True)
-    frames = list(range(clip.frames + 1))
-    values = {name: [] for name in bones}
-    places = []
-    hips = rig.bone_name("Hips")
-    for number in frames:
-        rotations, hip_place, weapon = solver.solve(clip, number)
-        turned = {rig.bone_name(name): rotation for name, rotation in rotations.items()}
-        turned[rig.WEAPON_BONE] = (
-            rig.align(rig.Y, rig.Z, weapon[1], weapon[2]) if weapon else turned[rig.bone_name("Hand.R")]
-        )
-        for name, (parent, _) in bones.items():
-            local = turned[parent].inverted() @ turned[name] if parent else turned[name]
-            local = to_blender(local)
-            # Every bone rests upright with the same axes.
-            axes = body.data.bones[name].matrix_local.to_quaternion()
-            local = axes.inverted() @ local @ axes
-            if values[name] and values[name][-1].dot(local) < 0:
-                local.negate()
-            values[name].append(local)
-        offset = TO_BLENDER @ (hip_place - bones[hips][1])
-        places.append(body.data.bones[hips].matrix_local.to_quaternion().inverted() @ offset)
+    bag = action.layers.new("Base").strips.new(type="KEYFRAME").channelbag(slot, ensure=True)
+    frames = np.arange(len(motion))
+    turned = {rig.bone_name(name): q for name, q in motion.rot.items()}
+    turned[rig.WEAPON_BONE] = clip.get("held", turned[rig.bone_name("Hand.R")])
 
     def write(path, index, group, numbers):
-        curve = bag.fcurves.new(path, index=index, group_name=group)
-        curve.keyframe_points.add(len(frames))
-        curve.keyframe_points.foreach_set("co", [part for pair in zip(frames, numbers) for part in pair])
-        curve.keyframe_points.foreach_set("interpolation", [1] * len(frames))
-        curve.update()
+        points = bag.fcurves.new(path, index=index, group_name=group).keyframe_points
+        points.add(len(frames))
+        points.foreach_set("co", np.stack((frames, numbers), -1).ravel())
+        points.foreach_set("interpolation", [1] * len(frames))
 
-    for name in bones:
+    for name, (parent, _) in bones.items():
+        local = library.mul(library.inv(turned[parent]), turned[name]) if parent else turned[name]
+        # Our Y up space to Blender's Z up space, then into the bone's own resting axes.
+        local = np.stack((local[:, 0], local[:, 1], -local[:, 3], local[:, 2]), -1)
+        axes = np.broadcast_to(np.array(body.data.bones[name].matrix_local.to_quaternion()), local.shape)
+        local = library.steady(library.mul(library.mul(library.inv(axes), local), axes))
         for index in range(4):
-            write('pose.bones["%s"].rotation_quaternion' % name, index, name, [q[index] for q in values[name]])
+            write('pose.bones["%s"].rotation_quaternion' % name, index, name, local[:, index])
+    hips = rig.bone_name("Hips")
+    offset = (motion.hips - library.REST["Hips"]) @ TO_BLENDER.T
+    axes = np.broadcast_to(np.array(body.data.bones[hips].matrix_local.to_quaternion()), (len(frames), 4))
+    offset = library.rotate(library.inv(axes), offset)
     for index in range(3):
-        write('pose.bones["%s"].location' % hips, index, hips, [place[index] for place in places])
+        write('pose.bones["%s"].location' % hips, index, hips, offset[:, index])
     action.use_fake_user = True
     return action, slot
 
 
-def main():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    scene.render.fps = rig.FRAME_RATE
-    os.makedirs(OUTPUT, exist_ok=True)
-
+def export_weapons():
     for make in weapons.ALL:
         made = make()
         bpy.ops.object.select_all(action="DESELECT")
@@ -106,11 +89,16 @@ def main():
         )
         bpy.data.objects.remove(made)
 
-    bones, solver = rig.skeleton(), rig.Solver()
+
+def export(recipes):
+    bpy.context.scene.render.fps = rig.FRAME_RATE
+    bones = rig.skeleton()
     body = build_armature(bones)
     body.animation_data_create()
-    for clip in clips.ALL:
-        action, slot = bake(body, bones, solver, clip)
+    for clip in recipes:
+        if clip["weapon"] and "held" not in clip:
+            clip["held"] = moves.held(clip["motion"], clip["weapon"])[0]
+        action, slot = bake(body, bones, clip)
     body.animation_data.action = action
     body.animation_data.action_slot = slot
     bpy.ops.export_scene.gltf(
@@ -118,13 +106,21 @@ def main():
         export_optimize_animation_size=True, export_rest_position_armature=True,
     )
     with open(os.path.join(OUTPUT, "motion.json"), "w", encoding="utf-8") as file:
-        json.dump({clip.name: {
-            "frames": clip.frames, "loop": clip.loop, "weapon": clip.weapon or "", "note": clip.note,
-        } for clip in clips.ALL}, file, indent="\t")
-    for name, miss in solver.misses.items():
-        if miss > 0.02:
-            print("The left hand misses its grip by %.3f m in %s" % (miss, name))
-    print("Built %d animations" % len(clips.ALL))
+        json.dump({clip["name"]: {
+            "frames": len(clip["motion"]) - 1, "loop": clip["loop"], "weapon": clip["weapon"], "note": clip["note"],
+            "hits": clip.get("hits", []), "speed": clip.get("speed", 0),
+        } for clip in recipes}, file, indent="\t")
+    print("Built %d animations" % len(recipes))
 
 
-main()
+def main():
+    import clips
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    os.makedirs(OUTPUT, exist_ok=True)
+    export_weapons()
+    export(clips.build(library.load()))
+
+
+if __name__ == "__main__":
+    main()

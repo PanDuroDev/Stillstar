@@ -127,13 +127,18 @@ Run the project in the exact Godot 4.8 desktop build used for development and re
 
 Record automated and manual results separately. Do not describe headless checks as manual gameplay verification.
 
-## Hand-made animations (awaiting review)
+## Weapon and attack animations (awaiting review)
 
-tools/character_motion/ holds 36 animations made for this character in Blender: replacements for the ten the game uses now, and ready poses, runs, and attacks for bare hands, a sword, a greatsword, a spear, a pistol, and a rifle. The game does not use them yet, and no combat behavior exists.
+tools/character_motion/ builds 37 animations in Blender: the ten the game uses now with small corrections, and ready poses, runs, and attacks for bare hands, a sword, a greatsword, a spear, a pistol, and a rifle. The game does not use them yet, and no combat behavior exists.
 
-- clips.py lists sparse key poses. Attacks follow wind-up, strike, follow-through, and recovery.
-- rig.py fills in the poses between them. It plants the feet, raises the heel when a leg cannot reach, bends elbows and knees as hinges, and keeps both hands on a two-handed weapon.
-- build_motion.py bakes one layered action per clip at 60 frames per second and builds simple display weapons.
+The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
+
+- library.py reads both libraries onto the character's skeleton at 60 frames per second.
+- moves.py holds the editing tools: cut, retime, join, layer, plant the feet, and place hands on a weapon.
+- clips.py is the list of recipes, one per clip.
+- build_motion.py bakes one layered action per clip and builds simple display weapons.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
 
-Four clips move the hips forward as root motion that a future controller must consume: Sword_Finisher, Great_Finisher, Spear_Heavy, and Spear_Finisher. When the new gaits replace the current ones, set GAIT_SPEEDS in player_animator.gd to Walk 1.45, Jog_Fwd 4.4, Sprint 7.2, and Crouch_Fwd 1.9.
+tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
+
+The attacks move the hips forward as root motion, which a future controller must consume. motion.json, written beside the output, lists each clip's impact frames.

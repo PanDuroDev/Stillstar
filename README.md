@@ -70,7 +70,7 @@ The finished assets are committed, so this is only needed after changing a build
     python tools/fetch_free_assets.py
     blender --background --factory-startup --python tools/build_blender_assets.py
 
-Build the hand-made character animations, then fit them to the character (needs the character files that tools/fetch_free_assets.py downloads):
+Build the weapon and attack animations, then fit them to the character (needs the two animation libraries listed in docs/player_controller.md):
 
     blender --background --factory-startup --python tools/character_motion/build_motion.py
 

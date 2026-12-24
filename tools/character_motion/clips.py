@@ -1,492 +1,296 @@
-"""The character's hand-made animations, as sparse key poses. See rig.py for the channels.
+"""Recipes for the character's animations.
 
-Attacks follow one structure: wind-up, strike, follow-through, recovery. The hips lead, the
-chest follows, and the weapon comes last; the strike is fastest at about two thirds of its arc.
+The performance comes from an animator: Quaternius' two CC0 libraries. The recipes choose, cut,
+and join clips, and add what this character and each weapon need. See moves.py for the tools.
 """
 
-import math
+import numpy as np
 
-from rig import Clip, Curve
+import moves as mv
+from library import inv, mul, rotate, turn
+from moves import X, Y, Z
 
-TAU = math.tau
-
-
-# --- Gaits ------------------------------------------------------------------
-
-
-def gait(name, speed, seconds, stance, lift, width=0.055, bob=0.02, rises=True, lean=5, sway=0.018,
-         hip_turn=9, chest_turn=10, hip_roll=4, arm=0.2, bend=0.0, crouch=0.0, toe_off=48, strike=-16,
-         weapon=None, base=None, arms=(1, 1), note="", kick=0.0, foot_yaw=5):
-    """A walk or run whose planted foot moves back exactly as fast as the character moves.
-
-    Phase 0 is the middle of the left foot's stance. The body is highest there in a walk
-    and lowest in a run.
-    """
-    reach = speed * seconds * stance
-    half = stance / 2
-    heel = Curve([
-        (-half, strike), (-half + stance * 0.22, 0), (half - stance * 0.42, 0), (half, toe_off),
-        (half + (1 - stance) * 0.25, toe_off + 14 + kick * 30), (1 - half - (1 - stance) * 0.22, 4),
-        (1 - half, strike),
-    ], 1.0, False)
-    height = Curve([
-        (half, 0), (half + (1 - stance) * (0.38 - kick * 0.08), lift), (1 - half - (1 - stance) * 0.2, lift * 0.3), (1 - half, 0),
-    ], 1.0, False)
-
-    def feet(side, phase):
-        phase = (phase + (0.0 if side == "L" else 0.5) + half) % 1.0 - half
-        mirror = 1 if side == "L" else -1
-        if phase <= half:
-            place, up = -speed * seconds * phase, 0.0
-        else:
-            u = (phase - half) / (1 - stance)
-            slope = -speed * seconds * (1 - stance) * 0.55
-            place = (
-                (1 + 2 * u) * (1 - u) ** 2 * -reach / 2 + u * (1 - u) ** 2 * slope
-                + u * u * (3 - 2 * u) * reach / 2 + u * u * (u - 1) * slope
-            )
-            up = height.at(phase)
-        return width * mirror, up, place + 0.02, foot_yaw * mirror, heel.at(phase)
-
-    def channels(phase):
-        ahead = -math.sin(TAU * phase)  # 1 when the left foot is furthest forwards.
-        late = -math.sin(TAU * (phase - 0.04))
-        on_left = math.cos(TAU * phase)
-        beat = math.cos(2 * TAU * phase)
-        beat_late = math.cos(2 * TAU * (phase - 0.06))
-        values = {
-            "hx": sway * on_left, "hy": bob * beat * (1 if rises else -1) - crouch,
-            "hyaw": -hip_turn * ahead, "hroll": hip_roll * on_left, "hpitch": lean * 0.8 + 1.5 * beat,
-            "cyaw": chest_turn * late, "cpitch": lean + 1.5 * beat_late, "croll": -hip_roll * 0.55 * on_left,
-            "nyaw": chest_turn * 0.12 * late, "npitch": lean * 0.25 - 1.2 * beat_late, "nroll": -0.8 * on_left,
-        }
-        for side, forwards, weight in (("l", -late, arms[0]), ("r", late, arms[1])):
-            ahead_only = max(forwards, 0.0)
-            values[side + "z"] = weight * (arm * forwards + bend * 0.2)
-            values[side + "y"] = weight * (bend * 0.45 + (0.05 + bend * 0.3) * ahead_only + abs(forwards) * arm * 0.12)
-            values[side + "x"] = weight * (-0.07 * ahead_only - 0.02)
-        return values
-
-    return Clip(name, round(seconds * 60), loop=True, feet=feet, channels=channels, weapon=weapon, base=base, note=note)
+# The gait speeds that scripts/player/player_animator.gd plays these clips at.
+SPEEDS = {"Walk": 1.05, "Jog_Fwd": 5.87, "Sprint": 7.94, "Crouch_Fwd": 0.9}
+LOOSE = {"Hand.L": 2.5, "Hand.R": 2.5, "Index1.L": 4, "Index1.R": 4, "Middle1.L": 4, "Middle1.R": 4,
+         "Ring1.L": 4, "Ring1.R": 4, "Little1.L": 5, "Little1.R": 5}
 
 
-def breathe(depth=1.0, sway=1.0, cycles=2):
-    """Breathing in the chest, slow weight shift in the hips, and a head that trails them."""
-    def channels(phase):
-        breath = math.sin(TAU * cycles * phase)
-        late = math.sin(TAU * cycles * (phase - 0.05))
-        shift = math.sin(TAU * phase)
-        return {
-            "hy": -0.0035 * depth * (1 - breath), "hx": 0.012 * sway * shift, "hroll": 1.3 * sway * shift,
-            "hyaw": 1.5 * sway * math.sin(TAU * (phase - 0.1)),
-            "cpitch": -1.5 * depth * breath, "croll": -1.0 * sway * shift, "cyaw": 1.2 * sway * math.sin(TAU * (phase - 0.18)),
-            "npitch": 1.0 * depth * late, "nroll": 1.2 * sway * math.sin(TAU * (phase - 0.15)),
-            "ly": 0.006 * depth * late, "ry": 0.006 * depth * late,
-            "lx": 0.006 * depth * late, "rx": 0.006 * depth * late,
-            "b": 1.5 * depth * late, "gpitch": 0.8 * depth * late, "gy": 0.004 * depth * breath, "py": 0.004 * depth * breath,
-        }
-    return channels
+def clip(name, motion, weapon="", loop=False, note="", hits=0, **extra):
+    motion = mv.plant(motion)
+    if weapon in mv.TIP and "held" not in extra:
+        motion = mv.clear_ground(motion, weapon)
+    if weapon and "held" not in extra:
+        motion = mv.fist(motion, "R")
+    found = mv.strikes(motion, weapon, hits) if isinstance(hits, int) and hits else hits or []
+    return dict(name=name, motion=motion, weapon=weapon, loop=loop, note=note, hits=found, **extra)
 
 
-FALL_ARMS = {"lx": 0.075, "ly": -0.405, "lz": 0.03, "rx": 0.075, "ry": -0.405, "rz": 0.03, "lf": 0.3, "rf": 0.3}
-
-MOVEMENT = [
-    Clip("Idle", 300, loop=True, channels=breathe(), base=dict(
-        FALL_ARMS, hx=0.014, hroll=2.2, hyaw=-4, croll=-1.6, cyaw=2, nyaw=3, nroll=-2, lx=0.085, lz=0.045),
-        left=[(0, 0, 0.07, -0.015, 4)], right=[(0, 0, -0.095, 0.05, -16)],
-        note="Breath, weight on one leg, soft knees"),
-    gait("Walk", 1.45, 1.0, 0.6, 0.075, bob=0.016, lean=2.5, sway=0.02, hip_turn=8, chest_turn=7, hip_roll=4.5,
-         arm=0.17, base=FALL_ARMS, width=0.062, note="Heel strike, hip sway, arms against the legs"),
-    gait("Jog_Fwd", 4.4, 0.64, 0.31, 0.2, bob=0.032, rises=False, lean=17, sway=0.012, hip_turn=12, chest_turn=16,
-         hip_roll=4, arm=0.17, bend=0.36, crouch=0.045, toe_off=52, strike=-8, base=dict(FALL_ARMS, lf=0.7, rf=0.7, lx=0.1, rx=0.1),
-         width=0.035, kick=0.4, note="A flight phase and bent arms"),
-    gait("Sprint", 7.2, 0.5, 0.235, 0.34, bob=0.036, rises=False, lean=33, sway=0.008, hip_turn=15, chest_turn=20,
-         hip_roll=3, arm=0.2, bend=0.42, crouch=0.065, toe_off=58, strike=4, base=dict(FALL_ARMS, lf=0.85, rf=0.85, lx=0.09, rx=0.09),
-         width=0.022, kick=1.0, note="Deep lean, long reach, high heel"),
-    Clip("Crouch_Idle", 240, loop=True, channels=breathe(0.8, 0.5), base=dict(
-        hy=-0.33, hz=-0.06, hpitch=22, hyaw=-14, cpitch=30, cyaw=-6, npitch=2, lx=0.1, ly=-0.27, lz=0.27, rx=0.12, ry=-0.3, rz=0.2,
-        lf=0.4, rf=0.4, lk=10, rk=12), left=[(0, 0, 0.11, 0.17, 6)], right=[(0, 0, -0.13, -0.17, -24)],
-        note="Low, balanced, ready to move"),
-    gait("Crouch_Fwd", 1.9, 0.86, 0.56, 0.1, bob=0.014, lean=30, sway=0.02, hip_turn=10, chest_turn=7, hip_roll=3, arm=0.1,
-         crouch=0.28, toe_off=44, strike=-6, width=0.075, base=dict(lx=0.12, ly=-0.29, lz=0.2, rx=0.12, ry=-0.29, rz=0.2, lf=0.4, rf=0.4),
-         note="The head stays level"),
-]
-
-
-def air_feet(side, phase):
-    wave = math.sin(TAU * phase + (0 if side == "L" else 2.2))
-    if side == "L":
-        return 0.02, -0.52 + 0.015 * wave, 0.2 + 0.02 * wave, 4, 24
-    return -0.03, -0.655 + 0.015 * wave, -0.16 + 0.02 * wave, -6, 42
+def movement(lib):
+    """The current ten clips, kept as they are, with the face lifted and looser hands."""
+    made = []
+    for name, up, still, note in (
+        ("Idle", 9, 0, "Same stance, eyes forward"),
+        ("Walk", 9, 0.4, "Same walk, eyes forward, hands trail the arms"),
+        ("Jog_Fwd", 9, 0.4, "Same jog, steady head, hands trail the arms"),
+        ("Sprint", 8, 0.4, "Same sprint, steady head"),
+        ("Crouch_Idle", 24, 0, "Same crouch, looks ahead instead of down"),
+        ("Crouch_Fwd", 24, 0.4, "Same crouch, looks ahead instead of down"),
+        ("Jump", 8, 0, "Same pose, eyes forward"),
+        ("Jump_Land", 6, 0, "Same landing"),
+        ("Swim_Fwd", 0, 0, "Same stroke with looser hands"),
+        ("Swim_Idle", 4, 0, "Same tread with looser hands"),
+    ):
+        m, loop = lib[name], name != "Jump_Land"
+        m = mv.gaze(m, up, still)
+        m = mv.drag(m, LOOSE, loop)
+        grounded = name[:4] not in ("Swim", "Jump") or name == "Jump_Land"
+        speed = SPEEDS.get(name, 0)
+        made.append(clip(name, m, loop=loop, note=note, speed=speed) if grounded else dict(
+            name=name, motion=m, weapon="", loop=loop, note=note, hits=[]))
+    return made
 
 
-def air(phase):
-    wave, late = math.sin(TAU * phase), math.sin(TAU * phase - 0.9)
-    return {"cpitch": 1.5 * wave, "npitch": 1.5 * late, "ly": 0.025 * wave, "ry": 0.025 * late, "lx": 0.012 * late, "croll": 1.2 * late}
+def armed_run(lib, arm_clip, frame, bones, up=0.0):
+    """The jog, with the arm or arms that carry the weapon borrowed from its stance."""
+    jog = mv.gaze(lib["Jog_Fwd"], 9, 0.4)
+    pose = mv.hold(lib[arm_clip], frame, len(jog))
+    # Carried weight swings less than a free arm, but it still swings.
+    return mv.lean(mv.mix(jog, pose, bones, 0.8), "UpperArm.R", X, up)
 
 
-def swim_feet(side, phase):
-    mirror = 1 if side == "L" else -1
-    out = Curve([(0, 0.0), (0.3, 0.02), (0.52, 0.12), (0.62, 0.24), (0.76, 0.03)], 1.0, True).at(phase)
-    drop = Curve([(0, -0.735), (0.3, -0.72), (0.52, -0.42), (0.62, -0.55), (0.76, -0.735)], 1.0, True).at(phase)
-    fold = Curve([(0, -0.03), (0.3, -0.05), (0.52, -0.06), (0.62, -0.1), (0.76, -0.04)], 1.0, True).at(phase)
-    point = Curve([(0, 62), (0.3, 60), (0.52, 10), (0.62, 20), (0.76, 62)], 1.0, True).at(phase)
-    return out * mirror, drop, fold, (4 + 120 * max(out - 0.05, 0)) * mirror, point
+def lead_in(stance, action, blend):
+    """Starts an action from its stance instead of from the middle of the wind-up."""
+    first = mv.hold(stance, 0, 4)
+    return mv.join(first, mv.join(mv.hold(action, 0, 3), action, 1), blend)
 
 
-def tread_feet(side, phase):
-    mirror = 1 if side == "L" else -1
-    wave = TAU * phase + (0 if side == "L" else math.pi)
-    return (0.04 + 0.05 * math.cos(wave)) * mirror, -0.6 + 0.07 * math.sin(wave), 0.1 + 0.11 * math.sin(wave + 0.6), 8 * mirror, 32 + 14 * math.sin(wave)
+def shoulder_carry(lib):
+    """The jog with a heavy blade resting on the right shoulder."""
+    jog = mv.gaze(lib["Jog_Fwd"], 9, 0.5)
+    length = len(jog)
+    places = jog.places()
+    # The blade lies on the shoulder, so it follows the shoulder and not the hand.
+    rest = places["UpperArm.R"] * 0.7 + places["Neck"] * 0.3 + np.array((0, 0.05, 0.0))
+    along = np.broadcast_to(np.array((-0.16, 0.42, -0.9)) / np.linalg.norm((-0.16, 0.42, -0.9)), (length, 3))
+    grip = rest - along * 0.27
+    other = np.broadcast_to(np.array((0.0, 0.9, 0.42)), (length, 3))
+    pole = np.broadcast_to(np.array((-0.5, -1.0, 0.1)), (length, 3))
+    return mv.fist(mv.reach(jog, "R", grip, along, other, 1.0, False, pole), "R"), mv.mul(
+        mv.frames(along, other), inv(mv.frames(Y[None], Z[None])))
 
 
-def tread(phase):
-    wave, slow = math.sin(TAU * 2 * phase), math.sin(TAU * phase)
-    return {
-        "hy": 0.018 * wave, "croll": 2 * slow, "cyaw": 3 * slow, "npitch": -1.5 * wave,
-        "lx": 0.07 * math.sin(TAU * 2 * phase + 1), "rx": 0.07 * math.sin(TAU * 2 * phase + 1),
-        "lz": 0.05 * math.cos(TAU * 2 * phase + 1), "rz": 0.05 * math.cos(TAU * 2 * phase + 1),
-        "ly": 0.02 * wave, "ry": 0.02 * wave,
-    }
+def unarmed(lib):
+    guard = mv.hold(lib["Punch_Jab"], 0, 151)
+    guard = mv.gaze(mv.overlay(guard, lib["Idle"], mv.UPPER, 1.3), 10)
+    jab, cross, hook = lib["Punch_Jab"], lib["Punch_Cross"], mv.join(lib["Melee_Hook"], lib["Melee_Hook_Rec"], 6)
+    # The library hook crosses in three frames; this body is small, so it reads better a little slower.
+    hook = mv.retime(hook, (0, 0), (15, 12), (31, 22), (len(hook) + 8, len(hook) - 1))
+    combo = mv.join(mv.join(mv.cut(jab, 4, 28), mv.cut(cross, 4, 34), 8), hook, 10)
+    heavy = mv.retime(hook, (0, 0), (16, 10), (26, 12), (36, 22), (46, 28), (60, len(hook) * 0.45), (92, len(hook) - 1))
+    return [
+        clip("Fist_Idle", guard, loop=True, note="Guard with breathing"),
+        clip("Fist_Combo", mv.gaze(combo, 8), note="Jab, cross, hook", hits=3),
+        clip("Fist_Heavy", mv.gaze(heavy, 8), note="Loaded hook with the whole body", hits=1),
+    ]
 
 
-LANDING = Clip("Jump_Land", 54, [
-    (0, dict(hy=-0.03, cpitch=4, hpitch=2, npitch=8, lx=0.29, ly=-0.2, lz=0.08, rx=0.31, ry=-0.14, rz=-0.02, lh=30, rh=34)),
-    (4, dict(hy=-0.1, lh=0, rh=0)),
-    (9, dict(hy=-0.36, hz=-0.07, cpitch=36, hpitch=26, npitch=14, lx=0.24, ly=-0.34, lz=0.16, rx=0.26, ry=-0.33, rz=0.1)),
-    (14, dict(hy=-0.37, cpitch=38, npitch=12)),
-    (30, dict(hy=-0.07, hz=-0.01, cpitch=5, hpitch=4, npitch=-1, lx=0.12, ly=-0.39, lz=0.02, rx=0.12, ry=-0.39, rz=0.0)),
-    (54, dict(FALL_ARMS, hy=-0.02, hz=0, cpitch=0, hpitch=0, npitch=0, lf=0.3, rf=0.3)),
-], left=[(0, 0, 0.1, 0.06, 6)], right=[(0, 0, -0.11, -0.05, -10)], base=dict(lf=0.2, rf=0.2, lk=8, rk=8),
-    note="Toes first, deep absorb, slight overshoot")
-
-MOVEMENT += [
-    Clip("Jump", 90, loop=True, feet=air_feet, hip_feet=True, channels=air, base=dict(
-        hy=0.0, hpitch=8, cpitch=5, npitch=4, hyaw=-6, cyaw=4, lx=0.29, ly=-0.2, lz=0.08, rx=0.31, ry=-0.13, rz=-0.06, lf=0.15, rf=0.15,
-        le=30, re=30), note="One knee up, arms open for balance"),
-    LANDING,
-    Clip("Swim_Fwd", 96, [
-        (0, dict(lx=0.0, ly=0.41, lz=0.08, rx=0.0, ry=0.41, rz=0.08, cpitch=78, hpitch=82, npitch=52, le=50, re=50)),
-        (26, dict(lx=0.0, ly=0.415, lz=0.08, rx=0.0, ry=0.415, rz=0.08)),
-        (42, dict(lx=0.3, ly=0.22, lz=0.14, rx=0.3, ry=0.22, rz=0.14, cpitch=70, npitch=30)),
-        (54, dict(lx=0.1, ly=-0.08, lz=0.3, rx=0.1, ry=-0.08, rz=0.3, cpitch=60, hpitch=78, npitch=16)),
-        (62, dict(lx=-0.05, ly=0.0, lz=0.27, rx=-0.05, ry=0.0, rz=0.27)),
-        (76, dict(lx=-0.01, ly=0.36, lz=0.13, rx=-0.01, ry=0.36, rz=0.13, cpitch=75, npitch=44)),
-    ], loop=True, feet=swim_feet, hip_feet=True, base=dict(lf=0.05, rf=0.05, hy=0.0), note="Breaststroke: pull, breathe, kick, glide"),
-    Clip("Swim_Idle", 180, loop=True, feet=tread_feet, hip_feet=True, channels=tread, base=dict(
-        hpitch=6, cpitch=8, npitch=-4, lx=0.27, ly=-0.12, lz=0.2, rx=0.27, ry=-0.12, rz=0.2, lf=0.08, rf=0.08, le=25, re=25),
-        note="Sculling hands and cycling legs"),
-]
+def sword(lib):
+    # Leap: the ninja jump carries the body, the sword attack drives the arm and back.
+    up, down = lib["NinjaJump_Start"], lib["NinjaJump_Land"]
+    body = mv.join(mv.retime(up, (0, 0), (14, 8), (46, 40)), mv.retime(down, (0, 0), (10, 9), (40, 24), (74, len(down) - 1)), 8)
+    length = len(body)
+    rise = mv.curve(length, (0, 0), (12, 0), (30, 0.62), (42, 0.66), (54, 0), (length - 1, 0))
+    ahead = mv.curve(length, (0, 0), (12, 0), (54, 1.5), (length - 1, 1.5))
+    body = mv.move(body, np.stack((np.zeros(length), rise, ahead), -1))
+    strike = lib["Sword_Attack"]
+    arm = mv.retime(strike, (0, 0), (30, 16), (46, 18.5), (56, 29), (80, 42), (length - 1, len(strike) - 1))
+    weight = mv.curve(length, (0, 0), (14, 1), (84, 1), (length - 1, 0.6))
+    finisher = lead_in(lib["Sword_Idle"], mv.mix(body, arm, mv.UPPER, weight), 14)
+    return [
+        clip("Sword_Idle", mv.gaze(lib["Sword_Idle"], 12), "sword", True, "Low guard"),
+        clip("Sword_Run", armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 18), "sword", True, "Blade held low", speed=SPEEDS["Jog_Fwd"]),
+        clip("Sword_Combo", mv.gaze(lib["Sword_Regular_Combo"], 6), "sword", note="Two cuts and a leaping turn", hits=3),
+        clip("Sword_Heavy", mv.gaze(lib["Sword_Attack_RM"], 8), "sword", note="Deep lunge, full turn of the chest", hits=1),
+        clip("Sword_Dash", mv.gaze(lib["Sword_Dash"], 6), "sword", note="Rushing cut", hits=1),
+        clip("Sword_Finisher", mv.gaze(finisher, 6), "sword", note="Leap and falling cut", hits=1),
+    ]
 
 
-# --- Combat -----------------------------------------------------------------
+def chest_frame(m):
+    """A reference point for aiming."""
+    return m.places()["UpperChest"]
 
 
-def keys(guard, *rows):
-    """Starts from the guard and returns to it: a row of just a frame number.
-
-    The swing plane holds until the row before its next key, so a cut stays in one plane.
-    """
-    rows = [(0, guard)] + [(row, guard) if isinstance(row, int) else row for row in rows]
-    rows = [(time, dict(values)) for time, values in rows]
-    for channel in ("t", "e"):
-        value = guard.get(channel)
-        for (_, values), (_, following) in zip(rows, rows[1:]):
-            value = values.get(channel, value)
-            if channel in following and value is not None:
-                values[channel] = value
-    return rows
+def shaft_pose(m, keys):
+    """keys: (frame, x, y, z of the rear hand from the chest, yaw, pitch of the shaft)."""
+    length = len(m)
+    track = [mv.curve(length, *[(k[0], k[i]) for k in keys]) for i in range(1, 6)]
+    grip = chest_frame(m) + np.stack(track[:3], -1)
+    along = rotate(mul(turn(Y, track[3]), turn(X, -track[4])), Z)
+    other = rotate(mul(turn(Y, track[3]), turn(X, -track[4])), Y)
+    poles = tuple(np.broadcast_to(np.array(p, float), (length, 3)) for p in ((0.5, -1, -0.1), (-1.0, -0.25, 0.0)))
+    return grip, along, other, poles
 
 
-FEET = dict(left=[(0, 0, 0.1, 0.2, 8)], right=[(0, 0, -0.13, -0.18, -48)])
-FISTS = dict(hyaw=-28, hy=-0.07, hz=0.01, cyaw=-30, cpitch=7, nyaw=-3, npitch=4,
-             lx=0.0, ly=-0.03, lz=0.27, rx=0.0, ry=-0.06, rz=0.17, lf=1, rf=1, le=8, re=8)
-SWORD = dict(hyaw=-26, hy=-0.07, hz=0.01, hpitch=2, cyaw=-24, cpitch=6, croll=0, nyaw=-2, npitch=2, t=90, a=-52, r=0.41, b=22, e=-10,
-             px=-0.16, py=0, pz=0, lx=0.15, ly=-0.3, lz=0.06, lf=0.45, le=15, hroll=0, hpitch_=0)
-SWORD.pop("hpitch_")
-GREAT = dict(hyaw=-32, hy=-0.1, hz=0, hpitch=3, cyaw=-36, cpitch=8, croll=0, nyaw=-4, npitch=2, t=90, a=-58, r=0.3, b=38, e=-12, px=-0.1, py=0,
-             pz=0.04, on2=1, hroll=0)
-SPEAR = dict(hyaw=-48, hy=-0.1, hz=0, hpitch=2, cyaw=-52, cpitch=5, croll=0, nyaw=-6, npitch=2, t=90, a=-82, r=0.3, b=6, e=-6, px=-0.17, py=0, pz=0.0,
-             on2=1, slide=-0.08, hroll=0)
-PISTOL_LOW = dict(hyaw=-10, hy=-0.03, hz=0, hpitch=1, cyaw=-8, cpitch=2, croll=0, nyaw=3, npitch=0, gx=-0.2, gy=-0.42, gz=0.1, gyaw=0, gpitch=-68, groll=0,
-                  on2=0, lx=0.085, ly=-0.4, lz=0.04, lf=0.3)
-PISTOL_AIM = dict(hyaw=-16, hy=-0.05, hz=0.01, hpitch=2, cyaw=-14, cpitch=5, nyaw=-2, npitch=3, nroll=-2, gx=-0.02, gy=0.13, gz=0.43, gyaw=0, gpitch=0,
-                  on2=1, croll=0)
-RIFLE_LOW = dict(hyaw=-22, hy=-0.05, hz=0, hpitch=2, cyaw=-26, cpitch=4, croll=0, nyaw=4, npitch=0, nroll=0, gx=-0.12, gy=-0.17, gz=0.17, gyaw=24, gpitch=-32,
-                 groll=0, on2=1)
-RIFLE_AIM = dict(hyaw=-30, hy=-0.07, hz=0.02, hpitch=3, cyaw=-34, cpitch=8, croll=-2, nyaw=-5, npitch=5, nroll=-9, gx=-0.085, gy=0.045, gz=0.2, gyaw=0,
-                 gpitch=0, groll=0, on2=1)
+def greatsword(lib):
+    chop, heavy = lib["TreeChopping"], lib["Sword_Heavy_Combo"]
+    guard = mv.gaze(mv.overlay(mv.hold(chop, 16, 151), lib["Idle"], mv.UPPER, 1.6), 8)
+    guard = mv.two_hands(guard, "greatsword")
+    opening = mv.cut(guard, 0, 8)
+    combo = mv.join(mv.join(opening, mv.cut(heavy, 8, 112), 12), mv.hold(guard, 0, 34), 32)
+    slam = mv.join(mv.join(opening, mv.cut(heavy, 96, 222), 14), mv.hold(guard, 0, 40), 36)
+    run, run_held = shoulder_carry(lib)
+    strike = lib["Sword_Attack_RM"]
+    # Splitting cut: the lunge's legs, the wood chop's back, and both hands on an overhead arc.
+    n = 139
+    legs = mv.retime(strike, (0, 0), (30, 15), (42, 18), (53, 28), (88, 44), (n - 1, len(strike) - 1))
+    swing = mv.join(mv.cut(chop, 16, 58), mv.join(mv.cut(chop, 0, 16), mv.hold(chop, 16, 4), 2), 2)
+    back = mv.retime(swing, (0, 0), (32, 38), (42, 42), (52, 55), (84, 58), (112, 60), (n - 1, len(swing) - 1))
+    split = mv.mix(legs, back, mv.UPPER, 1.0)
+    # The hips turn the lunge; the back turns against them so the cut falls straight ahead.
+    front = rotate(split.rot["UpperChest"], Z)
+    split = mv.twist(split, Y, -0.6 * np.degrees(np.unwrap(np.arctan2(front[:, 0], front[:, 2]))))
+    split = mv.twist(split, X, mv.curve(n, (0, 0), (34, -14), (42, -16), (53, 24), (60, 20), (88, 20), (112, 0), (n - 1, 0)))
+    split = mv.plant(mv.gaze(split, mv.curve(n, (0, 8), (42, -4), (53, 26), (88, 24), (n - 1, 8))))
+    grip, along, other, poles = shaft_pose(split, [
+        (0, -0.08, -0.12, 0.27, 4, 48), (12, -0.07, -0.16, 0.27, 4, 40), (34, -0.05, 0.36, 0.06, 0, 138), (43, -0.05, 0.38, 0.03, 0, 146),
+        (48, -0.05, 0.22, 0.3, 0, 72), (53, -0.04, -0.2, 0.36, 0, -22), (60, -0.04, -0.24, 0.33, 0, -29), (86, -0.04, -0.23, 0.33, 0, -27),
+        (112, -0.07, -0.15, 0.28, 3, 40), (n - 1, -0.08, -0.12, 0.27, 4, 48)])
+    split, split_held = mv.wield(split, "greatsword", grip, along, other, 1.0, poles)
+    return [
+        clip("Great_Idle", guard, "greatsword", True, "Both hands, blade raised"),
+        clip("Great_Run", run, "greatsword", True, "Blade over the shoulder", held=run_held, speed=SPEEDS["Jog_Fwd"]),
+        clip("Great_Combo", mv.two_hands(combo, "greatsword"), "greatsword", note="Wide turning sweeps", hits=3),
+        clip("Great_Heavy", split, "greatsword", note="Slow load, splitting cut", hits=[51], held=split_held),
+        clip("Great_Finisher", mv.two_hands(slam, "greatsword"), "greatsword", note="Turning leap and ground slam", hits=2),
+    ]
 
 
-def armed_run(name, weapon, speed=5.2, arms=(1, 0), **base):
-    return gait(name, speed, 0.6, 0.28, 0.24, bob=0.03, rises=False, lean=18, sway=0.01, hip_turn=12, chest_turn=11, hip_roll=3.5,
-                arm=0.18, bend=0.38, crouch=0.055, toe_off=54, strike=-4, width=0.03, kick=0.6, weapon=weapon, arms=arms,
-                base=dict(FALL_ARMS, lf=0.75, lx=0.1, **base), note="Runs with the weapon carried")
+def spear(lib):
+    made = []
+    base = mv.gaze(mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3), 10)
+    grip, along, other, poles = shaft_pose(base, [(0, -0.19, -0.3, 0.02, 7, 2)])
+    m, held = mv.wield(base, "spear", grip, along, other, 1.0, poles)
+    made.append(clip("Spear_Idle", m, "spear", True, "Side on, point forwards", held=held))
+    made.append(clip("Spear_Run", armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 14), "spear", True, "Carried at the hip", speed=SPEEDS["Jog_Fwd"]))
+
+    cross = lib["Punch_Cross"]
+    one = mv.retime(cross, (0, 0), (10, 5), (14, 7), (20, 16), (30, 24), (44, 50))
+    two = mv.retime(cross, (0, 0), (10, 5), (16, 7), (22, 16), (34, 24), (50, 56))
+    thrusts = mv.gaze(mv.join(one, two, 8), 8)
+    n = len(thrusts)
+    ahead = mv.curve(n, (0, 0), (12, -0.05), (20, 0.2), (30, 0.2), (56, 0.15), (66, 0.5), (78, 0.5), (n - 1, 0.42))
+    sink = mv.curve(n, (0, 0), (12, -0.03), (20, -0.13), (30, -0.12), (48, -0.03), (58, -0.05), (66, -0.18), (78, -0.17), (n - 1, -0.04))
+    step = mv.curve(n, (0, 0), (10, 0), (19, 0.28), (54, 0.28), (65, 0.62), (n - 1, 0.62))
+    back = mv.curve(n, (0, 0), (34, 0), (46, 0.2), (72, 0.2), (88, 0.42), (n - 1, 0.42))
+    thrusts = thrusts.copy()
+    thrusts.hips += np.stack((np.zeros(n), sink, ahead), -1)
+    lift = lambda moved: np.abs(np.gradient(moved)) / max(np.abs(np.gradient(moved)).max(), 1e-6) * 0.07
+    thrusts.feet["L"] = thrusts.feet["L"] + np.stack((np.zeros(n), lift(step), step), -1)
+    thrusts.feet["R"] = thrusts.feet["R"] + np.stack((np.zeros(n), lift(back), back), -1)
+    thrusts = mv.plant(thrusts)
+    grip, along, other, poles = shaft_pose(thrusts, [
+        (0, -0.19, -0.3, 0.02, 7, 2), (12, -0.24, -0.3, -0.17, 6, 6), (20, -0.08, -0.12, 0.38, 0, 1), (28, -0.08, -0.13, 0.38, 0, 1),
+        (44, -0.2, -0.28, -0.02, 6, 3), (57, -0.25, -0.3, -0.2, 6, 7), (66, -0.07, -0.08, 0.42, -1, 2), (76, -0.07, -0.09, 0.41, -1, 2),
+        (n - 1, -0.19, -0.3, 0.02, 7, 2)])
+    m, held = mv.wield(thrusts, "spear", grip, along, other, 1.0, poles)
+    sweep = mv.two_hands(mv.gaze(mv.cut(lib["Sword_Regular_Combo"], 4, 62), 6), "spear")
+    closing = mv.cut(mv.join(sweep, mv.hold(made[0]["motion"], 0, 34), 32), 0)
+    whole = mv.join(m, closing, 16)
+    # The weapon turns with its own seam, like every bone.
+    second = mv.held(closing, "spear")[0]
+    fade = 1 - mv.ease(np.arange(len(closing)) / 16)
+    gap = mul(held[-1], inv(second[0]))
+    gap = -gap if gap[0] < 0 else gap
+    eased = mv.slerp(np.broadcast_to((1.0, 0, 0, 0), second.shape), np.broadcast_to(gap, second.shape), fade)
+    made.append(clip("Spear_Combo", whole, "spear", note="Two thrusts and a sweep", hits=[17, 63, n + 24],
+                     held=np.concatenate((held, mul(eased, second)[1:]))))
+
+    strike = lib["Sword_Attack_RM"]
+    lunge = mv.retime(strike, (0, 0), (22, 12), (32, 16), (42, 29), (72, 44), (110, len(strike) - 1))
+    n = len(lunge)
+    reachy = mv.retime(mv.gaze(cross, 8), (0, 0), (20, 6), (32, 7), (42, 16), (72, 24), (n - 1, 59))
+    lunge = mv.mix(lunge, reachy, mv.UPPER, 1.0)
+    lunge = mv.plant(mv.twist(lunge, X, mv.curve(n, (0, 0), (32, -6), (42, 5), (72, 4), (n - 1, 0))))
+    lunge = mv.gaze(lunge, mv.curve(n, (0, 0), (32, 0), (42, 22), (72, 20), (n - 1, 0)))
+    grip, along, other, poles = shaft_pose(lunge, [
+        (0, -0.19, -0.3, 0.02, 7, 2), (22, -0.25, -0.3, -0.21, 6, 7), (32, -0.26, -0.3, -0.24, 6, 7), (42, -0.08, -0.02, 0.48, 0, 2),
+        (72, -0.08, -0.03, 0.47, 0, 1), (n - 1, -0.19, -0.3, 0.02, 7, 2)])
+    m, held = mv.wield(lunge, "spear", grip, along, other, mv.curve(n, (0, 1), (36, 1), (41, 0), (74, 0), (90, 1), (n - 1, 1)), poles)
+    made.append(clip("Spear_Heavy", m, "spear", note="One-handed lunge", hits=[40], held=held))
+    made.append(clip("Spear_Finisher", mv.two_hands(mv.gaze(lead_in(lib["Sword_Idle"], lib["Sword_Regular_C"], 18), 6), "spear"), "spear", note="Leaping turn and sweep", hits=1))
+    return made
 
 
-COMBAT = [
-    # Bare hands.
-    Clip("Fist_Idle", 150, loop=True, channels=breathe(1.4, 0.8), base=FISTS, note="Boxing guard", **FEET),
-    Clip("Fist_Combo", 104, keys(
-        FISTS,
-        (5, dict(cyaw=-38, hyaw=-32, lz=0.2, hz=-0.01)),
-        (10, dict(cyaw=-52, hyaw=-34, hz=0.07, lx=-0.04, ly=0.03, lz=0.435, cpitch=10)),
-        (13, dict(lz=0.43, cyaw=-52)),
-        (20, dict(lx=0.0, ly=-0.03, lz=0.24, cyaw=-34, rz=0.12, rx=0.03, hyaw=-34)),
-        (27, dict(hyaw=22, rh=30)),
-        (29, dict(cyaw=36, hz=0.12, rx=-0.09, ry=0.04, rz=0.435, cpitch=13, hy=-0.1, lz=0.18, ly=-0.02)),
-        (33, dict(cyaw=39, rz=0.43, hyaw=26)),
-        (44, dict(cyaw=30, rx=0.02, ry=-0.12, rz=0.16, lx=0.17, ly=-0.27, lz=0.1, hyaw=30, hy=-0.17, croll=5, cpitch=16)),
-        (50, dict(hyaw=-10, hy=-0.07)),
-        (54, dict(cyaw=-46, lx=-0.13, ly=0.16, lz=0.3, hy=-0.02, croll=-7, cpitch=-2, npitch=-4, hz=0.13, lh=20, le=-10)),
-        (59, dict(cyaw=-56, lx=-0.18, ly=0.23, lz=0.24, hyaw=-20)),
-        (72, dict(cyaw=-50, lx=-0.14, ly=0.17, lz=0.25, npitch=0, hy=-0.03)),
-        (100, dict(FISTS, rh=0, lh=0)), (104, dict(FISTS, rh=0, lh=0)),
-    ), left=[(0, 0, 0.1, 0.2, 8), (5, 11, 0.1, 0.3, 6), (76, 88, 0.1, 0.2, 8)],
-        right=[(0, 0, -0.13, -0.18, -48), (28, 34, -0.13, -0.1, -20), (80, 94, -0.13, -0.18, -48)], note="Jab, cross, uppercut"),
-    Clip("Fist_Heavy", 78, keys(
-        dict(FISTS, rfx=0, rfy=0, rfz=0, rfp=0, rk=0),
-        (12, dict(hyaw=-50, cyaw=-60, hy=-0.13, hz=-0.04, rx=0.1, rz=0.1, cpitch=10)),
-        (19, dict(hyaw=-6, rfx=-0.12, rfy=0.42, rfz=0.1, rfp=30, rk=50, hy=-0.06, hz=0.08)),
-        (25, dict(hyaw=62, cyaw=24, rfx=0.02, rfy=0.95, rfz=0.78, rfp=52, rk=78, hpitch=-14, cpitch=-15, croll=-16, hroll=22, hy=-0.02,
-                  hz=0.1, npitch=6, nyaw=6, rx=0.26, ry=-0.3, rz=-0.1, lx=0.04, lz=0.2, lh=14)),
-        (28, dict(hyaw=80, cyaw=34, rfx=0.32, rfy=0.97, rfz=0.68, rfp=50)),
-        (34, dict(hyaw=92, rfx=0.5, rfy=0.78, rfz=0.45)),
-        (46, dict(hyaw=36, cyaw=10, rfx=0.2, rfy=0.22, rfz=0.32, rfp=20, hpitch=4, cpitch=9, croll=0, hroll=0, hy=-0.1, rk=20)),
-        (54, dict(rfx=0, rfy=0, rfz=0.26, rfp=0, hyaw=10, hy=-0.13, rx=0.02, ry=-0.08, rz=0.18, lh=0)),
-        (64, dict(rfz=0.0)), 74, 78,
-    ), note="Roundhouse kick", **FEET),
-    # One-handed sword.
-    Clip("Sword_Idle", 180, loop=True, weapon="sword", channels=breathe(1.2, 0.8), base=SWORD, note="Point towards the opponent", **FEET),
-    armed_run("Sword_Run", "sword", t=90, a=-105, r=0.42, b=-168, e=12, px=-0.17, pz=-0.06),
-    Clip("Sword_Combo", 150, keys(
-        SWORD,
-        # Falling cut from the right shoulder.
-        (9, dict(t=-38, a=-104, b=-158, e=0, r=0.4, px=-0.06, cyaw=-58, hyaw=-42, cpitch=0, croll=5, hz=-0.03, lx=0.02, ly=-0.12, lz=0.3)),
-        (12, dict(hyaw=-10, a=-88, b=-138)),
-        (15, dict(a=-8, b=-8, r=0.46, cyaw=12, hz=0.15, hy=-0.13, cpitch=13)),
-        (18, dict(a=66, b=104, cyaw=42, hyaw=22, r=0.42, croll=-5, lx=0.2, ly=-0.26, lz=-0.1, px=0)),
-        (24, dict(a=80, b=134, cyaw=50, hyaw=27, cpitch=15, hz=0.18)),
-        (34, dict(a=78, b=130, cyaw=47)),
-        # Level cut back to the right.
-        (41, dict(t=8, a=92, b=152, cyaw=58, hyaw=34, hz=0.15, cpitch=9, r=0.36)),
-        (45, dict(hyaw=2, a=74, b=118)),
-        (48, dict(a=2, b=0, cyaw=2, r=0.47, hz=0.26, hy=-0.14)),
-        (51, dict(a=-68, b=-100, cyaw=-44, hyaw=-30, r=0.44, lx=0.24, ly=-0.18, lz=0.02)),
-        (57, dict(a=-84, b=-128, cyaw=-54, hyaw=-36, cpitch=6)),
-        (66, dict(a=-84, b=-126, cyaw=-54)),
-        # Rising spin into a vertical cut.
-        (76, dict(t=88, a=112, b=172, r=0.36, px=-0.05, cyaw=-30, hyaw=-34, cpitch=-10, hy=-0.05, hz=0.2, npitch=-4, lx=0.12, ly=0.1, lz=0.26, lh=16)),
-        (81, dict(a=122, b=186, cpitch=-13, hyaw=-14)),
-        (84, dict(a=92, b=128)),
-        (87, dict(a=14, b=16, r=0.47, cyaw=6, cpitch=20, hy=-0.18, hz=0.4, lh=0)),
-        (90, dict(a=-36, b=-46, cyaw=14, hyaw=6, cpitch=32, hpitch=14, hy=-0.25, lx=0.24, ly=-0.22, lz=-0.16, npitch=4)),
-        (97, dict(a=-42, b=-56, cpitch=34, hy=-0.265)),
-        (112, dict(a=-42, b=-52, cpitch=31, hy=-0.25, hz=0.38)),
-        (128, dict(t=90, a=-56, b=0, cpitch=12, hpitch=4, hy=-0.1, hz=0.12)),
-        144, 150,
-    ), weapon="sword", left=[(0, 0, 0.1, 0.2, 8), (10, 16, 0.11, 0.42, 6), (79, 87, 0.12, 0.72, 4), (116, 130, 0.1, 0.2, 8)],
-        right=[(0, 0, -0.13, -0.18, -48), (42, 49, -0.14, 0.02, -40), (83, 91, -0.12, 0.16, -36), (124, 138, -0.13, -0.18, -48)],
-        note="Falling cut, return cut, overhead cut"),
-    Clip("Sword_Heavy", 100, keys(
-        dict(SWORD, spin=0, leap=0),
-        (18, dict(t=4, a=-118, b=-176, r=0.38, px=-0.05, e=0, cyaw=-74, hyaw=-56, hy=-0.2, cpitch=12, hz=-0.06, lx=-0.04, ly=-0.08, lz=0.34)),
-        (30, dict(a=-124, b=-184, cyaw=-78, hyaw=-58, hy=-0.215)),
-        (35, dict(hyaw=-26, spin=20)),
-        (39, dict(a=-60, b=-92, cyaw=-34, hy=-0.14, spin=90, hz=0.02, r=0.46)),
-        (44, dict(a=-14, b=-22, cyaw=8, spin=240, hyaw=8, lx=0.3, ly=-0.12, lz=-0.06, leap=0.05)),
-        (49, dict(a=34, b=62, cyaw=34, spin=346, hyaw=22, hy=-0.18, leap=0)),
-        (55, dict(a=66, b=112, cyaw=48, spin=360, hyaw=26, r=0.42, cpitch=15)),
-        (72, dict(a=68, b=116, cyaw=46, hy=-0.17, spin=360)),
-        (92, dict(SWORD, spin=360)), (100, dict(SWORD, spin=360)),
-    ), weapon="sword", left=[(0, 0, 0.1, 0.2, 8), (74, 86, 0.1, 0.2, 8)], right=[(0, 0, -0.13, -0.18, -48), (48, 54, -0.15, -0.16, -44)],
-        note="Charge, then a full spinning cut"),
-    Clip("Sword_Finisher", 170, keys(
-        dict(SWORD, leap=0, tuck=0, mz=0, spin=0),
-        # Gather.
-        (20, dict(t=60, a=-88, b=-120, r=0.4, e=0, cyaw=-66, hyaw=-52, hy=-0.27, cpitch=22, hpitch=12, hz=-0.05, lx=0.0, ly=-0.12, lz=0.33, npitch=-6)),
-        (38, dict(a=-92, b=-126, cyaw=-70, hy=-0.29, mz=0, leap=0, tuck=0)),
-        # Rising cut into a leap.
-        (42, dict(hyaw=-16, hy=-0.1)),
-        (46, dict(a=-6, b=0, cyaw=6, r=0.47, leap=0.12, mz=0.25, cpitch=2)),
-        (50, dict(t=80, a=78, b=104, cyaw=22, hyaw=12, cpitch=-14, hpitch=-6, leap=0.45, tuck=0.05, mz=0.45, lx=0.26, ly=-0.16, lz=-0.1)),
-        (64, dict(t=88, a=116, b=182, r=0.36, cyaw=-22, hyaw=-20, cpitch=-20, hpitch=-8, leap=0.86, tuck=0.22, mz=0.75, npitch=10, px=-0.03,
-                  lx=0.06, ly=0.18, lz=0.26, on2=0)),
-        (74, dict(a=124, b=194, leap=0.8, tuck=0.24, mz=0.92, cpitch=-23, npitch=16)),
-        # Falling cut that lands with the body behind it.
-        (78, dict(a=96, b=130, hpitch=6)),
-        (82, dict(a=10, b=6, r=0.47, leap=0.16, tuck=0.02, mz=1.12, cpitch=30, cyaw=8, hyaw=0)),
-        (85, dict(a=-44, b=-34, leap=0, tuck=0, mz=1.15, cpitch=46, hpitch=26, hy=-0.4, cyaw=16, hyaw=8, npitch=8, lx=0.3, ly=-0.04, lz=-0.22)),
-        (92, dict(a=-50, b=-40, hy=-0.43, cpitch=50, npitch=2)),
-        (116, dict(a=-49, b=-38, hy=-0.42, cpitch=48, npitch=-6)),
-        # Rise and flick the blade clean.
-        (132, dict(t=20, a=-70, b=-70, r=0.44, hy=-0.12, cpitch=8, hpitch=4, cyaw=-20, hyaw=-20, npitch=0, lx=0.15, ly=-0.3, lz=0.06)),
-        (137, dict(a=-96, b=-128, cyaw=-34)),
-        (146, dict(a=-94, b=-124, cyaw=-32, mz=1.15)),
-        (164, dict(SWORD, mz=1.15, leap=0, tuck=0)), (170, dict(SWORD, mz=1.15, leap=0, tuck=0)),
-    ), weapon="sword", left=[(0, 0, 0.1, 0.2, 8), (40, 46, 0.1, 0.24, 6)], right=[(0, 0, -0.13, -0.18, -48), (76, 84, -0.15, -0.3, -30), (124, 136, -0.13, -0.18, -48)],
-        note="Launching cut, leap, and a falling cut to one knee"),
-    # Greatsword.
-    Clip("Great_Idle", 210, loop=True, weapon="greatsword", channels=breathe(1.3, 0.9), base=GREAT, note="Both hands, weight low", **FEET),
-    armed_run("Great_Run", "greatsword", speed=4.6, t=90, a=-20, r=0.24, b=148, e=16, px=-0.15, py=-0.02, pz=0.02),
-    Clip("Great_Combo", 168, keys(
-        GREAT,
-        (18, dict(t=-28, a=-88, b=-146, r=0.3, e=0, px=-0.06, cyaw=-76, hyaw=-54, hy=-0.12, hz=-0.06, cpitch=2)),
-        (24, dict(a=-92, b=-154, cyaw=-80)),
-        (28, dict(hyaw=-16, hz=0.06)),
-        (30, dict(a=-52, b=-78, cyaw=-36)),
-        (34, dict(a=14, b=18, r=0.39, cyaw=22, hy=-0.2, hz=0.2, cpitch=16, px=0)),
-        (38, dict(a=58, b=94, r=0.33, cyaw=58, hyaw=34)),
-        (47, dict(a=74, b=126, cyaw=72, hyaw=42, cpitch=18, hz=0.24)),
-        (62, dict(a=74, b=126, cyaw=71)),
-        (76, dict(t=14, a=82, b=142, cyaw=80, hyaw=52, hz=0.18, hy=-0.16, r=0.3)),
-        (82, dict(hyaw=14)),
-        (84, dict(a=44, b=70, cyaw=38)),
-        (88, dict(a=-14, b=-18, r=0.39, cyaw=-20, hz=0.34, hy=-0.2, cpitch=13)),
-        (92, dict(a=-58, b=-92, r=0.33, cyaw=-60, hyaw=-36)),
-        (101, dict(a=-74, b=-124, cyaw=-74, hyaw=-46, cpitch=9)),
-        (118, dict(a=-74, b=-122, cyaw=-72, hz=0.3)),
-        (140, dict(t=70, a=-62, b=10, cyaw=-44, hyaw=-36, hz=0.08, hy=-0.11)),
-        160, 168,
-    ), weapon="greatsword", left=[(0, 0, 0.1, 0.2, 8), (26, 34, 0.13, 0.46, 10), (124, 140, 0.1, 0.2, 8)],
-        right=[(0, 0, -0.13, -0.18, -48), (80, 90, -0.16, 0.08, -40), (134, 150, -0.13, -0.18, -48)], note="Two wide, heavy sweeps"),
-    Clip("Great_Heavy", 150, keys(
-        GREAT,
-        (24, dict(t=88, a=84, b=146, r=0.3, e=0, px=-0.02, py=0.06, cyaw=-22, hyaw=-24, cpitch=-14, hpitch=-6, hy=-0.05, hz=-0.08, npitch=-2)),
-        (40, dict(a=94, b=164, cpitch=-20, hz=-0.1, lh=18)),
-        (45, dict(hz=0.08, hpitch=8)),
-        (48, dict(a=70, b=96, cpitch=2)),
-        (52, dict(a=2, b=8, r=0.4, cpitch=34, hy=-0.24, hz=0.28, cyaw=0, hyaw=-6, py=0, lh=0)),
-        (55, dict(a=-42, b=-30, cpitch=50, hpitch=24, hy=-0.34, npitch=14)),
-        (58, dict(a=-39, b=-26, cpitch=47, hy=-0.325)),
-        (64, dict(a=-42, b=-30, cpitch=50, hy=-0.34)),
-        (92, dict(a=-42, b=-29, cpitch=48, hpitch=23, hy=-0.33, npitch=4)),
-        (116, dict(a=-52, b=10, cpitch=18, hpitch=8, hy=-0.16, hz=0.1, cyaw=-20, hyaw=-22)),
-        140, 150,
-    ), weapon="greatsword", left=[(0, 0, 0.1, 0.2, 8), (42, 51, 0.13, 0.55, 8), (104, 122, 0.1, 0.2, 8)],
-        right=[(0, 0, -0.13, -0.18, -48)], note="Overhead slam that sticks in the ground"),
-    Clip("Great_Finisher", 210, keys(
-        dict(GREAT, spin=0, leap=0, tuck=0, mz=0),
-        (22, dict(t=6, a=-90, b=-150, r=0.3, e=0, px=-0.05, cyaw=-80, hyaw=-58, hy=-0.2, hz=-0.05, cpitch=12, spin=0)),
-        (34, dict(a=-92, b=-154, hy=-0.22, spin=4)),
-        # Two turns that gather speed.
-        (46, dict(a=-20, b=-34, r=0.4, cyaw=-10, hyaw=-4, spin=150, hz=0, cpitch=8, hy=-0.16)),
-        (56, dict(a=-10, b=-20, r=0.41, spin=360, mz=0.2, leap=0.02)),
-        (65, dict(a=-12, b=-22, spin=590, mz=0.4)),
-        (73, dict(t=60, a=20, b=40, spin=705, mz=0.6, leap=0.08, cpitch=-4, r=0.36)),
-        # Leap and split the ground.
-        (86, dict(t=88, a=94, b=164, r=0.3, spin=720, leap=0.8, tuck=0.2, mz=0.95, cpitch=-24, hpitch=-8, cyaw=-10, hyaw=-14, npitch=12, py=0.06, hy=-0.05)),
-        (96, dict(a=98, b=172, leap=0.74, tuck=0.22, mz=1.12, cpitch=-27, npitch=18)),
-        (100, dict(a=74, b=104, hpitch=8)),
-        (104, dict(a=4, b=6, r=0.4, leap=0.12, tuck=0, mz=1.3, cpitch=32, cyaw=2, py=0)),
-        (107, dict(a=-44, b=-30, leap=0, mz=1.33, cpitch=54, hpitch=28, hy=-0.42, hyaw=-4, npitch=14)),
-        (111, dict(a=-40, b=-25, hy=-0.4, cpitch=50)),
-        (117, dict(a=-44, b=-30, hy=-0.43, cpitch=54)),
-        (150, dict(a=-44, b=-29, hy=-0.42, cpitch=52, npitch=0)),
-        # Drag it free and shoulder it.
-        (172, dict(a=-60, b=24, r=0.3, cpitch=10, hpitch=4, hy=-0.12, cyaw=-34, hyaw=-30, npitch=2)),
-        (200, dict(GREAT, spin=720, mz=1.33)), (210, dict(GREAT, spin=720, mz=1.33)),
-    ), weapon="greatsword", left=[(0, 0, 0.1, 0.2, 8), (98, 105, 0.15, 0.3, 10), (160, 176, 0.1, 0.2, 8)],
-        right=[(0, 0, -0.13, -0.18, -48), (98, 106, -0.16, -0.24, -30), (166, 184, -0.13, -0.18, -48)],
-        note="Two spinning cuts, a leap, and a slam"),
-    # Spear.
-    Clip("Spear_Idle", 180, loop=True, weapon="spear", channels=breathe(1.1, 0.8), base=SPEAR, note="Side on, point forwards", left=[(0, 0, 0.08, 0.24, 4)],
-         right=[(0, 0, -0.1, -0.22, -66)]),
-    armed_run("Spear_Run", "spear", t=90, a=-92, r=0.38, b=24, e=-4, px=-0.18, pz=-0.02),
-    Clip("Spear_Combo", 156, keys(
-        SPEAR,
-        # Two thrusts.
-        (9, dict(pz=-0.13, cyaw=-68, hyaw=-56, hz=-0.06, slide=0.02, b=3)),
-        (14, dict(hyaw=-26, hz=0.12)),
-        (17, dict(pz=0.3, a=-68, cyaw=-22, hz=0.3, hy=-0.18, slide=-0.36, b=4, cpitch=14)),
-        (20, dict(pz=0.32, cyaw=-19)),
-        (32, dict(pz=-0.1, a=-80, cyaw=-60, hyaw=-50, hz=0.1, slide=0.0, b=6)),
-        (37, dict(hyaw=-18)),
-        (40, dict(pz=0.34, a=-56, cyaw=-8, hz=0.44, hy=-0.22, slide=-0.38, b=10, cpitch=17)),
-        (44, dict(pz=0.35, cyaw=-9)),
-        # Wide sweep from the right.
-        (62, dict(t=6, a=-84, b=-106, e=0, r=0.32, px=-0.05, pz=0.02, py=-0.1, cyaw=-84, hyaw=-62, hz=0.1, hy=-0.15, slide=-0.12, cpitch=6)),
-        (68, dict(hyaw=-20, b=-92)),
-        (74, dict(a=-10, b=4, r=0.36, cyaw=2, hz=0.24, hy=-0.2, cpitch=12)),
-        (79, dict(a=48, b=76, cyaw=48, hyaw=30, r=0.3, slide=-0.2)),
-        (88, dict(a=58, b=100, cyaw=58, hyaw=36, hz=0.26)),
-        (106, dict(a=56, b=98, cyaw=57)),
-        (130, dict(t=70, a=-60, b=20, r=0.3, cyaw=-30, hyaw=-32, hz=0.06, px=-0.14, py=0, pz=0, slide=-0.1)),
-        148, 156,
-    ), weapon="spear", left=[(0, 0, 0.08, 0.24, 4), (12, 18, 0.08, 0.6, 4), (35, 41, 0.08, 0.78, 4), (114, 130, 0.08, 0.24, 4)],
-        right=[(0, 0, -0.1, -0.22, -66), (38, 44, -0.1, 0.0, -56), (122, 138, -0.1, -0.22, -66)], note="Two thrusts and a wide sweep"),
-    Clip("Spear_Heavy", 126, keys(
-        SPEAR,
-        (20, dict(pz=-0.24, py=0.1, a=-88, cyaw=-88, hyaw=-70, hz=-0.12, hy=-0.2, slide=0.04, b=-2, cpitch=2)),
-        (36, dict(pz=-0.27, cyaw=-92, hz=-0.13, hy=-0.22, mz=0)),
-        (41, dict(hyaw=-20, hz=0.1, mz=0.3, on2=1)),
-        (45, dict(pz=0.36, py=0.06, a=-44, cyaw=8, hz=0.36, hy=-0.25, slide=-0.42, b=4, cpitch=20, mz=0.7, hyaw=2, on2=0, lx=0.24, ly=-0.12, lz=-0.16, lf=0.2)),
-        (52, dict(pz=0.42, cyaw=30, mz=0.76)),
-        (74, dict(pz=0.41, cyaw=27, hz=0.35, mz=0.77, on2=0)),
-        (86, dict(pz=0.02, a=-80, cyaw=-44, slide=-0.1, hz=0.14, hy=-0.14, hyaw=-36, on2=1)),
-        (112, dict(SPEAR, mz=0.77, py=0)), (126, dict(SPEAR, mz=0.77, py=0)),
-    ), weapon="spear", left=[(0, 0, 0.08, 0.24, 4), (37, 45, 0.08, 0.64, 4), (82, 96, 0.08, 0.24, 4)],
-        right=[(0, 0, -0.1, -0.22, -66), (40, 48, -0.12, -0.24, -50), (90, 104, -0.1, -0.22, -66)], note="Long one-handed lunge with the whole body"),
-    Clip("Spear_Finisher", 200, keys(
-        dict(SPEAR, spin=0, leap=0, tuck=0, mz=0),
-        # Sweep low through a full turn.
-        (18, dict(t=0, a=-86, b=-112, e=-14, r=0.3, px=-0.05, py=-0.16, cyaw=-84, hyaw=-64, hy=-0.3, cpitch=22, hz=-0.04, slide=-0.1, spin=0)),
-        (28, dict(a=-88, b=-116, spin=2)),
-        (38, dict(a=-20, b=-10, r=0.34, cyaw=-8, hyaw=-4, spin=170, hy=-0.32)),
-        (48, dict(a=20, b=40, cyaw=26, hyaw=14, spin=350, hy=-0.26)),
-        # Leap with the point turned down.
-        (56, dict(t=88, a=10, b=60, e=0, r=0.32, spin=360, hy=-0.32, cpitch=20, py=0, cyaw=-10, slide=-0.14, leap=0, mz=0.1)),
-        (74, dict(a=70, b=196, r=0.34, leap=1.0, tuck=0.26, mz=0.55, cpitch=-16, hpitch=-6, hy=-0.05, cyaw=-34, hyaw=-26, npitch=18, slide=-0.18)),
-        (86, dict(a=76, b=206, leap=0.96, tuck=0.28, mz=0.75, cpitch=-22, npitch=26)),
-        (92, dict(a=10, b=262, r=0.36, cpitch=16, leap=0.5, tuck=0.12)),
-        (97, dict(a=-34, b=278, r=0.36, leap=0, tuck=0, mz=0.95, cpitch=38, hpitch=20, hy=-0.4, cyaw=-6, hyaw=-10, npitch=14)),
-        (102, dict(a=-36, b=278, hy=-0.43, cpitch=41)),
-        (134, dict(a=-35, b=278, hy=-0.42, cpitch=39, npitch=2)),
-        # Pull it out with a flourish.
-        (152, dict(a=-10, b=330, r=0.34, hy=-0.1, cpitch=4, hpitch=2, cyaw=-30, hyaw=-34, npitch=0)),
-        (180, dict(SPEAR, spin=360, b=366, mz=0.95)), (200, dict(SPEAR, spin=360, b=366, mz=0.95)),
-    ), weapon="spear", left=[(0, 0, 0.08, 0.24, 4), (90, 97, 0.12, 0.26, 8), (142, 158, 0.08, 0.24, 4)],
-        right=[(0, 0, -0.1, -0.22, -66), (90, 98, -0.15, -0.26, -36), (146, 164, -0.1, -0.22, -66)],
-        note="Low turning sweep, leap, and a plunging thrust"),
-    # Pistol.
-    Clip("Pistol_Idle", 210, loop=True, weapon="pistol", channels=breathe(), base=PISTOL_LOW, note="Lowered, finger off the trigger",
-         left=[(0, 0, 0.085, 0.05, 6)], right=[(0, 0, -0.1, -0.06, -24)]),
-    armed_run("Pistol_Run", "pistol", gx=-0.2, gy=-0.26, gz=0.14, gpitch=-52),
-    Clip("Pistol_Fire", 120, [
-        (0, PISTOL_LOW), (4, dict(gy=-0.43)), (16, dict(PISTOL_AIM, gy=0.145)), (21, PISTOL_AIM), (29, PISTOL_AIM),
-        (31, dict(gpitch=17, gz=0.385, gy=0.155, cpitch=2.5, npitch=1)), (40, PISTOL_AIM), (45, PISTOL_AIM),
-        (47, dict(gpitch=17, gz=0.385, gy=0.155, cpitch=2.5, npitch=1)), (56, PISTOL_AIM), (61, PISTOL_AIM),
-        (63, dict(gpitch=21, gz=0.375, gy=0.165, cpitch=1.5, npitch=0)), (75, PISTOL_AIM), (90, PISTOL_AIM), (110, PISTOL_LOW), (120, PISTOL_LOW),
-    ], weapon="pistol", left=[(0, 0, 0.085, 0.05, 6), (6, 14, 0.12, 0.16, 6), (94, 106, 0.085, 0.05, 6)],
-        right=[(0, 0, -0.1, -0.06, -24), (10, 18, -0.13, -0.14, -36), (98, 110, -0.1, -0.06, -24)], note="Raise, three shots with recoil, lower"),
-    Clip("Pistol_Reload", 110, [
-        (0, PISTOL_AIM), (12, dict(gx=-0.07, gy=0.02, gz=0.27, gpitch=28, groll=-28, on2=1, npitch=14, cpitch=8)),
-        (17, dict(on2=1)), (24, dict(on2=0, lx=0.05, ly=-0.38, lz=0.05, lf=0.6)),
-        (32, dict(lx=0.045, ly=-0.41, lz=0.0, lf=0.9)), (48, dict(on2=0, lx=-0.1, ly=-0.2, lz=0.24)),
-        (54, dict(on2=1, gy=0.02, gpitch=28)), (57, dict(gy=0.045, gpitch=32)), (62, dict(gy=0.02, gpitch=26, groll=-20)),
-        (70, dict(gz=0.27, groll=-8, npitch=10)), (74, dict(gz=0.3, gpitch=14)), (90, PISTOL_AIM), (110, dict(PISTOL_AIM, groll=0)),
-    ], weapon="pistol", left=[(0, 0, 0.12, 0.16, 6)], right=[(0, 0, -0.13, -0.14, -36)], base=dict(groll=0), note="Drop, fetch, push home, back on target"),
-    # Rifle.
-    Clip("Rifle_Idle", 210, loop=True, weapon="rifle", channels=breathe(), base=RIFLE_LOW, note="Low ready across the body",
-         left=[(0, 0, 0.09, 0.1, 6)], right=[(0, 0, -0.12, -0.1, -32)]),
-    armed_run("Rifle_Run", "rifle", arms=(0, 0), gx=-0.13, gy=-0.14, gz=0.16, gyaw=48, gpitch=16, on2=1),
-    Clip("Rifle_Fire", 120, [
-        (0, RIFLE_LOW), (4, dict(gy=-0.18)), (16, dict(RIFLE_AIM, gy=0.055)), (22, RIFLE_AIM), (29, RIFLE_AIM),
-    ] + [
-        key for shot in range(6) for key in (
-            (30 + shot * 6, dict(gz=0.17, gpitch=1.5 + shot * 0.45, cpitch=6.5, gyaw=0.5 * (-1) ** shot)),
-            (34 + shot * 6, dict(gz=0.195, gpitch=0.4 + shot * 0.4, cpitch=7.6, gyaw=0)),
-        )
-    ] + [(76, RIFLE_AIM), (90, RIFLE_AIM), (110, RIFLE_LOW), (120, RIFLE_LOW)],
-        weapon="rifle", left=[(0, 0, 0.09, 0.1, 6), (6, 14, 0.11, 0.2, 6), (94, 106, 0.09, 0.1, 6)],
-        right=[(0, 0, -0.12, -0.1, -32), (10, 18, -0.14, -0.18, -46), (98, 110, -0.12, -0.1, -32)], note="Shoulder it, a burst, lower"),
-    Clip("Rifle_Reload", 140, [
-        (0, RIFLE_AIM), (14, dict(gx=-0.1, gy=-0.08, gz=0.17, gpitch=22, groll=-24, gyaw=10, npitch=16, nroll=0, cpitch=6, on2=1)),
-        (20, dict(on2=1)), (28, dict(on2=0, lx=-0.02, ly=-0.22, lz=0.3, lf=0.7)), (36, dict(lx=0.03, ly=-0.37, lz=0.12)),
-        (46, dict(lx=0.05, ly=-0.41, lz=-0.01, lf=0.95)), (62, dict(lx=-0.02, ly=-0.25, lz=0.29)),
-        (68, dict(lx=-0.04, ly=-0.17, lz=0.31, gy=-0.08, gpitch=22)), (71, dict(gy=-0.055, gpitch=25)), (78, dict(gy=-0.08, gpitch=20, on2=0)),
-        (92, dict(on2=1, groll=-8, npitch=9)), (116, dict(RIFLE_AIM, gy=0.05)), (124, RIFLE_AIM), (140, RIFLE_AIM),
-    ], weapon="rifle", left=[(0, 0, 0.11, 0.2, 6)], right=[(0, 0, -0.14, -0.18, -46)], note="Magazine out, new one in, back to the shoulder"),
-]
+def pistol(lib):
+    idle, shot = lib["Pistol_Idle"], lib["Pistol_Shoot"]
+    burst = mv.join(mv.join(mv.cut(shot, 0, 20), mv.cut(shot, 0, 20), 5), shot, 5)
+    run = mv.mix(mv.gaze(lib["Jog_Fwd"], 9, 0.6), mv.hold(idle, 0, len(lib["Jog_Fwd"])), mv.ARM["L"] + mv.ARM["R"], 1.0)
+    # Both arms follow the calm part of the chest so the sights stay up.
+    chest = run.rot["UpperChest"]
+    calm = mv.slerp(chest, np.broadcast_to(turn(X, 14.0), chest.shape), 0.85)
+    change = mul(calm, inv(chest))
+    for bone in mv.ARM["L"] + mv.ARM["R"]:
+        run.rot[bone] = mul(change, run.rot[bone])
+    return [
+        clip("Pistol_Idle", mv.gaze(idle, 6), "pistol", True, "Aimed, breathing"),
+        clip("Pistol_Run", run, "pistol", True, "Runs with the sights up", speed=SPEEDS["Jog_Fwd"]),
+        clip("Pistol_Fire", mv.gaze(burst, 6), "pistol", note="Three shots", hits=[3, 23, 43]),
+        clip("Pistol_Reload", mv.gaze(lib["Pistol_Reload"], 4), "pistol", note="Magazine out and in"),
+    ]
 
-ALL = MOVEMENT + COMBAT
+
+def rifle_hold(m, keys, left=1.0):
+    """keys: (frame, x, y, z from the chest, yaw, pitch, roll)."""
+    length = len(m)
+    track = [mv.curve(length, *[(k[0], k[i]) for k in keys]) for i in range(1, 7)]
+    aim = mul(mul(turn(Y, track[3]), turn(X, -track[4])), turn(Z, track[5]))
+    poles = tuple(np.broadcast_to(np.array(p, float), (length, 3)) for p in ((0.45, -1, 0.1), (-0.75, -0.8, -0.2)))
+    return mv.wield(m, "rifle", chest_frame(m) + np.stack(track[:3], -1), rotate(aim, Z), rotate(aim, Y), left, poles)
+
+
+def rifle(lib):
+    aim, low = (-0.09, 0.11, 0.2, 0, 0, 0), (-0.13, -0.06, 0.17, 26, -30, 0)
+    stance = mv.lean(mv.gaze(lib["Pistol_Idle"], 4), "Head", Z, -7.0)
+    relaxed = mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3)
+    made = []
+    m, held = rifle_hold(mv.gaze(relaxed, 14), [(0,) + low])
+    made.append(clip("Rifle_Idle", m, "rifle", True, "Low ready", held=held))
+
+    jog = mv.gaze(lib["Jog_Fwd"], 9, 0.5)
+    m, held = rifle_hold(jog, [(0, -0.13, -0.05, 0.19, 42, 14, 0)])
+    made.append(clip("Rifle_Run", m, "rifle", True, "Held across the chest", held=held, speed=SPEEDS["Jog_Fwd"]))
+
+    shots = [30 + 6 * i for i in range(6)]
+    n = 121
+    base = mv.join(mv.hold(relaxed, 0, 4), mv.overlay(mv.hold(stance, 0, n - 3), stance, mv.UPPER, 1.0), 20)
+    base = mv.join(mv.cut(base, 0, 92), mv.overlay(mv.hold(relaxed, 0, n - 92), lib["Idle"], mv.UPPER), 24)
+    base = mv.gaze(base, 6)
+    kick = np.zeros(n)
+    for s in shots:
+        after = np.arange(n) - s
+        kick += np.where(after >= 0, np.exp(-np.maximum(after, 0) / 3.2) * np.minimum(after / 1.5, 1), 0)
+    base = mv.twist(base, X, -kick * 2.4)
+    keys = [(0,) + low, (4, -0.13, -0.075, 0.17, 27, -32, 0), (18, -0.09, 0.12, 0.205, 0, 1.5, 0), (25,) + aim, (76,) + aim, (100,) + low, (n - 1,) + low]
+    length = len(base)
+    track = [mv.curve(length, *[(k[0], k[i]) for k in keys]) for i in range(1, 7)]
+    track[2] = track[2] - kick * 0.03
+    track[4] = track[4] + kick * 1.6 + np.cumsum(np.isin(np.arange(n), shots)) * 0.35 * (np.arange(n) < 72)
+    dense = [(i,) + tuple(t[i] for t in track) for i in range(length)]
+    m, held = rifle_hold(base, dense)
+    made.append(clip("Rifle_Fire", m, "rifle", note="Shoulder, six shots, lower", hits=shots, held=held))
+
+    # The left hand's fetch comes from the pistol reload, slowed for a longer magazine.
+    load = lib["Pistol_Reload"]
+    n = 131
+    base = mv.lean(mv.gaze(mv.retime(load, (0, 0), (n - 1, len(load) - 1)), 2), "Head", Z, -5.0)
+    away = mv.curve(n, (0, 1), (14, 1), (24, 0), (62, 0), (74, 1), (n - 1, 1))
+    m, held = rifle_hold(base, [(0,) + aim, (18, -0.11, 0.0, 0.18, 10, 20, -20), (60, -0.11, 0.0, 0.18, 10, 21, -20), (70, -0.11, 0.015, 0.18, 10, 24, -18),
+                                (76, -0.11, 0.0, 0.18, 9, 19, -16), (104,) + aim, (n - 1,) + aim], away)
+    made.append(clip("Rifle_Reload", m, "rifle", note="Magazine out and in", held=held))
+    return made
+
+
+def build(lib):
+    return movement(lib) + unarmed(lib) + sword(lib) + greatsword(lib) + spear(lib) + pistol(lib) + rifle(lib)
