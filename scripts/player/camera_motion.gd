@@ -27,6 +27,8 @@ const SPRING_DAMPING := 0.5
 ## Peak travel of this spring for a starting speed of 1.
 const SPRING_PEAK := 0.0322
 const LONGEST_KICK := 0.22
+## The camera keeps this far from anything a push would drive it into.
+const WALL_GAP := 0.15
 const PUNCH_RETURN := 9.0
 const WIDEN_SPEED := 4.0
 
@@ -137,12 +139,15 @@ func _spring(delta: float) -> void:
 		_offset += _speed * step
 
 
-## The camera may already touch a wall; it is never pushed through.
+## The camera may already be near a wall or the ground; a push stops short of it.
 func _free_slide(slide: Vector3) -> Vector3:
 	if slide.length_squared() < 0.0001:
 		return slide
 	var query := PhysicsRayQueryParameters3D.create(
-		_steady.origin, _steady.origin + slide + slide.normalized() * 0.15, 1
+		_steady.origin, _steady.origin + slide + slide.normalized() * WALL_GAP, 1
 	)
 	var space := _camera.get_world_3d().direct_space_state
-	return slide if space.intersect_ray(query).is_empty() else Vector3.ZERO
+	var found := space.intersect_ray(query)
+	if found.is_empty():
+		return slide
+	return slide.limit_length(maxf(_steady.origin.distance_to(found["position"]) - WALL_GAP, 0.0))

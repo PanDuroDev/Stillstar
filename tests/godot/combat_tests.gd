@@ -438,14 +438,21 @@ func _watch_view(frames: int) -> Vector3:
 		await process_frame
 		var steady := rig.motion.steady_transform()
 		var shown := rig._camera.global_transform
-		most.x = maxf(most.x, rad_to_deg(steady.basis.get_rotation_quaternion().angle_to(shown.basis.get_rotation_quaternion())))
+		most.x = maxf(most.x, _turn_between(steady.basis, shown.basis))
 		most.y = maxf(most.y, steady.origin.distance_to(shown.origin))
 		most.z = maxf(most.z, absf(rig.motion.fov_offset()))
 	return most
 
 
+## In degrees. The angle between quaternions is too coarse for turns this small.
+func _turn_between(a: Basis, b: Basis) -> float:
+	return rad_to_deg(maxf(a.x.distance_to(b.x), maxf(a.y.distance_to(b.y), a.z.distance_to(b.z))))
+
+
 func _test_camera_motion() -> void:
 	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
+	rig._yaw = 0.0
+	rig._pitch = -12.0
 	_expect(CameraMotion.felt_at(2.0) == 1.0 and CameraMotion.felt_at(30.0) == 0.0, "shakes fade with distance")
 	await _reset(12.0, 0)
 	await _wait(60)
@@ -458,6 +465,19 @@ func _test_camera_motion() -> void:
 	_expect(absf(pushed.y - 0.1) < 0.02 and pushed.x < 0.05, "a kick only pushes: %s" % pushed)
 	await _wait(60)
 	_expect((await _watch_view(5)).y < 0.002, "a kick springs back")
+
+	# Near the ground a push stops short of it instead of going through.
+	rig._pitch = 14.0
+	await _wait(60)
+	var room := rig.motion.steady_transform().origin.y
+	rig.motion.kick(Vector3.DOWN, 0.2)
+	var lowest := room
+	for _frame in range(20):
+		await process_frame
+		lowest = minf(lowest, rig._camera.global_position.y)
+	_expect(room < 0.6 and lowest > 0.05, "the ground stops a push: from %.2f to %.2f" % [room, lowest])
+	rig._pitch = -12.0
+	await _wait(60)
 
 	# Shaking must not move the line of aim.
 	var ray := rig.aim_ray()
