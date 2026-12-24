@@ -19,4 +19,6 @@ This folder starts from the version in assets/characters/anime_girl, whose LICEN
 the earlier changes. Changes made by tools/characters/restyle.py, tools/characters/restyle_outfit.py,
 and tools/build_restyle.gd: eyes, brows, lashes, mouth, cheeks, and chin reshaped, four expressions
 of the original kept, hair and face repainted, and other clothes sewn on the same body.
+Changes made by tools/build_face_shapes.gd: the face carries the expressions of the original again
+(calm, smile, angry, surprise, sad, joy, blink) and its five mouth shapes for speech.
 The original is provided without warranty; see the license.
