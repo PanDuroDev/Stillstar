@@ -46,6 +46,9 @@ func _test_every_asked_sound_exists() -> void:
 							names[found.get_string(group)] = true
 	for sound: StringName in StepDust.STEP_SOUNDS.values():
 		names[String(sound)] = true
+	for species: StringName in Wildlife.VOICES:
+		for voice: StringName in Wildlife.VOICES[species].values():
+			names[String(voice)] = true
 	for tail in ["tail_open", "tail_city"]:
 		names[tail] = true
 	_expect(names.size() >= 28, "The scripts must ask for at least 28 sounds, found %d." % names.size())

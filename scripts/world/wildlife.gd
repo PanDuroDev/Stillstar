@@ -35,6 +35,21 @@ const BLADE_ALARM := 22.0
 const SHOT_ALARM := 48.0
 const ALARM_TIME := 2.5
 
+## The recording for each moment of each animal. What is not listed is silent.
+const VOICES: Dictionary[StringName, Dictionary] = {
+	&"cat": {&"call": &"cat_meow", &"greet": &"cat_greet", &"happy": &"cat_purr", &"alarm": &"cat_alarm"},
+	&"dog": {&"call": &"dog_bark", &"greet": &"dog_bark", &"happy": &"dog_happy", &"alarm": &"dog_alarm"},
+	&"duck": {&"call": &"duck_quack", &"take_off": &"wing_flutter", &"splash": &"small_splash"},
+	&"sparrow": {&"call": &"bird_chirp", &"take_off": &"wing_flutter"},
+	&"bluebird": {&"call": &"bird_chirp", &"take_off": &"wing_flutter"},
+	&"dove": {&"call": &"dove_coo", &"take_off": &"wing_flutter"},
+	&"gull": {&"call": &"gull_cry", &"take_off": &"wing_flutter"},
+	&"koi": {&"splash": &"small_splash"}, &"darter": {&"splash": &"small_splash"},
+	&"discus": {&"splash": &"small_splash"},
+}
+## A whole raft or school that flees is heard once.
+const VOICE_GAP_MSEC := 300
+
 static var _models: Dictionary[String, Resource] = {}
 
 ## The player, as animals sense it: feet, speed, and how much its movement frightens.
@@ -59,6 +74,7 @@ var _alarm_reach: float = 0.0
 var _until_plan: float = 0.6
 var _turn: int = 0
 var _combat: PlayerCombat
+var _last_voice: Dictionary[StringName, int] = {}
 var _last_threat := Vector3.INF
 ## The first animals may appear in view, while the world itself is still appearing.
 var _first_looks: int = 24
@@ -79,6 +95,7 @@ static func _model(path: String) -> Resource:
 
 
 func _ready() -> void:
+	sounded.connect(_on_sounded)
 	random.randomize()
 	# Animals react to where the player is now, so they move after it.
 	process_priority = 5
@@ -345,3 +362,12 @@ func _add_pet() -> void:
 	add_child(pet)
 	pet.start(species, coats[random.randi() % coats.size()], ground, self)
 	pets.append(pet)
+
+
+func _on_sounded(species: StringName, sound: StringName, place: Vector3) -> void:
+	var voice: StringName = VOICES.get(species, {}).get(sound, &"")
+	var now := Time.get_ticks_msec()
+	if voice.is_empty() or now - _last_voice.get(voice, -VOICE_GAP_MSEC) < VOICE_GAP_MSEC:
+		return
+	_last_voice[voice] = now
+	CombatEffects.of(self).play_sound(voice, place)

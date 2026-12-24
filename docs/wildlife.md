@@ -29,7 +29,7 @@ Birds, ducks, and fish are drawn as one MultiMesh per group. `wildlife.gdshaderi
 
 ## Sounds
 
-No sound is played yet. `Wildlife.sounded(species, sound, place)` reports the moments that want one: `call`, `greet`, `happy`, `alarm`, `take_off`, and `splash`.
+`Wildlife.sounded(species, sound, place)` reports the moments that want one: `call`, `greet`, `happy`, `alarm`, `take_off`, and `splash`. `Wildlife.VOICES` names the recording for each. tools/build_sounds.py makes them like every other sound: a buzz with all its overtones goes through a mouth whose resonances move, so a meow opens and closes. Rabbits are silent.
 
 ## Building the models
 

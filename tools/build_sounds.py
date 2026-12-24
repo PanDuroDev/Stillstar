@@ -479,6 +479,136 @@ def bird_whistle(r):
     return _notes(2, lambda index: _voice(np.full(int(0.32 * RATE), base * pitches[index]), (1, 0.06), 0.015, r), 0.1, r)
 
 
+def _throat(pitch, mouth, breath, rough, r, fall=0.7):
+    """An animal's voice: a buzz with every overtone, shaped by a mouth that moves. mouth is a list
+    of (loudness, resonance in Hz from start to end of the call, width as a part of it)."""
+    count = len(pitch)
+    x = np.linspace(0, 1, count)
+    pitch = pitch * (1 + rough * band(count, 1, 45, r, slope=1))
+    phase = TAU * np.cumsum(pitch) / RATE
+    curves = [(loud, np.interp(x, np.linspace(0, 1, len(path)), path), width) for loud, path, width in mouth]
+    shape = lambda f: 0.03 + sum(loud / (1 + ((f - centre) / (centre * width)) ** 2) for loud, centre, width in curves)
+    out = np.zeros(count)
+    for number in range(1, int(9000 / pitch.min()) + 1):
+        f = pitch * number
+        out += np.sin(phase * number) * shape(f) * number ** -fall * (f < 9500)
+    out /= np.abs(out).max() + 1e-9
+    air = sum(loud * band(count, path[len(path) // 2] * 0.7, path[len(path) // 2] * 1.5, r) for loud, path, _ in mouth)
+    return out + breath * air
+
+
+def _swell(count, rise, fall):
+    x = np.linspace(0, 1, count)
+    return np.sin(np.pi / 2 * np.minimum(x / rise, 1)) ** 2 * np.sin(np.pi / 2 * np.minimum((1 - x) / fall, 1)) ** 1.5
+
+
+def cat_meow(r):
+    # The mouth opens from "m" through "ee" to "ah", and closes on "oo".
+    count = int(r.uniform(0.5, 0.85) * RATE)
+    base = r.uniform(560, 700)
+    x = np.linspace(0, 1, count)
+    pitch = base * np.interp(x, (0, 0.3, 0.6, 1), (0.86, 1.18, 1.1, r.uniform(0.74, 0.95))) * (1 + 0.01 * np.sin(TAU * 6 * x))
+    mouth = ((1.0, (450, 800, 1250, 1100, 650), 0.28), (0.8, (2500, 2700, 2000, 1500, 1000), 0.16), (0.3, (3800, 4300, 4000, 3600), 0.12))
+    return _throat(pitch, mouth, 0.04, 0.012, r) * _swell(count, 0.22, 0.5)
+
+
+def cat_greet(r):
+    # A rolled "mrrp" that ends in a question.
+    count = int(r.uniform(0.28, 0.38) * RATE)
+    x = np.linspace(0, 1, count)
+    roll = 1 - 0.75 * np.clip(1.6 - 2.4 * x, 0, 1) * (0.5 + 0.5 * np.sin(TAU * 27 * x * count / RATE))
+    mouth = ((1.0, (420, 600, 1000), 0.3), (0.6, (1500, 2300, 2500), 0.16))
+    return _throat(r.uniform(430, 500) * (1 + 0.6 * x ** 1.6), mouth, 0.04, 0.02, r) * roll * _swell(count, 0.12, 0.3)
+
+
+def cat_purr(r):
+    # 26 pulses a second, a little lower and louder on the breath out.
+    seconds = 2.6
+    t = span(seconds)
+    breath_out = 0.5 + 0.5 * np.tanh(6 * np.sin(TAU * t / 1.3))
+    phase = np.cumsum(27 - 2.5 * breath_out + 0.6 * band(len(t), 1, 6, r)) / RATE
+    pulse = np.exp(-(phase % 1.0) * 5) * (1 - np.exp(-(phase % 1.0) * 60))
+    body = band(len(t), 110, 420, r) + 0.45 * band(len(t), 420, 1500, r)
+    return body * pulse * (0.55 + 0.45 * breath_out) * _swell(len(t), 0.15, 0.25)
+
+
+def cat_alarm(r):
+    count = int(0.4 * RATE)
+    x = np.linspace(0, 1, count)
+    cry = _throat(r.uniform(780, 880) * np.interp(x, (0, 0.25, 1), (0.9, 1.25, 0.8)), ((1.0, (900, 1500, 1200), 0.3), (0.9, (2600, 2800, 2200), 0.18)), 0.12, 0.05, r)
+    return cry * _swell(count, 0.08, 0.5)
+
+
+def _bark(r, base, seconds):
+    count = int(seconds * RATE)
+    x = np.linspace(0, 1, count)
+    voice = _throat(base * np.interp(x, (0, 0.25, 1), (0.8, 1.2, 0.62)), ((1.0, (600, 1150, 700), 0.35), (0.7, (1500, 2100, 1500), 0.22)), 0.22, 0.09, r)
+    return np.tanh(1.8 * voice) * _swell(count, 0.06, 0.75)
+
+
+def dog_bark(r):
+    base = r.uniform(430, 500)
+    return _notes(r.integers(1, 4), lambda _: _bark(r, base * r.uniform(0.95, 1.07), r.uniform(0.13, 0.17)), 0.17, r)
+
+
+def dog_happy(r):
+    # Quick panting, and a small bark on top.
+    pant = lambda index: burst(700 + 500 * (index % 2), 5200, 0.11, r, 0.03) * 0.5
+    return mix((0.45, 0, _notes(6, pant, 0.07, r)), (1.0, 0.45, _bark(r, 560, 0.1)))
+
+
+def dog_alarm(r):
+    count = int(0.3 * RATE)
+    x = np.linspace(0, 1, count)
+    return _throat(np.interp(x, (0, 0.2, 1), (900, 1450, 820)), ((1.0, (1100, 1700, 1100), 0.4),), 0.05, 0.02, r) * _swell(count, 0.08, 0.6)
+
+
+def duck_quack(r):
+    base = r.uniform(215, 255)
+
+    def note(index):
+        count = int((0.19 - 0.015 * index) * RATE)
+        x = np.linspace(0, 1, count)
+        pitch = base * (1 - 0.05 * index) * np.interp(x, (0, 0.2, 1), (0.88, 1.08, 0.86))
+        mouth = ((1.0, (900, 1350, 1100), 0.2), (0.9, (2100, 2500, 2200), 0.14), (0.35, (3600, 3900), 0.12))
+        return _throat(pitch, mouth, 0.06, 0.04, r, 0.25) * _swell(count, 0.08, 0.4)
+    return _notes(r.integers(2, 5), note, 0.08, r)
+
+
+def dove_coo(r):
+    base = r.uniform(430, 500)
+    parts = ((0.2, 0.95), (0.5, 1.12), (0.24, 0.96), (0.3, 0.94))
+
+    def note(index):
+        x = np.linspace(0, 1, int(parts[index][0] * RATE))
+        return _voice(base * parts[index][1] * (1 + 0.06 * np.sin(np.pi * x)) * (1 + 0.008 * np.sin(TAU * 24 * x)), (1, 0.16, 0.05), 0.03, r)
+    return _notes(4, note, 0.07, r)
+
+
+def bird_chirp(r):
+    base = r.uniform(3300, 4300)
+
+    def note(_):
+        x = np.linspace(0, 1, int(r.uniform(0.05, 0.09) * RATE))
+        return _voice(base * np.interp(x, (0, 0.35, 1), (0.85, 1.3, 0.8)), (1, 0.25, 0.08), 0.03, r)
+    return _notes(r.integers(1, 5), note, 0.11, r)
+
+
+def wing_flutter(r):
+    # Several birds at once, each beating slower as it gains speed.
+    seconds = 1.1
+    t = span(seconds)
+    out = np.zeros(len(t))
+    for _ in range(4):
+        beats = np.clip(np.sin(TAU * np.cumsum(r.uniform(15, 19) - 5 * t / seconds) / RATE + r.uniform(0, TAU)), 0, 1) ** 2.5
+        out += beats * band(len(t), 260, r.uniform(1400, 2600), r, slope=2) * np.exp(-r.uniform(1.8, 3.0) * t)
+    return out * _swell(len(t), 0.03, 0.5)
+
+
+def small_splash(r):
+    return mix((1.0, 0, bubbles(0.5, 34, 1.0, 5.5, r, lambda g: g.uniform(0, 1) ** 2.2)), (0.28, 0, burst(900, 7000, 0.16, r, 0.006)))
+
+
 def _gust(low, high, seconds, r):
     """Air that passes: it brightens and dulls again as it goes by."""
     t = np.linspace(0, 1, int(seconds * RATE))
@@ -614,6 +744,13 @@ LOUDNESS = {
     "call_desert": ([gust_sand, insect, gust_sand, hawk], 8, -29, DRY, 0.05),
     "call_coast": ([gull, wave_wash], 8, -28, DRY, 0.05),
     "call_city": ([metal_groan, loose_panel, far_rubble, spark], 8, -29, DRY, 0.05),
+    "cat_meow": (cat_meow, 6, -27, DRY, 0.05), "cat_greet": (cat_greet, 4, -28, DRY, 0.05),
+    "cat_purr": (cat_purr, 2, -34, DRY, 0.05), "cat_alarm": (cat_alarm, 3, -26, DRY, 0.05),
+    "dog_bark": (dog_bark, 5, -25, DRY, 0.05), "dog_happy": (dog_happy, 3, -30, DRY, 0.05),
+    "dog_alarm": (dog_alarm, 3, -27, DRY, 0.05), "duck_quack": (duck_quack, 5, -28, DRY, 0.05),
+    "dove_coo": (dove_coo, 4, -30, DRY, 0.05), "bird_chirp": (bird_chirp, 6, -31, DRY, 0.05),
+    "gull_cry": (gull, 4, -29, DRY, 0.05), "wing_flutter": (wing_flutter, 4, -29, DRY, 0.05),
+    "small_splash": (small_splash, 5, -30, WATER, 0.05),
     "tail_city": (tail_city, 3, -33, DRY, 0.05), "tail_open": (tail_open, 4, -39, DRY, 0.05),
 }
 
