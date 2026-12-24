@@ -30,6 +30,8 @@ def clip(name, motion, weapon="", loop=False, note="", hits=0, **extra):
         axis = Z if weapon in rig.GUNS else Y
         motion = hands.close(motion, "R", weapon, rotate(turned, axis), trigger=name.endswith("Fire"))
     found = mv.strikes(motion, weapon, hits) if isinstance(hits, int) and hits else hits or []
+    if weapon in ("sword", "greatsword"):
+        mv.edge_first(name, motion, weapon, turned, found)
     return dict(name=name, motion=motion, weapon=weapon, loop=loop, note=note, hits=found, **extra)
 
 
@@ -208,9 +210,10 @@ def greatsword(lib):
     split = mv.plant(mv.gaze(split, mv.curve(n, (0, 8), (42, -4), (53, 26), (88, 24), (n - 1, 8))))
     grip, along, other, poles = shaft_pose(split, [
         (0, 0.05, -0.08, 0.43, -34, 46), (12, 0.03, -0.12, 0.42, -28, 40), (34, -0.05, 0.36, 0.06, 0, 138), (41, -0.05, 0.38, 0.04, 0, 142),
-        (45, -0.05, 0.36, 0.2, 0, 112), (49, -0.07, 0.14, 0.4, 0, 52), (53, -0.1, -0.2, 0.37, -4, -22), (60, -0.11, -0.24, 0.35, -5, -29), (86, -0.11, -0.23, 0.35, -5, -27),
+        (45, -0.05, 0.36, 0.2, 0, 112), (49, -0.07, 0.14, 0.4, 0, 52), (53, -0.115, -0.2, 0.38, -7, -22), (60, -0.135, -0.24, 0.36, -9, -29), (88, -0.135, -0.23, 0.36, -10, -27),
         (112, 0.03, -0.12, 0.42, -28, 40), (n - 1, 0.05, -0.08, 0.43, -34, 46)])
-    split, split_held = mv.wield(split, "greatsword", grip, along, other, 1.0, poles)
+    # The edge faces the way the blade falls, so it is under the raised blade and not on top.
+    split, split_held = mv.wield(split, "greatsword", grip, along, -other, 1.0, poles)
     return [
         clip("Great_Idle", guard, "greatsword", True, "Both hands, blade raised"),
         clip("Great_Run", run, "greatsword", True, "Blade over the shoulder", held=run_held, speed=SPEEDS["Jog_Fwd"]),

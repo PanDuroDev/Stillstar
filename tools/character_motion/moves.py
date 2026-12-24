@@ -695,6 +695,16 @@ def gaze(m, up, steadiness=0.0):
     return m
 
 
+def edge_first(name, m, weapon, turned, hits):
+    """Stops the build when a blade meets its target with its back or its flat instead of its edge."""
+    tip = held(m, weapon)[1] + rotate(turned, Y) * TIP[weapon]
+    going = unit(np.gradient(tip, axis=0))
+    lead = (going * rotate(turned, Z)).sum(-1)
+    for hit in hits:
+        if lead[hit] < 0.5:
+            raise ValueError("%s: the edge does not lead the strike at frame %d (%.2f)" % (name, hit, lead[hit]))
+
+
 def strikes(m, weapon, count):
     """Frames where the weapon's tip, or the fist, is fastest."""
     if weapon:
