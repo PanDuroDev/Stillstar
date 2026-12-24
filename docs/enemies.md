@@ -114,5 +114,4 @@ placeholders/hound.tres was made this way.
 ## Known gaps
 
 - No clip yet for a dazed body (it crouches), an order (the pose of verdict), side steps, blocking with the shield, or catching the ring.
-- Enemies have no recordings of their own; they use the game's combat sounds.
 - The ring of a red warning looks almost white in daylight. The spike beside the bar shows the colour.

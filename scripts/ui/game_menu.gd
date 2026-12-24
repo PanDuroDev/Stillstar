@@ -33,9 +33,6 @@ var _wipe := ScreenWipe.new()
 var _view: MenuView
 ## What the character did when the menu stopped her: clip, time, and speed.
 var _held_pose: Array = []
-var _voice := AudioStreamPlayer.new()
-var _move_sound := SoundBank.load_takes(&"ui_move")
-var _accept_sound := SoundBank.load_takes(&"ui_accept")
 var _tick_left: float = 0.0
 
 @onready var _player: PlayerController = get_node(player_path) as PlayerController
@@ -65,8 +62,6 @@ func _ready() -> void:
 	add_page(&"map", _map)
 	_map.travel_wanted.connect(_travel)
 	add_child(_wipe)
-	_voice.bus = &"Interface"
-	add_child(_voice)
 	_options.changed.connect(_on_settings_changed)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_give_atlas.call_deferred()
@@ -197,13 +192,13 @@ func _on_chosen(target: StringName) -> void:
 			if target not in _pages:
 				push_error("The menu has no page named %s." % target)
 				return
-			_play(_accept_sound)
+			_play(&"map_open" if _pages[target] == _map else &"ui_accept")
 			_trail.append(_page)
 			_show(_pages[target])
 
 
 func _start() -> void:
-	_play(_accept_sound)
+	_play(&"ui_start")
 	await _wipe.close()
 	_leave_page(false)
 	_close_view()
@@ -219,7 +214,7 @@ func open_pause() -> void:
 	_pause.area = _tracker.area
 	_open_view(_pause)
 	_show(_pause)
-	_play(_accept_sound)
+	_play(&"ui_open")
 
 
 ## The map stops the world like the other pages, so it can be read in peace. It covers the
@@ -229,7 +224,7 @@ func open_map() -> void:
 		return
 	_stop_world()
 	_show(_map)
-	_play(_accept_sound)
+	_play(&"map_open")
 
 
 ## Goes to a place behind the wipe, and gives control back once the ground carries her.
@@ -241,7 +236,7 @@ func _travel(mark: MapMark) -> void:
 	if not spot.is_finite():
 		_map.say(reason if not reason.is_empty() else "There is no safe ground")
 		return
-	_play(_accept_sound)
+	_play(&"travel_out")
 	await _wipe.close()
 	_leave_page(false)
 	_close_view()
@@ -249,16 +244,18 @@ func _travel(mark: MapMark) -> void:
 	get_tree().paused = false
 	var is_there := await FastTravel.move(_player, spot, FastTravel.view_from(mark, spot))
 	_play_on()
+	_play(&"travel_in")
 	await _wipe.open()
 	if is_there:
 		_hud.announce(_tracker._area_at(_player.global_position))
 
 
 func resume() -> void:
+	var was_map := _page == _map
 	_leave_page(false)
 	_close_view()
 	_play_on()
-	_play(_accept_sound)
+	_play(&"map_close" if was_map else &"ui_close")
 
 
 func _play_on() -> void:
@@ -290,7 +287,7 @@ func _leave_page(does_remember: bool) -> void:
 
 
 func _go_back() -> void:
-	_play(_accept_sound)
+	_play(&"map_close" if _page == _map else &"ui_back")
 	if not _trail.is_empty():
 		_show(_trail.pop_back())
 
@@ -298,7 +295,7 @@ func _go_back() -> void:
 ## One step back from anywhere: to the page before, into the game, or out of it.
 func _step_back() -> void:
 	if _page.step_back():
-		_play(_accept_sound)
+		_play(&"ui_back")
 	elif not _trail.is_empty():
 		_go_back()
 	elif _page == _pause or _page == _map:
@@ -324,7 +321,7 @@ func _on_settings_changed() -> void:
 	_apply_settings()
 	if _tick_left <= 0.0:
 		_tick_left = TICK_TIME
-		_play(_move_sound)
+		_play(&"ui_change")
 
 
 func _apply_settings() -> void:
@@ -396,9 +393,8 @@ func _watch_device(event: InputEvent) -> void:
 func _on_focus_changed(_control: Control) -> void:
 	# Opening a page also moves the focus; only the player's own moves are heard.
 	if is_open() and _page.arrival >= 1.0:
-		_play(_move_sound)
+		_play(&"ui_move")
 
 
-func _play(sound: AudioStream) -> void:
-	_voice.stream = sound
-	_voice.play()
+func _play(sound: StringName) -> void:
+	InterfaceSound.of(self).play(sound)

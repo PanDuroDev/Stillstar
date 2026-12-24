@@ -191,9 +191,9 @@ func _test_clips(weapon: EnemyWeapon) -> void:
 
 
 func _test_sounds(weapon: EnemyWeapon) -> void:
-	var names: Array[StringName] = [weapon.draw_sound, weapon.swing_sound]
+	var names: Array[StringName] = [weapon.ready_sound, weapon.swing_sound]
 	for attack in weapon.attacks:
-		names.append(attack.strike_sound)
+		names.append_array([attack.strike_sound, attack.blast_sound])
 	for sound in names:
 		_expect(sound.is_empty() or ResourceLoader.exists(SoundBank.FOLDER % [sound, 1]), "%s has the sound %s" % [weapon.id, sound])
 

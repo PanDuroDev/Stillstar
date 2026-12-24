@@ -19,7 +19,8 @@ shape = 3
 reach = 26.0
 from_range = 4.0
 to_range = 16.0
-strike_sound = &"rifle_shot"
+strike_sound = &"rasp_shot"
+blast_sound = &"rasp_hit"
 width = 0.3
 is_contact = false
 
@@ -38,3 +39,4 @@ reload_clip = &"Rifle_Reload"
 reach = 0.7
 muzzle = Vector3(0, 0.611, 0.073)
 attacks = Array[ExtResource("2_attack")]([SubResource("Burst")])
+ready_sound = &"trooper_ready"

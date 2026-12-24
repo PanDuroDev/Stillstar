@@ -141,7 +141,7 @@ func _show_slam(point: Vector3, power: float) -> void:
 	_rig.motion.punch(3.0 + power * 6.0)
 	if power > 0.8:
 		effects.screen(1.0, 0.85, 0.32)
-	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power))
+	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power), SoundBank.Rank.PLAYER)
 
 
 ## What a landed blow does to the view, and what a strong one adds to the common star and ring.

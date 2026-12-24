@@ -33,6 +33,20 @@ sidechain = &"World"
 cutoff_hz = 700.0
 db = 1
 
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_plyr1"]
+threshold = -24.0
+ratio = 1.4
+attack_us = 4000.0
+release_ms = 180.0
+sidechain = &"Warning"
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_enmy1"]
+threshold = -28.0
+ratio = 1.8
+attack_us = 4000.0
+release_ms = 180.0
+sidechain = &"Warning"
+
 [resource]
 bus/0/effect/0/effect = SubResource("AudioEffectCompressor_j3pel")
 bus/0/effect/0/enabled = true
@@ -64,3 +78,25 @@ bus/3/mute = false
 bus/3/bypass_fx = false
 bus/3/volume_db = 0.0
 bus/3/send = &"Master"
+bus/4/name = &"Player"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"World"
+bus/4/effect/0/effect = SubResource("AudioEffectCompressor_plyr1")
+bus/4/effect/0/enabled = true
+bus/5/name = &"Enemies"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"World"
+bus/5/effect/0/effect = SubResource("AudioEffectCompressor_enmy1")
+bus/5/effect/0/enabled = true
+bus/6/name = &"Warning"
+bus/6/solo = false
+bus/6/mute = false
+bus/6/bypass_fx = false
+bus/6/volume_db = 0.0
+bus/6/send = &"World"

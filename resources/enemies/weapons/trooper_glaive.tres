@@ -19,7 +19,7 @@ shape = 1
 reach = 1.95
 from_range = 0.0
 to_range = 2.1
-strike_sound = &"hit_light"
+strike_sound = &"bill_hit"
 width = 0.6
 travel = 0.25
 
@@ -38,7 +38,7 @@ shape = 0
 reach = 2.4
 from_range = 0.0
 to_range = 2.5
-strike_sound = &"hit_heavy"
+strike_sound = &"bill_hit"
 angle = 200.0
 travel = 0.35
 
@@ -57,4 +57,5 @@ reach = 1.83
 edge_from = Vector3(0, 1.42, 0.05)
 edge_to = Vector3(0, 1.81, 0)
 attacks = Array[ExtResource("2_attack")]([SubResource("Thrust"), SubResource("Sweep")])
-swing_sound = &"swing_heavy"
+ready_sound = &"trooper_ready"
+swing_sound = &"bill_swing"

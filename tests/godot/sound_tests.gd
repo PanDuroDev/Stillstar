@@ -2,8 +2,11 @@ extends SceneTree
 ## Checks that every sound the scripts ask for exists, keeps its place in the mix, and is
 ## chosen by the ground and the area.
 
-const PLAYED := "(?:_play|play_sound|load_takes)\\((?:&\"(\\w+)\")(?: if [^,)]*? else &\"(\\w+)\")?"
-const FOLDERS: Array[String] = ["res://scripts/combat", "res://scripts/world", "res://scripts/ui", "res://scripts/player"]
+const PLAYED := "(?:_play|play_sound|load_takes|InterfaceSound\\.of\\(self\\)\\.play)\\((?:&\"(\\w+)\")(?: if [^,)]*? else &\"(\\w+)\")?"
+const FOLDERS: Array[String] = ["res://scripts/combat", "res://scripts/world", "res://scripts/ui", "res://scripts/player", "res://scripts/characters"]
+## Sounds heard in every fight or on every page need this many takes, all others two.
+const FEW_TAKES := 2
+const FIGHT_TAKES := 3
 
 var _assertions := 0
 var _failures := 0
@@ -18,6 +21,9 @@ func _run() -> void:
 	_test_repeated_sounds_have_takes()
 	_test_files_are_clean()
 	_test_mix_order()
+	_test_weapons()
+	_test_enemies()
+	_test_groups()
 	_test_open_air()
 	_test_buses()
 	await _test_bank()
@@ -53,7 +59,7 @@ func _test_every_asked_sound_exists() -> void:
 		names[tail] = true
 	_expect(names.size() >= 28, "The scripts must ask for at least 28 sounds, found %d." % names.size())
 	for sound in names:
-		_expect(SoundBank.load_takes(sound) != null, "The sound %s must exist." % sound)
+		_has_takes(sound, FEW_TAKES, "A script")
 
 
 func _test_repeated_sounds_have_takes() -> void:
@@ -88,6 +94,75 @@ func _test_mix_order() -> void:
 		)
 
 
+func _has_takes(sound: StringName, least: int, whose: String) -> void:
+	var takes := SoundBank.load_takes(sound) as AudioStreamRandomizer
+	_expect(takes != null and takes.streams_count >= least, "%s needs the sound %s in %d takes or more." % [whose, sound, least])
+
+
+func _test_weapons() -> void:
+	for file in ResourceLoader.list_directory("res://resources/combat"):
+		var weapon := load("res://resources/combat/" + file) as WeaponData
+		if weapon == null:
+			continue
+		for sound in [weapon.draw_sound, weapon.ultimate_sound] + ([weapon.shot_sound] if weapon.is_gun() else [
+			weapon.swing_sound, weapon.heavy_swing_sound, weapon.hit_sound, weapon.heavy_hit_sound,
+		]):
+			_has_takes(sound, FIGHT_TAKES, String(weapon.id))
+
+
+## Every attack of every enemy warns, is raised, strikes, and lands with a sound of its own.
+func _test_enemies() -> void:
+	var weapons: Dictionary[StringName, StringName] = {}
+	for file in ResourceLoader.list_directory("res://resources/enemies/masked"):
+		var data := load("res://resources/enemies/masked/" + file) as EnemyData
+		if data == null:
+			continue
+		var whose := String(data.id)
+		for moment: StringName in [&"warning_parry", &"warning_dodge", &"glint", &"notice", &"hurt", &"blocked", &"daze", &"fall", &"step"]:
+			_has_takes(data.sound_for(moment), FIGHT_TAKES, "%s, %s," % [whose, moment])
+		var weapon := data.weapon
+		_has_takes(weapon.ready_sound, FIGHT_TAKES, whose)
+		for attack in data.attacks:
+			if attack.vanishes:
+				_has_takes(data.sound_for(&"vanish"), FIGHT_TAKES, whose)
+			if attack.is_help():
+				_has_takes(data.sound_for(&"order"), FIGHT_TAKES, whose)
+				continue
+			var swing := data.swing_of(attack)
+			_expect(swing != null, "%s must strike with its weapon in %s." % [whose, attack.id])
+			_has_takes(swing.strike_sound, FIGHT_TAKES, "%s, %s," % [whose, attack.id])
+			if swing.is_contact:
+				_has_takes(weapon.swing_sound, FIGHT_TAKES, whose)
+			if not swing.blast_sound.is_empty() or attack.shape in [EnemyAttack.Shape.SPOT, EnemyAttack.Shape.SHOT]:
+				_has_takes(swing.blast_sound, FIGHT_TAKES, "%s, %s," % [whose, attack.id])
+			if attack.lingers > 0.0:
+				_expect(ResourceLoader.exists(AreaSound.FOLDER % swing.linger_sound), "%s leaves ground that must be heard." % whose)
+			for own: StringName in [weapon.swing_sound, swing.strike_sound]:
+				if own.is_empty():
+					continue
+				var owner: StringName = weapons.get_or_add(own, weapon.id)
+				_expect(owner == weapon.id, "%s and %s must not share %s." % [owner, weapon.id, own])
+	_expect(weapons.size() >= 18, "The weapons of the enemies must sound unlike each other.")
+	for file in ResourceLoader.list_directory("res://resources/enemies/families"):
+		var family := load("res://resources/enemies/families/" + file) as EnemyFamily
+		for sound: StringName in family.cues.values():
+			_has_takes(sound, FIGHT_TAKES, String(family.id))
+
+
+## Loudness by group: warnings lead what they warn of, and repeated things stay low.
+func _test_groups() -> void:
+	var warning := minf(_strongest_moment(&"warning_parry", true), _strongest_moment(&"warning_dodge", true))
+	for sound: StringName in [&"verdict_swing", &"knell_swing", &"hook_swing", &"fang_swing", &"masked_hurt", &"trooper_notice", &"verdict_ready"]:
+		_expect(warning > _strongest_moment(sound, true) * 1.5, "A warning must be stronger than %s." % sound)
+	for sound: StringName in [&"ui_accept", &"ui_open", &"ui_back"]:
+		_expect(_strongest_moment(sound) > _strongest_moment(&"ui_move"), "Moving must be quieter than %s." % sound)
+	for sound: StringName in [&"fang_hit", &"bill_hit", &"fan_hit"]:
+		_expect(_strongest_moment(&"verdict_slam") > _strongest_moment(sound), "A leader's blow must be stronger than %s." % sound)
+	for file in ["fire", "poison"]:
+		var loop := load(AreaSound.FOLDER % file) as AudioStreamWAV
+		_expect(loop != null and loop.get_length() > 3.0, "%s must be a loop." % file)
+
+
 ## Outdoors nothing answers at once: a shot is gone in a fifth of a second, and what the
 ## land returns begins only after the shot and stays far below it.
 func _test_open_air() -> void:
@@ -109,13 +184,20 @@ func _test_open_air() -> void:
 
 
 func _test_buses() -> void:
-	for bus: StringName in [&"World", &"Air", &"Interface"]:
+	for bus: StringName in [&"World", &"Air", &"Interface"] + SoundBank.BUSES:
 		_expect(AudioServer.get_bus_index(bus) > 0, "The bus %s must exist." % bus)
 	var last := AudioServer.get_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
 	_expect(last is AudioEffectHardLimiter, "The master must end in a limiter.")
 	_expect((last as AudioEffectHardLimiter).ceiling_db <= -1.0, "The limiter must leave 1 dB.")
 	var duck := AudioServer.get_bus_effect(AudioServer.get_bus_index(&"Air"), 0) as AudioEffectCompressor
 	_expect(duck != null and duck.sidechain == &"World", "The air must make way for blows.")
+	for bus: StringName in [&"Player", &"Enemies", &"Warning"]:
+		var index := AudioServer.get_bus_index(bus)
+		_expect(AudioServer.get_bus_send(index) == &"World", "%s must follow the volume of the world." % bus)
+		if bus != &"Warning":
+			var warned := AudioServer.get_bus_effect(index, 0) as AudioEffectCompressor
+			_expect(warned != null and warned.sidechain == &"Warning", "%s must make way for warnings." % bus)
+			_expect(index < AudioServer.get_bus_index(&"Warning"), "Warnings must be mixed before %s." % bus)
 
 
 func _test_bank() -> void:
@@ -128,7 +210,38 @@ func _test_bank() -> void:
 	OS.delay_msec(SoundBank.ECHO_MSEC + 5)
 	var second := bank.play(&"hit_light", Vector3.ZERO)
 	_expect(second != null and second != first, "A new sound must not cut off one that still plays.")
+	_expect(bank.play(&"warning_parry", Vector3.ZERO, 0.0, SoundBank.Rank.WARNING) != null, "A warning must sound.")
+	var again := bank.play(&"warning_parry", Vector3.ONE, 0.0, SoundBank.Rank.WARNING)
+	_expect(again != null and again.bus == &"Warning", "A second enemy's warning must sound as well.")
 	bank.queue_free()
+	await process_frame
+	await _test_crowd()
+
+
+## A crowd fills its own voices and leaves those of the player and the warnings alone.
+func _test_crowd() -> void:
+	var bank := SoundBank.new()
+	root.add_child(bank)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.make_current()
+	var crowd: Array[StringName] = [
+		&"fang_swing", &"bill_swing", &"verdict_swing", &"knell_swing", &"hook_swing", &"moon_throw", &"vanish", &"fan_gust",
+		&"kiln_breath", &"kiln_blast", &"verdict_slam", &"hush_burst", &"hook_slam", &"masked_fall",
+	]
+	var warning := bank.play(&"warning_dodge", Vector3(0, 0, -30), 0.0, SoundBank.Rank.WARNING)
+	var blow := bank.play(&"ultimate", Vector3.ZERO, 0.0, SoundBank.Rank.PLAYER)
+	for index in range(crowd.size()):
+		bank.play(crowd[index], Vector3(0, 0, -20.0 + index), 0.0, SoundBank.Rank.ENEMY)
+	_expect(bank.voices_of(SoundBank.Rank.ENEMY) == SoundBank.RANK_VOICES[SoundBank.Rank.ENEMY], "Enemies must fill their voices and no more.")
+	_expect(warning.playing and warning.bus == &"Warning" and blow.playing and blow.bus == &"Player", "A crowd must not take the voices of a warning or of the player.")
+	_expect(bank.play(&"trooper_fall", Vector3(0, 0, -90), 0.0, SoundBank.Rank.ENEMY) == null, "The farthest enemy must be the one that is not heard.")
+	_expect(bank.play(&"trooper_fall", Vector3(0, 0, -2), 0.0, SoundBank.Rank.ENEMY) != null, "The nearest enemy must be heard.")
+	for index in range(6):
+		bank.play(&"warning_dodge", Vector3(0, 0, index), 0.0, SoundBank.Rank.WARNING)
+	_expect(bank.voices_of(SoundBank.Rank.WARNING) == SoundBank.RANK_VOICES[SoundBank.Rank.WARNING], "Warnings must have voices of their own.")
+	bank.queue_free()
+	camera.queue_free()
 	await process_frame
 
 
@@ -209,9 +322,13 @@ func _samples(path: String) -> PackedFloat32Array:
 	return out
 
 
-## The highest mean power over a tenth of a second.
-func _strongest_moment(sound: StringName) -> float:
+## The highest mean power over a tenth of a second. The ear is far less sensitive to low tones;
+## with `is_clear` they count less, by 6 dB for each octave.
+func _strongest_moment(sound: StringName, is_clear: bool = false) -> float:
 	var samples := _samples(SoundBank.FOLDER % [sound, 1])
+	if is_clear:
+		for index in range(samples.size() - 1, 0, -1):
+			samples[index] -= samples[index - 1]
 	var best := 0.0
 	for start in range(0, samples.size(), 2400):
 		var power := 0.0

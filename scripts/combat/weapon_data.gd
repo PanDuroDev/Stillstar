@@ -24,6 +24,15 @@ extends Resource
 ## The heavy attack in the air: a fall that ends in a blow on the ground.
 @export var plunge: AttackData
 
+@export_group("Sound")
+## Names of SoundBank.
+@export var draw_sound: StringName = &"draw"
+@export var swing_sound: StringName = &"swing_light"
+@export var heavy_swing_sound: StringName = &"swing_heavy"
+@export var hit_sound: StringName = &"hit_light"
+@export var heavy_hit_sound: StringName = &"hit_heavy"
+@export var ultimate_sound: StringName = &"ultimate"
+
 @export_group("Gun")
 @export var muzzle: Vector3
 @export var magazine_size: int = 0

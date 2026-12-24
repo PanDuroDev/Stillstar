@@ -8,3 +8,7 @@ id = &"spirit"
 display_name = "Spirit"
 slash = 1.2
 pierce = 0.7
+cues = Dictionary[StringName, StringName]({
+&"fall": &"vanish",
+&"vanish": &"vanish"
+})

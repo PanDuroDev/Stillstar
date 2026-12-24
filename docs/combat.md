@@ -115,20 +115,7 @@ tools/build_sounds.py synthesizes every sound from noise and sine waves, then ru
 - Sounds that repeat have 3 to 6 takes. SoundBank never plays the same take twice in a row, and shifts pitch by up to 4.5% and level by up to 1.2 dB.
 - Files are levelled by loudness (the loudest 400 ms, ITU-R BS.1770), not by peak. LOUDNESS in the tool is the game's mix; the volumes in the scripts only follow force and gait.
 
-| Sounds | LUFS |
-| --- | ---: |
-| Ultimate, slam, a machine breaking | -14 |
-| Sniper | -16 |
-| Daze, heavy hit, parry, perfect dodge, breaking stone, falling tree | -16 to -17 |
-| Light hit, hurt, pistol, warning | -19 to -20 |
-| Rifle, swings, dodge, bullet hits | -22 to -25 |
-| Drawing, reloading, menus | -26 to -32 |
-| Splashes, swimming, wading | -21 to -31 |
-| Answer of a city street, of open land | -33, -39 |
-| Footsteps | -33 to -35 |
-| Air of an area, and the calls in it | -37 to -40 |
-
-The buses are in default_bus_layout.tres. World has the street echoes and a filter that dulls it under water. Air is ducked by World. Master ends in a limiter at -1 dB.
+The four sides of the game, their levels, the buses, and how to add a sound are in [sound.md](sound.md).
 
 ## Sources
 

@@ -28,12 +28,15 @@ const STROKE := 1.7
 ## Falling into water faster than this splashes.
 const SPLASH_SPEED := 2.5
 const FOOT_WIDTH := 0.12
+## Leaving the ground faster than this is a jump.
+const JUMP_SPEED := 2.0
 
 var _travelled: float = 0.0
 var _side: float = 1.0
 var _was_wet: bool = false
 var _was_swimming: bool = false
 var _fall_speed: float = 0.0
+var _was_on_floor: bool = false
 
 @onready var _body: PlayerController = get_parent() as PlayerController
 @onready var _animator: PlayerAnimator = get_node_or_null(^"../PlayerAnimator") as PlayerAnimator
@@ -48,6 +51,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var motion := _body.get_real_velocity()
 	_hear_water(motion.y)
+	if _was_on_floor and not _body.is_on_floor() and _body.velocity.y > JUMP_SPEED:
+		CombatEffects.of(self).play_sound(&"jump", _body.global_position)
+	_was_on_floor = _body.is_on_floor()
 	motion.y = 0.0
 	var speed := motion.length()
 	if _body.is_swimming():

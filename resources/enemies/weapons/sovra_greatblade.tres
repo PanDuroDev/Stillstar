@@ -19,7 +19,7 @@ shape = 0
 reach = 1.8
 from_range = 0.0
 to_range = 2.4
-strike_sound = &"hit_heavy"
+strike_sound = &"verdict_hit"
 angle = 220.0
 travel = 1.0
 
@@ -38,7 +38,8 @@ shape = 1
 reach = 1.7
 from_range = 0.0
 to_range = 2.2
-strike_sound = &"slam"
+strike_sound = &"verdict_hit"
+blast_sound = &"verdict_slam"
 width = 0.9
 travel = 0.85
 
@@ -57,7 +58,8 @@ shape = 2
 reach = 2.8
 from_range = 2.5
 to_range = 6.0
-strike_sound = &"slam"
+strike_sound = &"verdict_swing"
+blast_sound = &"verdict_slam"
 travel = 0.7
 is_contact = false
 
@@ -76,4 +78,5 @@ reach = 1.31
 edge_from = Vector3(0, 0.2, 0.05)
 edge_to = Vector3(0, 1.29, 0.08)
 attacks = Array[ExtResource("2_attack")]([SubResource("Decree"), SubResource("Verdict"), SubResource("Judgement")])
-swing_sound = &"swing_heavy"
+ready_sound = &"verdict_ready"
+swing_sound = &"verdict_swing"

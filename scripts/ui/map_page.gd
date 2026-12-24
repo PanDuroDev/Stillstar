@@ -137,6 +137,7 @@ func is_typing() -> bool:
 
 
 func say(text: String) -> void:
+	_play(&"ui_deny")
 	_note = text
 	_note_left = NOTE_TIME
 	_paint.queue_redraw()
@@ -159,6 +160,7 @@ func _on_changed() -> void:
 
 
 func _on_filter(group: StringName, is_shown: bool) -> void:
+	_play(&"ui_change")
 	atlas.journal.hide_group(group, not is_shown)
 	atlas.touch()
 
@@ -198,8 +200,10 @@ func is_card_open() -> bool:
 func _on_touched(mark: MapMark, place: Vector2) -> void:
 	# A touch beside an open card first puts the card away.
 	if mark == null and is_card_open():
+		_play(&"ui_back")
 		_close_card()
 		return
+	_play(&"ui_accept")
 	_open_card(mark, place)
 
 
@@ -215,6 +219,7 @@ func _new_pin(place: Vector2) -> MapMark:
 	if pin == null:
 		say("There is no room for more pins")
 	else:
+		_play(&"pin_place")
 		atlas.touch()
 	return pin
 
@@ -274,15 +279,21 @@ func _add_pin_rows(pin: MapMark) -> void:
 	tint.value = pin.tint
 	for row: SlantChoice in [shape, tint]:
 		row.changed.connect(func() -> void:
+			_play(&"ui_change")
 			atlas.journal.change_pin(pin, shape.value, tint.value)
 			atlas.touch()
 		)
 		_add_row(row)
 	_add_button("DELETE", func() -> void:
+		_play(&"pin_remove")
 		atlas.journal.remove_pin(pin)
 		_close_card()
 		atlas.touch()
 	)
+
+
+func _play(sound: StringName) -> void:
+	InterfaceSound.of(self).play(sound)
 
 
 func _add_row(row: Control) -> void:
@@ -292,6 +303,7 @@ func _add_row(row: Control) -> void:
 
 
 func _aim(mark: MapMark) -> void:
+	_play(&"target_set" if mark != null else &"target_clear")
 	atlas.aim_for(mark)
 	_close_card()
 
