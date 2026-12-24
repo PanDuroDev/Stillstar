@@ -17,7 +17,7 @@ Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 - **Sniper.** Five heavy rounds, slow to fire, and poor from the hip. Aiming puts the eye to the scope: the place under the crosshair stays, the wheel changes between 4x and 8x, and the look slows down with the magnification. Standing still for 0.9 s focuses the shot: 1.8 times the damage, enough force to interrupt an attack, and it passes through two targets. Walking loses the focus. The head takes 2.5 times the damage, and aim assistance is almost off.
 - **Player.** 100 health, healing after 5 s without damage. A fallen player returns at the spawn point.
 
-A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water and in developer flight.
+A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water.
 
 Enemies and their attacks are described in [enemies.md](enemies.md).
 
@@ -38,7 +38,7 @@ Enemies and their attacks are described in [enemies.md](enemies.md).
 | scripts/combat/combat_effects.gd, slash_trail.gd, combat_hud.gd | Flashes, sounds, trails, and the interface; see [interface.md](interface.md) |
 | scripts/combat/strike_effects.gd, swing_arc.gd, after_image.gd | The picture and camera of strong blows, falls, dodges, and sprinting |
 | scripts/player/camera_motion.gd | Shakes, pushes, and zooms laid over the finished camera |
-| scripts/combat/training_sentinel.gd | A machine to practise on; three stand north of the spawn point |
+| scripts/combat/training_sentinel.gd | A machine that the tests of combat strike; none stands in the world |
 
 Decisions worth knowing:
 

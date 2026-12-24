@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_phantom_camera_host"]
 [ext_resource type="PackedScene" path="res://assets/characters/anime_girl/anime_girl.scn" id="6_character"]
 [ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="8_animator"]
-[ext_resource type="Script" path="res://scripts/player/fly_mode.gd" id="9_fly_mode"]
 [ext_resource type="Script" path="res://scripts/combat/player_combat.gd" id="10_combat"]
 [ext_resource type="Script" path="res://scripts/combat/melee_strike.gd" id="11_strike"]
 [ext_resource type="Script" path="res://scripts/combat/gunplay.gd" id="12_gunplay"]
@@ -56,9 +55,6 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
 [node name="PlayerAnimator" type="Node" parent="."]
 script = ExtResource("8_animator")
-
-[node name="FlyMode" type="Node" parent="."]
-script = ExtResource("9_fly_mode")
 
 [node name="StepDust" type="Node" parent="."]
 script = ExtResource("20_step_dust")

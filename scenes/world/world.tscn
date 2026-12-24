@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://scripts/world/underwater_view.gd" id="4_underwater_view"]
 [ext_resource type="Shader" path="res://resources/shaders/underwater.gdshader" id="5_underwater"]
 [ext_resource type="Script" path="res://scripts/world/biome_weather.gd" id="6_biome_weather"]
-[ext_resource type="PackedScene" path="res://scenes/combat/training_sentinel.tscn" id="7_sentinel"]
 [ext_resource type="Script" path="res://scripts/world/area_air.gd" id="8_area_air"]
 [ext_resource type="Script" path="res://scripts/world/area_tracker.gd" id="9_area_tracker"]
 [ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="10_game_menu"]
@@ -338,16 +337,6 @@ shape = SubResource("BoundsWallZ")
 position = Vector3(131, 0, 146)
 
 [node name="Player" parent="Actors" instance=ExtResource("2_player")]
-
-[node name="TrainingSentinelTarget" parent="Actors" instance=ExtResource("7_sentinel")]
-position = Vector3(104, 60, 108)
-is_passive = true
-
-[node name="TrainingSentinelEast" parent="Actors" instance=ExtResource("7_sentinel")]
-position = Vector3(120, 60, 103)
-
-[node name="TrainingSentinelNorth" parent="Actors" instance=ExtResource("7_sentinel")]
-position = Vector3(113, 60, 97)
 
 [node name="Wildlife" type="Node3D" parent="Actors"]
 script = ExtResource("13_wildlife")

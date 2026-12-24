@@ -66,7 +66,7 @@ Read docs/player_controller.md for the controller/camera boundaries, tuning reso
 
 ## Combat
 
-Press 1 to 4 to draw a weapon; training machines stand north of the spawn point. docs/combat.md explains the rules and the code, and docs/input_map.md lists the controls.
+Press 1 to 4 to draw a weapon. docs/combat.md explains the rules and the code, and docs/input_map.md lists the controls.
 
 ## Rebuilding the Art Assets
 

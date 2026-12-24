@@ -643,8 +643,11 @@ func _test_quiet() -> void:
 
 
 func _test_fight() -> void:
-	var foe := current_scene.get_node(^"Actors/TrainingSentinelTarget") as TrainingSentinel
+	var foe := (load("res://scenes/combat/training_sentinel.tscn") as PackedScene).instantiate() as TrainingSentinel
 	foe.is_passive = true
+	foe.position = Vector3(104.0, 60.0, 108.0)
+	current_scene.get_node(^"Actors").add_child(foe)
+	await _settle(0.5)
 	_player.global_position = foe.global_position + Vector3(0.0, 0.1, 3.0)
 	_combat.equip(0)
 	await _settle(1.0)
@@ -669,6 +672,7 @@ func _test_fight() -> void:
 	_expect(_hud._edges.visible and _hud._targets._hurt_left > 0.0, "a blow shows danger and its direction")
 	_combat.damageable.restore()
 	_combat.equip(-1)
+	foe.queue_free()
 
 
 func _test_hints() -> void:

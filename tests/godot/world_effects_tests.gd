@@ -359,7 +359,7 @@ func _test_world() -> void:
 	_expect(not combat._is_trigger_held, "a pause lets go of the trigger")
 	_expect(not player.get_node(^"CombatHud").visible, "the menu replaces the interface")
 	_expect(root.gui_get_focus_owner() is SlantButton, "an entry is chosen for keys and gamepad")
-	for _step in range(2):
+	for _step in range(3):
 		_press("ui_down", true)
 		_press("ui_down", false)
 	_press("ui_accept", true)

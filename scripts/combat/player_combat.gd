@@ -217,7 +217,7 @@ func equip(index: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	_advance_timers(delta)
-	# Swimming and developer flight need empty hands.
+	# Swimming, and a body that something else moves, need empty hands.
 	if weapon != null and (body.is_swimming() or not body.is_physics_processing()):
 		_stop_action()
 		equip(-1)

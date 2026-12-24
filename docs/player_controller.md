@@ -70,10 +70,6 @@ Mouse look is active only while the pointer is captured. The camera does not cap
 
 Water deeper than the configured floating depth (1.35 m above the feet) carries the player: gravity gives way to buoyancy, jumping is off, and movement uses the swim speed. Holding crouch dives, and letting go floats back up. Shallower water is waded. Swimming ends when the feet reach the ground again, so gentle shores need no special handling. The controller finds water through the WaterSurface nodes in the "water" group.
 
-## Developer Fly Mode
-
-scripts/player/fly_mode.gd lets a reviewer cross the world quickly. Ctrl + G starts and ends it in debug builds, including the editor's Play button; release exports ignore it. It follows the camera's view at 35 m/s, or 120 m/s while sprinting, passes through objects, and stays above the terrain and inside the world bounds.
-
 ## Grounding and Step Handling
 
 The CharacterBody3D uses grounded motion, a configurable floor angle and snap distance, constant ground speed, and a small capsule safe margin. Before a grounded horizontal move, the controller checks a configurable step height. It only raises the body when the obstacle is wall-like, the raised capsule path is clear, and a walkable landing surface exists within the configured drop range. The default step-height limit is 0.35 m.

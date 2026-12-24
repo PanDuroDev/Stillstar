@@ -157,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var is_swimming := _controller.is_swimming()
 	_airborne_time = 0.0 if _controller.is_on_floor() or is_swimming else _airborne_time + delta
-	# The controller is paused while the developer fly mode moves the player.
+	# The controller is paused while something else moves the player.
 	var is_airborne := _airborne_time > airborne_delay or not _controller.is_physics_processing()
 	# Real velocity stops the legs when a wall stops the body.
 	var motion := _controller.get_real_velocity()

@@ -323,39 +323,6 @@ func _test_swimming_rules() -> void:
 	_expect(PlayerController.calculate_buoyancy(0.0, 1.0, 1.35, 0.1) < 0.0, "A swimmer above the floating depth must sink.")
 
 
-func _test_fly_mode(
-	player: CharacterBody3D, terrain_data: Object, camera_rig: ThirdPersonCameraRig
-) -> void:
-	_place_player_on_surface(player, terrain_data, SPAWN_X, SPAWN_Z)
-	camera_rig.set("_yaw", 0.0)
-	camera_rig.set("_pitch", 0.0)
-	camera_rig.call("_apply_orbit_rotation")
-	var fly_mode := player.get_node("FlyMode") as FlyMode
-	var start := player.global_position
-	var shortcut := InputEventKey.new()
-	shortcut.physical_keycode = KEY_G
-	shortcut.pressed = true
-	_expect(not shortcut.is_action_pressed("toggle_fly_mode", false, true), "G alone must not start flying.")
-	shortcut.ctrl_pressed = true
-	Input.parse_input_event(shortcut)
-	await _wait_physics_frames(3)
-	_expect(fly_mode.is_flying(), "Ctrl + G must start flying.")
-	Input.action_press("move_forward")
-	Input.action_press("jump")
-	await _wait_physics_frames(60)
-	Input.action_release("move_forward")
-	Input.action_release("jump")
-	_expect(player.global_position.y > start.y + 15.0, "Holding jump must climb while flying.")
-	_expect(player.global_position.z < start.z - 15.0, "Flying must follow the view direction.")
-	Input.action_press("crouch")
-	await _wait_physics_frames(120)
-	Input.action_release("crouch")
-	_expect(_ground_error(player, terrain_data) > -0.05, "Flying must stay above the terrain.")
-	fly_mode.toggle()
-	await _wait_physics_frames(30)
-	_expect(not fly_mode.is_flying() and player.is_on_floor(), "Ending flight must return to walking.")
-
-
 ## Swims from one shore of a pond to the other, then crosses a bridge on foot.
 func _test_water_and_bridge(
 	world: Node3D, player: CharacterBody3D, terrain_data: Object, camera_rig: ThirdPersonCameraRig
@@ -795,7 +762,6 @@ func _test_world_composition_and_runtime_movement() -> void:
 		"Phantom Camera must restore camera distance after the obstruction is removed: %.2f of %.2f m." % [restored_length, unobstructed_length]
 	)
 
-	await _test_fly_mode(player, terrain_data, camera_rig)
 
 	# The current must carry a swimmer back before the invisible world bounds.
 	camera_rig.set("_yaw", 180.0)

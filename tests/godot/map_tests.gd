@@ -559,9 +559,14 @@ func _test_minimap() -> void:
 	_expect(small._on_plate(Vector2(10.0, 0.0)).distance_to(HudMinimap.PLATE.size * 0.5 + Vector2(0.0, -10.0 * HudMinimap.SCALE)) < 0.01, "looking east puts the east on top")
 	small.mode = HudMinimap.Mode.NORTH_UP
 	_expect(small._on_plate(Vector2(0.0, -10.0)).distance_to(HudMinimap.PLATE.size * 0.5 + Vector2(0.0, -10.0 * HudMinimap.SCALE)) < 0.01, "or north stays there")
-	var enemy := get_nodes_in_group(PlayerCombat.TARGET_GROUP)[0] as Node3D
-	_expect(enemy.global_position.distance_to(_player.global_position) > WorldAtlas.ENEMY_SIGHT or enemy in _atlas.enemies_near(), "enemies nearby are known")
+	var enemy := (load("res://scenes/combat/training_sentinel.tscn") as PackedScene).instantiate() as TrainingSentinel
+	enemy.is_passive = true
+	enemy.position = _player.position + Vector3(6.0, 0.5, 0.0)
+	_player.get_parent().add_child(enemy)
+	await _settle(0.2)
+	_expect(enemy in _atlas.enemies_near(), "enemies nearby are known")
 	_expect(not enemy in _atlas.enemies_near(0.5), "far ones are not")
+	enemy.queue_free()
 	_menu.settings.minimap = HudMinimap.Mode.OFF
 	_menu._apply_settings()
 	_hud._rest_left = 5.0
