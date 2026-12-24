@@ -89,10 +89,11 @@ const EVERYWHERE := 31
 @export var expression: StringName = &"Angry"
 
 @export_group("Look and sound")
-## Recordings of SoundBank for moments: notice, warning, daze, fall, and any cue of an attack.
-@export var cues: Dictionary[StringName, StringName] = {
-	&"warning": &"warning", &"daze": &"daze", &"fall": &"break",
-}
+## Recordings of SoundBank for moments, over those of its family; an empty name is silence.
+## See EnemyFamily. An attack may name further ones.
+@export var cues: Dictionary[StringName, StringName]
+## How high its voice lies against the recordings, so that several share them.
+@export_range(0.5, 2.0, 0.01) var voice_pitch: float = 1.0
 ## How long the body stays after it falls.
 @export_range(0.0, 60.0, 0.1) var remains_time: float = 1.2
 
@@ -101,9 +102,13 @@ func scale_for(kind: CombatHit.Kind) -> float:
 	return own_scales.get(kind, family.scale_for(kind))
 
 
+func sound_for(moment: StringName) -> StringName:
+	return cues.get(moment, family.cues.get(moment, EnemyFamily.USUAL_CUES.get(moment, &"")))
+
+
 ## The light of its cuts, tricks, and fire.
-func color() -> Color:
-	return weapon.trail_color if weapon != null else EnemyShot.COLOR
+func tone() -> EffectTone:
+	return EffectPalette.tone(weapon.owner if weapon != null else &"machine" if family != null and family.id == &"machine" else &"plain")
 
 
 func swing_of(attack: EnemyAttack) -> EnemyWeaponAttack:

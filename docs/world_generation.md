@@ -10,7 +10,7 @@ Run them in this order. Blender is only needed when a model changes. The Python 
 |---|---|
 | Godot, tools/export_start_meadow.gd | The heights of the start meadow for the next step |
 | Python, tools/shape_land.py | Plans the world with tools/plan_world.py, shapes it at 1 m, and writes resources/world/land_plan.json |
-| Python, tools/plant_world.py | Paints the ground and places paths, rocks, and plants |
+| Python, tools/plant_world.py | Places paths and their ramps, paints the ground, and places rocks and plants |
 | Godot, tools/create_first_terrain_region.gd --replace-existing | Terrain, water, bridges, rocks, and plant files |
 | Godot, tools/build_climate_map.gd | climate_map, crown_map, and field_map |
 | Godot, tools/build_far_land.gd | The land and sea beyond the border |
@@ -29,6 +29,7 @@ The numbers are constants at the top of tools/plan_world.py, with their reasons.
 - Snow, desert, forest, and open green each lie in many parts of the world.
 - Camps stand on level ground, away from the house and from each other.
 - Water only runs downhill, into a lake or the sea.
+- Paths join the house, cities, camps, and larger landmarks. They end at the gate of a camp, and get a ramp where the ground is steeper than 38 degrees; the player can climb 48.
 
 tests/godot/world_places_tests.gd checks the finished world against these rules.
 

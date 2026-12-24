@@ -20,7 +20,7 @@ Every place has these:
 | point | Vector3 | On the ground, in the middle |
 | reach | float | Within this many metres one has found it |
 | radius | float | How far its buildings go |
-| landing | Vector3 | A safe dry spot to arrive at, or Vector3.INF if there is none |
+| landing | Vector3 | A safe dry spot to arrive at, or Vector3.INF if there is none. At a camp it is where the path meets the gate, unless that is wet |
 | facing | Vector3 | What somebody who arrives should look at |
 
 A landmark also has model, the shape that stands there, such as windmill or shipwreck. Camps and the stronghold have these too:
@@ -36,6 +36,7 @@ A landmark also has model, the shape that stands there, such as windmill or ship
 
 No camp has enemies yet. To fill one:
 
+    var enemy_camp: EnemyCamp = load("res://resources/enemies/masked/%s.tres" % camp["suits"][0])
     parent.add_child(EnemySpawner.make(enemy_camp, camp["point"], camp["gate"], camp["points"]))
 
 ## Kinds

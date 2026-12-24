@@ -76,3 +76,4 @@ attacks = Array[ExtResource("2_attack")]([SubResource("Knell"), SubResource("Gat
 model_path = "res://assets/characters/rook/rook.scn"
 weapon = ExtResource("7_weapon")
 remains_time = 4.0
+voice_pitch = 0.8

@@ -83,7 +83,8 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID, ORDER }
 @export_group("Look and sound")
 ## The blow of the enemy's weapon that shows this attack, by its id: its clip and frames.
 @export var swing: StringName
-## Names in EnemyData.cues for the moments of this attack.
+## Names in EnemyData.cues for the moments of this attack. "warning" sounds as one that can be
+## struck aside or as one that can only be dodged, by parry_time.
 @export var warning_cue: StringName = &"warning"
 @export var strike_cue: StringName
 

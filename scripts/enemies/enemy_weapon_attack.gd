@@ -40,8 +40,12 @@ enum Shape { FAN, LINE, SPOT, SHOT }
 @export var empties_hand: bool = false
 
 @export_group("Sound")
-## A name of SoundBank.
+## Names of SoundBank. The blow as it lands on the player; for fire, air, and shots, as it leaves.
 @export var strike_sound: StringName
+## Where the blow meets the ground, or where a shot ends.
+@export var blast_sound: StringName
+## A loop of assets/audio/ambience for ground that goes on hurting.
+@export var linger_sound: StringName
 
 
 ## The clip's frame at a time since the warning began: up to the pose, wait, and strike so that

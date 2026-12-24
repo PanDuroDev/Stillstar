@@ -3,14 +3,19 @@ extends Node
 ## Stages the player's strong moments: the crescent, the shaken ground, and the camera for
 ## a heavy blow; copies, wind, and dust for a dodge. It changes nothing in the rules.
 
-const LIME := CombatEffects.LIME
-const VIOLET := CombatEffects.VIOLET
 ## Crescent size against the blade, by AttackData.power.
-const SWORD_SIZES: Array[float] = [1.35, 1.9, 3.1]
-const GREAT_SIZES: Array[float] = [1.15, 1.55, 2.35]
-const IMAGE_GAP := 0.05
+const SWORD_SIZES: Array[float] = [1.3, 1.7, 2.6]
+const GREAT_SIZES: Array[float] = [1.12, 1.4, 2.0]
+## How much of the crescent is filled, thin for the sword and broad for the greatsword.
+const SWORD_FILLS: Array[float] = [0.42, 0.55, 0.62]
+const GREAT_FILLS: Array[float] = [0.72, 0.82, 0.8]
+const IMAGE_GAP := 0.065
 const GATHER_GAP := 0.09
 const SPRINT_GAP := 0.16
+## Between two signs that she heals.
+const HEALING_GAP := 1.6
+## Below this share of a full charge nothing gathers yet.
+const FULL_CHARGE := 0.95
 const SPRINT_SPEED := 6.0
 const SPRINT_WIDENING := 5.0
 const FALL_WIDENING := 12.0
@@ -27,9 +32,12 @@ var _rig: ThirdPersonCameraRig
 var _images: AfterImage
 var _image_left: float = 0.0
 var _dash_left: float = 0.0
-var _dash_color: Color
 var _gather_left: float = 0.0
 var _sprint_left: float = 0.0
+var _healing_left: float = 0.0
+var _has_gleamed: bool = false
+## The attack whose first cut was drawn already; before it, an ultimate gathers.
+var _released: AttackData
 
 
 func setup(
@@ -55,29 +63,32 @@ func _warm_up() -> void:
 		await get_tree().process_frame
 	if not is_inside_tree():
 		return
-	var effects := _effects()
+	var atlas := WorldAtlas.of(self)
+	if atlas != null:
+		atlas.found.connect(_on_found)
 	var view := _rig.motion.steady_transform()
 	var place := view.origin - view.basis.z * 1.5
-	var size := 0.01
-	effects.ground_shock(place, Vector3.UP, size, 0.2)
-	effects.pillar(place, size, size, LIME, 0.2)
-	effects.light(place, LIME, 0.01, 0.1, 0.2)
 	GroundDust.of(self).warm_up(place)
 	StoneBreaker.of(self).warm_up(place)
 	TreeFeller.of(self).warm_up(place)
-	effects.spray_sparks(place, Vector3.UP, size, 1, LIME, size)
-	effects.scatter_tiles(place, Vector3.UP, 1, LIME)
-	for kind: CombatEffects.Paint in CombatEffects.Paint.values():
-		effects.paint(kind, place, LIME, size, 0.2)
-	effects.screen(0.001, 0.0, 0.2)
-	var line := PackedVector3Array()
-	for step in range(5):
-		line.append(place + view.basis.x * step * size)
-	var tips := PackedVector3Array()
-	for point in line:
-		tips.append(point + view.basis.y * size)
-	_add_arc(SwingArc.new(line, tips, 1.0, LIME, VIOLET, 0.05, 0.2))
-	_images.leave(Color.WHITE, 0.05)
+	var effects := _effects()
+	effects.stage.warm_up(place)
+	effects.overlay.strokes(0.001, 0.2)
+	_images.leave(EffectPalette.tone(&"dash"), 0.05)
+	var trail := SlashTrail.new(EffectPalette.tone(&"plain"))
+	effects.add_child(trail)
+	for step in range(3):
+		trail.add_blade(place + view.basis.x * step * 0.002, place + (view.basis.x * step + view.basis.y) * 0.002)
+	trail.close()
+	var warning := EnemyWarning.new(0.002)
+	effects.add_child(warning)
+	warning.global_position = place
+	var danger := EnemyAttack.new()
+	danger.shape = EnemyAttack.Shape.SPOT
+	danger.reach = 0.002
+	warning.show_at(danger, 0.4, place, Vector3.FORWARD, place)
+	await get_tree().create_timer(0.1).timeout
+	warning.queue_free()
 
 
 func _effects() -> CombatEffects:
@@ -96,28 +107,22 @@ func _show_cut(cut: int) -> void:
 	var tips: PackedVector3Array = path[1]
 	var size := size_of(attack, _strike.weapon, _strike.charge)
 	var seconds := (attack.cuts[cut].y - attack.cuts[cut].x) / MeleeStrike.FRAME_RATE / attack.speed
-	var fade := 0.24 + attack.power * 0.1 + _strike.charge * 0.1
+	var is_strong := attack.power > 1 or _strike.charge > 0.9
+	var fade := 0.16 + attack.power * 0.08 + _strike.charge * 0.06
 	var is_great := _strike.weapon.blade_end > 1.0
-	# The sword draws thin crossed crescents, the greatsword one heavy one with an echo.
-	_add_arc(SwingArc.new(grips, tips, size, LIME, VIOLET, seconds, fade, 0.0, 3))
+	var fill := (GREAT_FILLS if is_great else SWORD_FILLS)[attack.power]
+	var tone := _strike.weapon.tone()
+	var stage := _effects().stage
+	_released = attack
+	stage.arc(grips, tips, size, tone, seconds, fade, fill, 3, _strike.is_stopped)
 	if attack.power <= 0:
 		return
-	_add_arc(SwingArc.new(grips, tips, size * 1.18, VIOLET, VIOLET.darkened(0.3), seconds, fade * 0.8, 0.035, 1))
-	if attack.power > 1 or _strike.charge > 0.9:
-		var echo := size * (0.72 if is_great else 0.6)
-		_add_arc(SwingArc.new(grips, tips, echo, LIME.lightened(0.55), VIOLET, seconds, fade * 1.25, 0.07, 2))
+	# One thin line runs outside a strong crescent; more of them would hide the target.
+	if is_strong:
+		stage.arc(grips, tips, size * 1.2, tone, seconds * 1.1, fade * 1.3, 0.2, 2, _strike.is_stopped)
 	# A swing only draws the view in. Shaking is kept for the moment something is struck.
 	_rig.motion.punch(2.0 + attack.power * 2.0 + _strike.charge * 2.0)
-	if attack.power > 1 or _strike.charge > 0.9:
-		_effects().screen(0.9, 0.0, 0.3)
-	else:
-		_effects().screen(0.45, 0.0, 0.18)
-
-
-func _add_arc(arc: SwingArc) -> void:
-	arc.is_held = _strike.is_stopped
-	_effects().add_child(arc)
-	arc.global_transform = Transform3D.IDENTITY
+	_effects().overlay.strokes(0.85 if is_strong else 0.4, 0.3 if is_strong else 0.16)
 
 
 ## The blade meets the ground: cracks, dust, stones, light, and for the greatest a pillar.
@@ -129,39 +134,74 @@ func _show_slam(point: Vector3, power: float) -> void:
 	var middle: Vector3 = ground["position"]
 	var normal: Vector3 = ground["normal"]
 	var size := lerpf(2.6, 5.2, clampf(power, 0.0, 1.0))
-	effects.ground_shock(middle, normal, size, 0.55 + power * 0.35)
-	GroundDust.of(self).stir(ground["collider"], middle, normal, normal, size * 0.55, roundi(9 + power * 10))
-	effects.spray_sparks(middle + normal * 0.3, normal, size * 1.4, roundi(12 + power * 20), LIME)
-	effects.light(middle + normal * 0.8, LIME, 3.0 + power * 5.0, size * 2.2, 0.28)
-	if power > 0.45:
-		effects.pillar(middle, size * 0.34, 1.6 + power * 3.2, LIME, 0.45)
-		effects.pillar(middle, size * 0.5, 0.9 + power * 1.8, VIOLET, 0.55)
+	GroundDust.of(self).stir(ground["collider"], middle, normal, normal, size * 0.42, roundi(7 + power * 7))
+	HitEffects.slam(effects, middle, normal, _strike.weapon.tone(), clampf(power, 0.0, 1.0))
 	_rig.motion.shake_from(middle, _body.global_position, 0.5 + power * 0.5)
 	_rig.motion.kick(Vector3.DOWN, 0.06 + power * 0.14)
 	_rig.motion.punch(3.0 + power * 6.0)
 	if power > 0.8:
-		effects.screen(1.0, 0.85, 0.32)
-	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power))
+		effects.overlay.strokes(1.0, 0.32)
+		effects.overlay.drawing()
+	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power), SoundBank.Rank.PLAYER)
 
 
 ## What a landed blow does to the view, and what a strong one adds to the common star and ring.
 func show_hit(hit: CombatHit, attack: AttackData, charge: float) -> void:
 	_rig.motion.shake(attack.shake + charge * 0.25)
 	_rig.motion.kick(hit.sweep, HIT_KICKS[clampi(hit.impact, 0, 2)] * (1.0 + charge * 0.5))
-	if attack.power <= 0:
-		return
 	var effects := _effects()
-	var reach := 1.4 + attack.power * 1.1 + charge
-	# Two long cuts through the target, along the blow and across it.
-	var side := hit.sweep.cross(Vector3.UP).normalized() if absf(hit.sweep.y) < 0.95 else Vector3.RIGHT
-	for tilt: float in ([0.0, 1.1] if attack.power > 1 else [0.0]):
-		var way := hit.sweep.rotated(side.cross(hit.sweep).normalized(), tilt).normalized()
-		effects.cut_mark(hit.point, way, LIME, reach * 3.0, 0.3)
-	effects.paint(CombatEffects.Paint.RING, hit.point, LIME, 3.4 + attack.power * 1.8, 0.38)
-	effects.spray_sparks(hit.point, hit.sweep, 3.0 + attack.power * 2.5, 10 + attack.power * 12, LIME)
-	effects.light(hit.point, LIME, 2.0 + attack.power * 1.5, 6.0, 0.18)
-	if attack.power > 1 or charge > 0.9:
-		effects.screen(1.0, 0.85, 0.28)
+	var weight := _weight_of(attack, hit)
+	HitEffects.blow(effects, hit.point, hit.sweep, _strike.weapon.tone(), weight)
+	if weight == HitEffects.Weight.ULTIMATE or charge > 0.9:
+		effects.overlay.strokes(1.0, 0.28)
+		effects.overlay.drawing()
+
+
+static func _weight_of(attack: AttackData, hit: CombatHit) -> HitEffects.Weight:
+	if attack.power > 1:
+		return HitEffects.Weight.ULTIMATE
+	if attack.power > 0:
+		return HitEffects.Weight.HEAVY if hit.impact > 1 else HitEffects.Weight.MEDIUM
+	return HitEffects.Weight.MEDIUM if hit.impact > 1 else HitEffects.Weight.LIGHT
+
+
+## A blade meets stone or wood. The splinters of the thing itself are thrown by its breaker.
+func show_struck(point: Vector3, sweep: Vector3, weapon: WeaponData) -> void:
+	var stage := _effects().stage
+	stage.shape(EffectStage.Shape.BURST, point, weapon.tone(), 0.75, 0.12, stage.turn_of(-sweep), 0.6)
+	stage.shards(EffectStage.Piece.SPLINTER, point, -sweep, weapon.tone(), 7, 5.0, 0.13, 0.26, 0.6)
+
+
+## A bullet meets the world. Soft ground answers with its own dust alone.
+func show_world_shot(struck: Node3D, point: Vector3, normal: Vector3, weapon: WeaponData) -> void:
+	var is_hard := not struck.is_class("Terrain3D") and not TreeFeller.is_tree(struck) and not StoneBreaker.is_stone(struck)
+	HitEffects.shot_struck(_effects(), point, normal, weapon.tone(), is_hard)
+
+
+func show_fire(from: Vector3, to: Vector3, weapon: WeaponData, is_scoped: bool) -> void:
+	var effects := _effects()
+	var way := from.direction_to(to)
+	var variant := 2 if weapon.has_scope() else 1 if weapon.is_automatic else 0
+	HitEffects.shot(effects, from, to, weapon.tone(), variant, not is_scoped)
+	if weapon.has_scope():
+		HitEffects.lance(effects, from, to, weapon.tone(), is_scoped)
+	if not is_scoped:
+		var right := way.cross(Vector3.UP).normalized()
+		var port := from - way * minf(weapon.muzzle.length() * 0.7, 0.55)
+		var speed := right * randf_range(1.6, 2.4) + Vector3.UP * randf_range(1.8, 2.6) - way * 0.4
+		effects.stage.casing(port, speed, 1.3 if weapon.has_scope() else 0.85)
+
+
+func show_healing(life: Damageable, delta: float) -> void:
+	_healing_left -= delta
+	if life.health < life.maximum_health and _healing_left <= 0.0:
+		_healing_left = HEALING_GAP
+		BodyEffects.mend(_effects(), _body.global_position + Vector3.UP)
+
+
+func _on_found(_mark: MapMark) -> void:
+	if _body.is_on_floor():
+		BodyEffects.discover(_effects(), _body.global_position)
 
 
 ## A stone gives way under the blow: a push for every hit, and a tremor when it breaks.
@@ -173,24 +213,6 @@ func show_stone(point: Vector3, sweep: Vector3, damage: float, has_shattered: bo
 
 ## A gun pushes straight back. It never shakes the view, or nobody could hold an aim;
 ## the climb of the muzzle is add_recoil's part.
-## The path of a sniper's shot: a bright core in a violet sheath, with rings left along it.
-## Seen through the scope it starts further out, or it would fill the glass.
-func show_lance(from: Vector3, to: Vector3, color: Color, is_scoped: bool) -> void:
-	var effects := _effects()
-	var way := from.direction_to(to)
-	var length := from.distance_to(to)
-	var start := from + way * minf(6.0 if is_scoped else 0.0, length * 0.5)
-	effects.streak(start, to, VIOLET, 0.22 if not is_scoped else 0.1, 0.32)
-	effects.streak(start, to, color, 0.09 if not is_scoped else 0.05, 0.2)
-	effects.flash(CombatEffects.Shape.STAR, to, color, 0.4, 1.8, 0.14)
-	if is_scoped:
-		return
-	for ring in range(3):
-		var place := 0.5 + ring * 1.3
-		if place < length:
-			effects.flash(CombatEffects.Shape.RING, from + way * place, VIOLET, 0.2, 1.1 - ring * 0.25, 0.22 + ring * 0.05)
-
-
 func show_shot(direction: Vector3, weapon: WeaponData) -> void:
 	if weapon.has_scope():
 		_rig.motion.kick(-direction, 0.12)
@@ -206,17 +228,19 @@ func show_hurt(hit: CombatHit, share: float) -> void:
 	var weight := clampf(share * 3.0, 0.0, 1.0)
 	_rig.motion.shake(lerpf(0.45, 0.85, weight))
 	_rig.motion.kick(hit.sweep, lerpf(0.07, 0.18, weight))
-	_effects().screen(0.35 + weight * 0.4, 0.0, 0.2)
+	_effects().overlay.strokes(0.35 + weight * 0.4, 0.2)
 
 
 func show_parry(point: Vector3) -> void:
+	HitEffects.parry(_effects(), point)
 	_rig.motion.shake(0.55)
 	_rig.motion.kick(point.direction_to(_body.global_position + Vector3.UP), 0.1)
 	_rig.motion.punch(7.0)
 
 
 ## Time slows, so the view closes in calmly instead of shaking.
-func show_perfect_dodge() -> void:
+func show_perfect_dodge(middle: Vector3, seconds: float) -> void:
+	HitEffects.perfect_dodge(_effects(), middle, seconds)
 	_rig.motion.punch(9.0)
 
 
@@ -235,23 +259,15 @@ func _show_landing(speed: float) -> void:
 		_rig.motion.shake(0.35 + hardness * 0.5)
 
 
-func start_dash(direction: Vector3, color: Color, seconds: float) -> void:
+func start_dash(direction: Vector3, seconds: float) -> void:
 	_dash_left = seconds
-	_dash_color = color
 	_image_left = 0.0
-	var effects := _effects()
 	var middle := _body.global_position + Vector3.UP * 0.95
-	effects.flash(CombatEffects.Shape.RING, middle, color, 0.4, 2.6, 0.24)
-	effects.flash(CombatEffects.Shape.STAR, middle, Color.WHITE, 0.4, 1.5, 0.1)
-	for _index in range(12):
-		var side := Vector3(randf_range(-0.9, 0.9), randf_range(-0.8, 0.9), randf_range(-0.9, 0.9))
-		var start := middle + side - direction * randf_range(0.6, 1.8)
-		var tone := Color.WHITE if randf() < 0.4 else (LIME if randf() < 0.5 else VIOLET)
-		effects.streak(start, start + direction * randf_range(2.2, 4.5), tone, 0.07, randf_range(0.18, 0.34))
-	GroundDust.of(self).stir_below(middle, (Vector3.UP - direction).normalized(), 1.0, 10)
+	HitEffects.dash(_effects(), middle, direction)
+	GroundDust.of(self).stir_below(middle, (Vector3.UP - direction).normalized(), 0.7, 6)
 	_rig.motion.punch(-7.0)
 	_rig.motion.kick(-direction, 0.07)
-	effects.screen(0.55, 0.0, 0.25)
+	_effects().overlay.strokes(0.45, 0.22)
 
 
 func stop_dash() -> void:
@@ -266,29 +282,39 @@ func _physics_process(delta: float) -> void:
 		_image_left -= delta
 		if _image_left <= 0.0:
 			_image_left = IMAGE_GAP
-			_images.leave(_dash_color if _images._next % 2 == 0 else LIME, 0.4)
+			_images.leave(EffectPalette.tone(&"dash"), 0.32)
 	if _strike.is_active() and _strike.attack.fall_frame >= 0.0 and not _body.is_on_floor():
 		_rig.motion.widen(FALL_WIDENING)
 	_show_charge(delta)
 	_show_sprint(delta)
 
 
-## Light runs into the blade while a heavy blow is held back.
+## Light runs into the blade while a heavy blow is held back, or an ultimate draws breath. The
+## strokes grow longer as the blow grows stronger, and a glint says that it is full.
 func _show_charge(delta: float) -> void:
-	if not _strike.is_charging():
+	var is_gathering := _strike.is_active() and _strike.attack.power > 1 and _released != _strike.attack
+	if not _strike.is_active():
+		_released = null
+	if not _strike.is_charging() and not is_gathering:
+		_has_gleamed = false
 		return
-	_rig.motion.rumble(0.12 + _strike.charge * 0.2)
+	var share := 1.0 if is_gathering else _strike.charge
+	if _strike.is_charging():
+		_rig.motion.rumble(0.12 + share * 0.2)
 	_gather_left -= delta
 	if _gather_left > 0.0:
 		return
 	_gather_left = GATHER_GAP
 	var middle := _strike.blade_middle()
-	var effects := _effects()
-	for _index in range(4):
-		var way := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
-		var tone := LIME if randf() < 0.6 else VIOLET
-		effects.streak(middle + way * randf_range(0.9, 1.7), middle + way * 0.2, tone, 0.06, 0.16)
-	effects.flash(CombatEffects.Shape.RING, middle, LIME, 1.6 + _strike.charge, 0.2, 0.18)
+	var stage := _effects().stage
+	var tone := _strike.weapon.tone()
+	for _index in range(3):
+		var way := Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1)).normalized()
+		stage.tracer(middle + way * randf_range(0.8, 1.1 + share), middle + way * 0.15, tone, 0.05, 0.2, 0.6)
+	if share >= FULL_CHARGE and not _has_gleamed:
+		_has_gleamed = true
+		stage.shape(EffectStage.Shape.GLINT, middle, tone, 1.7, 0.24)
+		stage.ground(EffectStage.Ground.WAVE, _body.global_position, Vector3.UP, tone, 1.8, 0.35, 0.1)
 
 
 func _show_sprint(delta: float) -> void:
@@ -300,8 +326,7 @@ func _show_sprint(delta: float) -> void:
 	if _sprint_left > 0.0:
 		return
 	_sprint_left = SPRINT_GAP
-	var effects := _effects()
 	var way := Vector3(_body.velocity.x, 0.0, _body.velocity.z).normalized()
 	var side := way.cross(Vector3.UP) * randf_range(-0.8, 0.8)
 	var start := _body.global_position + side + Vector3.UP * randf_range(0.3, 1.6) - way * 0.4
-	effects.streak(start - way * 1.6, start, Color(1.0, 1.0, 1.0, 0.7), 0.035, 0.2)
+	_effects().stage.tracer(start, start - way * 1.5, EffectPalette.tone(&"plain"), 0.03, 0.22, 0.7)

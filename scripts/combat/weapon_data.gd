@@ -6,7 +6,6 @@ extends Resource
 @export var display_name: String
 @export var model: PackedScene
 @export var damage_kind := CombatHit.Kind.SLASH
-@export var trail_color: Color = Color(0.72, 1.0, 0.1)
 
 @export_group("Stance")
 @export var idle_clip: StringName
@@ -23,6 +22,15 @@ extends Resource
 @export var ultimate: AttackData
 ## The heavy attack in the air: a fall that ends in a blow on the ground.
 @export var plunge: AttackData
+
+@export_group("Sound")
+## Names of SoundBank.
+@export var draw_sound: StringName = &"draw"
+@export var swing_sound: StringName = &"swing_light"
+@export var heavy_swing_sound: StringName = &"swing_heavy"
+@export var hit_sound: StringName = &"hit_light"
+@export var heavy_hit_sound: StringName = &"hit_heavy"
+@export var ultimate_sound: StringName = &"ultimate"
 
 @export_group("Gun")
 @export var muzzle: Vector3
@@ -72,6 +80,11 @@ extends Resource
 @export var focus_multiplier: float = 1.0
 ## How many targets a focused shot passes through before the one that stops it.
 @export var focus_pierce: int = 0
+
+
+## The colours of its cuts and shots.
+func tone() -> EffectTone:
+	return EffectPalette.tone(id)
 
 
 func is_gun() -> bool:

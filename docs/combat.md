@@ -92,44 +92,31 @@ Three tools, and each means one thing. A shake says that something was struck, a
 - The size of a shake is the square of its strength, so light hits stay quiet and heavy ones stand out.
 - Shakes follow smooth noise, not random jumps. They mostly turn and roll the view and hardly move it.
 - They are applied after Phantom Camera, and `aim_ray()` reads the camera without them, so a shake never moves a shot.
-- `motion_amount` on CameraRig scales all of it; 0 keeps the view still for players it makes sick. It does not cover the flashes and speed lines.
+- `motion_amount` on CameraRig scales all of it; 0 keeps the view still for players it makes sick. The setting FLASHES covers the flashes and speed strokes.
 
 To add a target, give a physics body on layer 3 a Damageable child and the group `combat_target`. To add a weapon, create a WeaponData resource and append it to the Combat node in player.tscn.
 
 ## Drawn effects
 
-- painted_hit.gdshader draws a blow as a burst of spikes, a cut along the swing, and an open ring. Each has a hard edge and three flat tones, dark, colour, and white, and wears away instead of fading. Added light is lost over bright grass.
+- [effects.md](effects.md) describes the shapes, the one palette, the reserved colours, and the limits.
 - A struck machine turns violet for an instant, so the bright shapes stand out on its white body.
 - Weapons form tile by tile from the grip and catch the light once. The one that is put away lets go of the hand and breaks up. weapon_forming.gdshaderinc holds the edge that both share.
 
 ## Sounds
 
-tools/build_sounds.py synthesizes every sound from noise and sine waves, then runs it through SoundCraft for tone and compression:
+tools/build_sounds.py synthesizes every sound; nothing is sampled. Its recipes stack struck bodies, moving air, and noise, and run through SoundCraft for tone and compression. The layered ones (sound_layers.py) give each stem a track and a chain of its own there:
 
     python tools/build_sounds.py --soundcraft path/to/soundcraft-cli [name ...]
 
 - A blow is a stack: a crack that says when, a body that says how heavy, and a low thump. A gun adds its mechanism and an energy discharge.
-- The files have no room in them. Early, dense reflections make a place sound closed. In the open, loud sounds only come back late, thin, and sparse, around 1 kHz: SoundBank plays tail_open or tail_city after them, and in a city the World bus adds two short echoes off the fronts of the street.
+- The files have no room in them. SoundSpace feels for the place around the camera and sends every sound of the world to the reverb of that land; after loud sounds SoundBank also plays tail_<land>. See [sound.md](sound.md).
 - The air of an area is a loop of what never stops, and calls placed by chance 14 to 45 m around the player every 2 to 7 seconds: gusts, cracking ice, breaking waves, groaning metal. Animals are never part of the air: each is heard from its own place (see [wildlife.md](wildlife.md)). Two areas cross over in 4 seconds at equal power.
 - Water is made of bubbles, whose pitch is 3.26 / radius in metres. Falling in, climbing out, wading, and swimming have their sounds, and WaterSound follows the nearest river, with one voice to each side of the ear, and the nearest waterfall.
 - The pitch of a swing is that of real air vortices, 0.2 x speed / thickness, so the thick greatsword sounds lower than the sword.
 - Sounds that repeat have 3 to 6 takes. SoundBank never plays the same take twice in a row, and shifts pitch by up to 4.5% and level by up to 1.2 dB.
 - Files are levelled by loudness (the loudest 400 ms, ITU-R BS.1770), not by peak. LOUDNESS in the tool is the game's mix; the volumes in the scripts only follow force and gait.
 
-| Sounds | LUFS |
-| --- | ---: |
-| Ultimate, slam, a machine breaking | -14 |
-| Sniper | -16 |
-| Daze, heavy hit, parry, perfect dodge, breaking stone, falling tree | -16 to -17 |
-| Light hit, hurt, pistol, warning | -19 to -20 |
-| Rifle, swings, dodge, bullet hits | -22 to -25 |
-| Drawing, reloading, menus | -26 to -32 |
-| Splashes, swimming, wading | -21 to -31 |
-| Answer of a city street, of open land | -33, -39 |
-| Footsteps | -33 to -35 |
-| Air of an area, and the calls in it | -37 to -40 |
-
-The buses are in default_bus_layout.tres. World has the street echoes and a filter that dulls it under water. Air is ducked by World. Master ends in a limiter at -1 dB.
+The four sides of the game, their levels, the buses, and how to add a sound are in [sound.md](sound.md).
 
 ## Sources
 

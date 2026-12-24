@@ -28,12 +28,15 @@ const STROKE := 1.7
 ## Falling into water faster than this splashes.
 const SPLASH_SPEED := 2.5
 const FOOT_WIDTH := 0.12
+## Leaving the ground faster than this is a jump.
+const JUMP_SPEED := 2.0
 
 var _travelled: float = 0.0
 var _side: float = 1.0
 var _was_wet: bool = false
 var _was_swimming: bool = false
 var _fall_speed: float = 0.0
+var _was_on_floor: bool = false
 
 @onready var _body: PlayerController = get_parent() as PlayerController
 @onready var _animator: PlayerAnimator = get_node_or_null(^"../PlayerAnimator") as PlayerAnimator
@@ -48,6 +51,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var motion := _body.get_real_velocity()
 	_hear_water(motion.y)
+	if _was_on_floor and not _body.is_on_floor() and _body.velocity.y > JUMP_SPEED:
+		CombatEffects.of(self).play_sound(&"jump", _body.global_position)
+	_was_on_floor = _body.is_on_floor()
 	motion.y = 0.0
 	var speed := motion.length()
 	if _body.is_swimming():
@@ -99,13 +105,24 @@ func _hear_water(vertical_speed: float) -> void:
 	if is_wet and not _was_wet and -minf(vertical_speed, _fall_speed) > SPLASH_SPEED:
 		var fall := -minf(vertical_speed, _fall_speed)
 		CombatEffects.of(self).play_sound(&"splash_in", _body.global_position, clampf(fall - 9.0, -7.0, 4.0))
+		_splash(clampf(fall / 14.0, 0.2, 1.0))
 	elif is_swimming and not _was_swimming:
 		CombatEffects.of(self).play_sound(&"splash_in", _body.global_position, -10.0)
+		_splash(0.15)
 	elif _was_swimming and not is_swimming:
 		CombatEffects.of(self).play_sound(&"splash_out", _body.global_position)
+		_splash(0.3)
 	_was_wet = is_wet
 	_was_swimming = is_swimming
 	_fall_speed = vertical_speed
+
+
+func _splash(force: float) -> void:
+	var surface := _body.global_position
+	var level := WaterSurface.highest_level_at(get_tree(), surface)
+	if is_finite(level) and absf(level - surface.y) < 3.0:
+		surface.y = level
+		BodyEffects.splash(CombatEffects.of(self), surface, force)
 
 
 func _quiet_level() -> float:

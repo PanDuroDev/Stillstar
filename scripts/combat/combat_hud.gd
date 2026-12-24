@@ -90,6 +90,8 @@ func _watch_area() -> void:
 
 func announce(area: String) -> void:
 	_banner.announce(area)
+	if visible and not area.is_empty():
+		InterfaceSound.of(self).play(&"area_enter")
 	_compass.area = area
 	_minimap.area = area
 	_rest_left = REST_TIME
@@ -99,6 +101,7 @@ func announce(area: String) -> void:
 func _on_found(mark: MapMark) -> void:
 	if mark.kind != &"city" and visible and not is_fighting():
 		_notice.say("FOUND: " + mark.title.to_upper(), UiStyle.PAPER)
+		InterfaceSound.of(self).play(&"map_found")
 
 
 ## Chooses between the small map and the compass strip, which would say the same twice.

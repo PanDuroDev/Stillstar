@@ -135,7 +135,7 @@ func leave() -> void:
 func _greet() -> void:
 	if is_inside_tree():
 		var effects := CombatEffects.of(self)
-		effects.paint(CombatEffects.Paint.RING, global_position, data.trail_color, 0.75, 0.24)
+		effects.stage.shape(EffectStage.Shape.RING, global_position, data.tone(), 0.7, 0.2, randf() * TAU, 0.6)
 
 
 func _process(delta: float) -> void:
@@ -172,24 +172,23 @@ func _shed(delta: float) -> void:
 	_shard_left = SHARD_GAP
 	var edge := global_transform * (_tip * whole)
 	var outwards := (global_basis * _tip).normalized()
-	var tone := data.trail_color if randf() < 0.65 else CombatEffects.VIOLET
 	var away := Vector3.UP if is_leaving() else -outwards
-	CombatEffects.of(self).scatter_tiles(edge, away, 3, tone)
+	CombatEffects.of(self).stage.shards(EffectStage.Piece.TILE, edge, away, data.tone(), 4, 1.4, 0.075, 0.45, 0.8, -0.8)
 
 
 ## The finished weapon catches the light once, at its tip.
 func _gleam() -> void:
 	var effects := CombatEffects.of(self)
 	var tip := global_transform * _tip
-	effects.flash(CombatEffects.Shape.STAR, tip, Color.WHITE, 0.15, 0.7, 0.16)
-	effects.cut_mark(global_position.lerp(tip, 0.55), tip - global_position, data.trail_color, _tip.length() * 1.5, 0.16)
+	effects.stage.shape(EffectStage.Shape.GLINT, tip, data.tone(), 0.6, 0.16)
+	effects.stage.cut(global_position.lerp(tip, 0.55), tip - global_position, data.tone(), _tip.length() * 1.3, 0.14)
 
 
 func _apply_look() -> void:
 	var whole := _wholeness()
 	var reach := (_tip.length() + EDGE) * whole if whole < 1.0 else 1e5
 	var grip := global_position if is_inside_tree() else Vector3.ZERO
-	var light := Color(data.trail_color.lightened(0.6), _flash)
+	var light := Color(data.tone().core, _flash)
 	for part in _parts:
 		part.set_instance_shader_parameter(&"flash", light)
 		part.set_instance_shader_parameter(&"formed", Vector4(grip.x, grip.y, grip.z, reach))

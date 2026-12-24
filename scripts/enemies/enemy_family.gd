@@ -10,6 +10,17 @@ extends Resource
 @export_range(0.1, 3.0, 0.05) var pierce: float = 1.0
 ## It runs once in its life when this share of its health is left; 0 never runs.
 @export_range(0.0, 0.9, 0.05) var flee_below: float = 0.0
+## Recordings of SoundBank for moments, over those of USUAL_CUES; an empty name is silence.
+## notice, hurt, blocked, daze, fall, step, effort (a blow of its own), vanish, order, ordered,
+## mended, and the two warnings.
+@export var cues: Dictionary[StringName, StringName]
+
+## What any body has. Only the warnings and their glint must stay the same for all, because the
+## player learns their meaning: strike this one aside, or get away from it.
+const USUAL_CUES: Dictionary[StringName, StringName] = {
+	&"warning_parry": &"warning_parry", &"warning_dodge": &"warning_dodge", &"glint": &"glint",
+	&"daze": &"daze", &"fall": &"break", &"blocked": &"shield_block", &"ordered": &"ordered", &"mended": &"mended",
+}
 
 
 func scale_for(kind: CombatHit.Kind) -> float:

@@ -27,6 +27,7 @@ func _init(settings: GameSettings) -> void:
 	_slider(&"play", &"stick_scale", "STICK SENSITIVITY", "How fast the view turns with the right stick.", 0.05, times)
 	_choice(&"play", &"is_look_inverted", "INVERT UP AND DOWN", "Pushing up looks down, for the mouse and the stick.", ON_OFF)
 	_slider(&"play", &"shake", "CAMERA SHAKE", "Shakes, kicks, and zooms of the view. 0% keeps it still.", 0.05, percent)
+	_slider(&"play", &"flashes", "FLASHES", "Bright flashes of great blows. 0% turns them off.", 0.05, percent)
 
 	_slider(&"sound", &"volume", "MASTER VOLUME", "Everything together.", 0.05, percent)
 	_slider(&"sound", &"world_volume", "FIGHTS AND STEPS", "Weapons, blows, footsteps, and water.", 0.05, percent)

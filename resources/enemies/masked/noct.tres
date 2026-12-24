@@ -81,7 +81,7 @@ angle = 140.0
 damage = 3.8
 lingers = 4
 linger_damage = 2.5
-swing = &"turn"
+swing = &"hush"
 
 [resource]
 script = ExtResource("1_script")
@@ -111,3 +111,4 @@ attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Tu
 model_path = "res://assets/characters/noct/noct.scn"
 weapon = ExtResource("7_weapon")
 remains_time = 4.0
+voice_pitch = 1.06
