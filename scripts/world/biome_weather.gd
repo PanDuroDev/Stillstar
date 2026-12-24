@@ -170,6 +170,9 @@ func hurry_on() -> void:
 ## ground as wet or white as the spell leaves it. For tests and pictures.
 func settle(spell: StringName = &"") -> void:
 	_is_placed = false
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		global_position = camera.global_position
 	for climate in range(SPELLS.size()):
 		if not spell.is_empty():
 			begin(climate, spell if SPELLS[climate].has(spell) else OPENING[climate])

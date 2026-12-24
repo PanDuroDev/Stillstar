@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_ntc8s"]
+[ext_resource type="Shader" path="res://resources/shaders/tree_leaves.gdshader" id="1_ntc8s"]
 [ext_resource type="Texture2D" path="res://assets/models/textures/leaf_atlas.png" id="2_6oc00"]
 
 [resource]

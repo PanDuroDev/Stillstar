@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_84ury"]
+[ext_resource type="Shader" path="res://resources/shaders/tree_leaves.gdshader" id="1_84ury"]
 
 [resource]
 render_priority = 0

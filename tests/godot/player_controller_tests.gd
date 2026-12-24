@@ -375,7 +375,9 @@ func _test_water_and_bridge(
 		# One area fades out completely while the next fades in.
 		await create_timer(2.8).timeout
 		for effect in ["Snowfall", "Dust"]:
-			var is_active := (weather.get_node(effect) as GPUParticles3D).emitting
+			var is_active := (weather.get_node(^"Dust") as GPUParticles3D).emitting
+			if effect == "Snowfall":
+				is_active = (weather as BiomeWeather).snowfall > 0.02
 			_expect(is_active == (effect == area[0]), "%s must match the ground below." % effect)
 	diver.free()
 	_expect(swam, "Crossing a pond must start swimming.")
