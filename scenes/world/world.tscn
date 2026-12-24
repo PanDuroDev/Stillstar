@@ -13,6 +13,12 @@
 [ext_resource type="Script" path="res://scripts/world/area_sound.gd" id="11_area_sound"]
 [ext_resource type="Script" path="res://scripts/world/water_sound.gd" id="12_water_sound"]
 [ext_resource type="Script" path="res://scripts/world/wildlife.gd" id="13_wildlife"]
+[ext_resource type="Script" path="res://scripts/world/day_clock.gd" id="14_day_clock"]
+[ext_resource type="Script" path="res://scripts/world/sky_light.gd" id="15_sky_light"]
+[ext_resource type="Script" path="res://scripts/world/rainfall.gd" id="16_rainfall"]
+[ext_resource type="Script" path="res://scripts/world/weather_sound.gd" id="17_weather_sound"]
+[ext_resource type="Script" path="res://scripts/world/weather_keys.gd" id="18_weather_keys"]
+[ext_resource type="Shader" path="res://resources/shaders/heat_haze.gdshader" id="19_heat_haze"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -71,27 +77,13 @@ albedo_texture = SubResource("FlakeTexture")
 billboard_mode = 3
 billboard_keep_scale = true
 
-[sub_resource type="QuadMesh" id="Flake"]
-material = SubResource("FlakeMaterial")
-size = Vector2(0.15, 0.15)
+[sub_resource type="ShaderMaterial" id="HeatHazeMaterial"]
+render_priority = 126
+shader = ExtResource("19_heat_haze")
 
 [sub_resource type="QuadMesh" id="Grain"]
 material = SubResource("FlakeMaterial")
 size = Vector2(0.09, 0.05)
-
-[sub_resource type="ParticleProcessMaterial" id="SnowfallProcess"]
-emission_shape = 3
-emission_box_extents = Vector3(26, 1, 26)
-direction = Vector3(0.3, -1, 0.1)
-spread = 12.0
-initial_velocity_min = 2.0
-initial_velocity_max = 3.4
-gravity = Vector3(0, 0, 0)
-scale_min = 0.5
-turbulence_enabled = true
-turbulence_noise_strength = 0.4
-turbulence_influence_min = 0.03
-turbulence_influence_max = 0.08
 
 [sub_resource type="ParticleProcessMaterial" id="DustProcess"]
 emission_shape = 3
@@ -104,8 +96,16 @@ gravity = Vector3(0, 0, 0)
 scale_min = 0.4
 color = Color(0.98, 0.88, 0.66, 0.75)
 
+[sub_resource type="StandardMaterial3D" id="PollenMaterial"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("FlakeTexture")
+billboard_mode = 3
+billboard_keep_scale = true
+
 [sub_resource type="QuadMesh" id="PollenDot"]
-material = SubResource("FlakeMaterial")
+material = SubResource("PollenMaterial")
 size = Vector2(0.05, 0.05)
 
 [sub_resource type="StandardMaterial3D" id="LeafMaterial"]
@@ -198,6 +198,16 @@ light_color = Color(1, 0.96, 0.87, 1)
 light_energy = 1.2
 shadow_enabled = true
 
+[node name="DayClock" type="Node" parent="."]
+script = ExtResource("14_day_clock")
+
+[node name="SkyLight" type="Node" parent="."]
+script = ExtResource("15_sky_light")
+clock_path = NodePath("../DayClock")
+weather_path = NodePath("../BiomeWeather")
+sun_path = NodePath("../Sun")
+world_environment_path = NodePath("../WorldEnvironment")
+
 [node name="WorldPreviewCamera" type="Camera3D" parent="."]
 position = Vector3(128, 150, 340)
 rotation_degrees = Vector3(-23, 0, 0)
@@ -212,20 +222,24 @@ script = ExtResource("4_underwater_view")
 
 [node name="BiomeWeather" type="Node3D" parent="."]
 script = ExtResource("6_biome_weather")
-terrain_path = NodePath("../Regions/ValidationMeadow/TerrainRoot/Terrain3D")
-world_environment_path = NodePath("../WorldEnvironment")
+clock_path = NodePath("../DayClock")
 underwater_view_path = NodePath("../UnderwaterView")
 
-[node name="Snowfall" type="GPUParticles3D" parent="BiomeWeather"]
-position = Vector3(0, 14, 0)
+[node name="Rainfall" type="Node3D" parent="BiomeWeather"]
+script = ExtResource("16_rainfall")
+
+[node name="HeatHaze" type="MeshInstance3D" parent="BiomeWeather"]
+visible = false
+material_override = SubResource("HeatHazeMaterial")
 cast_shadow = 0
-emitting = false
-amount = 1800
-lifetime = 9.0
-preprocess = 5.0
-visibility_aabb = AABB(-40, -40, -40, 80, 60, 80)
-process_material = SubResource("SnowfallProcess")
-draw_pass_1 = SubResource("Flake")
+extra_cull_margin = 16384.0
+mesh = SubResource("ScreenQuad")
+
+[node name="WeatherSound" type="Node" parent="BiomeWeather"]
+script = ExtResource("17_weather_sound")
+
+[node name="WeatherKeys" type="CanvasLayer" parent="BiomeWeather"]
+script = ExtResource("18_weather_keys")
 
 [node name="Dust" type="GPUParticles3D" parent="BiomeWeather"]
 cast_shadow = 0
@@ -239,6 +253,8 @@ draw_pass_1 = SubResource("Grain")
 [node name="AreaAir" type="Node3D" parent="."]
 script = ExtResource("8_area_air")
 underwater_view_path = NodePath("../UnderwaterView")
+clock_path = NodePath("../DayClock")
+weather_path = NodePath("../BiomeWeather")
 
 [node name="Pollen" type="GPUParticles3D" parent="AreaAir"]
 cast_shadow = 0
@@ -254,7 +270,7 @@ draw_pass_1 = SubResource("PollenDot")
 position = Vector3(0, 1.5, 0)
 cast_shadow = 0
 emitting = false
-amount = 36
+amount = 90
 lifetime = 7.0
 preprocess = 4.0
 visibility_aabb = AABB(-28, -12, -28, 56, 24, 56)

@@ -5,6 +5,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled;
 
 /// The darker tone as a share of the particle's colour.
+// The light of the hour, from SkyLight.
+global uniform vec4 sky_tint;
+
 uniform vec4 shade = vec4(0.8, 0.8, 0.8, 1.0);
 uniform vec2 stretch = vec2(1.0);
 uniform float opacity : hint_range(0.0, 1.0) = 0.85;
@@ -36,6 +39,6 @@ void fragment() {
 	float shape = smoothstep(1.0, 0.94, d) * smoothstep(1.0 - left, 1.04 - left, hole + 0.02);
 	// The light comes from above, so the shade is a crescent along the lower edge.
 	float lit = 1.0 - smoothstep(0.74, 0.82, length(at - vec2(-0.12, -0.3)) / edge);
-	ALBEDO = paint * mix(pow(shade.rgb, vec3(2.2)), vec3(1.0), lit);
+	ALBEDO = (paint * mix(pow(shade.rgb, vec3(2.2)), vec3(1.0), lit)) * sky_tint.rgb;
 	ALPHA = shape * min(left * 2.0, 1.0) * opacity;
 }

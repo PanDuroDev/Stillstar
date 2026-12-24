@@ -40,6 +40,8 @@ const MELEE_ANGLE := 100.0
 const GUN_ANGLE := 18.0
 ## Raising a gun may turn the view this far to a target.
 const RAISE_ANGLE := 32.0
+## Unaimed shots lean towards nothing further than this.
+const FAR_GUN_RANGE := 55.0
 const NEAR_GUN_RANGE := 5.0
 const NEAR_GUN_ANGLE := 50.0
 const LOCK_RANGE := 30.0
@@ -77,6 +79,7 @@ var _air_hits: int = 0
 var _has_air_dodged: bool = false
 var _was_aiming: bool = false
 var _effects := StrikeEffects.new()
+var _scope := ScopeView.new()
 
 @onready var body: PlayerController = get_parent() as PlayerController
 @onready var animator: PlayerAnimator = $"../PlayerAnimator"
@@ -105,6 +108,10 @@ func _ready() -> void:
 	_effects.name = "StrikeEffects"
 	add_child(_effects)
 	_effects.setup(body, strike, camera_rig, _skeleton)
+	_scope.name = "ScopeView"
+	add_child(_scope)
+	_scope.setup(self)
+	gunplay.focused.connect(func() -> void: _play(&"charged", Vector3.INF, -4.0))
 	strike.landed.connect(_on_landed)
 	gunplay.landed.connect(_on_landed)
 	strike.stone_struck.connect(_on_stone_struck)
@@ -190,6 +197,7 @@ func equip(index: int) -> void:
 	_command = &""
 	camera_rig.is_aiming = false
 	camera_rig.is_gun_out = weapon != null and weapon.is_gun()
+	camera_rig.scope_zooms = weapon.scope_zooms if weapon != null else PackedFloat32Array()
 	animator.set_stance(weapon)
 	if weapon != null:
 		_model = WeaponModel.new(weapon)
@@ -369,6 +377,16 @@ func _update_strike(delta: float) -> void:
 		camera_rig.motion.punch(3.0)
 
 
+## How many dodges are left before the rest, for the interface.
+func dodges_left() -> int:
+	return clampi(DODGES_IN_A_ROW - _dodge_count, 0, DODGES_IN_A_ROW) if body.is_on_floor() or not _has_air_dodged else 0
+
+
+## What is left of the rest that brings the dodges back, 1 to 0.
+func dodge_rest_share() -> float:
+	return _dodge_rest / DODGE_COOLDOWN if _dodge_count > 0 else 0.0
+
+
 ## Two in a row on the ground, and one more in each jump.
 func _can_dodge() -> bool:
 	if _dodge_count >= DODGES_IN_A_ROW or body.is_crouching():
@@ -432,7 +450,7 @@ func _update_gun(delta: float) -> void:
 	gunplay.is_aiming = _is_second_held and action == Action.FREE
 	gunplay.target = target
 	# Raising the gun brings the crosshair to the enemy it was already leaning towards.
-	if gunplay.is_aiming and not _was_aiming and lock_target == null:
+	if gunplay.is_aiming and not _was_aiming and lock_target == null and not weapon.has_scope():
 		var wanted := target
 		if not is_instance_valid(wanted):
 			wanted = find_target(_view_direction(), weapon.shot_range * 0.5, RAISE_ANGLE)
@@ -465,7 +483,7 @@ func _update_targets() -> void:
 		# A near enemy fills more of the view than a far one.
 		target = find_target(_view_direction(), NEAR_GUN_RANGE, NEAR_GUN_ANGLE)
 		if target == null:
-			target = find_target(_view_direction(), weapon.shot_range * 0.5, GUN_ANGLE)
+			target = find_target(_view_direction(), minf(weapon.shot_range * 0.5, FAR_GUN_RANGE), GUN_ANGLE)
 	elif action != Action.STRIKING:
 		var wish := body.wish_direction()
 		var way := wish if wish.length_squared() > 0.01 else body.facing_direction()
@@ -572,10 +590,15 @@ func _on_world_shot(found: Dictionary, along: Vector3, damage: float) -> void:
 
 func _on_fired(from: Vector3, to: Vector3) -> void:
 	var effects := CombatEffects.of(self)
-	effects.streak(from, to, weapon.trail_color, 0.09, 0.08)
-	effects.muzzle(from, to - from, weapon.trail_color, 0.8 if weapon.is_automatic else 1.15)
+	if weapon.has_scope():
+		_effects.show_lance(from, to, weapon.trail_color, gunplay.is_scoped())
+	else:
+		effects.streak(from, to, weapon.trail_color, 0.09, 0.08)
+	if not gunplay.is_scoped():
+		effects.muzzle(from, to - from, weapon.trail_color, 0.8 if weapon.is_automatic else 1.15)
+	_model.cycle()
 	effects.flash(CombatEffects.Shape.DISC, to, weapon.trail_color, 0.12, 0.35, 0.1)
-	_play(&"rifle_shot" if weapon.is_automatic else &"pistol_shot", from)
+	_play(weapon.shot_sound, from)
 	_effects.show_shot(from.direction_to(to), weapon)
 
 
@@ -650,6 +673,11 @@ func _stand_again() -> void:
 func _add_energy(amount: float) -> void:
 	energy = clampf(energy + amount, 0.0, MAXIMUM_ENERGY)
 	energy_changed.emit(energy)
+
+
+## For parts of the fight that have no place of their own in the world.
+func play_sound(sound: StringName) -> void:
+	_play(sound)
 
 
 func _play(sound: StringName, point := Vector3.INF, volume_db: float = 0.0) -> void:

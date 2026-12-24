@@ -1,6 +1,6 @@
 # Combat
 
-Four weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet Saw), a pistol (Pulse Box), and a rifle (Pulse Rail). The spear is left out on purpose. Controls are in docs/input_map.md.
+Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet Saw), a pistol (Pulse Box), a rifle (Pulse Rail), and a sniper (Pulse Lance). The spear is left out on purpose. Controls are in docs/input_map.md.
 
 ## How it plays
 
@@ -14,6 +14,7 @@ Four weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 - **Daze.** Every hit fills the bar under the target's health. A full bar leaves it open for 5 s, and it then takes 1.5 times the damage.
 - **Ultimate.** Hits charge energy. At 100 it buys a finisher, or a burst of automatic fire that costs no rounds.
 - **Guns.** From the hip, shots lean towards a target near the middle of the view. Aiming moves the camera to the shoulder and turns it onto the target the gun was leaning towards; moving the mouse firmly ends that. From then on shots follow the crosshair, and one within 1.3 degrees of a target still finds it. The crosshair is red on a target. Locking on keeps the crosshair there. The view sinks back after the kick of a shot. Spread grows with each shot. The head is a weak point. An empty gun reloads by itself, and there is no limit on magazines.
+- **Sniper.** Five heavy rounds, slow to fire, and poor from the hip. Aiming puts the eye to the scope: the place under the crosshair stays, the wheel changes between 4x and 8x, and the look slows down with the magnification. Standing still for 0.9 s focuses the shot: 1.8 times the damage, enough force to interrupt an attack, and it passes through two targets. Walking loses the focus. The head takes 2.5 times the damage, and aim assistance is almost off.
 - **Player.** 100 health, healing after 5 s without damage. A fallen player returns at the spawn point.
 
 A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water and in developer flight.
@@ -26,10 +27,11 @@ A jump or a change of weapon can cut an attack short once its next hit is open. 
 | scripts/combat/player_combat.gd | Which action runs, the waiting command, targets, dodge, energy |
 | scripts/combat/melee_strike.gd | One melee attack: path, reach, cutting, hit stop, trail |
 | scripts/combat/gunplay.gd | Raising, aiming, firing, reloading, the magazine |
+| scripts/combat/scope_view.gd | The picture in the scope; it also hides the player from the eye at the glass |
 | scripts/combat/damageable.gd | Health and daze of anything that can be hit; a child node named Damageable |
 | scripts/combat/pose_overlay.gd | Lays a weapon clip over the arms or upper body and points the gun |
 | scripts/combat/clip_sampler.gd | Where a bone is at any moment of a clip |
-| scripts/combat/combat_effects.gd, slash_trail.gd, combat_hud.gd | Flashes, sounds, trails, and the interface |
+| scripts/combat/combat_effects.gd, slash_trail.gd, combat_hud.gd | Flashes, sounds, trails, and the interface; see [interface.md](interface.md) |
 | scripts/combat/strike_effects.gd, swing_arc.gd, after_image.gd | The picture and camera of strong blows, falls, dodges, and sprinting |
 | scripts/player/camera_motion.gd | Shakes, pushes, and zooms laid over the finished camera |
 | scripts/combat/training_sentinel.gd | A machine to practise on; three stand north of the spawn point |
@@ -41,6 +43,8 @@ Decisions worth knowing:
 - **Hit stop holds only the two fighters.** Engine.time_scale stays at 1. CombatClock slows only enemies.
 - **Bullets use two rays.** The camera's ray finds the point under the crosshair. A second ray leaves the muzzle towards it, so cover between the two counts.
 - **Final poses exist only in `skeleton_updated`.** Outside that signal the skeleton reports the pose without the overlay, so the magazine follows the hand from there.
+- **A scope is data.** Any WeaponData with `scope_zooms` gets one. ThirdPersonCameraRig moves the eye while the picture blinks dark, and CameraMotion.calm shrinks shakes by the magnification.
+- **A gun may have a breech.** A mesh whose name begins with "breech" slides back after each shot, as "magazine" leaves in a reload.
 - Physics layer 1 is the world and the player; layer 3 is combat targets.
 
 ## Stones and dust
@@ -111,6 +115,7 @@ tools/build_sounds.py synthesizes every sound from noise and sine waves, then ru
 | Sounds | LUFS |
 | --- | ---: |
 | Ultimate, slam, a machine breaking | -14 |
+| Sniper | -16 |
 | Daze, heavy hit, parry, perfect dodge, breaking stone, falling tree | -16 to -17 |
 | Light hit, hurt, pistol, warning | -19 to -20 |
 | Rifle, swings, dodge, bullet hits | -22 to -25 |

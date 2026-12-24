@@ -173,7 +173,30 @@ func show_stone(point: Vector3, sweep: Vector3, damage: float, has_shattered: bo
 
 ## A gun pushes straight back. It never shakes the view, or nobody could hold an aim;
 ## the climb of the muzzle is add_recoil's part.
+## The path of a sniper's shot: a bright core in a violet sheath, with rings left along it.
+## Seen through the scope it starts further out, or it would fill the glass.
+func show_lance(from: Vector3, to: Vector3, color: Color, is_scoped: bool) -> void:
+	var effects := _effects()
+	var way := from.direction_to(to)
+	var length := from.distance_to(to)
+	var start := from + way * minf(6.0 if is_scoped else 0.0, length * 0.5)
+	effects.streak(start, to, VIOLET, 0.22 if not is_scoped else 0.1, 0.32)
+	effects.streak(start, to, color, 0.09 if not is_scoped else 0.05, 0.2)
+	effects.flash(CombatEffects.Shape.STAR, to, color, 0.4, 1.8, 0.14)
+	if is_scoped:
+		return
+	for ring in range(3):
+		var place := 0.5 + ring * 1.3
+		if place < length:
+			effects.flash(CombatEffects.Shape.RING, from + way * place, VIOLET, 0.2, 1.1 - ring * 0.25, 0.22 + ring * 0.05)
+
+
 func show_shot(direction: Vector3, weapon: WeaponData) -> void:
+	if weapon.has_scope():
+		_rig.motion.kick(-direction, 0.12)
+		_rig.motion.shake(0.45)
+		_rig.motion.punch(-3.0)
+		return
 	_rig.motion.kick(-direction, 0.018 if weapon.is_automatic else 0.05)
 	_rig.motion.punch(-0.5 if weapon.is_automatic else -1.4)
 

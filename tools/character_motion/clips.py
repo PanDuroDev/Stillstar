@@ -387,6 +387,17 @@ def rifle(lib):
     m, held = rifle_hold(base, dense)
     made.append(clip("Rifle_Fire", m, "rifle", note="Shoulder, six shots, lower", hits=shots, held=held))
 
+    # One great kick: the muzzle climbs, the shoulders give way, and both come back late.
+    n, shot = 70, 2
+    base = mv.gaze(mv.overlay(mv.hold(stance, 0, n), stance, mv.UPPER, 1.0), 6)
+    after = np.maximum(np.arange(n) - shot, 0)
+    kick = np.minimum(after / 2.0, 1) * np.exp(-after / 9.0) * 1.25
+    late = np.minimum(after / 5.0, 1) * np.exp(-after / 13.0) * 1.4
+    base = mv.twist(base, X, -late * 5.0)
+    dense = [(i, aim[0], aim[1] + kick[i] * 0.012, aim[2] - kick[i] * 0.05, -kick[i] * 1.5, kick[i] * 6.5, kick[i] * 2.0) for i in range(n)]
+    m, held = rifle_hold(base, dense)
+    made.append(clip("Sniper_Fire", m, "rifle", note="One heavy shot from the shoulder", hits=[shot], held=held))
+
     # The stock stays by the shoulder and the magazine well turns up into view; only the left hand travels.
     n = 141
     base = watch(mv.overlay(mv.hold(stance, 0, n), stance, mv.UPPER, 1.0), (0, 0), (18, 14), (84, 14), (112, 0), (n - 1, 0))

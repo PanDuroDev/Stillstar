@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_test_disabled, dept
 
 #include "water_pattern.gdshaderinc"
 
+global uniform vec4 sky_tint;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec3 bright_color : source_color = vec3(0.28, 0.74, 0.84);
 uniform vec3 deep_color : source_color = vec3(0.03, 0.25, 0.50);
@@ -47,6 +48,6 @@ void fragment() {
 	float line = 1.0 - smoothstep(0.0, 0.0012, below);
 	light = max(light, line * 0.6);
 	float cover = 1.0 - (1.0 - haze) * (1.0 - light);
-	ALBEDO = (color * haze * (1.0 - light) + light_color * light) / cover;
+	ALBEDO = (color * haze * (1.0 - light) + light_color * light) / cover * sky_tint.rgb;
 	ALPHA = cover;
 }

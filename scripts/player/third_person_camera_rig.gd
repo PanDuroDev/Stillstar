@@ -27,6 +27,12 @@ extends Node3D
 @export_range(0.0, 1.0, 0.05) var motion_amount: float = 1.0
 
 const AIM_BLEND_SPEED := 7.0
+const SCOPE_BLEND_SPEED := 6.0
+## The eye sits this far beside the middle of the head, and the view stays on the place that
+## was under the crosshair for this long after the eye has moved.
+const SCOPE_EYE := Vector3(0.1, 0.12, 0.0)
+const SCOPE_HOLD := 0.2
+const SCOPE_TURN_SPEED := 45.0
 const LOCK_TURN_SPEED := 7.0
 const LOCK_PITCH := -14.0
 ## Raising a gun turns the view onto the target; the player's own look ends it.
@@ -50,6 +56,15 @@ var is_gun_out: bool = false
 ## The camera keeps this target ahead of the player until it is cleared.
 var lock_target: Node3D
 
+## Magnifications of the scope on the gun in hand; empty without one.
+var scope_zooms: PackedFloat32Array
+
+var _scope_blend: float = 0.0
+var _scope_index: int = 0
+var _was_in_scope: bool = false
+var _shown_zoom: float = 1.0
+var _held_point: Vector3
+var _hold_left: float = 0.0
 var _aim_blend: float = 0.0
 var _side_blend: float = 0.0
 var _recoil_left: float = 0.0
@@ -140,6 +155,7 @@ func _process(delta: float) -> void:
 		_target_distance = clampf(default_distance, minimum_distance, maximum_distance)
 		_apply_orbit_rotation()
 	_applied_distance = move_toward(_applied_distance, _target_distance, zoom_speed * delta)
+	_update_scope(delta)
 	_update_lock(delta)
 	_update_combat_view(delta)
 	_apply_follow_target()
@@ -149,7 +165,7 @@ func _process(delta: float) -> void:
 
 ## Lifts the view like a gun's kick; the player pulls it back down.
 func add_recoil(degrees: float) -> void:
-	_recoil_left += degrees
+	_recoil_left += degrees / sqrt(_shown_zoom)
 	_recoil_rest = RECOIL_REST
 
 
@@ -159,7 +175,54 @@ func snap_to(target: Node3D) -> void:
 	_snap_left = SNAP_TIME if target != null else 0.0
 
 
+## 0 with the eye outside the scope, 1 with the eye at the glass; it changes places halfway.
+func scope_blend() -> float:
+	return _scope_blend
+
+
+func is_in_scope() -> bool:
+	return _scope_blend >= 0.5
+
+
+func scope_zoom() -> float:
+	return scope_zooms[_scope_index] if not scope_zooms.is_empty() else 1.0
+
+
+## The field of view that makes everything this many times larger.
+static func magnified_fov(fov: float, zoom: float) -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) / maxf(zoom, 1.0)))
+
+
+## Looks after everything that an eye at the scope needs, before the view is placed.
+func _update_scope(delta: float) -> void:
+	var is_wanted := is_aiming and not scope_zooms.is_empty() and _aim_blend >= 1.0
+	_scope_blend = move_toward(_scope_blend, 1.0 if is_wanted else 0.0, SCOPE_BLEND_SPEED * delta)
+	if is_in_scope() != _was_in_scope:
+		_was_in_scope = is_in_scope()
+		var ray := aim_ray()
+		var far := ray[0] + ray[1] * 400.0
+		# Whatever stands between the camera and the player is not what the player looks at.
+		var start := ray[0] + ray[1] * ray[0].distance_to(_follow_target.global_position + _base_offset)
+		var query := PhysicsRayQueryParameters3D.create(start, far, 5)
+		if _follow_target is CollisionObject3D:
+			query.exclude = [(_follow_target as CollisionObject3D).get_rid()]
+		_held_point = get_world_3d().direct_space_state.intersect_ray(query).get("position", far)
+		_hold_left = SCOPE_HOLD
+		_shown_zoom = 1.0
+		_scope_index = 0 if is_in_scope() else _scope_index
+	if not is_in_scope():
+		_shown_zoom = 1.0
+	else:
+		_shown_zoom = lerpf(_shown_zoom, scope_zoom(), 1.0 - exp(-14.0 * delta))
+	motion.calm = 1.0 / _shown_zoom
+	if _hold_left > 0.0:
+		_hold_left -= delta
+		_turn_crosshair_to(_held_point, 1.0 - exp(-SCOPE_TURN_SPEED * delta))
+
+
 func _look_scale() -> float:
+	if is_in_scope():
+		return 1.0 / _shown_zoom
 	if not is_aiming:
 		return 1.0
 	return aim_sensitivity * (0.7 if is_on_target else 1.0)
@@ -215,8 +278,10 @@ func _update_combat_view(delta: float) -> void:
 	_side_blend = move_toward(_side_blend, 1.0 if is_gun_out else 0.0, AIM_BLEND_SPEED * 0.5 * delta)
 	var weight := smoothstep(0.0, 1.0, _aim_blend)
 	var side := smoothstep(0.0, 1.0, _side_blend)
-	_phantom_camera.set("follow_offset", _base_offset + get_movement_basis() * aim_shoulder * side)
-	_phantom_camera.set("fov", lerpf(_base_fov, aim_fov, weight) + motion.fov_offset())
+	var beside := SCOPE_EYE if is_in_scope() else aim_shoulder * side
+	_phantom_camera.set("follow_offset", _base_offset + get_movement_basis() * beside)
+	var fov := magnified_fov(_base_fov, _shown_zoom) if is_in_scope() else lerpf(_base_fov, aim_fov, weight)
+	_phantom_camera.set("fov", fov + motion.fov_offset())
 	var kick := minf(_recoil_left, maxf(_recoil_left, 0.4) * 18.0 * delta)
 	_recoil_left -= kick
 	_recoil_climb += kick
@@ -255,10 +320,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("camera_zoom_in") or event.is_action_pressed("camera_zoom_out"):
 		var direction := -1.0 if event.is_action_pressed("camera_zoom_in") else 1.0
+		get_viewport().set_input_as_handled()
+		if is_aiming and not scope_zooms.is_empty():
+			_scope_index = clampi(_scope_index - int(direction), 0, scope_zooms.size() - 1)
+			return
 		_target_distance = step_zoom_distance(
 			_target_distance, direction, zoom_step, minimum_distance, maximum_distance
 		)
-		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
@@ -311,4 +379,6 @@ func _apply_spring() -> void:
 	if _phantom_camera == null or _phantom_camera.get("_follow_third_person_shape_cast") == null:
 		return
 	var distance := lerpf(_applied_distance, aim_distance, smoothstep(0.0, 1.0, _aim_blend))
+	if is_in_scope():
+		distance = 0.02
 	_phantom_camera.call("set_spring_length", distance)

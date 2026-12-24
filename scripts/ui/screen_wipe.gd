@@ -2,7 +2,7 @@ class_name ScreenWipe
 extends Control
 ## Leaning slabs that cross the screen and hide a change of scene behind them.
 
-const TIME := 0.3
+const TIME := 0.24
 const BANDS: Array[Color] = [UiStyle.LIME, UiStyle.PAPER, UiStyle.INK]
 const GAP := 0.14
 

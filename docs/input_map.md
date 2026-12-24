@@ -27,7 +27,7 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| weapon_1 to weapon_4 | 1, 2, 3, 4 | Draw the sword, greatsword, pistol, or rifle; the same key puts it away |
+| weapon_1 to weapon_5 | 1, 2, 3, 4, 5 | Draw the sword, greatsword, pistol, rifle, or sniper; the same key puts it away |
 | next_weapon | Tab / RB | Draw the next weapon |
 | primary_action | Left Mouse Button / RT | Light combo, on the ground or in the air, or fire |
 | secondary_action | Right Mouse Button / LT | Heavy attack, held to charge; a falling attack in the air; or aim a gun |
@@ -36,11 +36,20 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | reload | R / Y | Reload the gun |
 | lock_on | Middle Mouse Button / D-pad left | Keep the camera on a target |
 
+## Weather and Time
+
+| Action | Default binding | Intended use |
+|---|---|---|
+| skip_time | T | Debug builds only: let three hours of the day run by |
+| next_weather | Y | Debug builds only: the next weather of the climate around the camera |
+| next_season | U | Debug builds only: run on to the middle of the next season |
+
 ## Menus and World Navigation
 
 | Action | Default binding | Intended use |
 |---|---|---|
 | pause_game | Escape / Start | Open or close the pause menu |
+| menu_previous, menu_next | Q, E / LB, RB | Previous and next tab of a menu page |
 | open_inventory | I | Reserved for a future inventory |
 | open_world_map | M | Reserved for a future world map |
 
@@ -48,8 +57,8 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 
 | Action | Default binding | Intended use |
 |---|---|---|
-| camera_zoom_in | Mouse Wheel Up / D-pad up | Decrease camera distance |
-| camera_zoom_out | Mouse Wheel Down / D-pad down | Increase camera distance |
+| camera_zoom_in | Mouse Wheel Up / D-pad up | Decrease camera distance; in a scope, magnify more |
+| camera_zoom_out | Mouse Wheel Down / D-pad down | Increase camera distance; in a scope, magnify less |
 | camera_reset | Home / Right stick click | Reset orbit behind the player's facing, pitch, and zoom |
 | camera_look_left | Right stick left | Orbit the camera left |
 | camera_look_right | Right stick right | Orbit the camera right |

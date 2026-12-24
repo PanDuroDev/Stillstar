@@ -18,7 +18,7 @@ const PETS := {
 const BIRDS := {
 	"sparrow": {"folded_span": 0.74, "stand_lean": 0.5}, "bluebird": {"folded_span": 0.76, "stand_lean": 0.6},
 	"dove": {"folded_span": 0.72, "stand_lean": 0.35}, "gull": {"folded_span": 0.58, "stand_lean": 0.2},
-	"duck": {"folded_span": 0.66, "stand_lean": 0.12, "hides_legs": true},
+	"duck": {"folded_span": 0.66, "stand_lean": 0.12},
 }
 const FISH := {"koi": 0.075, "darter": 0.085, "discus": 0.06}
 

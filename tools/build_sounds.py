@@ -228,6 +228,21 @@ def rifle_shot(r):
     return _shot(r, 0.9, 0.62)
 
 
+def sniper_shot(r):
+    """A crack that splits the air, a deep body, the coils running down, and the breech closing after it."""
+    k = r.uniform(0.97, 1.03)
+    return mix((2.2, 0, burst(1500, 14000, 0.035, r, 0.0002)), (1.5, 0.002, burst(350, 2800, 0.2, r)),
+               (1.7, 0.001, thump(210 * k, 38, 0.03, 0.5)), (0.6, 0.002, zap(5600 * k, 240, 0.42, 5, 2.4)),
+               (0.22, 0.03, zap(1500 * k, 180, 0.7, 2, 1.2)), (0.16, 0.0, modes(2300 * k, BAR[:4], 0.12, r)),
+               (0.2, 0.05, burst(250, 1800, 0.45, r, 0.02)),
+               (0.3, 0.42, burst(900, 7000, 0.03, r)), (0.24, 0.42, modes(1250 * k, BAR[:4], 0.13, r)), (0.22, 0.42, thump(300, 130, 0.01, 0.08)))
+
+
+def scope_in(r):
+    return mix((0.5, 0, band(int(0.05 * RATE), 1500, 7000, r) * np.hanning(int(0.05 * RATE))),
+               (0.6, 0.05, burst(2200, 9000, 0.014, r)), (0.25, 0.05, modes(2600, BAR[:3], 0.06, r)), (0.2, 0.05, zap(700, 1900, 0.12, 2, 1.2)))
+
+
 def reload_out(r):
     return mix((0.9, 0, burst(1800, 9000, 0.02, r)), (0.5, 0, modes(1900, BAR[:4], 0.08, r)),
                (0.35, 0.03, band(int(0.11 * RATE), 1200, 5000, r) * np.hanning(int(0.11 * RATE))),
@@ -718,6 +733,7 @@ LOUDNESS = {
     "tree_fall": (tree_fall, 3, -17, GREAT, 0.1), "tree_crack": (tree_crack, 3, -19, BLOW, 0.1),
     "wood_chop": (wood_chop, 5, -20, BLOW, 0.1),
     "stone_chip": (stone_chip, 4, -21, BLOW, 0.1), "rifle_shot": (rifle_shot, 6, -23, SHOT, 0.1),
+    "sniper_shot": (sniper_shot, 4, -16, GREAT, 0.1), "scope_in": (scope_in, 2, -30, DRY, 0.05),
     "charged": (charged, 1, -22, SHINE, 0.5), "swing_heavy": (swing_heavy, 3, -22, AIR, 0.2),
     "hit_shot": (hit_shot, 5, -25, _glue(5, 4), 0.1), "swing_light": (swing_light, 4, -25, AIR, 0.15),
     "dodge": (dodge, 3, -25, AIR, 0.15), "draw": (draw, 2, -26, AIR, 0.1), "reload_seat": (reload_seat, 1, -26, AIR, 0.1),
@@ -844,6 +860,78 @@ def water_fall(count, r):
 
 
 AIR_LOUDNESS = {"river": (water_river, -36), "fall": (water_fall, -36), "meadow": (air_meadow, -37), "snow": (air_snow, -37), "desert": (air_desert, -39), "coast": (air_coast, -37), "city": (air_city, -39)}
+
+# --- weather --------------------------------------------------------------------------------
+
+
+def _patter(count, drops, low, high, length, r):
+    """Single drops that strike leaves and soil, each with a pitch of its own, without a seam."""
+    out = np.zeros(count)
+    for _ in range(drops):
+        t = np.arange(int(length * r.uniform(0.5, 1.6) * LOOP_RATE)) / LOOP_RATE
+        f = np.exp(r.uniform(np.log(low), np.log(high)))
+        drop = (np.sin(TAU * f * t) + 0.9 * r.standard_normal(len(t))) * 10 ** (-3 * t / t[-1])
+        np.add.at(out, (r.integers(count) + np.arange(len(t))) % count, drop * r.uniform(0.1, 1.0) ** 2.5)
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def _rain(count, r, drops, hiss, body):
+    # Rain is a crowd of drops: near ones are heard one by one, and far ones melt into a hiss.
+    out = np.zeros((2, count))
+    for side in range(2):
+        out[side] = hiss * band(count, 1800, 10500, r, LOOP_RATE, 1) * _slow(count, (2, 3, 7), r, 0.75)
+        out[side] += body * band(count, 280, 1500, r, LOOP_RATE, 1) * _slow(count, (1, 3, 5), r, 0.7)
+        out[side] += 0.8 * _patter(count, drops, 1400, 7000, 0.006, r) + 0.5 * _patter(count, drops // 5, 420, 1500, 0.014, r)
+    return out
+
+
+def rain_light(count, r):
+    return _rain(count, r, 5200, 0.16, 0.05)
+
+
+def rain_heavy(count, r):
+    return _rain(count, r, 15000, 0.55, 0.42) + 0.25 * _wind(count, r, ((150, 600, 0.4), (600, 2200, 0.3)), (1, 2, 3), 0.3)
+
+
+def rain_water(count, r):
+    # Each drop that breaks the surface leaves a small bubble, and the bubbles ring.
+    out = np.zeros((2, count))
+    for side in range(2):
+        out[side] = _resampled(bubbles(count / LOOP_RATE, 5200, 0.5, 2.2, r, loops=True))
+        out[side] += 0.35 * _resampled(bubbles(count / LOOP_RATE, 420, 2.2, 5.0, r, loops=True))
+        out[side] += 0.12 * band(count, 2200, 9500, r, LOOP_RATE, 1) * _slow(count, (2, 5, 7), r, 0.8)
+    return out
+
+
+def blizzard(count, r):
+    out = _wind(count, r, ((160, 620, 0.5), (620, 2300, 0.5), (2300, 7000, 0.3)), (1, 2, 3, 5), 0.35)
+    for side in range(2):  # The gusts whistle over ridges, on a pitch that climbs with them.
+        gust = _slow(count, (1, 2, 5), r)
+        width = band(count, 1, 26, r, LOOP_RATE, 2)
+        pitch = 330 + 270 * gust + 60 * side
+        # A whole number of turns, so that the loop closes.
+        phase = np.cumsum(pitch) / LOOP_RATE
+        phase *= np.round(phase[-1]) / phase[-1]
+        out[side] += 0.3 * width * np.sin(TAU * phase) * gust ** 2
+    return out
+
+
+def thunder(r):
+    """Far off: no crack, only the long bolt heard from its near end to its far one."""
+    t = span(6.5)
+    out = np.zeros_like(t)
+    for _ in range(int(r.integers(9, 14))):
+        start = r.uniform(0, 3.4) ** 1.1
+        rise, fall = r.uniform(0.05, 0.3), r.uniform(0.5, 1.6)
+        x = np.maximum(t - start, 0)
+        far = start / 4
+        roll = band(len(t), 55, 520 * (1 - 0.6 * far), r, RATE, 1) + 0.5 * band(len(t), 120, 1300 * (1 - 0.7 * far), r, RATE, 1)
+        out += r.uniform(0.35, 1.0) * (1 - 0.6 * far) * roll * np.minimum(x / rise, 1) * np.exp(-x / fall)
+    return out * np.minimum((t[-1] - t) / 1.2, 1)
+
+
+AIR_LOUDNESS.update({"rain_light": (rain_light, -36), "rain_heavy": (rain_heavy, -31), "rain_water": (rain_water, -35), "blizzard": (blizzard, -31)})
+LOUDNESS["thunder"] = (thunder, 4, -25, DRY, 0.05)
 
 # --- measuring and writing ------------------------------------------------------------------
 

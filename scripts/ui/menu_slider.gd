@@ -1,78 +1,74 @@
 class_name SlantSlider
-extends Range
-## A leaning setting with a bar. Left and right change it, and so does dragging.
+extends MenuRow
+## A setting between two numbers, with a bar.
 
-const BAR_LEFT := 380.0
-const BAR_RIGHT := 130.0
+const TEXT_WIDTH := 84.0
 
-var slide: float = 0.0:
-	set(value_now):
-		slide = value_now
-		queue_redraw()
+var value: float = 0.0
 
-var _label: String
+var _lowest: float
+var _highest: float
+var _step: float
 var _format: Callable
-var _lit: float = 0.0
 var _is_dragged: bool = false
 
 
 ## `format` turns the value into the text at the right.
-func _init(label: String = "", lowest: float = 0.0, highest: float = 1.0, format := Callable()) -> void:
-	_label = label
+func _init(title: String, sentence: String, limits: Vector2, step: float, format: Callable) -> void:
+	super(title, sentence)
+	_lowest = limits.x
+	_highest = limits.y
+	_step = step
 	_format = format
-	min_value = lowest
-	max_value = highest
-	step = 0.05
-	focus_mode = Control.FOCUS_ALL
-	custom_minimum_size = Vector2(860.0, 62.0)
-	size = custom_minimum_size
-	mouse_entered.connect(grab_focus)
-	value_changed.connect(func(_value: float) -> void: queue_redraw())
 
 
-func _process(delta: float) -> void:
-	var wanted := 1.0 if has_focus() else 0.0
-	if _lit != wanted:
-		_lit = move_toward(_lit, wanted, delta * 9.0)
-		queue_redraw()
+func show_value(shown: Variant) -> void:
+	value = shown
+	queue_redraw()
+
+
+func turn(way: int) -> void:
+	_change(value + way * _step)
+
+
+func _change(wanted: float) -> void:
+	var next := clampf(snappedf(wanted, _step), _lowest, _highest)
+	if is_equal_approx(next, value):
+		return
+	value = next
+	queue_redraw()
+	changed.emit()
+
+
+func _bar() -> Rect2:
+	var box := field()
+	return Rect2(box.position.x, HIGH * 0.5 - 7.0, box.size.x - TEXT_WIDTH, 14.0)
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_left", true):
-		value -= step
-		accept_event()
-	elif event.is_action_pressed("ui_right", true):
-		value += step
-		accept_event()
-	elif event is InputEventMouseButton:
+	super(event)
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var button := event as InputEventMouseButton
-		if button.button_index == MOUSE_BUTTON_LEFT:
-			_is_dragged = button.pressed
-			if button.pressed:
-				_drag_to(button.position.x)
-			accept_event()
+		_is_dragged = button.pressed and button.position.x > _bar().position.x - 20.0
+		if _is_dragged:
+			_drag_to(button.position.x)
+		accept_event()
 	elif event is InputEventMouseMotion and _is_dragged:
 		_drag_to((event as InputEventMouseMotion).position.x)
 
 
 func _drag_to(x: float) -> void:
-	var width := size.x - BAR_LEFT - BAR_RIGHT
-	value = lerpf(min_value, max_value, clampf((x - BAR_LEFT) / width, 0.0, 1.0))
+	var bar := _bar()
+	_change(lerpf(_lowest, _highest, clampf((x - bar.position.x) / bar.size.x, 0.0, 1.0)))
 
 
-func _draw() -> void:
-	var rect := Rect2(Vector2(slide, 0.0), size)
-	UiStyle.slab(self, rect, UiStyle.INK.lerp(UiStyle.PAPER, _lit))
-	UiStyle.outline(self, rect, Color(UiStyle.PAPER, 0.35), 2.0)
-	var tone := UiStyle.PAPER.lerp(UiStyle.INK, _lit)
-	UiStyle.write(self, rect.position + Vector2(38.0, 42.0), _label, 28, tone)
-	var width := size.x - BAR_LEFT - BAR_RIGHT
-	var bar := Rect2(rect.position + Vector2(BAR_LEFT, 22.0), Vector2(width, 18.0))
-	UiStyle.slab(self, bar, Color(0.3, 0.3, 0.34).lerp(Color(0.74, 0.74, 0.72), _lit))
-	var filled := maxf(width * ratio, 8.0)
-	UiStyle.slab(self, Rect2(bar.position, Vector2(filled, 18.0)), UiStyle.LIME.lerp(UiStyle.INK, _lit))
-	UiStyle.slab(self, Rect2(bar.position + Vector2(filled - 14.0, -8.0), Vector2(20.0, 34.0)), UiStyle.PAPER.lerp(UiStyle.LIME, _lit))
-	if _lit > 0.0:
-		UiStyle.outline(self, Rect2(bar.position + Vector2(filled - 14.0, -8.0), Vector2(20.0, 34.0)), Color(UiStyle.INK, _lit), 2.0)
-	var text: String = _format.call(value) if _format.is_valid() else str(value)
-	UiStyle.write(self, Vector2(rect.end.x - BAR_RIGHT + 24.0, 42.0), text, 26, tone)
+func _draw_value() -> void:
+	var bar := _bar()
+	var share := inverse_lerp(_lowest, _highest, value)
+	var line := Rect2(bar.position + Vector2(0.0, 4.0), Vector2(bar.size.x, 6.0))
+	UiStyle.fill(self, line, 1.0, Color(ink_tone(), 0.28))
+	UiStyle.fill(self, line, share, UiStyle.LIME.lerp(UiStyle.INK, _lit))
+	var x := bar.position.x + (bar.size.x - 12.0) * share
+	UiStyle.slab(self, Rect2(x, HIGH * 0.5 - 13.0, 14.0, 26.0), ink_tone())
+	var text: String = _format.call(value)
+	UiStyle.write(self, Vector2(field().end.x - UiStyle.text_width(text, LETTERS), 33.0), text, LETTERS, ink_tone())

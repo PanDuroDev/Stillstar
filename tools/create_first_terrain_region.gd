@@ -229,6 +229,8 @@ func _generate() -> void:
 	material.call("set_shader_param", "macro_variation2", Color(0.92, 0.97, 1.0))
 	material.set("auto_shader_enabled", false)
 	material.call("set_shader_param", "blend_sharpness", 0.45)
+	material.set("shader_override", load("res://resources/shaders/terrain.gdshader"))
+	material.set("shader_override_enabled", true)
 	var material_resource: Resource = material as Resource
 	var material_error: Error = ResourceSaver.save(material_resource, MATERIAL_PATH)
 	if material_error != OK:
