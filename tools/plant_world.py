@@ -121,7 +121,17 @@ class Garden:
         soil = smooth(0.35, 0.65, noise) * 0.45
         at_sea = self.water <= SEA_LEVEL
         sand = np.where(at_sea, np.maximum(self.desert, smooth(2.6, 1.0, above + noise)), self.desert)
-        soil = np.where(at_sea, soil, np.maximum(soil, smooth(0.9, 0.2, above)))
+        # Banks change along the water: grass down to the edge, pebbles, mud, or a little sand.
+        kind = wk.fbm(self.x, self.z, 75.0, 2, SEED + 12) + 0.25 * np.array([np.sin(i * 2.4) for i in range(len(self.plan["districts"]))])[self.district]
+        ragged = above + wk.fbm(self.x, self.z, 7.0, 2, SEED + 13) * 0.45
+        muddy, pebbly, sandy = (smooth(low, low + 0.07, kind) * smooth(high + 0.07, high, kind) for low, high in ((-0.16, 0.1), (0.1, 0.32), (0.32, 9.0)))
+        bed = smooth(0.12, -0.12, above)
+        # Further out all of them lose themselves in the mud of the bed.
+        muddy, pebbly, sandy = (share * smooth(-1.3, -0.35, above + noise * 0.5) for share in (muddy, pebbly, sandy))
+        soil = np.where(at_sea, soil, np.maximum(soil, np.maximum(bed * (1 - pebbly * 0.8), muddy * smooth(1.0, 0.3, ragged))))
+        sand = np.where(at_sea, sand, np.maximum(sand, sandy * smooth(1.1, 0.4, ragged)))
+        rock = np.where(at_sea, rock, np.maximum(rock, pebbly * smooth(0.95, 0.35, ragged) * (1 - snow)))
+        self.pebbly = np.where(at_sea, 0, pebbly)
         for place in self.plan["places"]:
             if place["kind"] in ("city", "camp", "leader", "world_tree"):
                 near = smooth(place["radius"] + 8, place["radius"] * 0.35, np.hypot(self.x - place["x"], self.z - place["z"]))
@@ -292,6 +302,10 @@ class Garden:
         likely = ((slope > 14) & (slope < 34)) | ((above > -0.5) & (above < 3)) | (rng.random(x.size) < 0.15)
         outside = np.maximum(np.abs(x - 127.5), np.abs(z - 127.5)) - 128
         good = likely & (slope < 38) & (above > -1) & (outside > 6) & (self.at(self.built, x, z) > 14) & (self.at(self.border, x, z) > -4) & (self.at(self.path, x, z) < 0.1) & (self.at(self.height, x, z) > SEA_LEVEL - 1)
+        # Stones lie closer together on pebbly banks.
+        bank = good & (above > -0.6) & (above < 0.8) & (self.at(self.pebbly, x, z) > 0.5)
+        near_water = space_out(x[bank], z[bank], 24.0, SIZE, 32.0) > 0
+        stones = list(zip(x[bank][near_water], z[bank][near_water]))[:240]
         x, z = x[good], z[good]
         kept = space_out(x, z, 62.0, SIZE, 64.0) > 0
         for cx, cz in list(zip(x[kept], z[kept]))[:620]:
@@ -308,6 +322,15 @@ class Garden:
                     continue
                 style = "snow" if self.at(self.snow, px, pz) > 0.5 else "desert" if self.at(self.desert, px, pz) > 0.5 else "meadow"
                 found.append((shape, px, pz, size, style))
+        for cx, cz in stones:
+            for _ in range(rng.integers(2, 5)):
+                shape, size = rng.integers(2, 5), rng.uniform(0.35, 0.95)
+                px, pz = cx + rng.normal(0, 3.0), cz + rng.normal(0, 3.0)
+                if self.at(self.slope, px, pz) > 34 or not -0.9 < self.at(self.height - self.water, px, pz) < 1.4 or self.at(self.path, px, pz) > 0.1:
+                    continue
+                if any(np.hypot(px - f[1], pz - f[2]) < 1.5 * (room[shape] * size + room[f[0]] * f[3]) for f in found):
+                    continue
+                found.append((shape, px, pz, size, "snow" if self.at(self.snow, px, pz) > 0.5 else "desert" if self.at(self.desert, px, pz) > 0.5 else "meadow"))
         out = []
         self.stony = np.zeros(self.height.shape, bool)
         for shape, px, pz, size, style in found:
@@ -361,7 +384,7 @@ class Garden:
         print("trees", x.size)
 
         # Low growth: tries on every square metre of green ground.
-        limit = np.where(self.water <= SEA_LEVEL, 1.6, 0.7)
+        limit = np.where(self.water <= SEA_LEVEL, 1.6, 0.35)
         green = (self.white < 0.35) & (self.desert < 0.35) & (self.slope < 33) & (self.height > self.water + limit) & (self.border > -12) & ~meadow(self.x, self.z)
         green &= (self.built > np.where(self.town < 30, 0.4, -1)) & (self.path < 0.35) & ~self.stony & (self.rock_share < 0.5) & (self.sand_share < 0.5)
         roll = rng.random(self.height.shape, np.float32)
@@ -376,6 +399,11 @@ class Garden:
         drifts = smooth(-0.15, 0.35, wk.fbm(self.x, self.z, 34.0, 3, SEED + 8))
         print("grass", sow(CLUMP, thick, 0.95, 1.7), "flowers", sow(FLOWER, 0.004 + 0.16 * flowery * drifts, 0.9, 1.7),
               "tufts", sow(TUFT, 0.006, 0.8, 1.6), "ferns", sow(FERN, 0.012 * (gap < 7) * (gap > 0.9), 0.8, 1.6), "shrubs", sow(SHRUB, 0.012 * (gap < 7) * (gap > 0.9), 0.8, 1.6))
+        # Reeds stand in the shallows and on the wet edge, in patches.
+        above = self.height - self.water
+        patch = smooth(0.02, 0.3, wk.fbm(self.x, self.z, 26.0, 2, SEED + 14))
+        green = (self.water > SEA_LEVEL) & (above > -0.38) & (above < 0.45) & (self.white < 0.3) & (self.desert < 0.5) & ~meadow(self.x, self.z) & (self.built > 2) & (self.path < 0.2) & (self.slope < 33)
+        print("reeds", sow(CLUMP, 0.55 * patch * (1 - 0.7 * self.pebbly), 1.6, 2.7), "tufts at the water", sow(TUFT, 0.05 * patch, 1.0, 1.8))
         self._write(groups)
 
     def _write(self, groups):
