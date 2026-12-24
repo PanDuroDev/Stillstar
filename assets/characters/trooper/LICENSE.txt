@@ -1,0 +1,21 @@
+The files in this folder are a modified version of VRM1_Constraint_Twist_Sample.
+
+Original work: VRM1_Constraint_Twist_Sample v1.0.1, (c) 2022 pixiv Inc.
+Source: https://github.com/vrm-c/vrm-specification/tree/94e82dd346fa6cf0337c4421728640e5252dd38e/samples/VRM1_Constraint_Twist_Sample
+License: VRM Public License 1.0, https://vrm.dev/en/licenses/1.0/
+
+License settings of the original, which also apply to this version:
+  avatarPermission: everyone
+  allowExcessivelyViolentUsage: true
+  allowExcessivelySexualUsage: true
+  commercialUsage: corporation
+  allowPoliticalOrReligiousUsage: true
+  allowAntisocialOrHateUsage: false
+  creditNotation: unnecessary
+  allowRedistribution: true
+  modification: allowModificationRedistribution
+
+This folder starts from the version in assets/characters/anime_girl, whose LICENSE.txt lists
+the earlier changes. Changes made by tools/characters/restyle_trooper.py and tools/build_trooper.gd: head, hair, coat,
+and swinging parts left out, and a closed space suit with a helmet sewn on the same body.
+The original is provided without warranty; see the license.
