@@ -17,7 +17,7 @@ const GROUPS: Array[Array] = [
 		["Pause", [&"pause_game"]],
 	]],
 	["FIGHT", [
-		["Draw, put away", [&"weapon_1", &"weapon_2", &"weapon_3", &"weapon_4"]],
+		["Draw, put away", [&"weapon_1", &"weapon_2", &"weapon_3", &"weapon_4", &"weapon_5"]],
 		["Next weapon", [&"next_weapon"]],
 		["Light attack, fire", [&"primary_action"]],
 		["Heavy attack, aim", [&"secondary_action"]],

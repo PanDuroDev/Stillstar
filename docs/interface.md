@@ -24,6 +24,8 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudCompass` | Top | While walking or looking around, not in a fight |
 | `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, right edge, below the character, screen edges | When something happens |
 
+While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, compass, and hints leave at once, because a scope brings its own picture.
+
 The first design of the lower corners, with plates and all skills, is kept on the branch `ui-hud-plates`.
 
 ## Menus
@@ -44,7 +46,7 @@ Focus, going back, the hints at the foot, and the entrance come with the base cl
 
 ## Weapon outlines
 
-`WeaponShapes.SHAPES` holds a side view of each weapon as polygons one unit long, with the muzzle or tip to the right: `solid` is the whole outline without holes, `light` the bright plates, `glow` the lime parts. Leave out details smaller than about 1% of the length; they only flicker at this size. A new weapon needs an entry there and its relative length in `SIZES`, both under the id of its `WeaponData`.
+`WeaponShapes.SHAPES` holds a side view of each weapon as polygons one unit long, with the muzzle or tip to the right: `solid` is the whole outline without holes, `light` the bright plates, `glow` the lime parts. Leave out details smaller than about 1% of the length; they only flicker at this size. Until a weapon has an entry, a plain shape stands for it. A new weapon needs an entry there and its relative length in `SIZES`, both under the id of its `WeaponData`.
 
 ## Settings
 

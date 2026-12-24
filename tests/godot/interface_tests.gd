@@ -404,6 +404,17 @@ func _test_portrait() -> void:
 
 
 func _test_sizes() -> void:
+	# One more weapon than has been traced, which must neither fail nor run out of room.
+	var own_weapons := _combat.weapons
+	var stranger := own_weapons[3].duplicate() as WeaponData
+	stranger.id = &"stranger"
+	var more: Array[WeaponData] = own_weapons.duplicate()
+	while more.size() < 5:
+		more.append(stranger)
+	_combat.weapons = more
+	_expect(WeaponShapes.length_within(&"stranger", 90.0, 30.0) > 0.0, "an untraced weapon has a plain shape")
+	_hud._rack.update(0.1, 1.0)
+	_expect(is_equal_approx(_hud._rack.size.x, HudRack.PITCH * (more.size() - 1) + HudRack.SLOT.x), "the rack has a place for each weapon")
 	_combat.weapon = _combat.weapons[3]
 	for window_size in SIZES:
 		for scale: float in [0.8, 1.0, 1.2]:
@@ -414,6 +425,7 @@ func _test_sizes() -> void:
 			_check_hud(label)
 			_check_menu(label)
 	_combat.weapon = null
+	_combat.weapons = own_weapons
 	root.size = Vector2i(1600, 900)
 	root.content_scale_factor = 1.0
 

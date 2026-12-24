@@ -35,7 +35,7 @@ func _draw() -> void:
 	var right := EXTENT.x
 	if data.is_gun():
 		right -= _draw_rounds(data, right, foot) + 18.0
-	var length := WeaponShapes.length_within(data.id, LENGTH * WeaponShapes.SIZES[data.id], HIGH)
+	var length := WeaponShapes.length_within(data.id, LENGTH * WeaponShapes.size_of(data.id), HIGH)
 	var middle := Vector2(right - length * 0.5, foot - HIGH * 0.5)
 	WeaponShapes.draw(self, data.id, middle, length, UiStyle.PAPER, UiStyle.LIME, 4.0)
 	_draw_hint(&"next_weapon", middle.x)

@@ -5,6 +5,15 @@ class_name WeaponShapes
 
 ## How long each weapon is beside the longest, so that they can be told apart at a glance.
 const SIZES: Dictionary[StringName, float] = {&"sword": 0.78, &"greatsword": 1.0, &"pistol": 0.5, &"rifle": 0.92}
+## Stands for a weapon that has not been traced yet.
+static var UNKNOWN: Dictionary = {
+	"solid": [PackedVector2Array([
+		Vector2(-0.5, -0.05), Vector2(-0.12, -0.08), Vector2(0.5, -0.05), Vector2(0.5, 0.02), Vector2(0.06, 0.05),
+		Vector2(-0.06, 0.05), Vector2(-0.12, 0.14), Vector2(-0.2, 0.14), Vector2(-0.18, 0.05), Vector2(-0.5, 0.1),
+	])],
+	"light": [PackedVector2Array([Vector2(-0.14, -0.05), Vector2(0.46, -0.03), Vector2(0.46, 0.0), Vector2(-0.14, 0.02)])],
+	"glow": [],
+}
 static var _heights: Dictionary[StringName, float] = {}
 static var _rims: Dictionary[String, Array] = {}
 static var SHAPES: Dictionary[StringName, Dictionary] = {
@@ -343,13 +352,20 @@ static var SHAPES: Dictionary[StringName, Dictionary] = {
 }
 
 
+static func shape_of(id: StringName) -> Dictionary:
+	return SHAPES.get(id, UNKNOWN)
+
+
+## Its length as a share of the longest weapon.
+static func size_of(id: StringName) -> float:
+	return SIZES.get(id, 1.0)
+
+
 ## The length at which a weapon fits into a height; a pistol is short but tall.
 static func length_within(id: StringName, longest: float, highest: float) -> float:
-	if id not in SHAPES:
-		return longest
 	if id not in _heights:
 		var reach := 0.0
-		for points: PackedVector2Array in SHAPES[id]["solid"]:
+		for points: PackedVector2Array in shape_of(id)["solid"]:
 			for point in points:
 				reach = maxf(reach, absf(point.y) * 2.0)
 		_heights[id] = reach
@@ -362,7 +378,7 @@ static func _rim_of(id: StringName, width: float) -> Array:
 	if key not in _rims:
 		var grown: Array[PackedVector2Array] = []
 		# The geometry works in whole steps that are too coarse for a shape one unit long.
-		for points: PackedVector2Array in SHAPES[id]["solid"]:
+		for points: PackedVector2Array in shape_of(id)["solid"]:
 			var large := Transform2D(0.0, Vector2.ONE * 1000.0, 0.0, Vector2.ZERO) * points
 			for piece in Geometry2D.offset_polygon(large, width * 1000.0, Geometry2D.JOIN_ROUND):
 				if Geometry2D.is_polygon_clockwise(piece) == Geometry2D.is_polygon_clockwise(large):
@@ -376,9 +392,7 @@ static func draw(
 	canvas: CanvasItem, id: StringName, middle: Vector2, length: float, color: Color,
 	glow: Color, rim: float = 0.0
 ) -> void:
-	if id not in SHAPES:
-		return
-	var shape := SHAPES[id]
+	var shape := shape_of(id)
 	canvas.draw_set_transform(middle, 0.0, Vector2.ONE * length)
 	if rim > 0.0:
 		for points: PackedVector2Array in _rim_of(id, rim / length):

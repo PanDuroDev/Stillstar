@@ -123,9 +123,19 @@ func _process(delta: float) -> void:
 	_edges.update(delta, life.health / life.maximum_health)
 	_hints.update(delta, _as_share(has_hints and not _banner.visible), is_enemy_near)
 	_update_compass(delta, is_kept)
+	_make_room_for_scope()
 	var tint := 1.0 if CombatClock.enemy_scale() < 1.0 else 0.0
 	_tint.color.a = move_toward(_tint.color.a, tint * SLOW_TINT, delta * 0.7)
 	_tint.visible = _tint.color.a > 0.0
+
+
+## A scope fills the picture with its own marks; only health and the rounds stay beside it.
+func _make_room_for_scope() -> void:
+	var is_scoped: bool = _combat.gunplay.has_method(&"is_scoped") and _combat.gunplay.call(&"is_scoped")
+	_targets.is_scoped = is_scoped
+	if is_scoped:
+		for part: HudPart in [_rack, _skills, _compass, _hints]:
+			part.hide_now()
 
 
 func _update_compass(delta: float, is_kept: bool) -> void:

@@ -30,6 +30,13 @@ func pin(anchor: Vector2, offset: Vector2, extent: Vector2) -> void:
 	offset_bottom = offset.y + extent.y
 
 
+## Leaves without a fade.
+func hide_now() -> void:
+	presence = 0.0
+	modulate.a = 0.0
+	visible = false
+
+
 ## `facts` is everything the picture depends on.
 func refresh(delta: float, wanted: float, facts: Array) -> void:
 	var speed := APPEAR_SPEED if wanted > presence else LEAVE_SPEED

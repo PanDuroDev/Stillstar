@@ -14,6 +14,8 @@ const HURT_TIME := 1.0
 ## The chosen target's bar stays this far inside the screen.
 const MARGIN := Vector2(120.0, 96.0)
 
+## A scope draws its own mark in place of the crosshair.
+var is_scoped: bool = false
 var _late: Dictionary[int, float] = {}
 var _hit_left: float = 0.0
 var _is_strong_hit: bool = false
@@ -108,7 +110,7 @@ func _draw() -> void:
 	# The chosen one lies over the others.
 	if chosen != null:
 		_draw_enemy(camera, chosen, true)
-	if combat.weapon != null and combat.weapon.is_gun():
+	if combat.weapon != null and combat.weapon.is_gun() and not is_scoped:
 		_draw_crosshair(camera)
 	if _hurt_left > 0.0:
 		_draw_hurt(camera)
