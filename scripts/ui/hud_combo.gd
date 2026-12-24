@@ -1,6 +1,6 @@
 class_name HudCombo
 extends HudPart
-## Hits in a row and the damage they did, at the right edge above the weapons.
+## Hits in a row and the damage they did, at the upper right beside the small map.
 
 const EXTENT := Vector2(220.0, 92.0)
 const LASTS := 2.6
@@ -15,7 +15,7 @@ var _punch: float = 0.0
 
 func _init() -> void:
 	super()
-	pin(Vector2(1.0, 0.0), Vector2(-EXTENT.x - 40.0, 160.0), EXTENT)
+	pin(Vector2(1.0, 0.0), Vector2(-EXTENT.x - 224.0, 30.0), EXTENT)
 
 
 func add(amount: float) -> void:

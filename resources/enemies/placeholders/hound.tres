@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/common.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/beast.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/skirmisher.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/small.tres" id="6_size"]
+
+[sub_resource type="Resource" id="Bite"]
+script = ExtResource("2_attack")
+id = &"bite"
+weight = 2.0
+to_range = 1.9
+reach = 2.4
+warning = 0.7
+recovery = 0.9
+damage = 6.0
+hop_back = 8.0
+lunge = 3.0
+
+[sub_resource type="Resource" id="Leap"]
+script = ExtResource("2_attack")
+id = &"leap"
+cooldown = 5.0
+from_range = 3.0
+to_range = 6.0
+shape = 1
+reach = 2.5
+width = 1.4
+warning = 0.8
+active = 0.6
+recovery = 1.2
+damage = 9.0
+lunge = 12.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"placeholder_hound"
+display_name = "Hound"
+scene_path = "res://scenes/enemies/placeholder_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 3
+health = 60.0
+daze_limit = 35.0
+walk_speed = 2.2
+run_speed = 6.5
+hearing = 1.6
+patrol_radius = 8.0
+attacks = Array[ExtResource("2_attack")]([SubResource("Bite"), SubResource("Leap")])

@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/common.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/trooper_glaive.tres" id="7_weapon"]
+
+[sub_resource type="Resource" id="Thrust"]
+script = ExtResource("2_attack")
+id = &"thrust"
+weight = 3
+to_range = 2.1
+warning = 0.75
+active = 0.1
+recovery = 1.1
+parry_time = 0.35
+shape = 1
+reach = 1.95
+width = 0.6
+damage = 9.9
+knockback = 7
+lunge = 1.5
+step_time = 0.06
+swing = &"thrust"
+
+[sub_resource type="Resource" id="Sweep"]
+script = ExtResource("2_attack")
+id = &"sweep"
+weight = 2
+cooldown = 5
+to_range = 2.5
+warning = 1.1
+active = 0.1
+recovery = 1.4
+parry_time = 0.4
+reach = 2.4
+angle = 200.0
+damage = 12.1
+knockback = 8
+lunge = 1.4
+step_time = 0.15
+swing = &"sweep"
+
+[resource]
+script = ExtResource("1_script")
+id = &"trooper_glaive"
+display_name = "Trooper Lancer"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 31
+health = 65
+daze_limit = 45
+weak_above = 0.86
+walk_speed = 1.6
+run_speed = 3.8
+acceleration = 40
+sight_range = 20
+call_range = 16
+lose_range = 32
+leash = 40
+attacks = Array[ExtResource("2_attack")]([SubResource("Thrust"), SubResource("Sweep")])
+model_path = "res://assets/characters/trooper/trooper.scn"
+weapon = ExtResource("7_weapon")
+remains_time = 4.0

@@ -31,11 +31,14 @@ var _action: StringName
 var _gait: StringName
 var _phase: float = 0.0
 var _action_speed: float = 1.0
+var _hold_time: float = 0.0
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
 
 ## Plays over the skeleton's own pose; made here so the character scene stays plain.
 var overlay: PoseOverlay
+## Turns the head, and a gun that is not raised, towards the player's view.
+var look_pose: LookPose
 
 @onready var _controller: PlayerController = get_parent() as PlayerController
 @onready var _animation_player: AnimationPlayer = (
@@ -76,6 +79,10 @@ func _ready() -> void:
 	skeleton.add_child(overlay)
 	# The overlay runs before the hair springs, which must see the final pose.
 	skeleton.move_child(overlay, 0)
+	look_pose = LookPose.new()
+	look_pose.name = "LookPose"
+	skeleton.add_child(look_pose)
+	skeleton.move_child(look_pose, 1)
 	_animation_player.play(&"Idle")
 
 
@@ -128,6 +135,8 @@ func end_action() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_look()
+	_hold_time += delta
 	if is_acting():
 		_gait = &""
 		_airborne_time = 0.0
@@ -194,6 +203,22 @@ func has_steps() -> bool:
 	return LANDINGS.has(_gait)
 
 
+## The head follows the view while nothing else owns the body. A gun that is not raised
+## follows too; a raised one is pointed by the overlay.
+func _update_look() -> void:
+	var is_free := (
+		not is_acting() and not _controller.is_swimming() and _controller.is_physics_processing()
+	)
+	var is_raised := overlay.aim_target > 0.0
+	var has_gun := _stance != null and _stance.is_gun()
+	look_pose.look = _controller.view_direction()
+	look_pose.level_pitch = 0.0 if is_raised else _controller.resting_view_pitch()
+	look_pose.ahead = _controller.facing_direction()
+	look_pose.head_target = 1.0 if is_free else 0.0
+	look_pose.chest_target = 0.0 if is_raised else 1.0
+	look_pose.gun_target = 1.0 if is_free and has_gun and not is_raised else 0.0
+
+
 ## Clips made for the weapon already hold it; in every other clip the arms copy its stance.
 func _update_arms(animation: StringName) -> void:
 	if _stance == null or is_upper_body_busy:
@@ -210,5 +235,7 @@ func _update_arms(animation: StringName) -> void:
 		overlay.show_clip(run, PoseOverlay.Part.ARMS, 0.12)
 		overlay.time = run.length * _animation_player.current_animation_position / clip(animation).length
 	else:
-		overlay.show_clip(clip(_stance.idle_clip), PoseOverlay.Part.ARMS, 0.12)
-		overlay.time = 0.0
+		var hold := clip(_stance.idle_clip)
+		overlay.show_clip(hold, PoseOverlay.Part.ARMS, 0.12)
+		# The arms go on breathing while the legs walk.
+		overlay.time = fmod(_hold_time, hold.length)

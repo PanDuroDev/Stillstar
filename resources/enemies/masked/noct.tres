@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/noct_blades.tres" id="7_weapon"]
+
+[sub_resource type="Resource" id="Flurry"]
+script = ExtResource("2_attack")
+id = &"flurry"
+weight = 3
+to_range = 1.6
+warning = 0.55
+active = 0.6
+cuts = PackedVector2Array(0, 0.067, 0.533, 0.6)
+recovery = 0.6
+parry_time = 0.3
+reach = 1.0
+angle = 170.0
+damage = 6.1
+knockback = 2
+lunge = 1.5
+step_time = 0.03
+swing = &"flurry"
+
+[sub_resource type="Resource" id="Turn"]
+script = ExtResource("2_attack")
+id = &"turn"
+weight = 2
+cooldown = 1
+to_range = 1.8
+warning = 0.75
+active = 0.08
+recovery = 0.9
+parry_time = 0.35
+reach = 1.15
+angle = 140.0
+damage = 12.1
+knockback = 7
+lunge = 4.4
+step_time = 0.2
+swing = &"turn"
+
+[sub_resource type="Resource" id="Pounce"]
+script = ExtResource("2_attack")
+id = &"pounce"
+weight = 3
+cooldown = 4
+from_range = 1.5
+to_range = 3.6
+warning = 0.8
+active = 0.1
+recovery = 1.0
+parry_time = 0.35
+shape = 1
+reach = 1.2
+width = 1.4
+damage = 13.2
+knockback = 7
+lunge = 13.2
+step_time = 0.1
+swing = &"pounce"
+
+[sub_resource type="Resource" id="Hush"]
+script = ExtResource("2_attack")
+id = &"hush"
+weight = 2
+cooldown = 11
+from_range = 0.1
+to_range = 6
+warning = 1.0
+active = 0.08
+recovery = 0.7
+parry_time = 0
+shape = 2
+reach = 2.4
+angle = 140.0
+damage = 3.8
+lingers = 4
+linger_damage = 2.5
+swing = &"turn"
+
+[resource]
+script = ExtResource("1_script")
+id = &"noct"
+display_name = "Noct"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 31
+hours = 2
+health = 100
+daze_limit = 50
+own_scales = Dictionary[int, float]({2: 1.25})
+weak_above = 0.86
+walk_speed = 2.0
+run_speed = 6.0
+acceleration = 60
+sight_range = 20
+hearing = 1.6
+notice_time = 0.4
+call_range = 16
+lose_range = 36
+leash = 44
+attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Turn"), SubResource("Pounce"), SubResource("Hush")])
+model_path = "res://assets/characters/noct/noct.scn"
+weapon = ExtResource("7_weapon")
+remains_time = 4.0

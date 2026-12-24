@@ -179,7 +179,17 @@ func wish_direction() -> Vector3:
 	return movement_basis * Vector3(move_input.x, 0.0, move_input.y)
 
 
-## Where the visible character looks, level with the ground.
+## Where the player looks, up and down included.
+func view_direction() -> Vector3:
+	return -_camera_rig.get_view_basis().z if _camera_rig != null else facing_direction()
+
+
+## The view's pitch, in degrees, when the player looks neither up nor down.
+func resting_view_pitch() -> float:
+	return _camera_rig.default_pitch_degrees if _camera_rig != null else 0.0
+
+
+## Where the visible body faces, level with the ground.
 func facing_direction() -> Vector3:
 	return -_visual_root.global_basis.z
 

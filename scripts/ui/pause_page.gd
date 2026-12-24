@@ -8,7 +8,7 @@ var area: String = ""
 
 func _init() -> void:
 	super(["PAUSED"], 128, [
-		["RESUME", &"resume"], ["CONTROLS", &"controls"], ["SETTINGS", &"settings"], ["QUIT", &"quit"],
+		["RESUME", &"resume"], ["MAP", &"map"], ["CONTROLS", &"controls"], ["SETTINGS", &"settings"], ["QUIT", &"quit"],
 	])
 	share = 0.4
 

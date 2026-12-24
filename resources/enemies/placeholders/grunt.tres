@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/common.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/human.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+
+[sub_resource type="Resource" id="Swing"]
+script = ExtResource("2_attack")
+id = &"swing"
+weight = 2.0
+to_range = 1.9
+reach = 2.4
+warning = 0.7
+recovery = 0.9
+damage = 9.0
+lunge = 3.0
+
+[sub_resource type="Resource" id="Rush"]
+script = ExtResource("2_attack")
+id = &"rush"
+cooldown = 5.0
+from_range = 3.0
+to_range = 6.0
+shape = 1
+reach = 2.5
+width = 1.4
+warning = 0.8
+active = 0.6
+recovery = 1.2
+damage = 12.0
+lunge = 12.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"placeholder_grunt"
+display_name = "Grunt"
+scene_path = "res://scenes/enemies/placeholder_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+health = 160.0
+patrol_radius = 5.0
+attacks = Array[ExtResource("2_attack")]([SubResource("Swing"), SubResource("Rush")])

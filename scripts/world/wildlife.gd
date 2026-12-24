@@ -8,6 +8,7 @@ extends Node3D
 ## alarm, take_off, splash; and the place.
 signal sounded(species: StringName, sound: StringName, place: Vector3)
 
+const GROUP := &"wildlife"
 const MODELS := "res://assets/animals"
 const PLAN_INTERVAL := 0.35
 const MOST_SCHOOLS := 4
@@ -101,6 +102,7 @@ static func _model(path: String) -> Resource:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	random.randomize()
 	_open_sounds.call_deferred()
 	# Animals react to where the player is now, so they move after it.

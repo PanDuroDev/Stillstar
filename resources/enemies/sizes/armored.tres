@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemySize" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_size.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"armored"
+display_name = "Armored"
+radius = 0.45
+knockback_scale = 0.4
+flinch_impact = 2
+break_impact = 3

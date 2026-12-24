@@ -42,6 +42,7 @@ func _init(settings: GameSettings) -> void:
 	_choice(&"picture", &"smoothing", "EDGE SMOOTHING", "FXAA is the fastest and a little soft; MSAA is sharper.", ["OFF", "FXAA", "MSAA 2X", "MSAA 4X"])
 
 	_choice(&"interface", &"interface_size", "INTERFACE SIZE", "The size of all words and signs, here and in the world.", ["80%", "90%", "100%", "110%", "120%"])
+	_choice(&"interface", &"minimap", "SMALL MAP", "Without it, a compass shows the way at the top of the screen.", ["OFF", "NORTH UP", "TURNS"])
 	_choice(&"interface", &"does_hud_fade", "HIDE WHEN QUIET", "Health and weapons leave the screen while nothing happens.", ON_OFF)
 	_choice(&"interface", &"has_hints", "HINTS", "Shows the right button until you know it.", ON_OFF)
 

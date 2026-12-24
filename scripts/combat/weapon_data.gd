@@ -5,6 +5,7 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var model: PackedScene
+@export var damage_kind := CombatHit.Kind.SLASH
 @export var trail_color: Color = Color(0.72, 1.0, 0.1)
 
 @export_group("Stance")

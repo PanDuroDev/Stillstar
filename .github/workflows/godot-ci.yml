@@ -60,7 +60,11 @@ jobs:
         run: |
           set -euo pipefail
           LOG_FILE="$RUNNER_TEMP/godot-editor-import.log"
-          "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee "$LOG_FILE"
+          # The first import takes about two minutes and has hung once; then it starts again.
+          import_project() {
+            timeout --kill-after=30 600 "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee "$LOG_FILE"
+          }
+          import_project || { [ "$?" -eq 124 ] && echo "The import hung; trying once more." && import_project; }
 
           if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed to load GDExtension" "$LOG_FILE"; then
             echo "Godot reported a script, editor-plugin, or native-extension loading error."
@@ -152,6 +156,42 @@ jobs:
 
           if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
             echo "Character switch tests reported an error."
+            exit 1
+          fi
+
+      - name: Run look pose tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/look-pose-tests.log"
+          "$GODOT_BIN" --headless --fixed-fps 60 --path . --script res://tests/godot/look_pose_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Look pose tests reported an error."
+            exit 1
+          fi
+
+      - name: Run enemy tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/enemy-tests.log"
+          "$GODOT_BIN" --headless --fixed-fps 60 --path . --script res://tests/godot/enemy_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Enemy tests reported an error."
+            exit 1
+          fi
+
+      - name: Run enemy weapon tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/enemy-weapon-tests.log"
+          "$GODOT_BIN" --headless --path . --script res://tests/godot/enemy_weapon_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Enemy weapon tests reported an error."
             exit 1
           fi
 

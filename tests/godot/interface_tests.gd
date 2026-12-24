@@ -48,6 +48,7 @@ func _run() -> void:
 	await _test_title()
 	await _test_new_page()
 	await _test_portrait()
+	await _test_gaze()
 	await _test_party()
 	await _test_sizes()
 	await _test_quiet()
@@ -94,7 +95,7 @@ func _test_settings_file() -> void:
 	var odd := {
 		&"look_scale": 1.7, &"stick_scale": 0.7, &"is_look_inverted": true, &"shake": 0.25, &"volume": 0.6,
 		&"world_volume": 0.5, &"air_volume": 0.4, &"interface_volume": 0.3, &"display": 1, &"has_vsync": false,
-		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false,
+		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1,
 	}
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:
@@ -202,9 +203,10 @@ func _test_focus() -> void:
 	for _step in range(_menu._pause._entries.size() + 1):
 		names.append(_focus().name)
 		_tap("ui_down")
-	_expect(names == (["Resume", "Controls", "Settings", "Quit", "Resume"] as Array[String]), "down goes round the list")
+	_expect(names == (["Resume", "Map", "Controls", "Settings", "Quit", "Resume"] as Array[String]), "down goes round the list")
 	_tap("ui_up")
 	_expect(_focus().name == "Resume", "up goes back")
+	_tap("ui_down")
 	_tap("ui_down")
 	_tap("ui_down")
 	_tap("ui_accept")
@@ -312,8 +314,9 @@ func _test_devices() -> void:
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_DPAD_DOWN
 	press.pressed = true
-	Input.parse_input_event(press)
-	Input.flush_buffered_events()
+	for _step in range(2):
+		Input.parse_input_event(press.duplicate())
+		Input.flush_buffered_events()
 	_expect(InputGlyph.is_gamepad, "a gamepad button changes the hints")
 	_expect(_focus().name == "Controls", "the cross moves the choice")
 	var accept := InputEventJoypadButton.new()
@@ -401,6 +404,37 @@ func _test_portrait() -> void:
 	_menu.resume()
 	for _frame in range(200):
 		await physics_frame
+
+
+## She looks at the player until an entry is touched, and then at each entry in turn.
+func _test_gaze() -> void:
+	_menu.open_pause()
+	await _frames(40)
+	var view := _menu._view
+	_expect(view.is_portrait and not view.looks_at.is_finite(), "at first she looks into the camera")
+	_expect(view._gaze.point.distance_to(view.global_position) < 0.01, "and her head is turned to it")
+	var before := view._gaze._head_way
+	for _step in range(2):
+		await _tap("ui_down")
+		await _frames(40)
+		var entry := _focus().get_global_rect()
+		_expect(entry.has_point(view.looks_at), "she looks at the entry that is chosen")
+		_expect(before.angle_to(view._gaze._head_way) > deg_to_rad(1.5), "and her head follows")
+		before = view._gaze._head_way
+	_menu._on_chosen(&"settings")
+	await _frames(40)
+	_expect(_focus().get_global_rect().has_point(view.looks_at), "on the next page too")
+	_menu.resume()
+	await _frames(5)
+	_menu.open_pause()
+	await _frames(5)
+	_expect(not _menu._view.looks_at.is_finite(), "a new visit begins with the camera again")
+	var still := InputEventMouseMotion.new()
+	still.position = Vector2(root.size) - Vector2.ONE
+	_menu._input(still)
+	_expect(not _menu._is_touched, "a pointer beside the entries touches none")
+	_menu.resume()
+	await _frames(5)
 
 
 # --- Room -----------------------------------------------------------------------
@@ -518,8 +552,8 @@ func _test_sizes() -> void:
 func _check_hud(label: String) -> void:
 	var screen := Rect2(Vector2.ZERO, _hud._banner.size)
 	_hud._banner._name = "FALLEN DISTRICT"
-	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party]
-	var boxes: Dictionary[String, Rect2] = {"compass": _hud._compass.get_rect(), "banner": _hud._banner.bounds()}
+	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap]
+	var boxes: Dictionary[String, Rect2] = {"banner": _hud._banner.bounds()}
 	for part in fight:
 		boxes[(part.get_script() as Script).get_global_name()] = part.get_rect()
 	var names := boxes.keys()
@@ -573,15 +607,17 @@ func _test_quiet() -> void:
 	_player.global_position += Vector3(300.0, 60.0, 0.0)
 	_hud._banner.visible = false
 	await _settle(12.0)
-	for part: HudPart in [_hud._vitals, _hud._skills, _hud._weapons, _hud._compass]:
+	for part: HudPart in [_hud._vitals, _hud._skills, _hud._weapons, _hud._minimap]:
 		_expect(not part.visible, "%s leaves a quiet screen" % (part.get_script() as Script).get_global_name())
 	var keys := _hud._weather_keys
 	_expect(keys != null, "the interface knows the developer's line")
+	_hud.set_minimap(HudMinimap.Mode.OFF)
 	_hud._rest_left = 5.0
 	keys.visible = true
 	_hud._process(0.5)
 	_expect(not _hud._compass.visible, "the compass makes room for the developer's line")
 	keys.visible = false
+	_hud.set_minimap(HudMinimap.Mode.TURNING)
 	_combat.damageable.health = 50.0
 	await _settle(1.0)
 	_expect(_hud._vitals.visible, "health stays while it is not full")
@@ -594,7 +630,7 @@ func _test_quiet() -> void:
 	_combat.equip(-1)
 	_hud.does_fade = false
 	await _settle(1.0)
-	_expect(_hud._vitals.visible and _hud._compass.visible, "the parts stay if the player wants them")
+	_expect(_hud._vitals.visible and _hud._minimap.visible, "the parts stay if the player wants them")
 	_hud.does_fade = true
 
 

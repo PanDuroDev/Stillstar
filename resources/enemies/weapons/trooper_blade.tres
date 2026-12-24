@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="EnemyWeapon" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon_attack.gd" id="2_attack"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/trooper_blade.glb" id="3_model"]
+
+[sub_resource type="Resource" id="Chop"]
+script = ExtResource("2_attack")
+id = &"chop"
+clip = &"Sword_Combo"
+start_frame = 2.0
+hold_frame = 8.0
+end_frame = 33.0
+cuts = PackedVector2Array(12, 17)
+warning = 0.7
+parry_time = 0.35
+damage_scale = 0.8
+shape = 0
+reach = 1.1
+from_range = 0.0
+to_range = 1.5
+strike_sound = &"hit_light"
+angle = 150.0
+travel = 0.6
+
+[sub_resource type="Resource" id="Lunge"]
+script = ExtResource("2_attack")
+id = &"lunge"
+clip = &"Sword_Heavy"
+start_frame = 0.0
+hold_frame = 18.0
+end_frame = 78.0
+cuts = PackedVector2Array(23, 29)
+warning = 0.9
+parry_time = 0.35
+damage_scale = 1.2
+shape = 0
+reach = 1.3
+from_range = 0.0
+to_range = 2.0
+strike_sound = &"hit_heavy"
+angle = 150.0
+travel = 0.85
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"trooper_blade"
+display_name = "Fang"
+owner = &"trooper"
+role = &"melee"
+model = ExtResource("3_model")
+hands = 0
+trail_color = Color(1, 0.21, 0.14, 1)
+idle_clip = &"Sword_Idle"
+run_clip = &"Sword_Run"
+reach = 0.8
+edge_from = Vector3(0, 0.12, 0.03)
+edge_to = Vector3(0, 0.78, 0.02)
+attacks = Array[ExtResource("2_attack")]([SubResource("Chop"), SubResource("Lunge")])
+swing_sound = &"swing_light"

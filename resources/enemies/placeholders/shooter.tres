@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/common.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/human.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/ranged.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+
+[sub_resource type="Resource" id="Shot"]
+script = ExtResource("2_attack")
+id = &"shot"
+cooldown = 1.5
+from_range = 4.0
+to_range = 16.0
+shape = 3
+reach = 26.0
+width = 0.35
+warning = 0.9
+active = 0.1
+recovery = 0.6
+parry_time = 0.0
+damage = 8.0
+knockback = 3.0
+shot_speed = 17.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"placeholder_shooter"
+display_name = "Shooter"
+scene_path = "res://scenes/enemies/placeholder_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+health = 110.0
+sight_range = 22.0
+attacks = Array[ExtResource("2_attack")]([SubResource("Shot")])

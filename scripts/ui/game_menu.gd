@@ -27,9 +27,12 @@ var _title := TitlePage.new()
 var _pause := PausePage.new()
 var _controls := ControlsPage.new()
 var _options: SettingsPage
+var _map := MapPage.new()
 var _backdrop := MenuBackdrop.new()
 var _wipe := ScreenWipe.new()
 var _view: MenuView
+## The character looks at the player until an entry is touched, and then at the entries.
+var _is_touched: bool = false
 ## What the character did when the menu stopped her: clip, time, and speed.
 var _held_pose: Array = []
 var _voice := AudioStreamPlayer.new()
@@ -61,17 +64,26 @@ func _ready() -> void:
 	add_page(&"controls", _controls)
 	add_page(&"settings", _options)
 	add_page(&"quit", LeavePage.new())
+	add_page(&"map", _map)
+	_map.travel_wanted.connect(_travel)
 	add_child(_wipe)
 	_voice.bus = &"Interface"
 	add_child(_voice)
 	_options.changed.connect(_on_settings_changed)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	_give_atlas.call_deferred()
 	_is_launched = is_launched(owner)
 	if _is_launched:
 		get_window().min_size = SMALLEST_WINDOW
 		settings.restore()
 		_apply_settings()
 		_open_first.call_deferred()
+
+
+func _give_atlas() -> void:
+	var atlas := WorldAtlas.of(self)
+	if atlas != null:
+		_map.set_atlas(atlas, _player.get_node_or_null(^"Party") as Party)
 
 
 ## The engine's own menu actions leave out these two buttons.
@@ -118,6 +130,11 @@ func open_title() -> void:
 func _open_view(page: MenuPage) -> void:
 	var combat := _player.get_node(^"Combat") as PlayerCombat
 	var can_pose := _player.is_on_floor() and not _player.is_swimming() and not _player.is_crouching() and not (_player.get_node(^"PlayerAnimator") as PlayerAnimator).is_acting()
+	_is_touched = false
+	# Her head is free of the game's view; the animator takes it back when the game goes on.
+	var look := (_player.get_node(^"PlayerAnimator") as PlayerAnimator).look_pose
+	look.head_target = 0.0
+	look.gun_target = 0.0
 	_view = MenuView.new()
 	add_child(_view)
 	_view.aim = page.free_middle()
@@ -212,6 +229,38 @@ func open_pause() -> void:
 	_play(_accept_sound)
 
 
+## The map stops the world like the other pages, so it can be read in peace. It covers the
+## whole screen, and the world behind it is not drawn.
+func open_map() -> void:
+	if is_open() or _wipe.is_busy() or _map.atlas == null:
+		return
+	_stop_world()
+	_show(_map)
+	_play(_accept_sound)
+
+
+## Goes to a place behind the wipe, and gives control back once the ground carries her.
+func _travel(mark: MapMark) -> void:
+	if _wipe.is_busy():
+		return
+	var reason := FastTravel.refusal(_player, _hud.is_fighting())
+	var spot := FastTravel.landing_for(_player, mark, _map.atlas.land.limit.grow(-6.0)) if reason.is_empty() else Vector3.INF
+	if not spot.is_finite():
+		_map.say(reason if not reason.is_empty() else "There is no safe ground")
+		return
+	_play(_accept_sound)
+	await _wipe.close()
+	_leave_page(false)
+	_close_view()
+	_trail.clear()
+	get_tree().paused = false
+	var is_there := await FastTravel.move(_player, spot, FastTravel.view_from(mark, spot))
+	_play_on()
+	await _wipe.open()
+	if is_there:
+		_hud.announce(_tracker._area_at(_player.global_position))
+
+
 func resume() -> void:
 	_leave_page(false)
 	_close_view()
@@ -234,6 +283,7 @@ func _show(page: MenuPage) -> void:
 	_leave_page(_page in _trail)
 	_page = page
 	page.open()
+	get_viewport().disable_3d = page == _map
 
 
 func _leave_page(does_remember: bool) -> void:
@@ -243,6 +293,7 @@ func _leave_page(does_remember: bool) -> void:
 		_save_settings()
 	_page.close(does_remember)
 	_page = null
+	get_viewport().disable_3d = false
 
 
 func _go_back() -> void:
@@ -253,12 +304,22 @@ func _go_back() -> void:
 
 ## One step back from anywhere: to the page before, into the game, or out of it.
 func _step_back() -> void:
-	if not _trail.is_empty():
+	if _page.step_back():
+		_play(_accept_sound)
+	elif not _trail.is_empty():
 		_go_back()
-	elif _page == _pause:
+	elif _page == _pause or _page == _map:
 		resume()
 	elif _page == _title:
 		_on_chosen(&"quit")
+
+
+## The map's own button closes it at once, whatever is open on it.
+func _leave_map() -> void:
+	if _trail.is_empty():
+		resume()
+	else:
+		_go_back()
 
 
 func _save_settings() -> void:
@@ -282,8 +343,11 @@ func _process(delta: float) -> void:
 	_backdrop.focus(1.0 if is_open() else 0.0)
 	if is_open():
 		_backdrop.cut_at(_page.cut())
-		_view.aim = _page.free_middle()
-		_view.softness = _page.blur
+		if _view != null:
+			_view.aim = _page.free_middle()
+			_view.softness = _page.blur
+			var touched := get_viewport().gui_get_focus_owner() if _is_touched else null
+			_view.looks_at = touched.get_global_rect().get_center() if touched != null else Vector2.INF
 	# A click beside the entries must not leave the keys without one.
 	if is_open() and get_viewport().gui_get_focus_owner() == null:
 		_page.take_focus()
@@ -305,11 +369,30 @@ func _input(event: InputEvent) -> void:
 		if is_pause and not get_tree().paused:
 			open_pause()
 			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(&"open_world_map") and not get_tree().paused:
+			open_map()
+			get_viewport().set_input_as_handled()
+		return
+	_is_touched = _is_touched or _is_touch(event)
+	if event.is_action_pressed(&"open_world_map") and _page == _map and not _map.is_typing():
+		get_viewport().set_input_as_handled()
+		if not _wipe.is_busy():
+			_leave_map()
 		return
 	if is_pause or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if not _wipe.is_busy():
 			_step_back()
+
+
+## A key or button, or the pointer on an entry, even on the one that is chosen already.
+func _is_touch(event: InputEvent) -> bool:
+	if _page.arrival < 1.0:
+		return false
+	if event is InputEventMouse:
+		var under := get_viewport().gui_get_hovered_control()
+		return under != null and under.focus_mode != Control.FOCUS_NONE
+	return (event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed()
 
 
 ## Hints name the buttons of whatever was touched last.
@@ -333,6 +416,7 @@ func _watch_device(event: InputEvent) -> void:
 func _on_focus_changed(_control: Control) -> void:
 	# Opening a page also moves the focus; only the player's own moves are heard.
 	if is_open() and _page.arrival >= 1.0:
+		_is_touched = true
 		_play(_move_sound)
 
 

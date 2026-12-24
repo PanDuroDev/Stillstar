@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EnemyWeapon" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon_attack.gd" id="2_attack"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/rook_mace.glb" id="3_model"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/rook_shield.glb" id="4_left"]
+
+[sub_resource type="Resource" id="Knell"]
+script = ExtResource("2_attack")
+id = &"knell"
+clip = &"arms/Shield_Swing"
+start_frame = 0.0
+hold_frame = 18.0
+end_frame = 80.0
+cuts = PackedVector2Array(23, 29)
+warning = 1.0
+parry_time = 0.4
+damage_scale = 1.3
+shape = 0
+reach = 1.2
+from_range = 0.0
+to_range = 1.9
+strike_sound = &"hit_heavy"
+angle = 150.0
+travel = 0.85
+
+[sub_resource type="Resource" id="Gate"]
+script = ExtResource("2_attack")
+id = &"gate"
+clip = &"arms/Shield_Bash"
+start_frame = 0.0
+hold_frame = 6.0
+end_frame = 60.0
+cuts = PackedVector2Array(9, 16)
+warning = 0.9
+parry_time = 0.3
+damage_scale = 0.9
+shape = 1
+reach = 0.75
+from_range = 0.0
+to_range = 1.8
+strike_sound = &"slam"
+width = 1.0
+travel = 1.25
+is_left = true
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"rook_mace"
+display_name = "Knell and Bulwark"
+owner = &"rook"
+role = &"heavy"
+model = ExtResource("3_model")
+left_model = ExtResource("4_left")
+hands = 3
+trail_color = Color(1, 0.52, 0.13, 1)
+idle_clip = &"arms/Shield_Idle"
+run_clip = &"arms/Shield_Run"
+reach = 0.72
+edge_from = Vector3(0, 0.35, 0.13)
+edge_to = Vector3(0, 0.6, 0.15)
+attacks = Array[ExtResource("2_attack")]([SubResource("Knell"), SubResource("Gate")])
+swing_sound = &"swing_heavy"

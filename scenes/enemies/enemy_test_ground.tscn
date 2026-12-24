@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_test_ground.gd" id="1_ground"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="3_data"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_camp.gd" id="4_camp"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/sovra.tres" id="d_sovra"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/vesk.tres" id="d_vesk"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/noct.tres" id="d_noct"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/rook.tres" id="d_rook"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/thorn.tres" id="d_thorn"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/cinder.tres" id="d_cinder"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/mirage.tres" id="d_mirage"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/wisp.tres" id="d_wisp"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_blade.tres" id="d_trooper"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_glaive.tres" id="d_trooper_glaive"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_rifle.tres" id="d_trooper_rifle"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/grunt.tres" id="d_grunt"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/hound.tres" id="d_hound"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/shooter.tres" id="d_shooter"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/brute.tres" id="d_brute"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/mender.tres" id="d_mender"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/flyer.tres" id="d_flyer"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/warden.tres" id="d_warden"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_squad.tres" id="c_trooper_squad"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/vesk_squad.tres" id="c_vesk_squad"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/sovra_guard.tres" id="c_sovra_guard"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyLook"]
+sky_horizon_color = Color(0.72, 0.8, 0.88, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.88, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyLook")
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Floor"]
+albedo_color = Color(0.5, 0.56, 0.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="Stone"]
+albedo_color = Color(0.7, 0.7, 0.72, 1)
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(160, 1, 160)
+
+[sub_resource type="BoxMesh" id="GroundMesh"]
+material = SubResource("Floor")
+size = Vector3(160, 1, 160)
+
+[sub_resource type="BoxShape3D" id="SlopeShape"]
+size = Vector3(14, 1, 24)
+
+[sub_resource type="BoxMesh" id="SlopeMesh"]
+material = SubResource("Stone")
+size = Vector3(14, 1, 24)
+
+[sub_resource type="BoxShape3D" id="LongWallShape"]
+size = Vector3(12, 3, 0.6)
+
+[sub_resource type="BoxMesh" id="LongWallMesh"]
+material = SubResource("Stone")
+size = Vector3(12, 3, 0.6)
+
+[sub_resource type="BoxShape3D" id="ShortWallShape"]
+size = Vector3(0.6, 3, 6)
+
+[sub_resource type="BoxMesh" id="ShortWallMesh"]
+material = SubResource("Stone")
+size = Vector3(0.6, 3, 6)
+
+[sub_resource type="BoxShape3D" id="PillarShape"]
+size = Vector3(2, 5, 2)
+
+[sub_resource type="BoxMesh" id="PillarMesh"]
+material = SubResource("Stone")
+size = Vector3(2, 5, 2)
+
+[node name="EnemyTestGround" type="Node3D"]
+script = ExtResource("1_ground")
+row_length = 11
+rows = Array[ExtResource("3_data")]([ExtResource("d_sovra"), ExtResource("d_vesk"), ExtResource("d_noct"), ExtResource("d_rook"), ExtResource("d_thorn"), ExtResource("d_cinder"), ExtResource("d_mirage"), ExtResource("d_wisp"), ExtResource("d_trooper"), ExtResource("d_trooper_glaive"), ExtResource("d_trooper_rifle"), ExtResource("d_grunt"), ExtResource("d_hound"), ExtResource("d_shooter"), ExtResource("d_brute"), ExtResource("d_mender"), ExtResource("d_flyer"), ExtResource("d_warden")])
+fights = Array[ExtResource("4_camp")]([ExtResource("c_trooper_squad"), ExtResource("c_vesk_squad"), ExtResource("c_sovra_guard")])
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.40558, 0.40558, 0, 0.707107, 0.707107, -0.573576, -0.579228, 0.579228, 0, 20, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.0, -0.0, 0, 0.0, 1.0, 0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("GroundShape")
+
+[node name="Look" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GroundMesh")
+
+[node name="Slope" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.95534, 0.29552, 0, -0.29552, 0.95534, 34, 2.2, -10)
+
+[node name="Shape" type="CollisionShape3D" parent="Slope"]
+shape = SubResource("SlopeShape")
+
+[node name="Look" type="MeshInstance3D" parent="Slope"]
+mesh = SubResource("SlopeMesh")
+
+[node name="LongWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.0, -0.0, 0, 0.0, 1.0, -20, 1.5, -14)
+
+[node name="Shape" type="CollisionShape3D" parent="LongWall"]
+shape = SubResource("LongWallShape")
+
+[node name="Look" type="MeshInstance3D" parent="LongWall"]
+mesh = SubResource("LongWallMesh")
+
+[node name="ShortWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.0, -0.0, 0, 0.0, 1.0, -26, 1.5, -11)
+
+[node name="Shape" type="CollisionShape3D" parent="ShortWall"]
+shape = SubResource("ShortWallShape")
+
+[node name="Look" type="MeshInstance3D" parent="ShortWall"]
+mesh = SubResource("ShortWallMesh")
+
+[node name="Pillar" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1.0, -0.0, 0, 0.0, 1.0, 12, 2.5, -6)
+
+[node name="Shape" type="CollisionShape3D" parent="Pillar"]
+shape = SubResource("PillarShape")
+
+[node name="Look" type="MeshInstance3D" parent="Pillar"]
+mesh = SubResource("PillarMesh")
+
+[node name="PlayerSpawnPoint" type="Marker3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+terrain_path = NodePath("")
