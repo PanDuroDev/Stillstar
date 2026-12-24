@@ -8,7 +8,7 @@ from core import bump, mix, smooth, unit
 from paint import rgb, tint
 
 
-def finish(path, title, fig, face, hair, wardrobe, sheets, looks):
+def finish(path, title, fig, face, hair, wardrobe, sheets, looks, stance=None):
     """Moves head and hair to their place and writes everything. sheets: face, hair, outfit."""
     for p in face.parts + hair.parts:
         p.p = fig.head_point(p.p)
@@ -31,6 +31,8 @@ def finish(path, title, fig, face, hair, wardrobe, sheets, looks):
         a, b = fig.places["J_Bip_%s_UpperArm" % side], fig.places["J_Bip_%s_LowerArm" % side]
         guards.append(["J_Bip_%s_UpperArm" % side, a.tolist(), b.tolist(), 0.052 * wide])
     details = dict(title=title, hand_scale=fig.hand, leg_scale=fig.leg, springs=hair.springs + wardrobe.springs, guards=guards, materials=looks)
+    if stance:
+        details["stance"] = stance
     if wardrobe.coat:
         details["coat"] = wardrobe.coat
     core.write(path, bones, {"Body": wardrobe.parts, "Face": face.parts, "Hair": hair.parts}, details)
@@ -136,3 +138,18 @@ def box_prop(w, center, size, turn, area, bone, round_=0.18, cells=4):
     for q, s in zip(parts, start):
         q.h = normals[s:s + len(q.p)]
     return parts
+
+
+LIME = "b8ff3c"  # The heroine's trim: everyone of her world wears a little of it.
+
+
+def crease(points, color, width=5.0):
+    """A painted fold: a stroke that swells and runs out."""
+    return seam(points, color, [0.6, width, width * 0.7, 0.4])
+
+
+def edging(w, place, turn, heights, weigh, area, out, width=0.012, thick=0.010):
+    """A clean piped edge that hides where a garment's front ends."""
+    hs = np.asarray(heights, float)
+    at = lambda t, h, o: place(t, h, o + out(t, h))  # noqa: E731
+    return w.strap([(turn, h) for h in hs], width, area, out=-0.005, thick=thick, count=len(hs) * 2, place=at, weigh=weigh)

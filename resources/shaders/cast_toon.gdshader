@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
 // Metres that the point moves out before it looks up shadows: hair then casts no noise on the face.
-uniform float shadow_push = 0.012;
+uniform float shadow_push = 0.03;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 shade_color : source_color = vec3(0.72, 0.68, 0.86);
 /// Colour of the border between light and shade.
@@ -39,7 +39,7 @@ void fragment() {
 void light() {
 	float turned = dot(NORMAL, LIGHT) + (marks.r - 0.5) * 2.0;
 	// Cast shadows fade out towards the border, where the shadow map would only draw noise.
-	float lit = smoothstep(-softness, softness, turned) * mix(1.0, ATTENUATION, smoothstep(0.05, 0.3, turned));
+	float lit = smoothstep(-softness, softness, turned) * mix(1.0, smoothstep(0.42, 0.58, ATTENUATION), smoothstep(0.05, 0.2, turned));
 	if (LIGHT_IS_DIRECTIONAL) {
 		float gray = dot(ALBEDO, vec3(0.3, 0.55, 0.15));
 		vec3 rich = max(mix(vec3(gray), ALBEDO, 1.0 + shade_richness), vec3(0.0)) / max(ALBEDO, vec3(0.004));

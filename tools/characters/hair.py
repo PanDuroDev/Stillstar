@@ -10,7 +10,10 @@ from paint import rgb, tint
 SURFACE = "Hair"
 LENGTH = 1.0  # Metres of hair that one texture height shows.
 STRIPS = 7
-RIDGE = np.array([(-1.0, 0.0), (-0.60, 0.70), (0.0, 1.0), (0.60, 0.70), (1.0, 0.0), (0.45, -0.45), (-0.45, -0.45)])
+# Five points above and four below; both edges are double, so that no triangle runs from the
+# outer paint across the sheet to the paint of the underside.
+RIDGE = np.array([(-1.0, 0.0), (-0.60, 0.70), (0.0, 1.0), (0.60, 0.70), (1.0, 0.0), (1.0, 0.0), (0.45, -0.45), (-0.45, -0.45), (-1.0, 0.0)])
+UNDER = np.arange(9) >= 5
 FLAT = np.array([(-1.0, 0.0), (-0.5, 0.62), (0.0, 0.80), (0.5, 0.62), (1.0, 0.0), (0.0, -0.30)])
 
 
@@ -61,10 +64,10 @@ class Hair:
             if "ring" in look:
                 r0, high = look["ring"], look.get("ring_height", 0.016)
                 shine = rgb(look["shine"])
-                a.paint(lambda x, y: 0.42 * np.exp(-(((-y - r0) / (high * 2.6)) ** 2)), mix(light, shine, 0.35))
+                a.paint(lambda x, y: 0.55 * np.exp(-(((-y - r0) / (high * 2.6)) ** 2)), mix(light, shine, 0.35))
                 bow = lambda x: r0 + high * 0.9 * (2 * x - 1) ** 2  # noqa: E731
-                reach = lambda x: high * 0.62 * np.sqrt(np.clip(1 - ((x - 0.5) / 0.44) ** 2, 0, 1))  # noqa: E731
-                a.paint(lambda x, y: 0.85 * (np.abs(-y - bow(x)) < reach(x)), shine)
+                reach = lambda x: high * (0.40 + 0.16 * np.sin(x * 11 + k * 2.1)) * np.sqrt(np.clip(1 - ((x - 0.5) / 0.44) ** 2, 0, 1))  # noqa: E731
+                a.paint(lambda x, y: 0.72 * (np.abs(-y - bow(x)) < reach(x)), shine)
             self.strips.append(a)
         rest = self.sheet.area(STRIPS * wide, 0, size - STRIPS * wide, size, (0, -LENGTH, 1, 0))
         inner = rgb(look.get("inner", tint(dark, "000000", 0.12)))
@@ -111,6 +114,63 @@ class Hair:
                 points.append(here)
         return np.array(points)
 
+    # Hair that grows from one whorl.
+
+    def dome(self, d, lift):
+        """A point of the hair's own smooth shell in direction d: a superellipsoid around the
+        skull that runs on as a tube below its widest line, fuller at the back."""
+        d = unit(np.asarray(d, float))
+        n = 2.3
+        high = np.where(d[..., 1] > 0, 0.101, 0.30)
+        q = np.stack((d[..., 0] / 0.0868, d[..., 1] / high, d[..., 2] / 0.0935), -1)
+        r = (np.abs(q) ** n).sum(-1) ** (-1 / n)
+        p = np.array([0, 0.135, -0.016]) + d * r[..., None]
+        normal = unit(np.sign(q) * np.abs(q) ** (n - 1) / np.stack((np.full(high.shape, 0.0868), high, np.full(high.shape, 0.0935)), -1))
+        full = self.look.get("volume", 0.008) * (1 - 0.70 * smooth(0.25, 0.85, d[..., 2])) + self.look.get("back", 0.014) * smooth(-0.1, 0.9, -0.75 * d[..., 2] + 0.45 * d[..., 1])
+        return p + normal * (np.asarray(lift, float) + full)[..., None]
+
+    def comb(self, to, height, end, lift=0.010, bow=0.0, start=0.06, flare=0.06, flick=0.0, sway=0.0, rise=0.0):
+        """Key points of a lock from the whorl. to, height: the direction where it leaves the head,
+        in degrees around (0 front, 90 left) and up; end: the height of its tip over the chin;
+        bow: degrees that the way over the head swings sideways; flick: turns the tip out, or in
+        if negative; rise: more lift in the middle of the way."""
+        pole = unit(np.array(self.look.get("whorl", (0.16, 0.86, -0.46)), float))
+        a, e = math.radians(to), math.radians(height)
+        goal = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)])
+        whole = math.acos(np.clip(pole @ goal, -1, 1))
+        side = unit(np.cross(pole, goal))
+        t = np.linspace(start, 1, 12)
+        d = (np.sin((1 - t) * whole)[:, None] * pole + np.sin(t * whole)[:, None] * goal) / math.sin(whole)
+        d = unit(d + side * (math.radians(bow) * np.sin(np.pi * t) * (1 - 0.35 * t))[:, None])
+        p = self.dome(d, lift * smooth(0.0, 0.30, t) * (0.65 + 0.35 * t) + rise * np.sin(np.pi * t))
+        points = list(p)
+        rest = p[-1][1] - end
+        if rest > 0.004:
+            way = unit(p[-1] - p[-2])
+            out = unit(p[-1] * np.array([1, 0, 1]) - np.array([0, 0, -0.016]))
+            across = np.array([out[2], 0, -out[0]])
+            here, steps = p[-1], 9
+            for k in range(steps):
+                u = (k + 1) / steps
+                want = np.array([0, -1.0, 0]) + out * (flare * (1 - u) + flick * smooth(0.45, 1.0, u)) + across * sway * math.sin(u * math.pi * 1.3)
+                way = unit(mix(way, unit(want), 0.16 + 0.50 * u))
+                here = here + way * rest * 1.06 / steps
+                points.append(here)
+        return np.array(points)
+
+    def strand(self, points, width, thick=None, strip=0, tip=False, **kind):
+        """A solid lock whose light lies level around the head, whatever the lock's length."""
+        q = spline(np.asarray(points, float), 60)
+        run = np.concatenate(([0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))))
+        ring = self.look.get("ring", 0.09)
+        level = self.look.get("ring_level", 0.196)
+        below = np.nonzero(q[:, 1] < level)[0]
+        offset = ring - run[below[0]] if len(below) else 0.0
+        if tip:
+            offset = self.look["tip_at"][0] + 0.052 - run[-1]
+        taper = [(0, 0.34), (0.10, 0.66), (0.30, 0.96), (0.55, 1.0), (0.74, 0.88), (0.88, 0.58), (0.96, 0.27), (1, 0.03)]
+        return self.lock(points, width, max(0.0062, width * 0.28) if thick is None else thick, strip=strip, offset=offset, **{"taper": taper, **kind})
+
     # Shapes.
 
     def lock(self, points, width, thick=None, strip=None, chain=None, taper=None, shape=RIDGE, ring=True, offset=0.0,
@@ -125,7 +185,7 @@ class Hair:
         thick = width * 0.30 if thick is None else thick
         taper = taper or [(0, 0.55), (0.18, 0.95), (0.45, 1.0), (0.75, 0.72), (0.92, 0.32), (1, blunt)]
         w = Curve(taper)(s) * width * 0.5
-        h = Curve([(0, 0.6), (0.3, 1.0), (0.7, 0.85), (1, max(blunt, 0.02))])(s) * thick
+        h = Curve([(0, 0.6), (0.3, 1.0), (0.7, 0.92), (0.92, 0.62), (1, max(blunt, 0.04))])(s) * thick
         way = unit(np.gradient(p, axis=0))
         middle = np.array([0, 0.110, -0.016]) if out_from is None else np.asarray(out_from, float)
         out = p - middle
@@ -140,6 +200,8 @@ class Hair:
         rows = p[:, None] + side[:, None] * shape[None, :, 0, None] * w[:, None, None] + out[:, None] * shape[None, :, 1, None] * h[:, None, None]
         q = rows.reshape(-1, 3)
         faces = grid_faces(count, m, True)
+        mixed = np.ptp(((faces % m) >= 5).astype(int), axis=1) if shape is RIDGE else np.zeros(len(faces), bool)
+        faces = faces[~mixed.astype(bool)]
         # Outward faces.
         a = q[faces[:, 0]]
         n = np.cross(q[faces[:, 1]] - a, q[faces[:, 2]] - a)
@@ -148,12 +210,13 @@ class Hair:
             faces = faces[:, ::-1]
         run = np.concatenate(([0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1)))) + offset
         k = int(self.random.integers(STRIPS)) if strip is None else strip % STRIPS
-        across = np.tile((shape[:, 0] + 1) / 2, count)
+        across = np.tile(0.07 + 0.86 * (shape[:, 0] + 1) / 2, count)
         depth = np.repeat(run, m)
         if not ring:
             depth = np.maximum(depth, self.look.get("ring", 0) + self.look.get("ring_height", 0.02) * 1.8 + 0.004)
+        depth = np.clip(depth, 0.004, LENGTH - 0.004)
         uv = self.strips[k].uv(across, -depth)
-        below = np.tile(shape[:, 1] < 0, count)
+        below = np.tile(UNDER if shape is RIDGE else shape[:, 1] < 0, count)
         inner = self.under.uv(across, -depth)
         uv[below] = inner[below]
         if inner_strip:
@@ -165,7 +228,7 @@ class Hair:
         ball = unit(q - np.array([0, 0.10, -0.014]))
         level = unit((q - middle) * np.array([1, 0.25, 1]))
         ball = unit(mix(ball, level, smooth(0.10, 0.0, q[:, 1])[:, None]))
-        part.n = unit(mix(part.n, ball, np.where(below, 0.0, 0.52)[:, None]))
+        part.n = unit(mix(part.n, ball, np.where(below, 0.0, 0.68)[:, None]))
         part.tone[below] = 0.12
         self.parts.append(part)
         return part

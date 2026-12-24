@@ -135,7 +135,10 @@ func _build_one(name: String) -> Error:
 	player.name = "AnimationPlayer"
 	root.add_child(player)
 	player.owner = root
-	player.add_animation_library(&"", _cast_motion(skeleton, data["leg_scale"]))
+	var library := _cast_motion(skeleton, data["leg_scale"])
+	if data.has("stance"):
+		library.add_animation(&"Stance", _stance(skeleton, data["stance"]))
+	player.add_animation_library(&"", library)
 	var life := (load("res://scripts/characters/face_life.gd") as GDScript).new() as Node
 	life.name = "FaceLife"
 	root.add_child(life)
@@ -365,6 +368,90 @@ func _cast_animation(
 		for bone: int in tracks:
 			result.rotation_track_insert_key(tracks[bone], time, _local_rotation(skeleton, pose, bone))
 	return result
+
+
+## The character's own way to stand, from turns in degrees around her axes in the T-pose. The feet
+## are planted, and she breathes.
+func _stance(skeleton: Skeleton3D, stance: Dictionary) -> Animation:
+	var result := Animation.new()
+	result.length = 4.0
+	result.loop_mode = Animation.LOOP_LINEAR
+	var twists := _twist_list(skeleton)
+	var hips := skeleton.find_bone("J_Bip_C_Hips")
+	var tracks := {}
+	for bone in range(skeleton.get_bone_count()):
+		var name := skeleton.get_bone_name(bone)
+		if name.begins_with("J_Bip") or name.begins_with("J_Aim") or name.begins_with("J_Roll") or name == "Weapon":
+			tracks[bone] = result.add_track(Animation.TYPE_ROTATION_3D)
+			result.track_set_path(tracks[bone], "Skeleton3D:" + name)
+	var hips_track := result.add_track(Animation.TYPE_POSITION_3D)
+	result.track_set_path(hips_track, "Skeleton3D:J_Bip_C_Hips")
+	var turns: Dictionary = stance["turns"]
+	for step in range(25):
+		var time := result.length * step / 24.0
+		var breath := sin(TAU * time / result.length)
+		var pose: Array[Transform3D] = []
+		for bone in range(skeleton.get_bone_count()):
+			var name := skeleton.get_bone_name(bone)
+			var parent := skeleton.get_bone_parent(bone)
+			var transform := (pose[parent] if parent >= 0 else Transform3D.IDENTITY) * skeleton.get_bone_rest(bone)
+			var turn := Vector3.ZERO
+			if turns.has(name):
+				turn = _vector(turns[name])
+			if name == "J_Bip_C_Chest":
+				turn.x -= breath * 1.1
+			elif name == "J_Bip_C_Neck":
+				turn.x += breath * 0.8
+			elif name.ends_with("UpperArm"):
+				turn.z += breath * (0.8 if name.contains("_L_") else -0.8)
+			var rest := _rest_turn(skeleton, bone)
+			var above := _rest_turn(skeleton, parent) if parent >= 0 else Quaternion.IDENTITY
+			var moved := Quaternion.from_euler(turn * PI / 180.0)
+			var parent_turn := (pose[parent].basis.get_rotation_quaternion() * above.inverse()) if parent >= 0 else Quaternion.IDENTITY
+			transform.basis = Basis(parent_turn * moved * rest)
+			if bone == hips:
+				transform.origin += _vector(stance["hips"]) + Vector3(0.0, breath * 0.0012, 0.0)
+				result.position_track_insert_key(hips_track, time, transform.origin)
+			pose.append(transform)
+		for side: String in ["L", "R"]:
+			_plant(skeleton, pose, side, stance["feet"][side])
+		for item in twists:
+			_apply_constraint(item, skeleton, pose)
+		for bone: int in tracks:
+			result.rotation_track_insert_key(tracks[bone], time, _local_rotation(skeleton, pose, bone))
+	return result
+
+
+## Bends one leg so that its foot stands flat at foot = [x, z, yaw in degrees, heel lift].
+func _plant(skeleton: Skeleton3D, pose: Array[Transform3D], side: String, foot: Array) -> void:
+	var upper := skeleton.find_bone("J_Bip_%s_UpperLeg" % side)
+	var lower := skeleton.find_bone("J_Bip_%s_LowerLeg" % side)
+	var ankle := skeleton.find_bone("J_Bip_%s_Foot" % side)
+	var yaw := Quaternion(Vector3.UP, deg_to_rad(foot[2]))
+	var rest_upper := skeleton.get_bone_global_rest(upper).origin
+	var rest_lower := skeleton.get_bone_global_rest(lower).origin
+	var rest_ankle := skeleton.get_bone_global_rest(ankle).origin
+	var goal := Vector3(foot[0], rest_ankle.y + float(foot[3]), foot[1])
+	var from := pose[upper].origin
+	var a := rest_upper.distance_to(rest_lower)
+	var b := rest_lower.distance_to(rest_ankle)
+	var distance := clampf(from.distance_to(goal), 0.1, a + b - 0.001)
+	var axis := (goal - from).normalized()
+	var along := (a * a - b * b + distance * distance) / (2.0 * distance)
+	var bend := (yaw * Vector3.BACK).slide(axis).normalized()
+	var knee := from + axis * along + bend * sqrt(maxf(a * a - along * along, 0.0))
+	var end := from + axis * distance
+	var turn_a := Quaternion((yaw * (rest_lower - rest_upper)).normalized(), (knee - from).normalized()) * yaw
+	var turn_b := Quaternion((yaw * (rest_ankle - rest_lower)).normalized(), (end - knee).normalized()) * yaw
+	pose[upper].basis = Basis(turn_a * _rest_turn(skeleton, upper))
+	pose[lower] = Transform3D(Basis(turn_b * _rest_turn(skeleton, lower)), knee)
+	var pitch := Quaternion(yaw * Vector3.RIGHT, asin(clampf(float(foot[3]) / 0.13, 0.0, 0.9)))
+	pose[ankle] = Transform3D(Basis(pitch * yaw * _rest_turn(skeleton, ankle)), end)
+	for bone in range(ankle + 1, skeleton.get_bone_count()):
+		var parent := skeleton.get_bone_parent(bone)
+		if parent == ankle:
+			pose[bone] = pose[parent] * skeleton.get_bone_rest(bone)
+			pose[bone].basis = Basis(yaw * _rest_turn(skeleton, bone))
 
 
 func _rest_turn(skeleton: Skeleton3D, bone: int) -> Quaternion:

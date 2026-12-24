@@ -25,10 +25,10 @@ WOMAN = [
     (0.1020, 0.000, 0.0843, 0.0722, -0.1050, 2.3),
     (0.0750, 0.000, 0.0795, 0.0700, -0.0940, 2.55),
     (0.0530, 0.003, 0.0728, 0.0712, -0.0820, 2.7),
-    (0.0330, 0.008, 0.0632, 0.0712, -0.0720, 2.55),
-    (0.0150, 0.014, 0.0515, 0.0678, -0.0630, 2.3),
-    (0.0020, 0.022, 0.0430, 0.0600, -0.0550, 2.05),
-    (0.0012, 0.021, 0.0385, 0.0430, -0.0530, 1.95),
+    (0.0330, 0.008, 0.0632, 0.0722, -0.0720, 2.55),
+    (0.0150, 0.014, 0.0515, 0.0700, -0.0630, 2.3),
+    (0.0020, 0.022, 0.0430, 0.0632, -0.0550, 2.05),
+    (0.0012, 0.021, 0.0385, 0.0460, -0.0530, 1.95),
     (-0.0010, 0.012, 0.0325, 0.0140, -0.0530, 2.0),
     (-0.0350, 0.000, 0.0310, 0.0100, -0.0560, 2.0),
     (-0.0750, 0.000, 0.0335, 0.0080, -0.0620, 2.0),
@@ -55,9 +55,9 @@ MIDDLE = -0.010  # The widest place of the head, from front to back.
 # Eye outline in the front view, from the inner corner along the upper lid and back below.
 EYES = {
     "soft": dict(
-        upper=[(0.0198, 0.0860), (0.0213, 0.0942), (0.0284, 0.1038), (0.0394, 0.1078), (0.0512, 0.1060), (0.0604, 0.0998), (0.0643, 0.0925)],
+        upper=[(0.0198, 0.0860), (0.0213, 0.0938), (0.0284, 0.1024), (0.0394, 0.1058), (0.0512, 0.1046), (0.0604, 0.0996), (0.0643, 0.0933)],
         lower=[(0.0643, 0.0925), (0.0609, 0.0828), (0.0523, 0.0762), (0.0410, 0.0742), (0.0302, 0.0760), (0.0230, 0.0810), (0.0198, 0.0860)],
-        iris=(0.0415, 0.0918, 0.0142, 0.0180), wing=(0.0058, 0.0024), lash=0.0050),
+        iris=(0.0415, 0.0918, 0.0142, 0.0180), wing=(0.0070, 0.0036), lash=0.0062),
     "sharp": dict(
         upper=[(0.0192, 0.0835), (0.0222, 0.0918), (0.0302, 0.0990), (0.0410, 0.1028), (0.0528, 0.1022), (0.0625, 0.0985), (0.0673, 0.0935)],
         lower=[(0.0673, 0.0935), (0.0630, 0.0850), (0.0539, 0.0788), (0.0426, 0.0762), (0.0313, 0.0770), (0.0230, 0.0804), (0.0192, 0.0835)],
@@ -75,8 +75,8 @@ EYES = {
 STYLE = dict(
     rows=WOMAN, eyes="soft", eye_shift=(0.0, 0.0), eye_size=(1.0, 1.0), eye_tilt=0.0,
     nose=1.0, nose_width=1.0, nose_drop=0.0, lips=1.0, chin=1.0, cheek=1.0, width=1.0, jaw=1.0,
-    skin="ffe3d6", blush="f79a90", iris=("2b1a4a", "7a4fd0", "d7b8ff"), lash="2a1c28", brow="3a2b40",
-    brow_line=[(0.0175, 0.1212), (0.0315, 0.1258), (0.0475, 0.1266), (0.0640, 0.1196)], brow_width=(0.0022, 0.0042, 0.0036, 0.0008),
+    smirk=0.0, brow_raise=0.0, skin="ffe3d6", blush="f79a90", iris=("2b1a4a", "7a4fd0", "d7b8ff"), lash="2a1c28", brow="3a2b40",
+    brow_line=[(0.0175, 0.1212), (0.0315, 0.1258), (0.0475, 0.1266), (0.0640, 0.1196)], brow_width=(0.0030, 0.0052, 0.0044, 0.0008),
     mouth=0.0120, mouth_y=0.0288, smile=0.0010, lip="d98176", pupil="round", scalp="444444", neck=0.0,
 )
 
@@ -113,7 +113,7 @@ class Face:
         s = self.s
         x = np.abs(x)
         (ex, ey) = self.eye["center"]
-        out = -0.0026 * bump(x, ex - 0.004, 0.022) * bump(y, ey + 0.004, 0.017)
+        out = -0.0014 * bump(x, ex - 0.004, 0.022) * bump(y, ey + 0.004, 0.017)
         out += -0.0008 * bump(x, 0.0, 0.012) * bump(y, 0.096, 0.014)
         out += 0.0012 * bump(x, 0.030, 0.026) * bump(y, 0.126, 0.012)
         out += 0.0016 * s["cheek"] * bump(x, 0.046, 0.020) * bump(y, 0.066, 0.017)
@@ -229,14 +229,16 @@ class Face:
         coarse = [(a, d) for d in np.concatenate((np.arange(0, 9.6, 0.5), np.arange(9.6, 11.3, 0.25), np.arange(11.5, self.last + 0.01, 0.5)))
                   for a in np.radians(np.concatenate((np.arange(0, 80, 9), np.arange(80, 181, 12.5)))) if d > 0 or a == 0]
         # The jaw's edge is a silhouette from every side.
-        coarse += [(a, d) for d in (9.35, 9.6, 9.8, 10.0, 10.2, 10.45, 10.7) for a in np.radians(np.arange(0, 100, 4.5))]
+        jaw = [(a, d) for d in (9.25, 9.6, 9.95, 10.3, 10.7, 11.2) for a in np.radians(np.arange(0, 101, 5.0))]
+        coarse = [(a, d) for a, d in coarse if not (d > 9.0 and d < 11.4 and a <= math.radians(104))]
         coarse = np.array(sorted(set((round(a, 5), round(d, 4)) for a, d in coarse)))
         gap = np.linalg.norm(flat(coarse[:, 0], coarse[:, 1])[:, None] - taken[None], axis=-1).min(1)
         edge = (coarse[:, 0] == 0) | (coarse[:, 0] > 3.14) | (coarse[:, 1] == self.last)
         # Coarse points that would lie on one another give way to the first of them.
         near = np.linalg.norm(flat(coarse[:, 0], coarse[:, 1])[:, None] - flat(coarse[:, 0], coarse[:, 1])[None], axis=-1)
         gap = np.where((np.tril(near < 0.0022, -1)).any(1) & ~edge, 0.0, gap)
-        points = np.vstack((fine, coarse[gap > np.where(edge, 0.0015, np.where(np.abs(coarse[:, 1] - 10.0) < 0.75, 0.0022, 0.0052))]))
+        fine = fine[fine[:, 1] < 9.05]
+        points = np.vstack((fine, jaw, coarse[gap > np.where(edge, 0.0015, np.where(np.abs(coarse[:, 1] - 10.0) < 0.75, 0.0022, 0.0052))]))
         p = self.base(points[:, 0], points[:, 1])
         near = np.linalg.norm(p[:, None, :2] - rings[1][None], axis=-1).min(1)
         near2 = np.linalg.norm(p[:, None, :2] - rings[2][None], axis=-1).min(1)
@@ -303,7 +305,7 @@ class Face:
         w["J_Bip_C_Neck"] = (1 - w["J_Bip_C_Head"]) * (1 - low)
         w["J_Bip_C_UpperChest"] = (1 - w["J_Bip_C_Head"]) * low
         part = Part(p, faces, uv, w, SURFACE, normals, true, tone)
-        part.line[:] = np.where((angle < 1.2) & (down > 3) & (down < 9.3), 0.85, 1.0) * mix(1.0, 0.45, smooth(9.2, 9.9, down) * (angle < 1.5))
+        part.line[:] = np.where((angle < 1.2) & (down > 3) & (down < 9.3), 0.85, 1.0) * mix(1.0, 0.10, smooth(9.95, 10.5, down) * smooth(12.6, 11.8, down))
         shut = np.zeros_like(p)
         face_part = (angle < 1.35) & (down < 9)
         dy = np.where(face_part, self.closing(p[:, 0], p[:, 1]), 0.0)
@@ -320,7 +322,7 @@ class Face:
         edge = self.on(ring[:, 0], ring[:, 1], -0.0004)
         deep = edge.copy()
         deep[:, :2] += unit(ring - middle) * 0.0012
-        deep[:, 2] -= 0.0062
+        deep[:, 2] -= 0.0044
         p = np.vstack((edge, deep))
         k = np.arange(2 * n) % n
         uv = np.where(((k < len(self.eye["upper"])) & (k > 4))[:, None], self.flat_uv("lash"), self.flat_uv("lid"))
@@ -404,7 +406,12 @@ class Face:
         slope = -0.42
         plate = middle[2] + slope * (x - cx)
         out = skin.copy()
-        out[..., 2] = mix(skin[..., 2], plate, 0.55) - 0.0066
+        out[..., 2] = mix(skin[..., 2], plate, 0.48) - 0.0042
+        # The plate sinks away under the skin outside the lids, most at the outer corner.
+        up, low = self.lid(x)
+        first, last = eye["upper"][0, 0], eye["upper"][-1, 0]
+        beyond = np.maximum.reduce([y - up, low - y, first - x, x - last, 0 * x])
+        out[..., 2] -= 1.6 * beyond + 0.0022 * smooth(last - 0.008, last, x)
         return out
 
     def lashes(self):
@@ -453,7 +460,7 @@ class Face:
         lower = eye["lower"][:10]
         way = unit(np.gradient(lower, axis=0))
         down = np.stack((-way[:, 1], way[:, 0]), -1)
-        thick = 0.0013 * Curve([(0, 1.0), (0.35, 0.75), (1.0, 0.12)])(np.linspace(0, 1, 10))
+        thick = 0.0019 * Curve([(0, 1.0), (0.35, 0.75), (1.0, 0.12)])(np.linspace(0, 1, 10))
         far = lower + down * thick[:, None]
         rows = [self.on(lower[:, 0], lower[:, 1], -0.002), self.on(lower[:, 0], lower[:, 1], 0.0006), self.on(far[:, 0], far[:, 1], 0.0005)]
         self.strip(rows, self.flat_uv("lash_low"), glow=0.3)
@@ -467,8 +474,10 @@ class Face:
         out = np.stack((-way[:, 1], way[:, 0]), -1)
         top, low = line + out * wide[:, None] * 0.5, line - out * wide[:, None] * 0.5
         rows = [self.on(top[:, 0], top[:, 1], 0.0012), self.on(line[:, 0], line[:, 1], 0.0017), self.on(low[:, 0], low[:, 1], 0.0012)]
-        for part in self.strip(rows, self.flat_uv("brow"), glow=0.25):
+        for part, side in zip(self.strip(rows, self.flat_uv("brow"), glow=0.25), (1, -1)):
             x = np.abs(part.p[:, 0])
+            if side > 0:
+                part.p[:, 1] += s["brow_raise"] * smooth(0.012, 0.045, x)
             near = smooth(0.055, 0.020, x)
             part.shapes["Angry"] = np.stack((0 * x, -0.0072 * near + 0.0012 * (1 - near), 0.0010 * near), -1)
             part.shapes["Smile"] = np.stack((0 * x, 0.0024 + 0.0012 * (1 - near), 0 * x), -1)
@@ -481,8 +490,8 @@ class Face:
         n = 17
         t = np.linspace(-1, 1, n)
         # The line dips under the upper lip's middle and lifts at the corners.
-        line = y0 + smile * (t**2) * 1.6 - 0.0007 * bump(t, 0.0, 0.22) + 0.0005 * bump(np.abs(t), 0.42, 0.3)
-        thick = 0.00062 + 0.00030 * bump(t, 0, 0.30) + 0.00055 * bump(np.abs(t), 0.93, 0.10)
+        line = y0 + smile * (t**2) * 1.6 + s["smirk"] * np.clip(t, 0, 1) ** 1.5 - 0.0007 * bump(t, 0.0, 0.22) + 0.0005 * bump(np.abs(t), 0.42, 0.3)
+        thick = 0.00074 + 0.00034 * bump(t, 0, 0.30) + 0.00055 * bump(np.abs(t), 0.93, 0.10)
         x = t * half
 
         def put(upper, lower, wide, lift):

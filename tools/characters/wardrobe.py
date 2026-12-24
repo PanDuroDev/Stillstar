@@ -557,7 +557,7 @@ class Wardrobe:
     # Shoes.
 
     def shoe(self, side, area, sole_area, sole=0.030, length=0.152, heel=-0.088, width=0.046, top=0.13, round_toe=2.6, bulk=0.0,
-             open_out=0.006, flare=0.006, vamp=None, tongue=False):
+             open_out=0.006, flare=0.006, vamp=None, step=0.5):
         """A stack of outlines from the sole to the ankle. sole: thickness; top: plain height of
         the opening; length and heel: ends of the foot along z."""
         k = 1 if side == "L" else -1
@@ -618,7 +618,11 @@ class Wardrobe:
         h0, f0, b0, w0 = rows[0]
         layers = []
         for h, grow in ((0.0, flare * 0.35), (sole * 0.10, flare), (sole * 0.86, flare * 0.85), (sole * 1.12, flare * 0.35)):
-            layers.append(outline(h, f0, b0, w0, grow))
+            ring = outline(h, f0, b0, w0, grow)
+            along = np.clip((ring[:, 2] - b0) / (f0 - b0), 0, 1)
+            if h < sole * 0.5:  # A heel block and an arch, not one slab.
+                ring[:, 1] += step * sole * smooth(0.27, 0.31, along) * smooth(0.58, 0.44, along)
+            layers.append(ring)
         base = np.array(layers)
         r = len(layers)
         p = base.reshape(-1, 3) * np.array([k, 1, 1])
