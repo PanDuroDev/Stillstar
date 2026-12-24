@@ -722,7 +722,7 @@
 	"quest_crown": {
 		"title": "The Quiet One",
 		"about": "All seven are beaten. Only Sovra is left, in her stronghold at the far end of the land. Nobody has ever heard her shout.",
-		"01": "Go to Sovra's Stronghold",
+		"01": "Go to Sovra's Hold",
 		"02": "Beat Sovra",
 		"03": "Talk it over"
 	},
@@ -735,7 +735,7 @@
 	"quest_her_voice": {
 		"title": "Her Voice",
 		"about": "Somebody has come down the open road, alone, and waits at the Moon Gate near the house.",
-		"01": "Meet the visitor at the Moon Gate",
+		"01": "Meet the visitor at the Lost Moon Gate",
 		"02": "Go home and talk"
 	},
 	"quest_let_them_walk": {
@@ -1006,8 +1006,8 @@
 	"quest_the_way_they_went": {
 		"title": "The Way They Went",
 		"about": "Maren's parents went along the sea to look for the missing. She has never walked their whole road again. This time she does not walk it alone.",
-		"01": "Say hello to the Sleeping Colossus",
-		"02": "Go to the High Stranded Ship",
+		"01": "Say hello to the Colossus",
+		"02": "Go to the High Shipwreck",
 		"03": "Talk with Maren at the ship"
 	},
 	"quest_late_star": {
@@ -1024,7 +1024,7 @@
 	"quest_star_iron": {
 		"title": "Star Iron",
 		"about": "Twelve years ago a star fell and fouled the air. Its longest piece still stands in the ground. Somebody should go and see what it does there now.",
-		"01": "Go to the Fallen Star Blade",
+		"01": "Go to the Star Blade",
 		"02": "Look at the metal with Maren"
 	},
 	"quest_three_hundred": {
@@ -1037,12 +1037,12 @@
 		"title": "Catch",
 		"about": "Wisp is hiding, and she is very proud of it. She has left just enough footprints for somebody who wants to play.",
 		"01": "Look behind the Moon Gate",
-		"02": "Seek at the Silent Ring of Standing Stones",
-		"03": "Find Wisp at the Silent Gate of the Tides"
+		"02": "Seek at the Still Stone Ring",
+		"03": "Find Wisp at the Still Tide Gate"
 	},
 	"quest_clean_air": {
 		"title": "Clean Air",
 		"about": "Noct wants to take one breath without the mask. She has chosen the night, a ring of glowing mushrooms, and one witness.",
-		"01": "Meet Noct at the Far Glowcap Ring at night"
+		"01": "Meet Noct at the Far Glowcaps at night"
 	}
 }
