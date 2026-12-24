@@ -39,6 +39,8 @@ var is_upper_body_busy: bool = false
 var overlay: PoseOverlay
 ## Turns the head, and a gun that is not raised, towards the player's view.
 var look_pose: LookPose
+## Lets the feet step when a standing character turns.
+var turn_steps: TurnSteps
 
 @onready var _controller: PlayerController = get_parent() as PlayerController
 @onready var _animation_player: AnimationPlayer = (
@@ -83,6 +85,11 @@ func _ready() -> void:
 	look_pose.name = "LookPose"
 	skeleton.add_child(look_pose)
 	skeleton.move_child(look_pose, 1)
+	turn_steps = TurnSteps.new()
+	turn_steps.name = "TurnSteps"
+	skeleton.add_child(turn_steps)
+	skeleton.move_child(turn_steps, 2)
+	turn_steps.stepped.connect(stepped.emit)
 	_animation_player.play(&"Idle")
 
 
@@ -137,6 +144,11 @@ func end_action() -> void:
 func _physics_process(delta: float) -> void:
 	_update_look()
 	_hold_time += delta
+	var pace := Vector2(_controller.velocity.x, _controller.velocity.z).length()
+	turn_steps.is_standing = (
+		pace <= IDLE_LIMIT and _controller.is_on_floor() and not is_acting()
+		and not _controller.is_swimming() and _controller.is_physics_processing()
+	)
 	if is_acting():
 		_gait = &""
 		_airborne_time = 0.0

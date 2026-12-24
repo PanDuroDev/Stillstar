@@ -18,11 +18,24 @@ signal landed(speed: float)
 const SWIM_STROKE_LIFT := 0.3
 ## How fast attacks and dodges turn the character.
 const ACTION_TURN_SPEED := 26.0
+## Standing, the head follows the view by itself this far, in degrees. Beyond it the whole
+## body turns the same way. A gun turns the body sooner, because it must point ahead.
+const TURN_FROM := 75.0
+const TURN_FROM_WITH_GUN := 50.0
+## The view stays there this long first, so a short glance turns only the head.
+const TURN_DELAY := 0.12
+## Degrees per second, at most and at the end of a turn.
+const TURN_SPEED := 230.0
+const LAST_TURN_SPEED := 35.0
+## A player who only stops after running towards the camera has not looked around yet.
+const LOOKED_AROUND := 8.0
 
 ## While set, the character faces this way instead of where it walks.
 var facing := Vector3.ZERO
 ## Slows walking, for example while aiming.
 var speed_scale: float = 1.0
+## Off for scenes that place the character themselves.
+var turns_with_view: bool = true
 
 var _is_driven: bool = false
 var _drive_velocity := Vector3.ZERO
@@ -36,6 +49,11 @@ var _ring_strength: float = 0.0
 var _ring_level: float = 0.0
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
+var _is_turning: bool = false
+var _turn_way: float = 1.0
+var _turn_wait: float = 0.0
+var _looked_around: float = 0.0
+var _last_view_yaw: float = 0.0
 
 
 static func calculate_horizontal_velocity(
@@ -288,6 +306,8 @@ func _physics_process(delta: float) -> void:
 	_visual_root.position.y = move_toward(
 		_visual_root.position.y, SWIM_STROKE_LIFT if is_stroking else 0.0, delta
 	)
+	var stands_free := not is_driven and facing == Vector3.ZERO and wish.length_squared() <= 0.001
+	_turn_with_view(delta, stands_free and (is_on_floor() or _is_swimming))
 	if is_driven:
 		if _drive_facing.length_squared() > 0.001:
 			face_direction(_drive_facing, delta, ACTION_TURN_SPEED)
@@ -295,6 +315,36 @@ func _physics_process(delta: float) -> void:
 		face_direction(facing, delta)
 	elif wish.length_squared() > 0.001:
 		face_direction(wish, delta)
+
+
+## A character who stands turns round when the player looks behind her.
+func _turn_with_view(delta: float, can_turn: bool) -> void:
+	var view := view_direction()
+	var view_yaw := atan2(-view.x, -view.z)
+	_looked_around += absf(rad_to_deg(angle_difference(_last_view_yaw, view_yaw)))
+	_last_view_yaw = view_yaw
+	if not can_turn or not turns_with_view or _camera_rig == null:
+		_is_turning = false
+		_turn_wait = 0.0
+		_looked_around = 0.0
+		return
+	var gap := rad_to_deg(angle_difference(_visual_root.rotation.y, view_yaw))
+	if not _is_turning:
+		var has_gun := _camera_rig.is_gun_out
+		var is_behind := absf(gap) > (TURN_FROM_WITH_GUN if has_gun else TURN_FROM)
+		_turn_wait = _turn_wait + delta if is_behind and (has_gun or _looked_around > LOOKED_AROUND) else 0.0
+		if _turn_wait < TURN_DELAY:
+			return
+		_is_turning = true
+		_turn_way = signf(gap)
+	# Near the half circle either way is as short; she keeps the one that she began.
+	if absf(gap) < 150.0:
+		_turn_way = signf(gap)
+	var speed := clampf(absf(gap) * 5.0, LAST_TURN_SPEED, TURN_SPEED)
+	_visual_root.rotation.y += deg_to_rad(_turn_way * minf(speed * delta, absf(gap)))
+	if absf(gap) <= speed * delta:
+		_is_turning = false
+		_turn_wait = 0.0
 
 
 ## Tells the water shader where to draw rings: around a body that crosses the surface.
