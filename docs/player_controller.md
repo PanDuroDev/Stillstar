@@ -139,6 +139,7 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - moves.py also keeps weapons and free hands out of the trunk and legs, and returns a weapon to its guard on an arc in front of the body.
 - clips.py is the list of recipes, one per clip.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
+- weapon_designs.py builds twelve original anime-style designs (four weapons in three styles) with the same grips, magazines, and reach, so the clips fit them unchanged. They are looks only; the game does not load them.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
 
 tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
