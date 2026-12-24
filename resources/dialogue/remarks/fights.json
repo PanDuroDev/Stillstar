@@ -1,0 +1,17 @@
+{
+	"low_heroine": {"on": "health_low", "when": {"player": "heroine"}, "say": ["maren"]},
+	"low_heroine_two": {"on": "health_low", "when": {"player": "heroine"}, "say": ["heroine"]},
+	"low_maren": {"on": "health_low", "when": {"player": "maren"}, "say": ["heroine"]},
+	"low_maren_two": {"on": "health_low", "when": {"player": "maren"}, "say": ["maren"]},
+	"switch_heroine": {"on": "switched", "when": {"player": "heroine"}, "say": ["heroine"]},
+	"switch_heroine_two": {"on": "switched", "when": {"player": "heroine"}, "say": ["heroine"]},
+	"switch_maren": {"on": "switched", "when": {"player": "maren"}, "say": ["maren"]},
+	"switch_maren_two": {"on": "switched", "when": {"player": "maren"}, "say": ["maren"]},
+	"begin": {"on": "fight_begun", "say": ["heroine"]},
+	"begin_two": {"on": "fight_begun", "say": ["maren"]},
+	"begin_trooper": {"on": "fight_begun", "when": {"enemy": ["trooper_blade"]}, "say": ["trooper_blade"]},
+	"begin_city": {"on": "fight_begun", "when": {"area": "city"}, "say": ["maren"]},
+	"won": {"on": "fight_won", "say": ["heroine", "maren"]},
+	"won_two": {"on": "fight_won", "say": ["maren"]},
+	"won_three": {"on": "fight_won", "when": {"health_below": 0.5}, "say": ["maren"]}
+}

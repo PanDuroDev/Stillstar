@@ -1,0 +1,35 @@
+{
+	"about": "Answers lead to different talks. For Maren.",
+	"cast": ["heroine", "maren"],
+	"when": {"player": "maren", "hours": [6, 18]},
+	"parts": {
+		"start": [
+			{"who": "heroine", "line": "01", "face": "Calm", "clip": "Tilt"},
+			{"who": "maren", "choose": [
+				{"line": "start_a", "to": "trouble"},
+				{"line": "start_b", "to": "you"},
+				{"line": "start_c", "to": "lost"}
+			]}
+		],
+		"trouble": [
+			{"who": "maren", "line": "02", "face": "Angry", "clip": "Point", "shot": "close", "look": "away"},
+			{"who": "heroine", "line": "03", "face": "Surprise"},
+			{"who": "maren", "line": "04", "face": "Smile", "clip": "Shrug"},
+			{"who": "heroine", "line": "05", "face": "Smile", "clip": "Shake", "shot": "close"},
+			{"end": true}
+		],
+		"you": [
+			{"who": "maren", "line": "06", "face": "Calm", "clip": "Talk_Two"},
+			{"who": "heroine", "line": "07", "face": "Smile", "clip": "Shrug", "shot": "close"},
+			{"who": "maren", "line": "08", "face": "Joy", "clip": "Laugh"},
+			{"end": true}
+		],
+		"lost": [
+			{"who": "heroine", "line": "09", "face": "Calm", "clip": "Point"},
+			{"who": "maren", "line": "10", "face": "Sad", "clip": "Open", "shot": "close"},
+			{"who": "heroine", "line": "11", "face": "Smile", "clip": "Talk_One"},
+			{"who": "maren", "line": "12", "face": "Smile", "clip": "Shake", "shot": "close"},
+			{"end": true}
+		]
+	}
+}

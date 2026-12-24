@@ -95,7 +95,7 @@ func _test_settings_file() -> void:
 	var odd := {
 		&"look_scale": 1.7, &"stick_scale": 0.7, &"is_look_inverted": true, &"shake": 0.25, &"volume": 0.6,
 		&"world_volume": 0.5, &"air_volume": 0.4, &"interface_volume": 0.3, &"display": 1, &"has_vsync": false,
-		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1,
+		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1, &"text_speed": 2, &"has_remarks": false,
 	}
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:

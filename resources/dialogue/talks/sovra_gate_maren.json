@@ -1,0 +1,41 @@
+{
+	"about": "Before the fight with Sovra. Begins only when a place or an enemy asks for it.",
+	"cast": ["maren", "sovra"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "sovra", "line": "01", "face": "Calm", "shot": "low", "stand": "Stand_Folded"},
+			{"who": "maren", "line": "02", "face": "Smile", "clip": "Open", "shot": "shoulder"},
+			{"who": "sovra", "line": "03", "face": "Calm", "shot": "low"},
+			{"who": "maren", "choose": [
+				{"line": "start_a", "to": "plain"},
+				{"line": "start_b", "to": "doubt"},
+				{"line": "start_c", "to": "silent"}
+			]}
+		],
+		"plain": [
+			{"who": "maren", "line": "04", "face": "Smile", "clip": "Point", "shot": "close"},
+			{"who": "sovra", "line": "05", "face": "Angry", "shot": "close"},
+			{"who": "maren", "line": "06", "face": "Angry", "shot": "close"},
+			{"go": "last"}
+		],
+		"doubt": [
+			{"who": "maren", "line": "07", "face": "Calm", "clip": "Tilt", "shot": "close"},
+			{"who": "sovra", "line": "08", "face": "Calm", "clip": "Shake", "shot": "close"},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Shrug", "shot": "close"},
+			{"go": "last"}
+		],
+		"silent": [
+			{"who": "maren", "line": "10", "face": "Angry", "shot": "close"},
+			{"who": "sovra", "line": "11", "face": "Calm", "clip": "Nod", "shot": "low", "pause": 1.0},
+			{"go": "last"}
+		],
+		"last": [
+			{"who": "sovra", "line": "12", "face": "Angry", "clip": "Sweep", "shot": "low", "pause": 0.5},
+			{"who": "maren", "line": "13", "face": "Smile", "clip": "Shrug", "shot": "close", "pause": 0.8},
+			{"who": "sovra", "line": "14", "face": "Angry", "shot": "close"},
+			{"event": "fight"},
+			{"end": true}
+		]
+	}
+}
