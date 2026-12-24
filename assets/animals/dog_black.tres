@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/wildlife_pet_outline.gdshader" id="1_8wpj1"]
+[ext_resource type="Shader" path="res://resources/shaders/wildlife_pet.gdshader" id="2_mcyuf"]
+[ext_resource type="Texture2D" path="res://assets/models/animals/dog_black.png" id="3_egvrb"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v7xhd"]
+render_priority = 0
+shader = ExtResource("1_8wpj1")
+shader_parameter/outline_color = Color(0.24, 0.15, 0.17, 1)
+shader_parameter/width_per_metre = 0.0009
+shader_parameter/set_back = null
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_v7xhd")
+shader = ExtResource("2_mcyuf")
+shader_parameter/shade_color = null
+shader_parameter/coat = ExtResource("3_egvrb")

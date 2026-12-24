@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://resources/shaders/wildlife_pet_outline.gdshader" id="1_lhlvk"]
+[ext_resource type="Shader" path="res://resources/shaders/wildlife_pet.gdshader" id="2_xpmqu"]
+[ext_resource type="Texture2D" path="res://assets/models/animals/dog_cream.png" id="3_q3wvg"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v7xhd"]
+render_priority = 0
+shader = ExtResource("1_lhlvk")
+shader_parameter/outline_color = Color(0.24, 0.15, 0.17, 1)
+shader_parameter/width_per_metre = 0.0009
+shader_parameter/set_back = null
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_v7xhd")
+shader = ExtResource("2_xpmqu")
+shader_parameter/shade_color = null
+shader_parameter/coat = ExtResource("3_q3wvg")
