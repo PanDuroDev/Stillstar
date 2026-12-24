@@ -72,6 +72,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - The enemies' clips in assets/animations/enemy_arms.res, from tools/character_motion/enemy_clips.py. They are adapted from the two Quaternius libraries (CC0) above.
 - The gestures of conversations in assets/animations/talk.res, from tools/character_motion/talk_clips.py. They start from the idle clip of the same libraries (CC0).
 - Every sound in assets/audio/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
+- The Stillstar logo and icon in assets/branding/. Tree, star, and letters are drawn for this project; no font was the base.
 - The training machine, combat effects, and interface in scripts/combat/.
 - The effects: their shaders in resources/shaders/, and the wear map in assets/effects/, from tools/build_effect_textures.py.
 - The world heightfield, control map, water, and plant placement from scripts/world/landscape_builder.gd and tools/create_first_terrain_region.gd.

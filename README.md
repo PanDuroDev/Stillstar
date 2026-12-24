@@ -1,6 +1,6 @@
-# Stylized Open World
+# Stillstar
 
-A stylized 3D open-world project built with Godot 4.8.
+A stylized 3D open-world action game in development, built with Godot 4.8. docs/branding.md has the name, the logo, and the icon.
 
 ## Project Scope
 
