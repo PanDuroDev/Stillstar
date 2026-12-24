@@ -132,6 +132,13 @@ static func pin(canvas: CanvasItem, shape: int, at: Vector2, reach: float, color
 		canvas.draw_circle(hole, reach * (0.45 if MapMark.SHAPES[shape] == &"ring" else 0.28), UiStyle.INK)
 
 
+## A talk that opens a task or carries one on.
+static func quest(canvas: CanvasItem, at: Vector2, reach: float) -> void:
+	UiStyle.rimmed(canvas, HudMinimap.diamond(at, reach * 1.25), UiStyle.GOLD, 5.0)
+	canvas.draw_line(at + Vector2(0.0, -reach * 0.8), at + Vector2(0.0, reach * 0.15), UiStyle.INK, reach * 0.3)
+	canvas.draw_circle(at + Vector2(0.0, reach * 0.62), reach * 0.2, UiStyle.INK)
+
+
 ## Four strokes around the chosen target.
 static func aim(canvas: CanvasItem, at: Vector2, reach: float, color: Color = UiStyle.LIME) -> void:
 	for index in range(4):

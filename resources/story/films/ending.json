@@ -3,9 +3,9 @@
 	"music": "res://assets/audio/music/film_ending.wav",
 	"shots": [
 		{
-			"about": "Vela before the Tree.", "place": "world_tree_-376_368", "from": [62, 1.6, -24], "to": [60, 1.8, -23.2], "look": [40, 2.5, -15], "look_to": [38, 6.5, -14.6], "fov": 46, "hour": 21.2, "seconds": 10, "enter": "black", "fade_in": 2.4, "subject": "heroine",
+			"about": "Vela before the Tree.", "place": "world_tree_-376_368", "from": [58, 1.7, -25], "to": [56, 1.9, -24], "look": [30, 6, -13], "look_to": [29, 11, -12.5], "fov": 58, "hour": 21.2, "seconds": 10, "enter": "black", "fade_in": 2.4, "subject": "heroine",
 			"cast": [
-				{"who": "heroine", "at": [51, 0, -20], "facing": -68, "gaze": [0, 30, 0]}
+				{"who": "heroine", "at": [46, 0, -19.4], "facing": -67, "gaze": [0, 34, 0]}
 			],
 			"lines": [
 				{"who": "heroine", "line": "01", "at": 2.2, "face": "Calm"},
@@ -13,30 +13,36 @@
 			]
 		},
 		{
-			"about": "Her face.", "place": "world_tree_-376_368", "from": [49.5, 1.36, -19.9], "to": [49.7, 1.36, -19.9], "look": [51, 1.42, -20], "fov": 28, "hour": 21.2, "seconds": 6, "subject": "heroine",
+			"about": "Her face.", "place": "world_tree_-376_368", "from": [44.5, 1.36, -19.3], "to": [44.7, 1.36, -19.3], "look": [46, 1.42, -19.4], "fov": 28, "hour": 21.2, "seconds": 6, "subject": "heroine",
 			"cast": [
-				{"who": "heroine", "at": [51, 0, -20], "facing": -68, "gaze": [0, 24, 0]}
+				{"who": "heroine", "at": [46, 0, -19.4], "facing": -67, "gaze": [0, 24, 0]}
 			],
 			"lines": [
 				{"who": "heroine", "line": "03", "at": 1.2, "face": "Sad"}
 			]
 		},
 		{
-			"about": "The Tree goes to sleep; its light leaves it.", "place": "world_tree_-376_368", "from": [110, 16, -52], "to": [124, 24, -58], "look": [0, 46, 0], "look_to": [0, 66, 0], "fov": 56, "hour": 21.6, "seconds": 9,
+			"about": "The Tree goes to sleep; its light leaves it.", "place": "world_tree_-376_368", "from": [150, 24, -60], "to": [166, 34, -66], "look": [0, 58, 0], "look_to": [0, 84, 0], "fov": 58, "hour": 21.6, "seconds": 9,
 			"lights": [
-				{"from": [0, 64, 0], "to": [0, 150, 0], "count": 200, "spread": [60, 34, 60], "start": 1.2, "seconds": 14, "size": 3.4}
+				{"from": [0, 84, 0], "to": [0, 190, 0], "count": 240, "spread": [110, 50, 110], "start": 0.8, "seconds": 14, "size": 3.2}
 			]
 		},
 		{
-			"about": "Lamps on the islands, more and more.", "place": "sky_island_664_272", "from": [-190, 72, -95], "to": [-165, 78, -84], "look": [-24, 100, 4], "fov": 44, "hour": 22.4, "seconds": 10, "enter": "black", "fade_in": 1.2,
+			"about": "Lamps on the islands, more and more.", "place": "sky_island_664_272", "from": [-139, 58, -79], "to": [-126, 66, -72], "look": [0, 132, 0], "fov": 52, "hour": 22.4, "seconds": 7, "enter": "black", "fade_in": 1.2, "look_to": [-8, 116, -4],
 			"lights": [
-				{"from": [-48.2, 105, 14], "size": 5, "tone": "ffc766", "start": 0},
-				{"from": [0, 104, 0], "to": [0, 104, 0], "count": 60, "spread": [70, 12, 40], "start": 1.6, "seconds": 1, "size": 2.6},
-				{"from": [-20, 98, 0], "to": [-60, 20, -20], "count": 120, "spread": [120, 14, 90], "start": 4, "seconds": 16, "size": 2.6}
+				{"from": [0, 152, 0], "to": [-30, 60, -20], "count": 170, "spread": [110, 14, 80], "start": 0.5, "seconds": 17, "size": 2.2}
 			],
 			"lines": [
-				{"who": "maren", "line": "04", "at": 3, "face": "Surprise"},
-				{"who": "maren", "line": "05", "at": 6.4, "face": "Joy"}
+				{"who": "maren", "line": "04", "at": 3, "face": "Surprise"}
+			]
+		},
+		{
+			"about": "Elin's home. The door is open, the bench is empty, and the lamp still burns.", "place": "sky_island_664_272", "from": [-40.7, 147.2, -23.4], "to": [-38.5, 146.2, -20.5], "look": [-20, 143.2, -4], "fov": 48, "fov_to": 44, "hour": 22.4, "seconds": 6,
+			"lights": [
+				{"from": [-20, 143, -8], "to": [-70, 132, -40], "count": 24, "spread": [26, 4, 26], "start": 0, "seconds": 11, "size": 0.7}
+			],
+			"lines": [
+				{"who": "maren", "line": "05", "at": 1, "face": "Joy"}
 			]
 		},
 		{
@@ -46,12 +52,12 @@
 			]
 		},
 		{
-			"about": "Sovra, without her mask of anger.", "place": "leader_1536_-1000", "from": [-66.17, 1.3, 53.68], "to": [-65.59, 1.35, 53.45], "look": [-62.89, 1.4, 52.63], "fov": 32, "hour": 22.6, "seconds": 7.5, "enter": "black", "fade_in": 1, "subject": "sovra",
+			"about": "Sovra, without her mask of anger.", "place": "leader_1536_-1000", "from": [46.26, 1.3, -71.56], "to": [45.77, 1.35, -71.16], "look": [43.46, 1.4, -69.54], "fov": 32, "hour": 22.6, "seconds": 7.5, "enter": "black", "fade_in": 1, "subject": "sovra",
 			"cast": [
-				{"who": "sovra", "at": [-62.89, 0, 52.63], "facing": -50.1, "gaze": [-101.01, 34, 66.28]}
+				{"who": "sovra", "at": [43.46, 0, -69.54], "facing": 148.0, "gaze": [75.47, 34, -94.34]}
 			],
 			"lights": [
-				{"from": [-17.84, 50, 41.01], "to": [-17.84, 14, 41.01], "count": 60, "spread": [90, 30, 90], "start": 0, "seconds": 30, "size": 1.2}
+				{"from": [11.66, 30, -75.26], "to": [11.66, 8, -75.26], "count": 50, "spread": [90, 20, 90], "start": 0, "seconds": 26, "size": 1.1}
 			],
 			"lines": [
 				{"who": "sovra", "line": "06", "at": 1.6, "face": "Calm"},

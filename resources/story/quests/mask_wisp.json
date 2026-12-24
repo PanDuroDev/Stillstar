@@ -1,0 +1,11 @@
+{
+	"about": "Act 2. Wisp, and whom she lost.",
+	"kind": "main",
+	"act": 2,
+	"after": ["first_road"],
+	"steps": [
+		{"kind": "go", "at": "camp_-792_1352", "reach": 90, "goal": "01"},
+		{"kind": "beat", "who": ["wisp"], "goal": "02"},
+		{"kind": "talk", "talk": "after_wisp", "goal": "03", "at": "camp_-792_1352", "reach": 45}
+	]
+}

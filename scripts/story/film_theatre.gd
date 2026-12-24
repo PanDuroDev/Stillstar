@@ -19,7 +19,7 @@ const FAR_JUMP := 160.0
 const LEAST_WAIT := 12
 const LONGEST_WAIT := 240
 ## A slow picture must not swallow a line.
-const LONGEST_STEP := 0.1
+const LONGEST_STEP := 0.25
 const LIVING: Array[NodePath] = [
 	^"Regions", ^"Places", ^"FarLand", ^"SkyLight", ^"BiomeWeather", ^"AreaAir", ^"WaterSound", ^"Actors/Wildlife",
 ]
@@ -337,7 +337,9 @@ func _place_cast(shot: FilmShot) -> void:
 func _move_cast(shot: FilmShot, share: float) -> void:
 	for part in shot.parts:
 		var spot := _origin + part.from.lerp(part.to, share)
-		var ground := EnemySpawner.floor_at(_stage, spot)
+		var ground := EnemySpawner.floor_at(_stage, Vector3(spot.x, _origin.y, spot.z) if part.is_lifted else spot)
+		if part.is_lifted and ground.is_finite():
+			ground.y += spot.y - _origin.y
 		actors[part.who].character.global_position = ground if ground.is_finite() else spot
 	for part in shot.parts:
 		var actor := actors[part.who]

@@ -1,0 +1,14 @@
+{
+	"about": "Act 2, over all seven tasks of the masks: Maren begins to wonder why nobody found anybody.",
+	"kind": "main",
+	"act": 2,
+	"lead": true,
+	"after": ["first_road"],
+	"steps": [
+		{"kind": "beat", "who": ["rook", "noct", "thorn", "vesk", "cinder", "mirage", "wisp"], "count": 2, "goal": "01"},
+		{"kind": "talk", "talk": "no_graves", "goal": "02"},
+		{"kind": "beat", "who": ["rook", "noct", "thorn", "vesk", "cinder", "mirage", "wisp"], "count": 5, "goal": "03"},
+		{"kind": "talk", "talk": "same_words", "goal": "04"},
+		{"kind": "beat", "who": ["rook", "noct", "thorn", "vesk", "cinder", "mirage", "wisp"], "count": 7, "goal": "05"}
+	]
+}

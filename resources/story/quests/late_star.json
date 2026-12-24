@@ -1,0 +1,10 @@
+{
+	"about": "A small star that is late for something. Vela knows whose lamp it is.",
+	"kind": "side",
+	"after": ["first_road"],
+	"closes_with": "open_road",
+	"begin": {"talk": "star_begin", "at": "house_150_160", "hours": [19.5, 4.5]},
+	"steps": [
+		{"kind": "talk", "talk": "star_end", "at": "viewpoint_-272_240", "hours": [19.5, 4.5], "goal": "01"}
+	]
+}

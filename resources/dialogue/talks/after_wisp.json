@@ -1,0 +1,19 @@
+{
+	"about": "Wisp is beaten. She was a teacher, and her class is late.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Smile", "clip": "Shrug", "stand": "Stand_Hip"},
+			{"who": "heroine", "line": "02", "face": "Calm", "look": "down"},
+			{"who": "maren", "line": "03", "face": "Surprise", "clip": "Open", "stand": "Plain"},
+			{"who": "heroine", "line": "04", "face": "Calm", "shot": "close", "look": "down"},
+			{"who": "maren", "line": "05", "face": "Calm", "clip": "Tilt", "pause": 0.3},
+			{"who": "heroine", "line": "06", "face": "Sad", "shot": "close", "look": "away", "pause": 0.9},
+			{"who": "maren", "line": "07", "face": "Sad", "clip": "Talk_One"},
+			{"who": "heroine", "line": "08", "face": "Sad", "pause": 0.5},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Heart", "pause": 0.4},
+			{"end": true}
+		]
+	}
+}

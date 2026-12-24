@@ -1,0 +1,11 @@
+{
+	"about": "What fell from the sky, and what was made of it.",
+	"kind": "side",
+	"after": ["first_road"],
+	"closes_with": "let_them_walk",
+	"begin": {"talk": "iron_begin", "at": "obelisk_-248_1064"},
+	"steps": [
+		{"kind": "go", "at": "giant_sword_-368_1280", "goal": "01"},
+		{"kind": "talk", "talk": "iron_end", "at": "giant_sword_-368_1280", "goal": "02"}
+	]
+}

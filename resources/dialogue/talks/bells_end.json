@@ -1,0 +1,23 @@
+{
+	"about": "After three bell towers. Nobody rang, and Maren draws the right conclusion.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Calm", "clip": "Open"},
+			{"who": "heroine", "line": "02", "face": "Calm"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Think"},
+			{"who": "heroine", "line": "04", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "05", "face": "Surprise", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "06", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "07", "face": "Calm", "clip": "Tilt"},
+			{"who": "heroine", "line": "08", "face": "Calm", "look": "away", "pause": 0.4},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Shrug"},
+			{"who": "heroine", "line": "10", "face": "Smile"},
+			{"who": "maren", "line": "11", "face": "Surprise", "shot": "close", "pause": 0.6},
+			{"who": "heroine", "line": "12", "face": "Calm", "shot": "close", "look": "away", "pause": 0.6},
+			{"who": "maren", "line": "13", "face": "Joy", "clip": "Fist", "shot": "two"},
+			{"end": true}
+		]
+	}
+}

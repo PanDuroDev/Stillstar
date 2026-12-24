@@ -1,0 +1,11 @@
+{
+	"about": "Three tea houses, and one cup from each.",
+	"kind": "side",
+	"after": ["first_road"],
+	"closes_with": "open_road",
+	"begin": {"talk": "cups_begin", "at": "tea_house_248_672"},
+	"steps": [
+		{"kind": "go", "at": ["tea_house_112_-368", "tea_house_480_-1720", "tea_house_1528_144"], "count": 2, "goal": "01"},
+		{"kind": "talk", "talk": "cups_end", "at": "house_150_160", "goal": "02"}
+	]
+}

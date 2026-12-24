@@ -1,7 +1,7 @@
 {
-	"about": "After two of the seven have fallen: the two whose camps are nearest to the house, because fallen wants all of its names. Once.",
+	"about": "After any two of the seven were beaten.",
 	"cast": ["heroine", "maren"],
-	"when": {"fallen": ["noct", "mirage"], "times": "first"},
+	"called": true,
 	"parts": {
 		"start": [
 			{"who": "maren", "line": "01", "face": "Calm", "look": "away"},

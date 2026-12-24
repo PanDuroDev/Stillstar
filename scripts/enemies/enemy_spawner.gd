@@ -30,6 +30,9 @@ const FRONT_WATCH := 1.5
 ## CAMP only: places of the members in the order of the groups, from this node. The first
 ## belongs to the leader if her group is first. Members without one stand anywhere in the camp.
 @export var spawn_points := PackedVector3Array()
+## Enemies who do not come, by id, although they have a place here.
+var absent: Array[StringName] = []
+
 ## Without it any weather will do.
 @export var weather_path: NodePath
 
@@ -121,6 +124,14 @@ func plan(director: EnemyDirector) -> void:
 				return
 
 
+## Whoever was beaten need not wait any longer.
+func call_back(ids: Array[StringName]) -> void:
+	for site in sites:
+		for post in site.posts:
+			if post.group.data.id in ids:
+				post.free_at = 0.0
+
+
 func living() -> int:
 	var count := 0
 	for site in sites:
@@ -158,6 +169,8 @@ func _new_site(place: Vector3) -> Site:
 
 func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 	var data := post.group.data
+	if data.id in absent:
+		return false
 	if director.budget_used() + data.rank.budget_cost > EnemyDirector.BUDGET:
 		return false
 	if not _lives_here(data, site.place):

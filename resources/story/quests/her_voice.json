@@ -1,0 +1,10 @@
+{
+	"about": "Act 5. Sovra brings the crown herself.",
+	"kind": "main",
+	"act": 5,
+	"after": ["open_road"],
+	"steps": [
+		{"kind": "talk", "talk": "sovra_voices", "at": "moon_gate_-80_104", "guest": "sovra", "goal": "01"},
+		{"kind": "talk", "talk": "make_up", "at": "house_150_160", "goal": "02"}
+	]
+}

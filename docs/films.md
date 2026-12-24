@@ -5,7 +5,8 @@ Films are the scenes that tell the story without the player: black bands above a
 | Film | When | About |
 | --- | --- | --- |
 | `opening` | The first START | What everybody believes, told by Maren, and the light that Vela does not explain |
-| `ending` | Not reached in the game yet; only the tool shows it | The Tree lets go, and the lights come down |
+| `lift` | On the first free road, before the talk `the_truth`; it has no music and no title | What the Tree does to those who walk alone |
+| `ending` | After the talk at the World Tree, see [quests.md](quests.md) | The Tree lets go, and the lights come down |
 
 The opening is shown once. SETTINGS > INTERFACE > OPENING FILM turns it on again for the next start. It is a preference in `settings.cfg`, not game progress.
 
@@ -35,7 +36,7 @@ All points are metres from the `point` of a place in `resources/world/places.tre
 | `hour`, `weather`, `seconds` | The sky, and the least length; a line is always finished |
 | `enter` | `cut`, `black`, or `white`; far jumps always pass through black while the plants grow |
 | `fade_in`, `fade_out` | Seconds |
-| `cast` | `who`, `at`, `to`, `facing` in degrees (0 looks towards +Z), `clip`, `face`, `gaze` or `watches`, `armed` |
+| `cast` | `who`, `at`, `to`, `facing` in degrees (0 looks towards +Z), `clip`, `face`, `gaze` or `watches`, `armed`, `flies`: heights are above the ground |
 | `lights` | `from`, `to`, `size`, `tone`, `start`, `seconds`, and for a group `count` and `spread`; `tail` for a star |
 | `lines` | `who`, `line`, `at` in seconds, `face`, `clip` |
 | `sounds` | A name of the combat folder and its second |

@@ -10,6 +10,8 @@ const LIFT := 3.0
 ## Closer than this the player sees the place itself.
 const NEAR := 14.0
 
+var tone := UiStyle.LIME
+var near: float = NEAR
 var atlas: WorldAtlas
 
 var _at := Vector2.ZERO
@@ -27,14 +29,18 @@ func _init() -> void:
 func update(delta: float, wanted: float) -> void:
 	if atlas == null:
 		atlas = WorldAtlas.of(self)
-	_goal = atlas.target() if atlas != null else null
+	_goal = _find_goal() if atlas != null else null
 	var camera := get_viewport().get_camera_3d()
 	if _goal == null or camera == null:
 		hide_now()
 		return
 	_gap = MapLand.place_of(atlas.player.global_position).distance_to(_goal.place())
 	_look(camera)
-	refresh(delta, wanted if _gap > NEAR else 0.0, [_goal.id, Vector2i(_at.round()), roundi(_gap), _is_outside, _goal.shape, _goal.tint])
+	refresh(delta, wanted if _gap > near else 0.0, [_goal.id, Vector2i(_at.round()), roundi(_gap), _is_outside, _goal.shape, _goal.tint])
+
+
+func _find_goal() -> MapMark:
+	return atlas.target()
 
 
 func _look(camera: Camera3D) -> void:
@@ -61,10 +67,10 @@ func _draw() -> void:
 	if _goal.is_pin():
 		MapIcon.draw(self, _goal, _at, true, 0.0, 11.0)
 	else:
-		UiStyle.rimmed(self, HudMinimap.diamond(_at, 9.0), UiStyle.LIME)
+		UiStyle.rimmed(self, HudMinimap.diamond(_at, 9.0), tone)
 	if _is_outside:
 		var tip := _at + _way * 30.0
 		var side := _way.orthogonal() * 8.0
-		UiStyle.rimmed(self, PackedVector2Array([tip, tip - _way * 11.0 + side, tip - _way * 11.0 - side]), UiStyle.LIME)
+		UiStyle.rimmed(self, PackedVector2Array([tip, tip - _way * 11.0 + side, tip - _way * 11.0 - side]), tone)
 	var text := MapIcon.distance_text(_gap)
 	UiStyle.write(self, _at + Vector2(-UiStyle.text_width(text, 18) * 0.5, 32.0 if _way.y < 0.7 or not _is_outside else -20.0), text, 18, UiStyle.PAPER, 7)

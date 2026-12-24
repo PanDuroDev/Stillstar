@@ -1,0 +1,11 @@
+{
+	"about": "Act 4. The first free road, and what still waits on it.",
+	"kind": "main",
+	"act": 4,
+	"after": ["crown"],
+	"steps": [
+		{"kind": "go", "at": "gate_row_-704_664", "reach": 30, "goal": "01"},
+		{"kind": "film", "film": "lift"},
+		{"kind": "talk", "talk": "the_truth", "goal": "02", "sudden": true}
+	]
+}

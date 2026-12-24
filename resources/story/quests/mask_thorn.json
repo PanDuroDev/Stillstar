@@ -1,0 +1,11 @@
+{
+	"about": "Act 2. Thorn, and whom she lost.",
+	"kind": "main",
+	"act": 2,
+	"after": ["first_road"],
+	"steps": [
+		{"kind": "go", "at": "camp_-832_-872", "reach": 90, "goal": "01"},
+		{"kind": "beat", "who": ["thorn"], "goal": "02"},
+		{"kind": "talk", "talk": "after_thorn", "goal": "03", "at": "camp_-832_-872", "reach": 45}
+	]
+}

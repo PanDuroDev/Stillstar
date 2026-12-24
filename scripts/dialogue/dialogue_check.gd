@@ -9,6 +9,9 @@ const LONGEST_LINE := 120
 const LONGEST_ANSWER := 56
 const LONGEST_REMARK := 76
 const LONGEST_NAME := 16
+const LONGEST_TITLE := 26
+const LONGEST_GOAL := 56
+const LONGEST_ABOUT := 220
 const MOST_ANSWERS := 4
 const LONGEST_PAUSE := 4.0
 const FACES: Array[StringName] = [&"Calm", &"Smile", &"Angry", &"Surprise", &"Sad", &"Joy"]
@@ -20,8 +23,8 @@ const SPEAKER_KEYS: Array[String] = ["about", "tone", "voice", "enemy", "common"
 const EVENTS: Array[StringName] = [&"fight", &"leave"]
 
 
-## The films take their words from the same book.
-static func problems(book: DialogueBook, films: Array[StringName] = []) -> PackedStringArray:
+## The films and the tasks take their words from the same book.
+static func problems(book: DialogueBook, films: Array[StringName] = [], quests: Array = []) -> PackedStringArray:
 	var found := book.problems.duplicate()
 	var words: Dictionary = book.texts.get(DialogueBook.FIRST_LANGUAGE, {})
 	if words.is_empty():
@@ -36,6 +39,8 @@ static func problems(book: DialogueBook, films: Array[StringName] = []) -> Packe
 		_check_remark(book, remark, words, found, used)
 	for film in films:
 		_check_film(book, FilmReel.read(film), words, found, used)
+	for quest: StoryQuest in quests:
+		_check_quest(book, quest, quests, films, words, found, used)
 	for id: StringName in words:
 		if not used.has(id) and not id.begins_with("ui."):
 			found.append("%s: the text is never used" % id)
@@ -265,3 +270,38 @@ static func _check_film(book: DialogueBook, film: FilmReel, words: Dictionary, f
 				found.append("%s: there is no speaker named %s" % [line.step.line, line.step.who])
 			if not line.step.face in FACES:
 				found.append("%s has an unknown face %s" % [line.step.line, line.step.face])
+
+
+# --- Tasks ------------------------------------------------------------------------
+
+
+static func _check_quest(
+	book: DialogueBook, quest: StoryQuest, quests: Array, films: Array[StringName],
+	words: Dictionary, found: PackedStringArray, used: Dictionary
+) -> void:
+	found.append_array(quest.problems)
+	_check_text(quest.title(), LONGEST_TITLE, words, found, used)
+	_check_text(quest.about(), LONGEST_ABOUT, words, found, used)
+	for other: StringName in quest.after + ([quest.closes_with] if not quest.closes_with.is_empty() else []):
+		if not quests.any(func(known: StoryQuest) -> bool: return known.id == other):
+			found.append("quest %s: there is no task named %s" % [quest.id, other])
+	var places := WorldPlaces.read()
+	for step: StoryQuest.Step in quest.steps + ([quest.begin] if quest.begin != null else []):
+		if step.kind != StoryQuest.Step.Kind.FILM and step != quest.begin:
+			_check_text(step.goal, LONGEST_GOAL, words, found, used)
+		for place in step.at:
+			if places.find(place).is_empty():
+				found.append("quest %s: there is no place named %s" % [quest.id, place])
+		for person: StringName in step.who + ([step.guest] if not step.guest.is_empty() else []):
+			if not book.speakers.get(person, {}).has("enemy"):
+				found.append("quest %s: there is nobody named %s" % [quest.id, person])
+		if step.kind == StoryQuest.Step.Kind.FILM and not step.film in films:
+			found.append("quest %s: there is no film named %s" % [quest.id, step.film])
+		if step.kind == StoryQuest.Step.Kind.TALK:
+			var talk: DialogueTalk = book.talks.get(step.talk)
+			if talk == null:
+				found.append("quest %s: there is no talk named %s" % [quest.id, step.talk])
+			elif not talk.is_called or not talk.when.is_empty():
+				found.append("quest %s: the talk %s must be called and have no conditions" % [quest.id, step.talk])
+			elif not step.guest.is_empty() and not step.guest in talk.cast:
+				found.append("quest %s: %s has no part in %s" % [quest.id, step.guest, step.talk])

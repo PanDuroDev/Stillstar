@@ -1,0 +1,11 @@
+{
+	"about": "Act 1. The camp nearest to the house, and the first soldier who says that they are wrong.",
+	"kind": "main",
+	"act": 1,
+	"begin": {"talk": "first_morning", "at": "house_150_160"},
+	"steps": [
+		{"kind": "go", "at": "camp_-224_432", "reach": 70, "goal": "01"},
+		{"kind": "beat", "at": "camp_-224_432", "count": 4, "goal": "02"},
+		{"kind": "talk", "talk": "first_road_open", "goal": "03"}
+	]
+}

@@ -20,6 +20,17 @@ func _ready() -> void:
 		add_child(spawner)
 
 
+## The story keeps these away from their camps, because they were beaten there.
+func leave_out(ids: Array[StringName]) -> void:
+	for spawner: EnemySpawner in get_children():
+		spawner.absent = ids
+
+
+func call_back(ids: Array[StringName]) -> void:
+	for spawner: EnemySpawner in get_children():
+		spawner.call_back(ids)
+
+
 ## Id of the place -> {title, level, members}. Members stand in the order of the place's
 ## points, the leader first; an empty name leaves a point free. The title is for the reader.
 static func table() -> Dictionary:

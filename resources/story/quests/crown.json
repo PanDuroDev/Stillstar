@@ -1,0 +1,12 @@
+{
+	"about": "Act 3. Sovra, who does not raise her voice.",
+	"kind": "main",
+	"act": 3,
+	"after": ["seven_masks"],
+	"begin": {"talk": "one_left"},
+	"steps": [
+		{"kind": "go", "at": "leader_1536_-1000", "reach": 110, "goal": "01"},
+		{"kind": "beat", "who": ["sovra"], "goal": "02"},
+		{"kind": "talk", "talk": "after_sovra", "goal": "03", "at": "leader_1536_-1000", "reach": 70}
+	]
+}

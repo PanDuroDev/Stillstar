@@ -1,0 +1,19 @@
+{
+	"about": "Vesk is beaten. One glove is left, and it is not hers.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Smile", "clip": "Shrug"},
+			{"who": "heroine", "line": "02", "face": "Calm", "look": "down"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Shake"},
+			{"who": "heroine", "line": "04", "face": "Calm", "shot": "close", "look": "down", "pause": 0.4},
+			{"who": "maren", "line": "05", "face": "Sad", "clip": "Talk_One"},
+			{"who": "maren", "line": "06", "face": "Sad", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "07", "face": "Calm", "shot": "close", "look": "away", "pause": 0.6},
+			{"who": "maren", "line": "08", "face": "Sad", "clip": "Shake"},
+			{"who": "heroine", "line": "09", "face": "Sad", "clip": "Palm_Up", "shot": "close", "pause": 0.5},
+			{"end": true}
+		]
+	}
+}

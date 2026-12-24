@@ -250,6 +250,7 @@ func _draw() -> void:
 		_draw_mark(chosen, 1.0)
 	if last != null:
 		_draw_mark(last, 1.0)
+	_draw_story()
 	_draw_names(last)
 	if chosen_place.is_finite():
 		var at := view.to_screen(chosen_place)
@@ -267,6 +268,21 @@ func _draw_mark(mark: MapMark, lit: float) -> void:
 	MapIcon.draw(self, mark, at, is_found, lit)
 	if mark == _goal:
 		MapIcon.aim(self, at, 22.0 + sin(_time * 5.0) * 2.0)
+
+
+## Talks that wait, and the goal of the followed task, a little above their places.
+func _draw_story() -> void:
+	var story := StoryDirector.of(self)
+	if story == null:
+		return
+	for point: Vector3 in story.signs():
+		MapIcon.quest(self, view.to_screen(MapLand.place_of(point)) + Vector2(0.0, -24.0), 11.0)
+	var goal := story.goal_of(story.record.followed)
+	if goal.is_finite():
+		var at := view.to_screen(MapLand.place_of(goal)) + Vector2(0.0, -24.0)
+		if not goal in story.signs():
+			UiStyle.rimmed(self, HudMinimap.diamond(at, 10.0), UiStyle.GOLD, 5.0)
+		MapIcon.aim(self, at, 22.0 + sin(_time * 5.0) * 2.0, UiStyle.GOLD)
 
 
 ## The most wanted names come first; one that finds no room is left out until the map is

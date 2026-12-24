@@ -1,0 +1,34 @@
+{
+	"about": "After five of the seven. Maren adds up what they said, and Vela nearly tells her.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Calm", "clip": "Think", "look": "away"},
+			{"who": "heroine", "line": "02", "face": "Calm", "clip": "Tilt"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Talk_Long"},
+			{"who": "heroine", "line": "04", "face": "Calm", "look": "down"},
+			{"who": "maren", "line": "05", "face": "Calm", "clip": "Shake"},
+			{"who": "maren", "line": "06", "face": "Calm", "shot": "close", "pause": 0.6},
+			{"who": "heroine", "choose": [{"line": "start_a", "to": "tell"}, {"line": "start_b", "to": "silent"}]}
+		],
+		"tell": [
+			{"who": "heroine", "line": "07", "face": "Sad", "shot": "close", "look": "down", "pause": 0.6},
+			{"who": "maren", "line": "08", "face": "Calm", "clip": "Tilt"},
+			{"who": "heroine", "line": "09", "face": "Sad", "shot": "close"},
+			{"go": "last"}
+		],
+		"silent": [
+			{"who": "heroine", "line": "10", "face": "Sad", "shot": "close", "look": "away", "pause": 0.8},
+			{"who": "maren", "line": "11", "face": "Calm", "clip": "Tilt"},
+			{"who": "heroine", "line": "12", "face": "Calm", "shot": "close", "look": "down"},
+			{"go": "last"}
+		],
+		"last": [
+			{"who": "maren", "line": "13", "face": "Sad", "clip": "Palm_Up"},
+			{"who": "heroine", "line": "14", "face": "Calm", "shot": "close", "pause": 0.5},
+			{"who": "maren", "line": "15", "face": "Smile", "clip": "Point"},
+			{"end": true}
+		]
+	}
+}

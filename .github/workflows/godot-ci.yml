@@ -195,6 +195,18 @@ jobs:
             exit 1
           fi
 
+      - name: Run quest tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/quest-tests.log"
+          "$GODOT_BIN" --headless --fixed-fps 60 --path . --script res://tests/godot/quest_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Quest tests reported an error."
+            exit 1
+          fi
+
       - name: Run effects tests
         shell: bash
         run: |

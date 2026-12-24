@@ -1,7 +1,7 @@
 {
-	"about": "Home, in the morning, before the first road. Once.",
+	"about": "Home, before the first road, at any hour.",
 	"cast": ["heroine", "maren"],
-	"when": {"place": "home", "hours": [5, 12], "times": "first"},
+	"called": true,
 	"parts": {
 		"start": [
 			{"who": "maren", "line": "01", "face": "Smile", "stand": "Stand_Hip"},

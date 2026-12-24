@@ -608,6 +608,39 @@ def mailbox():
     return [tube([(0, 0, -0.3), (0, 0, 1.0)], 0.06, "plank_dark", 6), box((-0.18, -0.32, 1.0), (0.18, 0.28, 1.32), "stripe", True), lathe([(0.02, 1.3), (0.02, 1.62)], "night", 5, (0.2, 0.1)), box((0.19, -0.02, 1.48), (0.22, 0.22, 1.64), "petal_b", True)]
 
 
+def blue_door():
+    """What is left of the house in Sector 07 that Elin and her sister left: a front with a blue
+    door, and behind it a wall with two coat hooks, one high and one at the height of a knee."""
+    rng = random.Random(7)
+    cutters = [box_cutter([((-0.62, -1, 0.15), (0.62, 1, 2.35)), ((1.3, -1, 1.0), (2.3, 1, 2.0))], "plank_dark")]
+    # Broken off: a corner of the front, and most of the side.
+    cutters.append(br.prism([(-3.2, 2.0), (-1.3, 3.4), (-3.2, 3.6)], -1, 1, "broken"))
+    front = cut(box((-2.9, 0.0, -0.4), (2.9, 0.22, 3.0), "plaster"), [as_cutter(c) if isinstance(c, Part) else c for c in cutters])
+    parts = [front, box((-3.0, -0.1, -0.5), (3.0, 3.2, 0.12), "plank"), box((-0.85, -0.7, -0.4), (0.85, 0.0, 0.1), "rock", True)]
+    parts += frame((0, 0.08), 1.24, 0.15, 2.35, "pillow") + frame((1.8, 0.08), 1.0, 1.0, 2.0, "pillow")
+    # The door stands ajar and swings inwards about its left side.
+    turn = Matrix.Rotation(math.radians(48), 3, "Z")
+    hinge = Vector((-0.6, 0.12, 1.22))
+    leaf = [((0.6, 0, 0), (1.18, 0.08, 2.14), "blue"), ((0.6, -0.05, 0.5), (0.8, 0.05, 0.75), "sky"), ((0.6, -0.05, -0.55), (0.8, 0.05, 0.75), "sky"), ((1.06, -0.09, 0), (0.07, 0.12, 0.2), "gold")]
+    parts += [block(hinge + turn @ Vector(at), size, paint, turn, True) for at, size, paint in leaf]
+    parts += [box((-0.9, 2.9, 0.0), (2.9, 3.1, 2.5), "plaster", True), box((2.7, 0.2, 0.0), (2.9, 3.0, 1.3), "plaster", True)]
+    for height in (1.75, 0.62):
+        parts += [block((0.42, 2.87, height), (0.34, 0.06, 0.12), "plank_dark", loose=True), tube([(0.42, 2.85, height), (0.42, 2.7, height - 0.03), (0.42, 2.68, height + 0.07)], 0.028, "gold", 6)]
+    parts += [chunk(rng, (rng.uniform(-3.4, -1.6), rng.uniform(0.6, 2.6), 0.2), [rng.uniform(0.2, 0.45)] * 3, "plaster") for _ in range(6)]
+    parts += [block((-2.3, 1.7, 0.75), (2.2, 0.14, 0.2), "plank_dark", Matrix.Rotation(0.5, 3, "Y"), True)]
+    return parts
+
+
+def as_cutter(part):
+    """A solid that cut() can take away from another."""
+    mesh = bpy.data.meshes.new("Cutter")
+    mesh.from_pydata(part.points, [], part.faces)
+    br.add_slots(mesh)
+    obj = bpy.data.objects.new("Cutter", mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 # --- Landmarks --------------------------------------------------------------
 
 
@@ -1314,7 +1347,7 @@ MODELS_TO_BUILD = {
     "camp_fire": camp_fire, "brazier": brazier, "weapon_rack": weapon_rack, "dummy": dummy, "camp_table": lambda: table((0, 0), 2.2, 1.0),
     "fort_wall": fort_wall, "fort_stairs": fort_stairs, "fort_gate": fort_gate, "fort_tower": fort_tower, "fort_hall": fort_hall,
     "home": home, "fence": fence, "flower_bed_a": lambda: flower_bed(1), "flower_bed_b": lambda: flower_bed(2), "vegetables": vegetables,
-    "garden_bench": garden_bench, "stone_lantern": stone_lantern, "mailbox": mailbox, "world_tree": world_tree,
+    "garden_bench": garden_bench, "stone_lantern": stone_lantern, "mailbox": mailbox, "blue_door": blue_door, "world_tree": world_tree,
     "giant_trunk_a": lambda: trunk(1, 30, 2.2), "giant_trunk_b": lambda: trunk(2, 26, 1.8, "pale_bark", 5, 6),
 }
 VARIANTS = {

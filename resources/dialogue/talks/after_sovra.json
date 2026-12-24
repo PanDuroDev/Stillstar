@@ -1,7 +1,7 @@
 {
-	"about": "Only after Sovra was beaten in this session.",
+	"about": "After Sovra was beaten.",
 	"cast": ["heroine", "maren"],
-	"when": {"fallen": ["sovra"]},
+	"called": true,
 	"parts": {
 		"start": [
 			{"who": "maren", "line": "01", "face": "Sad", "clip": "Talk_One"},

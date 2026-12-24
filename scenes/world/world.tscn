@@ -26,6 +26,8 @@
 [ext_resource type="Script" path="res://scripts/enemies/world_camps.gd" id="24_world_camps"]
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_director.gd" id="21_dialogue"]
 [ext_resource type="Script" path="res://scripts/story/film_theatre.gd" id="24_film"]
+[ext_resource type="Script" path="res://scripts/story/story_director.gd" id="25_story"]
+[ext_resource type="PackedScene" path="res://assets/places/blue_door.tscn" id="26_blue_door"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -371,6 +373,12 @@ player_path = NodePath("../Actors/Player")
 [node name="Dialogue" type="Node" parent="."]
 script = ExtResource("21_dialogue")
 player_path = NodePath("../Actors/Player")
+
+[node name="Story" type="Node" parent="."]
+script = ExtResource("25_story")
+
+[node name="BlueDoor" parent="." instance=ExtResource("26_blue_door")]
+position = Vector3(104, 13.55, 971)
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 process_mode = 3

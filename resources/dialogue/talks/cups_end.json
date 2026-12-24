@@ -1,0 +1,24 @@
+{
+	"about": "At home. Too many cups for two people, and Vela takes out one more.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Smile"},
+			{"who": "heroine", "line": "02", "face": "Calm", "clip": "Tilt", "shot": "close"},
+			{"who": "maren", "line": "03", "face": "Smile", "clip": "Shrug"},
+			{"who": "heroine", "line": "04", "face": "Calm", "pause": 0.4},
+			{"who": "maren", "line": "05", "face": "Calm", "look": "away"},
+			{"who": "heroine", "line": "06", "face": "Smile", "clip": "Shake"},
+			{"who": "maren", "line": "07", "face": "Calm", "clip": "Think"},
+			{"who": "maren", "line": "08", "face": "Smile", "clip": "Talk_One", "shot": "close"},
+			{"who": "heroine", "line": "09", "face": "Calm", "look": "down", "pause": 0.8},
+			{"who": "maren", "line": "10", "face": "Surprise", "clip": "Tilt"},
+			{"who": "heroine", "line": "11", "face": "Smile", "clip": "Palm_Up", "shot": "close", "look": "down", "pause": 0.8},
+			{"who": "maren", "line": "12", "face": "Calm", "shot": "close", "pause": 0.6},
+			{"who": "heroine", "line": "13", "face": "Calm", "clip": "Nod", "look": "away"},
+			{"who": "maren", "line": "14", "face": "Smile", "clip": "Nod", "shot": "two"},
+			{"end": true}
+		]
+	}
+}

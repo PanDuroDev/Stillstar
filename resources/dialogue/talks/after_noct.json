@@ -1,0 +1,19 @@
+{
+	"about": "Noct is beaten. She went back for a second mask, for her brother, and he waited on the road.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Calm", "clip": "Think", "look": "away"},
+			{"who": "heroine", "line": "02", "face": "Calm", "look": "down"},
+			{"who": "maren", "line": "03", "face": "Surprise", "clip": "Tilt"},
+			{"who": "heroine", "line": "04", "face": "Calm", "shot": "close", "look": "down", "pause": 0.4},
+			{"who": "maren", "line": "05", "face": "Sad", "clip": "Talk_Long"},
+			{"who": "maren", "line": "06", "face": "Sad", "shot": "close", "look": "away"},
+			{"who": "heroine", "line": "07", "face": "Sad", "shot": "close", "pause": 0.9},
+			{"who": "maren", "line": "08", "face": "Calm", "clip": "Open"},
+			{"who": "heroine", "line": "09", "face": "Smile", "clip": "Nod"},
+			{"end": true}
+		]
+	}
+}

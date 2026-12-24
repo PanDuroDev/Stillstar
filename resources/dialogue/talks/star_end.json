@@ -1,0 +1,37 @@
+{
+	"about": "On the lookout at night. Vela answers the lamp in the only way she can.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Calm", "look": "up"},
+			{"who": "heroine", "line": "02", "face": "Calm", "shot": "close", "look": "up"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Think", "look": "up", "pause": 0.4},
+			{"who": "heroine", "line": "04", "face": "Calm", "shot": "close", "pause": 0.6},
+			{"who": "maren", "line": "05", "face": "Smile", "clip": "Tilt"},
+			{"who": "heroine", "choose": [
+				{"line": "start_a", "to": "late"},
+				{"line": "start_b", "to": "all"}
+			]}
+		],
+		"late": [
+			{"who": "heroine", "line": "06", "face": "Sad", "shot": "close", "look": "up", "pause": 0.6},
+			{"who": "maren", "line": "07", "face": "Calm", "clip": "Shake"},
+			{"go": "last"}
+		],
+		"all": [
+			{"who": "heroine", "line": "08", "face": "Smile", "shot": "close", "look": "up", "pause": 0.5},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Heart"},
+			{"go": "last"}
+		],
+		"last": [
+			{"who": "heroine", "line": "10", "face": "Calm", "clip": "Palm_Up", "pause": 0.5},
+			{"who": "maren", "line": "11", "face": "Surprise"},
+			{"who": "heroine", "line": "12", "face": "Calm", "shot": "close", "look": "up", "pause": 0.5},
+			{"who": "maren", "line": "13", "face": "Smile", "shot": "two", "look": "up", "pause": 1.5},
+			{"who": "heroine", "line": "14", "face": "Smile", "shot": "close", "look": "up", "pause": 0.6},
+			{"who": "maren", "line": "15", "face": "Smile", "clip": "Nod", "shot": "close"},
+			{"end": true}
+		]
+	}
+}

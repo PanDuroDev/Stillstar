@@ -1,0 +1,12 @@
+{
+	"about": "Maren follows the road that her parents took along the sea.",
+	"kind": "side",
+	"after": ["first_road"],
+	"closes_with": "open_road",
+	"begin": {"talk": "sea_begin", "at": "lighthouse_552_1448"},
+	"steps": [
+		{"kind": "go", "at": "colossus_344_1640", "goal": "01"},
+		{"kind": "go", "at": "ship_wreck_1424_1648", "goal": "02"},
+		{"kind": "talk", "talk": "sea_end", "at": "ship_wreck_1424_1648", "goal": "03"}
+	]
+}

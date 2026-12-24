@@ -1,0 +1,24 @@
+{
+	"about": "At a bell tower. Maren wants to ring it, and Vela looks at the rope.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Joy", "look": "up"},
+			{"who": "heroine", "line": "02", "face": "Calm", "clip": "Shake"},
+			{"who": "maren", "line": "03", "face": "Smile", "clip": "Palm_Up"},
+			{"who": "heroine", "line": "04", "face": "Calm"},
+			{"who": "maren", "line": "05", "face": "Smile", "clip": "Shrug"},
+			{"who": "heroine", "line": "06", "face": "Calm", "clip": "Point", "shot": "close", "look": "up"},
+			{"who": "maren", "line": "07", "face": "Smile", "look": "up"},
+			{"who": "heroine", "line": "08", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "09", "face": "Calm", "clip": "Think", "pause": 0.5},
+			{"who": "heroine", "line": "10", "face": "Calm"},
+			{"who": "maren", "line": "11", "face": "Calm", "clip": "Shrug"},
+			{"who": "heroine", "line": "12", "face": "Calm", "clip": "Nod"},
+			{"who": "maren", "line": "13", "face": "Smile", "clip": "Tilt"},
+			{"who": "heroine", "line": "14", "face": "Smile", "shot": "close", "look": "away", "pause": 0.5},
+			{"end": true}
+		]
+	}
+}

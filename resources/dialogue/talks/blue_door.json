@@ -1,7 +1,7 @@
 {
-	"about": "In a city, after the talk about the blue door. The heroine knows more than she says.",
+	"about": "In Sector 07, before the blue door. The heroine knows more than she says.",
 	"cast": ["heroine", "maren"],
-	"when": {"area": "city", "heard": "ruins"},
+	"called": true,
 	"parts": {
 		"start": [
 			{"who": "maren", "line": "01", "face": "Smile", "clip": "Tilt"},

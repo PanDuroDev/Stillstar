@@ -27,6 +27,7 @@ func _run() -> void:
 	_player = get_first_node_in_group(&"player") as PlayerController
 	_expect(_films != null, "the world has a film theatre")
 	await _test_whole_film(&"opening")
+	await _test_whole_film(&"lift")
 	await _test_whole_film(&"ending")
 	await _test_start()
 	await _test_stop()
@@ -43,12 +44,14 @@ func _expect(condition: bool, description: String) -> void:
 
 func _test_data() -> void:
 	var names := FilmReel.names()
-	_expect(&"opening" in names and &"ending" in names, "both films are found")
+	_expect(&"opening" in names and &"ending" in names and &"lift" in names, "all films are found")
 	for film in names:
 		var reel := FilmReel.read(film)
 		_expect(reel.problems.is_empty(), "%s: %s" % [film, ", ".join(reel.problems)])
-		_expect(ResourceLoader.exists(reel.music), "%s has its music" % film)
-		_expect(not reel.shots[-1].card.is_empty(), "%s ends with a title" % film)
+		# The film between them goes over into a talk, so it is quiet and has no title.
+		if film != &"lift":
+			_expect(ResourceLoader.exists(reel.music), "%s has its music" % film)
+			_expect(not reel.shots[-1].card.is_empty(), "%s ends with a title" % film)
 	var broken := FilmReel.from_data(&"broken", {"shots": [{"place": "house", "seconds": 0.0, "wrong": 1}]})
 	_expect(not broken.problems.is_empty(), "an unknown word in a film is reported")
 

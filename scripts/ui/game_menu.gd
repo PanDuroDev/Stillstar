@@ -63,6 +63,7 @@ func _ready() -> void:
 	add_page(&"settings", _options)
 	add_page(&"quit", LeavePage.new())
 	add_page(&"map", _map)
+	add_page(&"tasks", QuestsPage.new())
 	_map.travel_wanted.connect(_travel)
 	add_child(_wipe)
 	_options.changed.connect(_on_settings_changed)

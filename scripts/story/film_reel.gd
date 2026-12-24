@@ -10,7 +10,7 @@ const SHOT_KEYS: PackedStringArray = [
 	"about", "place", "subject", "from", "to", "look", "look_to", "fov", "fov_to", "hour", "weather", "seconds",
 	"enter", "fade_in", "fade_out", "cast", "lights", "lines", "sounds", "card",
 ]
-const PART_KEYS: PackedStringArray = ["who", "at", "to", "facing", "clip", "face", "gaze", "watches", "armed"]
+const PART_KEYS: PackedStringArray = ["who", "at", "to", "facing", "clip", "face", "gaze", "watches", "armed", "flies"]
 const GLOW_KEYS: PackedStringArray = ["from", "to", "size", "tone", "start", "seconds", "count", "spread", "tail"]
 const LINE_KEYS: PackedStringArray = ["who", "line", "at", "face", "clip"]
 
@@ -112,6 +112,7 @@ func _read_part(source: Dictionary) -> FilmShot.Part:
 	part.gaze = _point(source, "gaze", Vector3.INF)
 	part.watches = StringName(source.get("watches", ""))
 	part.is_armed = source.get("armed", false)
+	part.is_lifted = source.get("flies", false)
 	return part
 
 

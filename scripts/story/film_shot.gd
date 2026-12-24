@@ -19,6 +19,8 @@ class Part:
 	var gaze := Vector3.INF
 	var watches: StringName
 	var is_armed: bool = false
+	## Her heights are above the ground instead of on it: the Tree has her.
+	var is_lifted: bool = false
 
 
 ## Lights that go from one place to another: a falling star, a lamp, or a hundred lanterns.

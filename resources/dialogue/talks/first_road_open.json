@@ -1,0 +1,33 @@
+{
+	"about": "After the first camp. A soldier says that an open road kills, and Vela does not say that he is wrong.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Calm", "clip": "Tilt", "stand": "Stand_Hip"},
+			{"who": "heroine", "line": "02", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "03", "face": "Sad", "clip": "Talk_One", "pause": 0.4},
+			{"who": "maren", "line": "04", "face": "Calm", "clip": "Open", "stand": "Plain"},
+			{"who": "heroine", "choose": [{"line": "start_a", "to": "believed"}, {"line": "start_b", "to": "afraid"}]}
+		],
+		"believed": [
+			{"who": "heroine", "line": "05", "face": "Calm", "look": "away"},
+			{"who": "maren", "line": "06", "face": "Sad", "clip": "Shake"},
+			{"go": "last"}
+		],
+		"afraid": [
+			{"who": "heroine", "line": "07", "face": "Calm", "look": "away"},
+			{"who": "maren", "line": "08", "face": "Calm", "clip": "Shrug"},
+			{"go": "last"}
+		],
+		"last": [
+			{"who": "heroine", "line": "09", "face": "Sad", "shot": "close", "look": "down", "pause": 0.6},
+			{"who": "maren", "line": "10", "face": "Sad", "clip": "Talk_Two", "look": "away"},
+			{"who": "heroine", "line": "11", "face": "Calm", "clip": "Palm_Up"},
+			{"who": "maren", "line": "12", "face": "Smile", "clip": "Fist"},
+			{"who": "heroine", "line": "13", "face": "Smile", "shot": "close"},
+			{"who": "maren", "line": "14", "face": "Joy", "clip": "Laugh"},
+			{"end": true}
+		]
+	}
+}

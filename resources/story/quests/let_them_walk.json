@@ -1,0 +1,11 @@
+{
+	"about": "Act 6. The World Tree is told that the air is clean.",
+	"kind": "main",
+	"act": 6,
+	"after": ["her_voice"],
+	"steps": [
+		{"kind": "talk", "talk": "at_the_tree", "at": "world_tree_-376_368", "goal": "01", "spot": [31, 0, -13]},
+		{"kind": "film", "film": "ending"},
+		{"kind": "talk", "talk": "more_cups", "at": "house_150_160", "goal": "02"}
+	]
+}

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_0gpgg"]
+[ext_resource type="ArrayMesh" path="res://assets/places/blue_door_mesh.res" id="2_si5p8"]
+[ext_resource type="Shape3D" path="res://assets/places/blue_door_shape.res" id="3_quslc"]
+
+[node name="BlueDoor" type="StaticBody3D" unique_id=152627547 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1893277384]
+material_override = ExtResource("1_0gpgg")
+mesh = ExtResource("2_si5p8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1159081452]
+shape = ExtResource("3_quslc")
