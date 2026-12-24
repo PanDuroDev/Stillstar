@@ -133,7 +133,8 @@ void vertex() {
 	if (season_kind == LEAF_TREE && VERTEX.y > 0.0) {
 		// Blossom, maple, and glowcap woods keep their colour all year; neighbours differ a little.
 		vec4 crown = district_tint(crown_map, origin.xz);
-		float own = crown.a * (0.82 + 0.18 * step(0.12, chance)) * (1.0 - v_turned.a * step(0.001, season_share.w));
+		// Pink over green turns grey, so each tree is one or the other.
+		float own = step(hash12(origin.xz * 5.7 + 3.0), smoothstep(0.08, 0.6, crown.a)) * 0.97 * (1.0 - v_turned.a * step(0.001, season_share.w));
 		vec3 shade = crown.rgb * mix(vec3(0.86, 0.80, 0.92), vec3(1.12, 1.08, 1.0), hash12(origin.xz * 2.3));
 		v_turned = mix(v_turned, vec4(shade, 1.0), own);
 	} else if (season_kind == FLOWER) {

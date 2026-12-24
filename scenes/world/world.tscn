@@ -21,6 +21,7 @@
 [ext_resource type="Shader" path="res://resources/shaders/heat_haze.gdshader" id="19_heat_haze"]
 [ext_resource type="Script" path="res://scripts/map/world_atlas.gd" id="20_world_atlas"]
 [ext_resource type="Script" path="res://scripts/world/world_edge.gd" id="21_world_edge"]
+[ext_resource type="PackedScene" path="res://scenes/world/far_land.tscn" id="22_far_land"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -42,7 +43,7 @@ glow_intensity = 0.35
 glow_bloom = 0.05
 fog_enabled = true
 fog_light_color = Color(0.62, 0.84, 0.97, 1)
-fog_density = 0.0009
+fog_density = 0.0006
 fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_saturation = 1.08
@@ -352,6 +353,8 @@ script = ExtResource("20_world_atlas")
 player_path = NodePath("../Actors/Player")
 region_path = NodePath("../Regions/ValidationMeadow")
 places_file = "res://resources/world/places.tres"
+
+[node name="FarLand" parent="." instance=ExtResource("22_far_land")]
 
 [node name="WorldEdge" type="Node" parent="."]
 script = ExtResource("21_world_edge")

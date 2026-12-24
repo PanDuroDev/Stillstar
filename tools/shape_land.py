@@ -29,7 +29,12 @@ RIVER_HALF, POOL_EXTRA, RIVER_DEPTH, BANK_HEIGHT, VALLEY = 6.0, 6.0, 2.2, 1.2, 4
 STRATA = 13.0
 CRATER = (-24.0, -22.0, 12.5, 4.2)  # From the middle of the Fallen District: x, z, radius, depth.
 # The last ground a walker can stand on ends below this cliff, 70 degrees steep.
-CLIFF_HEIGHT, CLIFF_WIDTH = 55.0, 20.0
+# The border's cliff: lowest and highest face, and the width it takes with its ledge.
+CLIFF_LOW, CLIFF_HIGH, CLIFF_WIDTH = 38.0, 88.0, 34.0
+# Buttresses step forward and gullies cut back by this many metres.
+CLIFF_RELIEF = 26.0
+FAR_CELL = 16  # Metres between the points of the land beyond the main terrain.
+FAR_FADE = 420.0  # Over this distance that land takes over the height of the main terrain's edge.
 STEPS = 128.0  # Heights are kept to 1/128 m, which packs well and is finer than a footstep shows.
 
 
@@ -153,9 +158,14 @@ class Shape:
 
     def _cliffs(self):
         """The rim that ends the walkable land wherever the border runs over land."""
-        beyond = -(self.border + 5.0 * wk.fbm(self.x, self.z, 46.0, 2, SEED + 58))
-        rise = CLIFF_HEIGHT * smooth(0, CLIFF_WIDTH, beyond) * smooth(-70, -35, self.shore)
-        self.height += rise.astype(np.float32)
+        ribs = 1.0 - np.abs(wk.fbm(self.x, self.z, 115.0, 3, SEED + 58)) * 2.4  # Sharp ribs, round gullies.
+        beyond = -(self.border + 5.0 * wk.fbm(self.x, self.z, 46.0, 2, SEED + 60)) - CLIFF_RELIEF * (0.55 - ribs * 0.5)
+        tall = CLIFF_LOW + (CLIFF_HIGH - CLIFF_LOW) * smooth(-0.5, 0.55, wk.fbm(self.x, self.z, 420.0, 3, SEED + 61))
+        # Two faces with a ledge between them that lies higher in one place and lower in the next.
+        split = 0.5 + 0.22 * wk.fbm(self.x, self.z, 150.0, 2, SEED + 62)
+        faces = split * smooth(0, 9, beyond) + (1 - split) * smooth(15 + 8 * split, CLIFF_WIDTH, beyond)
+        crest = 9.0 * np.abs(wk.fbm(self.x, self.z, 34.0, 3, SEED + 63)) * smooth(20, 60, beyond)
+        self.height += ((tall * faces + crest) * smooth(-70, -35, self.shore)).astype(np.float32)
 
     def _lakes(self):
         wobble = wk.fbm(self.x, self.z, 60.0, 2, SEED + 59)
@@ -304,13 +314,13 @@ def check(shape):
     # The current turns swimmers back at the border, so the open sea beyond it is closed.
     current = ((shape.border < 0) & (shape.level > shape.height)).astype(np.uint8)
     swim = wk.flood_walk(shape.height.astype(np.float64), current, start, 1.0, np.tan(np.radians(pw.STEEPEST_WALK)), pw.JUMP_HEIGHT) > 0
-    beyond = swim & (shape.border < -CLIFF_WIDTH - 6) & (shape.shore > 10)
+    beyond = swim & (shape.border < -CLIFF_WIDTH - CLIFF_RELIEF - 6) & (shape.shore > 10)
     print("reached on foot km2 %.2f; land beyond the border reached: %d m2" % (walk.sum() / 1e6, beyond.sum()))
     leaks = []
     if beyond.any():
         labels, count = ndimage.label(ndimage.binary_dilation(beyond, iterations=8))
         # Closed halfway up the cliff, so nobody runs along its top: what is reached there are the leaks.
-        middle = shape.border < -CLIFF_WIDTH * 0.75
+        middle = shape.border < -CLIFF_WIDTH * 0.75 - CLIFF_RELIEF * 0.5
         half_way = wk.flood_walk(shape.height.astype(np.float64), (middle | (current > 0)).astype(np.uint8), start, 1.0, np.tan(np.radians(pw.STEEPEST_WALK)), pw.JUMP_HEIGHT) > 0
         crossed = half_way & ndimage.binary_dilation(middle) & (shape.shore > -20)
         labels, count = ndimage.label(ndimage.binary_dilation(crossed, iterations=5))
@@ -324,6 +334,27 @@ def check(shape):
         if walk[at].mean() < 0.4:
             print("   not reached on foot:", place["kind"], place["x"], place["z"], "share %.2f" % walk[at].mean(), "swimming %.2f" % swim[at].mean())
     return walk, leaks
+
+
+def far_land(shape, land):
+    """Heights beyond the main terrain on a coarser grid, joined to its edge without a step."""
+    line = np.arange(-pw.FAR_SIZE // 2, pw.FAR_SIZE // 2 + 1, FAR_CELL, dtype=np.float64)
+    x, z = np.meshgrid(line, line)
+    skip = FAR_CELL // pw.CELL
+    size = land.height.shape[0]
+    pick = np.minimum(np.arange(line.size) * skip, size - 1)
+    high = land.height[np.ix_(pick, pick)].astype(np.float64)
+    relief = wk.fbm(x, z, 210.0, 4, SEED + 64)
+    high += np.where(high > SEA_LEVEL + 3, 16.0 * relief * smooth(SEA_LEVEL + 3, SEA_LEVEL + 40, high), 0)
+    half = SIZE // 2
+    ex, ez = np.clip(x, -half, half - 1), np.clip(z, -half, half - 1)
+    away = np.maximum(np.abs(x), np.abs(z)) - half
+    edge = shape.height[(ez + half).astype(int), (ex + half).astype(int)]
+    ei, ej = ((np.clip(z, -half, half) + pw.FAR_SIZE / 2) / FAR_CELL).astype(int), ((np.clip(x, -half, half) + pw.FAR_SIZE / 2) / FAR_CELL).astype(int)
+    high += (edge - high[ei, ej]) * smooth(FAR_FADE, 0, away)
+    # Under the main terrain it dives out of sight.
+    high = np.where(away < 0, edge - 5.0 + np.maximum(away, -64) * 0.5, high)
+    return high.astype(np.float32)
 
 
 def main():
@@ -341,7 +372,7 @@ def main():
         # Where the land behind the cliff falls away, the cliff grows until nobody climbs it.
         for x, z in leaks:
             near = np.exp(-(((shape.x - x) ** 2 + (shape.z - z) ** 2) / 45.0**2))
-            shape.height += (40.0 * near * smooth(4, 16, -shape.border)).astype(np.float32)
+            shape.height += (40.0 * near * smooth(4, 16 + CLIFF_RELIEF, -shape.border)).astype(np.float32)
         shape.height = np.round(shape.height * STEPS) / STEPS
         walk, leaks = check(shape)
     assert not leaks, "The border can be climbed"
@@ -353,7 +384,7 @@ def main():
     walk.astype(np.uint8).tofile(CACHE / "walk.u8")
     shape.border.astype(np.float32).tofile(CACHE / "border.f32")
     np.repeat(np.repeat(places.districts.of.astype(np.uint8), 8, 0), 8, 1).tofile(CACHE / "district.u8")
-    land.height.astype(np.float32).tofile(CACHE / "far_height.f32")
+    far_land(shape, land).tofile(CACHE / "far_height.f32")
     PLAN.parent.mkdir(parents=True, exist_ok=True)
     districts = [dict(x=round(float(s[0]), 1), z=round(float(s[1]), 1), **l) for s, l in zip(places.districts.spots, places.districts.looks)]
     plan = dict(size=SIZE, sea_level=SEA_LEVEL, lakes=water.lakes, frozen_lakes=water.frozen, rivers=water.rivers, border=[list(p) for p in pw.BORDER], places=places.list, districts=districts)

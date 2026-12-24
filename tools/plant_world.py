@@ -90,9 +90,10 @@ class Garden:
 
     def paint(self):
         noise = wk.fbm(self.x, self.z, 50.0, 3, SEED + 2)
-        around = np.maximum(ndimage.uniform_filter(self.slope, 5), self.slope - 12)
+        # The lie of the slope decides, not each bump on it: a calm slope of 9 m, or a truly steep face.
+        around = np.maximum(ndimage.gaussian_filter(self.slope, 4.5), self.slope - 13)
         snow = np.maximum(self.snow, smooth(96, 124, self.height + noise * 22) * (1 - self.desert))
-        rock = smooth(33 + 4 * snow - 6 * self.desert, 42 + 5 * snow, around + noise * 5)
+        rock = smooth(28 + 5 * snow - 4 * self.desert, 45 + 5 * snow, around + noise * 2.5)
         above = self.height - self.water
         soil = smooth(0.35, 0.65, noise) * 0.45
         at_sea = self.water <= SEA_LEVEL
@@ -107,6 +108,13 @@ class Garden:
         soil = np.maximum(soil, self.path * 0.9)
         ground, bare = 1 - rock, (1 - snow) * (1 - sand)
         shares = np.stack([ground * bare * (1 - soil), ground * bare * soil, rock * (1 - self.desert), ground * snow, ground * (1 - snow) * sand, rock * self.desert])
+        # Only two kinds fit in one place. Soft shares make the third one small where they trade
+        # places, so no hard line shows there.
+        for layer in range(len(shares)):
+            shares[layer] = ndimage.gaussian_filter(shares[layer], 1.6)
+        shares **= 1.5
+        third = np.partition(shares, -3, axis=0)[-3]
+        shares = np.maximum(shares - third, 0) + 1e-6 * shares
         first = shares.argmax(0)
         rest = shares.copy()
         np.put_along_axis(rest, first[None], -1, 0)
