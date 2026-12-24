@@ -1,25 +1,32 @@
 extends SceneTree
-## Maren shares the body of the player character: same skeleton and clips, own face and clothes.
-##   godot --headless --path . --script res://tests/godot/maren_tests.gd
+## Characters that share the body of the player character: same skeleton and clips, own face and
+## clothes. The enemies also wear a mask that shines.
+##   godot --headless --path . --script res://tests/godot/shared_body_tests.gd
 
-const MAREN := "res://assets/characters/maren/maren.scn"
+const NAMES: Array[String] = ["maren", "sovra", "vesk", "noct", "rook", "thorn", "cinder", "mirage", "wisp"]
+const SCENE := "res://assets/characters/%s/%s.scn"
 const HEROINE := "res://assets/characters/anime_girl/anime_girl.scn"
 const SHAPES: Array[String] = ["Blink", "Smile", "Angry", "Surprise"]
-const EXTRA_TRIANGLES := 1.05
+const EXTRA_TRIANGLES := 1.12
 
 var _failures: int = 0
 
 
 func _initialize() -> void:
-	var maren := (load(MAREN) as PackedScene).instantiate()
 	var heroine := (load(HEROINE) as PackedScene).instantiate()
-	_test_skeleton(maren.get_node(^"Skeleton3D"), heroine.get_node(^"Skeleton3D"))
-	_test_clips(maren.get_node(^"AnimationPlayer"), heroine.get_node(^"AnimationPlayer"))
-	_test_meshes(maren.get_node(^"Skeleton3D"), heroine.get_node(^"Skeleton3D"))
-	_test_face(maren.get_node(^"Skeleton3D/Face"))
-	maren.free()
+	for character in NAMES:
+		var before := _failures
+		var mine := (load(SCENE % [character, character]) as PackedScene).instantiate()
+		_test_skeleton(mine.get_node(^"Skeleton3D"), heroine.get_node(^"Skeleton3D"))
+		_test_clips(mine.get_node(^"AnimationPlayer"), heroine.get_node(^"AnimationPlayer"))
+		_test_meshes(mine.get_node(^"Skeleton3D"), heroine.get_node(^"Skeleton3D"))
+		_test_face(mine.get_node(^"Skeleton3D/Face"))
+		if character != "maren":
+			_test_mask((mine.get_node(^"Skeleton3D/Body") as MeshInstance3D).mesh)
+		print("%s: %d triangles, %s" % [character, _triangles(mine.get_node(^"Skeleton3D")), "ok" if _failures == before else "FAILED"])
+		mine.free()
 	heroine.free()
-	print("Maren tests: %s" % ("PASSED" if _failures == 0 else "%d FAILED" % _failures))
+	print("Shared body tests: %s" % ("PASSED" if _failures == 0 else "%d FAILED" % _failures))
 	quit(0 if _failures == 0 else 1)
 
 
@@ -55,7 +62,6 @@ func _test_clips(mine: AnimationPlayer, theirs: AnimationPlayer) -> void:
 
 func _test_meshes(mine: Skeleton3D, theirs: Skeleton3D) -> void:
 	_check(_triangles(mine) <= _triangles(theirs) * EXTRA_TRIANGLES, "Too many triangles: %d." % _triangles(mine))
-	print("Triangles: Maren %d, player character %d" % [_triangles(mine), _triangles(theirs)])
 	for part: MeshInstance3D in mine.find_children("*", "MeshInstance3D", false):
 		for surface in range(part.mesh.get_surface_count()):
 			var arrays := part.mesh.surface_get_arrays(surface)
@@ -84,3 +90,10 @@ func _triangles(skeleton: Skeleton3D) -> int:
 func _test_face(face: MeshInstance3D) -> void:
 	for shape in SHAPES:
 		_check(face.find_blend_shape_by_name(shape) >= 0, "No expression named %s." % shape)
+
+
+func _test_mask(body: ArrayMesh) -> void:
+	var surface := body.surface_find_by_name("Glow")
+	_check(surface >= 0, "The mask does not shine.")
+	if surface >= 0:
+		_check((body.surface_get_material(surface) as StandardMaterial3D).emission_enabled, "The mask has no light.")

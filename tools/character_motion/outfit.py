@@ -428,15 +428,16 @@ COAT_COLUMNS, COAT_ROWS = 13, 5
 COAT_TOP, COAT_FIRST, COAT_LAST = 0.95, 62.0, 298.0
 
 
-def build_tail(bottoms, hem_at=lambda t: 0.60 + 0.07 * abs(2 * t - 1) ** 2.5, colors=("white", "lime", "black")):
+def build_tail(bottoms, hem_at=lambda t: 0.60 + 0.07 * abs(2 * t - 1) ** 2.5, colors=("white", "lime", "black"), room=0.022, drop=None):
     """The coat tail, open at the front. A grid of points carries it: the first row hangs from
-    the belt and the others are bones that coat_cloth.gd moves."""
+    the belt and the others are bones that coat_cloth.gd moves. room: how far it stands off the hips;
+    drop: the height below the belt where it does, for coats much longer than the first one."""
     def place(angle, s):
         t = (angle - COAT_FIRST) / (COAT_LAST - COAT_FIRST)
         z = mix(COAT_TOP, hem_at(t), s)
         waist = (bottoms.radius(torso(COAT_TOP), around(angle)) or 0.12) + 0.005
-        hips = max(bottoms.radius(torso(h), around(angle)) or 0.0 for h in (0.88, 0.84, 0.80)) + 0.022
-        wide = mix(waist, max(waist, hips), ease(0.0, 0.32, s))
+        hips = max(bottoms.radius(torso(h), around(angle)) or 0.0 for h in (0.88, 0.84, 0.80)) + room
+        wide = mix(waist, max(waist, hips), ease(0.0, drop, COAT_TOP - z) if drop else ease(0.0, 0.32, s))
         return Vector((0, 0, z)) + Vector((0, torso(max(z, 0.82)).y, 0)) + around(angle) * (wide + 0.03 * s * s)
 
     angle_of = lambda c: mix(COAT_FIRST, COAT_LAST, c / (COAT_COLUMNS - 1))

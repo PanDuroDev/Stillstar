@@ -1,7 +1,7 @@
 """Maren's clothes for the body of the player character, sewn with tools/character_motion/outfit.py.
 
 Usage: blender --background --factory-startup --python tools/characters/restyle_outfit.py
-Then run tools/characters/restyle.py and tools/build_restyle.gd.
+Then run tools/characters/restyle.py maren and tools/build_restyle.gd.
 
 A salvage diver between two jobs: a roomy two-tone jacket with one sleeve pushed up, cargo shorts,
 a wrap tied round the hips that is long on one side, one tall sock, and short laced boots.
@@ -16,8 +16,6 @@ sys.path.insert(0, os.path.join(HERE, "..", "character_motion"))
 
 import outfit as o  # noqa: E402
 from mathutils import Vector  # noqa: E402
-
-OUTPUT = os.path.join(o.CACHE, "maren_outfit.json")
 
 # The sewing functions name colors by their part in the outfit; these are Maren's.
 COLORS = {
@@ -149,19 +147,49 @@ def build_legs(skin, bottoms):
     o.box("Tag", place + o.UP * 0.014 + out * 0.034, out, (0.016, 0.014, 0.004), "mark", skin)
 
 
-def main():
+def sew(name, colors, build, coat_angles):
+    """Reads the body, lets build(parts) make the clothes, and writes them for tools/build_restyle.gd."""
     o.COLORS.clear()
-    o.COLORS.update(COLORS)
-    o.NAMES[:] = list(COLORS)
-    o.COAT_FIRST, o.COAT_LAST = 58.0, 262.0
+    o.COLORS.update(colors)
+    o.NAMES[:] = list(colors)
+    o.COAT_FIRST, o.COAT_LAST = coat_angles
+    o.surfaces.clear()
     o.bpy.ops.wm.read_factory_settings(use_empty=True)
-    copy = os.path.join(o.CACHE, "maren_source.glb")
+    copy = os.path.join(o.CACHE, name + "_source.glb")
     with open(o.SOURCE, "rb") as source, open(copy, "wb") as target:
         target.write(source.read())
     o.bpy.ops.import_scene.gltf(filepath=copy)
     os.remove(copy)
-    body = o.bpy.data.objects["Body"]
+    body, face, hair = (o.bpy.data.objects[part] for part in ("Body", "Face", "Hair"))
     parts = {m.name.split("_")[0]: o.Source(body, i) for i, m in enumerate(body.data.materials)}
+    parts["Face"] = o.Source(face, next(i for i, m in enumerate(face.data.materials) if m.name.startswith("Face_00_SKIN")))
+    parts["Hair"] = o.Source(hair, 0)
+    build(parts)
+    o.measure_legs((parts["Body"], parts["Bottoms"]))
+    o.keep_skin(parts["Body"])
+    o.keep_whole(parts["HairBack"], "HairBack_00_HAIR")
+    split_glow()
+    with open(os.path.join(o.CACHE, name + "_outfit.json"), "w", encoding="utf-8") as file:
+        json.dump({"colors": list(o.COLORS.values()), "coat": o.coat, "surfaces": o.surfaces}, file)
+    print("OUTFIT", name, {n: len(s["weights"]) // 3 for n, s in o.surfaces.items()}, "triangles")
+
+
+def split_glow():
+    """Triangles painted "glow" become a surface of their own, which shines."""
+    if "glow" not in o.NAMES:
+        return
+    old = o.surfaces["Outfit"]
+    cell = (o.NAMES.index("glow") + 0.5) / len(o.NAMES)
+    sizes = {"points": 3, "normals": 3, "hulls": 3, "uvs": 2, "weights": 1}
+    parts = {False: {k: [] for k in sizes}, True: {k: [] for k in sizes}}
+    for corner in range(0, len(old["weights"]), 3):
+        part = parts[abs(old["uvs"][corner * 2] - cell) < 0.001]
+        for key, size in sizes.items():
+            part[key] += old[key][corner * size:(corner + 3) * size]
+    o.surfaces["Outfit"], o.surfaces["Glow"] = parts[False], parts[True]
+
+
+def build_maren(parts):
     skin, tops, bottoms = parts["Body"], parts["Tops"], parts["Bottoms"]
     o.build_top(tops, skin)
     build_jacket(tops)
@@ -170,14 +198,9 @@ def main():
     wrap = o.build_tail(bottoms, lambda t: o.mix(0.625, 0.80, o.ease(0.05, 1.0, t)), ("coral", "white", "coral"))
     o.build_belt(bottoms, wrap)
     build_legs(skin, bottoms)
-    o.measure_legs((skin, bottoms))
     o.build_boots(parts["Shoes"], skin, (0.07, 0.10, 0.125, 0.15, 0.172, 0.180, 0.196), (0.012, 0.012, 0.009, 0.010, 0.012, 0.013, 0.015),
                   sole="white", line_row=4)
-    o.keep_skin(skin)
-    o.keep_whole(parts["HairBack"], "HairBack_00_HAIR")
-    with open(OUTPUT, "w", encoding="utf-8") as file:
-        json.dump({"colors": list(o.COLORS.values()), "coat": o.coat, "surfaces": o.surfaces}, file)
-    print("OUTFIT", {n: len(s["weights"]) // 3 for n, s in o.surfaces.items()}, "triangles")
 
 
-main()
+if __name__ == "__main__":
+    sew("maren", COLORS, build_maren, (58.0, 262.0))

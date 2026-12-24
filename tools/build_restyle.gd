@@ -1,40 +1,60 @@
 extends "res://tools/dress_character.gd"
-## Builds Maren from the player character: the same body, skeleton, hair, and clips, with her
-## own colors, clothes, and face. The player character itself is only read.
-##   blender --background --factory-startup --python tools/characters/restyle_outfit.py
-##   python tools/characters/restyle.py
-##   godot --headless --path . --script res://tools/build_restyle.gd -- --texture
+## Builds another character from the player character: the same body, skeleton, hair, and clips,
+## with its own colors, clothes, and face. The names are the keys of LOOKS; maren is the default. The player character itself is only read.
+##   blender --background --factory-startup --python tools/characters/restyle_outfit.py (enemies: restyle_enemies.py)
+##   python tools/characters/restyle.py maren
+##   godot --headless --path . --script res://tools/build_restyle.gd -- --name=maren --texture
 ##   godot --headless --path . --import
-##   godot --headless --path . --script res://tools/build_restyle.gd
+##   godot --headless --path . --script res://tools/build_restyle.gd -- --name=maren
 
-const FACE_SOURCE := "res://.asset_cache/character/maren_face.json"
-const OUTFIT_SOURCE := "res://.asset_cache/character/maren_outfit.json"
-const MAREN := "res://assets/characters/maren/maren.scn"
-const PAINT := "res://assets/characters/maren/textures/"
+const FACE_SOURCE := "res://.asset_cache/character/%s_face.json"
+const OUTFIT_SOURCE := "res://.asset_cache/character/%s_outfit.json"
+const FOLDER := "res://assets/characters/%s/"
 const LONG_HAIR := 1.3
 const BEFORE_TIPS := 0.85
 const FACE_LIFE := "res://scripts/characters/face_life.gd"
-## Texture of the player character -> Maren's.
+## Texture of the player character -> the new one.
 const REPAINTED := {
 	"Hair_00_white": "Hair", "HairBack_00_white": "HairBack", "FaceBrow_00_white": "Brow",
 	"EyeIris_00": "Iris", "FaceEyeline_00": "Eyeline", "Face_00": "Face",
 }
-const MAREN_HAIR_SHADE := Color(0.55, 0.66, 0.86)
-const MAREN_HAIR_SHINE := Color(0.10, 0.22, 0.22)
-const MAREN_HAIR_OUTLINE := Color(0.05, 0.17, 0.25)
+## Shade, shine, and outline of the hair, and the light of a mask.
+const LOOKS := {
+	"maren": [Color(0.55, 0.66, 0.86), Color(0.10, 0.22, 0.22), Color(0.05, 0.17, 0.25)],
+	"vesk": [Color(0.62, 0.52, 0.70), Color(0.20, 0.14, 0.20), Color(0.06, 0.03, 0.07), Color("ff3326")],
+	"noct": [Color(0.62, 0.58, 0.82), Color(0.14, 0.12, 0.20), Color(0.20, 0.15, 0.30), Color("a55cff")],
+	"sovra": [Color(0.74, 0.70, 0.82), Color(0.16, 0.14, 0.12), Color(0.30, 0.24, 0.24), Color("ff2f4a")],
+	"rook": [Color(0.66, 0.58, 0.70), Color(0.18, 0.14, 0.10), Color(0.08, 0.05, 0.04), Color("ff9d28")],
+	"thorn": [Color(0.55, 0.66, 0.74), Color(0.12, 0.18, 0.12), Color(0.03, 0.09, 0.07), Color("ffe23c")],
+	"cinder": [Color(0.78, 0.54, 0.62), Color(0.22, 0.12, 0.06), Color(0.26, 0.07, 0.04), Color("ff981e")],
+	"mirage": [Color(0.64, 0.72, 0.92), Color(0.14, 0.18, 0.22), Color(0.10, 0.18, 0.28), Color("4cdcff")],
+	"wisp": [Color(0.80, 0.60, 0.80), Color(0.20, 0.12, 0.16), Color(0.28, 0.07, 0.19), Color("ff58a6")],
+}
+const GLOW_ENERGY := 1.2
+
+var _name: String = "maren"
+var _paint: String
 
 
 func _initialize() -> void:
-	var outfit: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUTFIT_SOURCE))
-	var face: Variant = JSON.parse_string(FileAccess.get_file_as_string(FACE_SOURCE))
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--name="):
+			_name = argument.trim_prefix("--name=")
+	if not LOOKS.has(_name):
+		push_error("No character named " + _name)
+		quit(1)
+		return
+	_paint = FOLDER % _name + "textures/"
+	var outfit: Variant = JSON.parse_string(FileAccess.get_file_as_string(OUTFIT_SOURCE % _name))
+	var face: Variant = JSON.parse_string(FileAccess.get_file_as_string(FACE_SOURCE % _name))
 	if not outfit is Dictionary or not face is Array:
-		push_error("Run tools/characters/restyle_outfit.py and tools/characters/restyle.py first.")
+		push_error("Build the outfit and the face of %s first." % _name)
 		quit(1)
 		return
 	var error := (
 		_paint_outfit(outfit) if OS.get_cmdline_user_args().has("--texture") else _restyle(outfit, face)
 	)
-	print("Maren: ", error_string(error))
+	print(_name, ": ", error_string(error))
 	quit(0 if error == OK else 1)
 
 
@@ -45,16 +65,16 @@ func _paint_outfit(outfit: Dictionary) -> Error:
 		for y in range(HEIGHT):
 			var tone := Color(colors[index][0]).lerp(Color(colors[index][1]), float(y) / (HEIGHT - 1))
 			image.fill_rect(Rect2i(index * CELL, y, CELL, 1), tone)
-	var error := _save_texture(image, PAINT + "Outfit.png")
+	var error := _save_texture(image, _paint + "Outfit.png")
 	for texture: String in REPAINTED.values():
 		if error == OK:
-			error = _save_texture(Image.load_from_file(ProjectSettings.globalize_path(PAINT + texture + ".png")), PAINT + texture + ".png")
+			error = _save_texture(Image.load_from_file(ProjectSettings.globalize_path(_paint + texture + ".png")), _paint + texture + ".png")
 	return error
 
 
 func _restyle(outfit: Dictionary, face: Array) -> Error:
 	var root := (load(CHARACTER) as PackedScene).instantiate()
-	root.name = "Maren"
+	root.name = _name.capitalize()
 	var skeleton := root.get_node(^"Skeleton3D") as Skeleton3D
 	var coat: Dictionary = outfit["coat"]
 	for index in range(int(coat["columns"]), coat["points"].size()):
@@ -76,7 +96,7 @@ func _restyle(outfit: Dictionary, face: Array) -> Error:
 			return ERR_INVALID_DATA
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays(surface, binds))
 		mesh.surface_set_name(mesh.get_surface_count() - 1, surface_name)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, _repainted(_find_material(body.mesh, surface_name)))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _glow() if surface_name == "Glow" else _repainted(_find_material(body.mesh, surface_name)))
 	body.mesh = mesh
 
 	var head := skeleton.get_node(^"Face") as MeshInstance3D
@@ -95,7 +115,7 @@ func _restyle(outfit: Dictionary, face: Array) -> Error:
 	var packed := PackedScene.new()
 	var error := packed.pack(root)
 	if error == OK:
-		error = ResourceSaver.save(packed, MAREN, ResourceSaver.FLAG_COMPRESS)
+		error = ResourceSaver.save(packed, FOLDER % _name + _name + ".scn", ResourceSaver.FLAG_COMPRESS)
 	root.free()
 	return error
 
@@ -130,19 +150,29 @@ func _find_material(mesh: Mesh, surface_name: String) -> ShaderMaterial:
 	return null
 
 
+func _glow() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.BLACK
+	material.metallic_specular = 0.0
+	material.emission_enabled = true
+	material.emission = LOOKS[_name][3]
+	material.emission_energy_multiplier = GLOW_ENERGY
+	return material
+
+
 func _repainted(source: ShaderMaterial) -> ShaderMaterial:
 	var texture := source.get_shader_parameter("albedo_texture") as Texture2D
 	var old := texture.resource_path.get_file().get_basename()
 	if old != "Outfit" and not REPAINTED.has(old):
 		return source
 	var material := source.duplicate() as ShaderMaterial
-	material.set_shader_parameter("albedo_texture", load(PAINT + String(REPAINTED.get(old, old)) + ".png"))
+	material.set_shader_parameter("albedo_texture", load(_paint + String(REPAINTED.get(old, old)) + ".png"))
 	if old.begins_with("Hair") or old.begins_with("FaceBrow"):
-		material.set_shader_parameter("shade_color", MAREN_HAIR_SHADE)
+		material.set_shader_parameter("shade_color", LOOKS[_name][0])
 	if old.begins_with("Hair"):
-		material.set_shader_parameter("highlight_color", MAREN_HAIR_SHINE)
+		material.set_shader_parameter("highlight_color", LOOKS[_name][1])
 		var outline := source.next_pass.duplicate() as ShaderMaterial
-		outline.set_shader_parameter("outline_color", MAREN_HAIR_OUTLINE)
+		outline.set_shader_parameter("outline_color", LOOKS[_name][2])
 		material.next_pass = outline
 	return material
 
