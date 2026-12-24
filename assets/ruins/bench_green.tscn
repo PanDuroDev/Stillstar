@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_u2heu"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/bench_mesh.res" id="2_7oui1"]
+[ext_resource type="Shape3D" path="res://assets/ruins/bench_shape.res" id="3_yg5nl"]
+
+[node name="Bench" type="StaticBody3D" unique_id=313650264 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=282461054]
+material_override = ExtResource("1_u2heu")
+visibility_range_end = 120.0
+mesh = ExtResource("2_7oui1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=528064937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = ExtResource("3_yg5nl")

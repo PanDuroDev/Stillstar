@@ -92,6 +92,8 @@ const BACKUP_RESOURCE_ROOT_PREFIX := "res://resources/terrain/validation_meadow.
 const BACKUP_SCENE_PATH_PREFIX := REGION_SCENE_PATH + ".backup"
 const TerrainGeneratorCore = preload("res://addons/procedural_terrain_generator/procedural_terrain_generator_core.gd")
 const Landscape = preload("res://scripts/world/landscape_builder.gd")
+const CityPlan = preload("res://scripts/world/ruined_city_plan.gd")
+const CITY_SCENES := "res://scenes/world/structures/%s.tscn"
 const WATER_SHADER = preload("res://resources/shaders/water.gdshader")
 const ICE_SHADER = preload("res://resources/shaders/ice.gdshader")
 const WATERFALL_SHADER = preload("res://resources/shaders/waterfall.gdshader")
@@ -117,6 +119,7 @@ var _rock_buckets := {}
 ## Trunk foot in x, y, z and tree scale in w.
 var _trunks := PackedVector4Array()
 var _landscape: Landscape
+var _cities: Array[CityPlan] = []
 ## World grids in row order, one value per metre.
 var _heights: PackedFloat32Array
 var _water: PackedFloat32Array
@@ -263,6 +266,8 @@ func _generate() -> void:
 	_add_tree_colliders(region_root)
 	_add_water(region_root)
 	_add_bridges(region_root)
+	if not _add_cities(region_root):
+		return
 
 	var packed_scene := PackedScene.new()
 	var pack_error: Error = packed_scene.pack(region_root)
@@ -305,6 +310,8 @@ func _create_height_map() -> Image:
 
 func _create_world_maps(meadow_heights: Image) -> void:
 	_landscape = Landscape.new(meadow_heights)
+	for city: Dictionary in CityPlan.CITIES:
+		_cities.append(CityPlan.new(city))
 	_heights = _landscape.build_heights()
 	_water = _landscape.build_grid(_landscape.water_level_at)
 	_snow = _landscape.build_grid(_landscape.snow_at)
@@ -407,6 +414,8 @@ func _paint(x: float, z: float, soil_noise: FastNoiseLite) -> float:
 		var column := clampi(roundi(x), 0, REGION_SIZE - 1)
 		var meadow := soil_blend[clampi(roundi(z), 0, REGION_SIZE - 1) * REGION_SIZE + column]
 		soil = maxf(soil, meadow * (1.0 - outside / 25.0))
+
+	soil = maxf(soil, _trampled(x, z, noise))
 
 	var ground := 1.0 - rock
 	var bare := (1.0 - snow) * (1.0 - sand)
@@ -541,7 +550,7 @@ func _scatter_wild_plants(instancer: Object) -> int:
 		for x in range(WORLD_ORIGIN + 2, last):
 			var index := _grid_index(x, z)
 			var roll := rng.randf()
-			if roll > WILD_GRASS_CHANCE or not _is_green(index, x, z):
+			if roll > WILD_GRASS_CHANCE or not _is_green(index, x, z) or _is_paved(x, z) or _trampled(x, z, 0.0) > rng.randf() + 0.25:
 				continue
 			var position := Vector3(x + rng.randf() - 0.5, 0.0, z + rng.randf() - 0.5)
 			position.y = _surface_height(position.x, position.z)
@@ -574,7 +583,7 @@ func _wild_tree_at(position: Vector3, grove: float, rng: RandomNumberGenerator) 
 	var height := _heights[index]
 	if (
 		_outside_meadow(x, z) < 4.0 or _slopes[index] > 34.0 or height < _water[index] + 1.0
-		or Vector2(x, z).distance_to(Landscape.TOWN_CENTER) < Landscape.TOWN_RADIUS + 15.0
+		or _is_in_city(x, z, 4.0)
 		or Vector2(x, z).distance_to(GIANT_TREE_POSITION) < 26.0
 	):
 		return -1
@@ -700,10 +709,33 @@ func _is_rock_ground(position: Vector3, meadow_gap: float) -> bool:
 	return (
 		_outside_meadow(here.x, here.y) > meadow_gap and _slope_degrees(position) < 38.0
 		and _height_at(here) > _water[_grid_index(here.x, here.y)] - 1.0
-		and here.distance_to(Landscape.TOWN_CENTER) > Landscape.TOWN_RADIUS + 12.0
+		and not _is_in_city(here.x, here.y, 12.0)
 		and here.distance_to(GIANT_TREE_POSITION) > 22.0
 		and not _is_near_bridge(here)
 	)
+
+
+## True within a city, on the road between them, or this close to either.
+func _is_in_city(x: float, z: float, margin: float) -> bool:
+	for city: Dictionary in CityPlan.CITIES:
+		if Vector2(x, z).distance_to(city.center) < float(city.radius) + margin:
+			return true
+	return _is_paved(x, z)
+
+
+func _is_paved(x: float, z: float) -> bool:
+	for city in _cities:
+		if city.covers(x, z):
+			return true
+	return false
+
+
+## How bare the ground is worn in the cities: patches in the first, nearly all of the second.
+func _trampled(x: float, z: float, noise: float) -> float:
+	var here := Vector2(x, z)
+	var first := smoothstep(Landscape.TOWN_RADIUS, 40.0, here.distance_to(Landscape.TOWN_CENTER))
+	var second := smoothstep(Landscape.WRECK_RADIUS + 12.0, 50.0, here.distance_to(Landscape.WRECK_CENTER))
+	return maxf(first * smoothstep(0.0, 0.4, noise + 0.1), second * smoothstep(-0.7, 0.0, noise))
 
 
 func _is_near_bridge(point: Vector2) -> bool:
@@ -758,7 +790,7 @@ func _place_rock(
 	return true
 
 
-## Adds the sea, lakes, rivers, waterfalls and their mist, and the town marker.
+## Adds the sea, lakes, rivers, waterfalls, and their mist.
 func _add_water(region_root: Node3D) -> void:
 	var effects := region_root.get_node("EnvironmentEffectsRoot")
 	var falls := PackedVector4Array()
@@ -807,15 +839,6 @@ func _add_water(region_root: Node3D) -> void:
 		mist.position = Vector3(falls[index].x, falls[index].y, falls[index].z)
 		effects.add_child(mist)
 		mist.owner = region_root
-
-	var town := Marker3D.new()
-	town.name = "TownSite"
-	town.gizmo_extents = 20.0
-	town.position = Vector3(
-		Landscape.TOWN_CENTER.x, Landscape.TOWN_HEIGHT, Landscape.TOWN_CENTER.y
-	)
-	region_root.get_node("StructuresRoot").add_child(town)
-	town.owner = region_root
 
 
 ## A disc whose UV2.x runs from 0 at the centre to 1 at the edge.
@@ -895,6 +918,19 @@ func _add_bridges(region_root: Node3D) -> void:
 		)
 		region_root.get_node("StructuresRoot").add_child(bridge)
 		bridge.owner = region_root
+
+
+func _add_cities(region_root: Node3D) -> bool:
+	for city: Dictionary in CityPlan.CITIES:
+		var scene := load(CITY_SCENES % String(city.name).to_snake_case()) as PackedScene
+		if scene == null:
+			_fail("Missing city %s. Run tools/build_ruined_cities.gd." % city.name)
+			return false
+		var placed := scene.instantiate() as Node3D
+		placed.position = Vector3(city.center.x, Landscape.TOWN_HEIGHT, city.center.y)
+		region_root.get_node("StructuresRoot").add_child(placed)
+		placed.owner = region_root
+	return true
 
 
 func _add_surface(

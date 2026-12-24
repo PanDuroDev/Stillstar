@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_qejam"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/tower_lilac_mesh.res" id="2_01rf5"]
+[ext_resource type="Shape3D" path="res://assets/ruins/tower_lilac_shape.res" id="3_uli7k"]
+
+[node name="TowerLilac" type="StaticBody3D" unique_id=696401202 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=386453358]
+material_override = ExtResource("1_qejam")
+mesh = ExtResource("2_01rf5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=954875492]
+shape = ExtResource("3_uli7k")

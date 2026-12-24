@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_1ifij"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/plaza_mesh.res" id="2_ne1kr"]
+[ext_resource type="Shape3D" path="res://assets/ruins/plaza_shape.res" id="3_7ro8w"]
+
+[node name="Plaza" type="StaticBody3D" unique_id=1254966086 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=276524715]
+material_override = ExtResource("1_1ifij")
+mesh = ExtResource("2_ne1kr")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1521764632]
+shape = ExtResource("3_7ro8w")

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_013wr"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/cone_mesh.res" id="2_8pmpy"]
+[ext_resource type="Shape3D" path="res://assets/ruins/cone_shape.res" id="3_vty5d"]
+
+[node name="Cone" type="StaticBody3D" unique_id=502188273 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=615693533]
+material_override = ExtResource("1_013wr")
+visibility_range_end = 90.0
+mesh = ExtResource("2_8pmpy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2046880044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = ExtResource("3_vty5d")

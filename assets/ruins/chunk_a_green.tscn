@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_js654"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/chunk_a_mesh.res" id="2_fytbx"]
+[ext_resource type="Shape3D" path="res://assets/ruins/chunk_a_shape.res" id="3_744mp"]
+
+[node name="ChunkA" type="StaticBody3D" unique_id=1526912266 groups=["breakable_stone", "concrete"]]
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=679277267]
+material_override = ExtResource("1_js654")
+visibility_range_end = 130.0
+mesh = ExtResource("2_fytbx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1548070520]
+shape = ExtResource("3_744mp")

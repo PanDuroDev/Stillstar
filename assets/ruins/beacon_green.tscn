@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_5dc2c"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/beacon_mesh.res" id="2_v21xy"]
+[ext_resource type="Shape3D" path="res://assets/ruins/beacon_shape.res" id="3_7gypj"]
+
+[node name="Beacon" type="StaticBody3D" unique_id=1784037133 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1747716659]
+material_override = ExtResource("1_5dc2c")
+mesh = ExtResource("2_v21xy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1584566423]
+shape = ExtResource("3_7gypj")

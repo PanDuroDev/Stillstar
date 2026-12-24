@@ -52,7 +52,7 @@
 ## Phase 4: Open-World Systems
 
 - [x] Extend the world to 2 km × 2 km with snow, desert, forest, meadow, river, and sea areas.
-- [ ] Build a small town on the reserved town site.
+- [x] Build a half-ruined and a destroyed city of the future.
 - [ ] Design the exploration loop and points of interest.
 - [ ] Add quests and progression.
 - [ ] Add NPCs and world interactions.

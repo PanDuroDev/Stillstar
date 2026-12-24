@@ -13,7 +13,8 @@ The repository now contains the initial world-authoring foundation and a baselin
 - A reusable World Region Builder template and editor dock.
 - Terrain3D 1.1.0 stable as the primary terrain authoring dependency, supported by an in-house deterministic Procedural Terrain Generator editor add-on with explicit broad plain and semi-flat landform controls.
 - A 2 km × 2 km Terrain3D world around the original meadow: a snowy north with mountains, snowfall, and a frozen lake to walk on, an eastern desert with wind-shaped dunes, layered mesas, blowing sand, and an oasis, a western forest with a giant tree, green meadows, and a southern sea with beaches and an island.
-- Two rivers that run from the snow to the sea over waterfalls and through lakes, with ponds, wooden bridges, and stylized water with visible depth, an underwater view, and solid waterfalls, plus level open ground reserved for a future town (the TownSite marker).
+- Two rivers that run from the snow to the sea over waterfalls and through lakes, with ponds, wooden bridges, and stylized water with visible depth, an underwater view, and solid waterfalls.
+- Two ruined cities of the future, joined by a road: Sector 07, where towers, living capsules, shops, and a broken beacon still stand, and the Fallen District, with collapsed blocks, a leaning tower, a crater, and a fallen maglev line.
 - A cel-shaded anime character with spring-bone hair and a cloth coat (idle, walk, jog, sprint, crouch, jump, landing, and swimming) driven by a separate animator script.
 - An anime look shared by the whole world: flat colour palettes, two-tone lighting, leaf-cluster trees, wind-animated foliage, and drifting painted clouds.
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, crouching, and swimming behavior.
@@ -73,6 +74,7 @@ The finished assets are committed, so this is only needed after changing a build
 
     python tools/fetch_free_assets.py
     blender --background --factory-startup --python tools/build_blender_assets.py
+    blender --background --factory-startup --python tools/build_ruins.py
 
 Build the animations (needs the two animation libraries listed in docs/player_controller.md):
 
@@ -81,6 +83,8 @@ Build the animations (needs the two animation libraries listed in docs/player_co
     godot --headless --path . --script res://tools/pack_terrain_textures.gd
     godot --headless --path . --import
     godot --headless --path . --script res://tools/build_vegetation_assets.gd
+    godot --headless --path . --script res://tools/build_ruins_assets.gd
+    godot --headless --path . --script res://tools/build_ruined_cities.gd
     godot --headless --path . --script res://tools/build_character_assets.gd -- --textures
     godot --headless --path . --import
     godot --headless --path . --script res://tools/build_character_assets.gd

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_iav66"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/leaning_tower_mesh.res" id="2_3fkhr"]
+[ext_resource type="Shape3D" path="res://assets/ruins/leaning_tower_shape.res" id="3_pw5kj"]
+
+[node name="LeaningTower" type="StaticBody3D" unique_id=1251704650 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=279063521]
+material_override = ExtResource("1_iav66")
+mesh = ExtResource("2_3fkhr")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=638460645]
+shape = ExtResource("3_pw5kj")

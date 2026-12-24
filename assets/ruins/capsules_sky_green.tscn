@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_iol6y"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/capsules_sky_mesh.res" id="2_4gprf"]
+[ext_resource type="Shape3D" path="res://assets/ruins/capsules_sky_shape.res" id="3_6vm4t"]
+
+[node name="CapsulesSky" type="StaticBody3D" unique_id=962726248 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1431896898]
+material_override = ExtResource("1_iol6y")
+mesh = ExtResource("2_4gprf")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1083321339]
+shape = ExtResource("3_6vm4t")

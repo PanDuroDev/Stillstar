@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_7sppt"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/pod_white_mesh.res" id="2_84xdq"]
+[ext_resource type="Shape3D" path="res://assets/ruins/pod_white_shape.res" id="3_gl4ig"]
+
+[node name="PodWhite" type="StaticBody3D" unique_id=580512043 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=173054636]
+material_override = ExtResource("1_7sppt")
+mesh = ExtResource("2_84xdq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1242921695]
+shape = ExtResource("3_gl4ig")

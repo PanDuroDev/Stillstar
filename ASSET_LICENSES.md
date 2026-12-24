@@ -62,6 +62,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - Trees, palms, cacti, rocks, the wooden bridge, and the leaf, fir, bark, and rock textures from tools/build_blender_assets.py, in assets/models/ and, with materials, assets/vegetation/generated/.
 - Grass tufts from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
 - The foliage, rock and bark, water, underwater, waterfall, ice, sky/cloud, and anime character shaders in resources/shaders/.
+- The ruined cities: buildings, streets, cars, and props from tools/build_ruins.py, in assets/models/ruins/ and, with materials, assets/ruins/.
 - The display weapons and animation tools in tools/character_motion/. The animations they build are adapted from the two Quaternius libraries above.
 - The outfit design in tools/character_motion/outfit.py. The mesh it builds derives from the player character above and stays under that license.
 - The four weapons in assets/weapons/, from tools/character_motion/weapon_designs.py.

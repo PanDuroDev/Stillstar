@@ -15,10 +15,16 @@ const SEA_LEVEL := -6.0
 const SHORE_Z := 780.0
 const SEA_ISLAND := Vector2(-120.0, 915.0)
 
-## Level, open ground kept free of trees and rocks for a future town.
+## Level ground for the half-ruined city, Sector 07.
 const TOWN_CENTER := Vector2(60.0, 530.0)
 const TOWN_RADIUS := 135.0
 const TOWN_HEIGHT := 5.0
+## Level ground for the destroyed city, the Fallen District, and the crater in it.
+const WRECK_CENTER := Vector2(284.0, 530.0)
+const WRECK_RADIUS := 84.0
+const CRATER_CENTER := Vector2(260.0, 508.0)
+const CRATER_RADIUS := 12.5
+const CRATER_DEPTH := 4.2
 
 ## Lake centre x, z, radius, and water level.
 const LAKES: Array[Vector4] = [
@@ -400,8 +406,22 @@ func _shape(x: float, z: float, has_mountains: bool) -> float:
 		# Low, rolling ground; the branching valleys grow as it rises.
 		height += 40.0 * smoothstep(0.0, 60.0, mountain) * _eroded_relief(x, z)
 	height = _with_sea(maxf(height, -2.0), x, z)
-	var town := Vector2(x, z).distance_to(TOWN_CENTER)
-	return lerpf(TOWN_HEIGHT, height, smoothstep(TOWN_RADIUS, TOWN_RADIUS + 70.0, town))
+	return _with_cities(height, x, z)
+
+
+## Levels the ground of both cities and the road between them, and sinks the crater.
+func _with_cities(height: float, x: float, z: float) -> float:
+	var here := Vector2(x, z)
+	var natural := smoothstep(TOWN_RADIUS, TOWN_RADIUS + 70.0, here.distance_to(TOWN_CENTER))
+	natural = minf(natural, smoothstep(WRECK_RADIUS, WRECK_RADIUS + 45.0, here.distance_to(WRECK_CENTER)))
+	if x > TOWN_CENTER.x and x < WRECK_CENTER.x:
+		natural = minf(natural, smoothstep(9.0, 45.0, absf(z - TOWN_CENTER.y)))
+	var ground := lerpf(TOWN_HEIGHT, height, natural)
+	var out := here.distance_to(CRATER_CENTER) / CRATER_RADIUS
+	if out < 1.6:
+		# A bowl with a raised rim.
+		ground += -CRATER_DEPTH * (1.0 - smoothstep(0.0, 0.95, out)) + 0.7 * exp(-pow((out - 1.08) / 0.2, 2.0))
+	return ground
 
 
 ## Mountains ring the land on three sides behind a rounded, wandering outline.

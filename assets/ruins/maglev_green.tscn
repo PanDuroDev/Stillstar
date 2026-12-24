@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_dbnjc"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/maglev_mesh.res" id="2_8au0b"]
+[ext_resource type="Shape3D" path="res://assets/ruins/maglev_shape.res" id="3_cqoxf"]
+
+[node name="Maglev" type="StaticBody3D" unique_id=540153784 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=279905723]
+material_override = ExtResource("1_dbnjc")
+mesh = ExtResource("2_8au0b")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=350782082]
+shape = ExtResource("3_cqoxf")
