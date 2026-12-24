@@ -17,6 +17,9 @@ const CRATER_OFFSET := Vector2(-24.0, -22.0)
 const LAKE_REACH := 1.75
 const RIVER_HALF_WIDTH := 6.0
 const POOL_EXTRA_WIDTH := 6.0
+## Away from falls the ribbon is this much wider, and the banks that tools/shape_land.py lays
+## decide where the water really ends.
+const RIVER_SPREAD := 2.6
 const WATERFALL_MINIMUM_DROP := 4.0
 ## Falling water lands this far beyond the foot of its cliff.
 const WATERFALL_REACH := 2.0
@@ -163,12 +166,14 @@ func river_level(river: int, along: float) -> float:
 func river_half_width(river: int, along: float) -> float:
 	var extra := 0.4 if _starts_in_lake(river) else 1.0
 	extra *= exp(-pow(along / 14.0, 2.0))
+	var free := 1.0
 	for index in range(1, _courses[river].size()):
 		if is_waterfall(river, index):
 			var past := along - _starts[river][index]
+			free = minf(free, smoothstep(12.0, 32.0, absf(past)))
 			if past > -1.0:
 				extra = maxf(extra, exp(-pow(maxf(absf(past - 4.0) - 4.0, 0.0) / 8.0, 2.0)))
-	return RIVER_HALF_WIDTH + POOL_EXTRA_WIDTH * extra
+	return RIVER_HALF_WIDTH + POOL_EXTRA_WIDTH * extra + RIVER_SPREAD * free
 
 
 ## True when the river drops between this course point and the one before it.

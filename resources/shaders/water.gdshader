@@ -86,13 +86,17 @@ void fragment() {
 	// Ripple lines fade out where a river and a lake meet, so no border shows.
 	float joined = flows_along_uv ? COLOR.g : 1.0 - smoothstep(0.5, 0.75, UV2.x);
 	float distance_to_camera = length(VERTEX);
-	vec2 surface = flows_along_uv ? vec2(UV.x, UV.y * 0.55 - TIME * flow_speed) : v_world.xz + TIME * flow_speed;
+	// Rivers draw their pattern out along the current; it runs slower beside the banks.
+	float current = 1.0 - 0.35 * smoothstep(2.0, 8.0, abs(UV.x));
+	vec2 surface = flows_along_uv ? vec2(UV.x * 0.9, UV.y * 0.26 - TIME * flow_speed * 0.75) : v_world.xz + TIME * flow_speed;
 	surface += vec2(sin(surface.y * 0.9 + TIME * 0.5), cos(surface.x * 0.8 - TIME * 0.4)) * 0.35;
 	float border = cell_border(surface * pattern_scale, TIME);
 	// Lines come and go in patches, like light on real ripples.
 	float patches = sin(surface.x * 0.13 + TIME * 0.2) * sin(surface.y * 0.17 - TIME * 0.15) * 0.5 + 0.5;
+	// Only pieces of the net show, so it reads as glints and not as cracks.
+	patches *= smoothstep(0.42, 0.72, value_noise(surface * vec2(1.3, 0.9) + TIME * 0.12));
 	float near = 1.0 - smoothstep(50.0, 180.0, distance_to_camera);
-	float lines = (1.0 - smoothstep(0.0, 0.035, border)) * near * smoothstep(0.25, 0.8, patches) * joined * (1.0 - lip);
+	float lines = (1.0 - smoothstep(0.0, 0.07, border)) * current * near * smoothstep(0.25, 0.8, patches) * joined * (1.0 - lip);
 	vec2 ripple = vec2(
 		sin(v_world.x * 2.3 + v_world.z * 1.1 + TIME * 1.6), cos(v_world.z * 2.7 - v_world.x * 0.8 + TIME * 1.3)
 	);
@@ -156,25 +160,29 @@ void fragment() {
 		float path = min(distance(bed, v_world), depth * 3.0) + 0.3 * smoothstep(0.0, 0.3, depth);
 		vec3 clear = exp(-absorption * path);
 		float deep = smoothstep(0.0, depth_range, depth);
-		behind += behind * caustics(bed, TIME) * near * smoothstep(0.1, 0.6, depth) * 0.45;
+		float light = smoothstep(0.35, 0.75, value_noise(bed.xz * 0.6 - TIME * 0.15));
+		behind += behind * caustics(bed, TIME) * light * near * smoothstep(0.1, 0.6, depth) * 0.3;
 		// Light scattered by the water itself lifts everything in it, shadows included.
 		vec3 body = mix(mix(shallow_lit, deep_lit, deep), fall_water_lit, lip * 0.45);
 		water = mix(body, behind, clear * mix(0.9, 0.72, smoothstep(0.0, 1.5, depth)) * (1.0 - max(lip * 0.9, open)));
 		water = mix(water, sky_color, pow(1.0 - facing, 4.0) * 0.6);
 		water = mix(water, foam_lit, drops * 0.4);
-		water = mix(water, foam_lit, lines * mix(0.34, 0.14, deep));
+		water = mix(water, foam_lit, lines * mix(0.2, 0.08, deep));
 
 		// Wide foam belongs on beaches; a body standing in the water only gets a thin line.
 		vec3 slope = cross(dFdx(bed), dFdy(bed));
 		float beach = smoothstep(0.25, 0.6, abs(slope.y) / max(length(slope), 0.000001));
-		float wobble = sin(TIME * 1.3 + v_world.x * 0.7) * sin(TIME * 0.9 + v_world.z * 0.6);
-		float shore = depth + wobble * 0.02 - (1.0 - smoothstep(0.0, 0.3, border)) * 0.04;
-		float foam = mix(1.0 - smoothstep(0.015, 0.03, depth), 1.0 - smoothstep(0.05, 0.08, shore), beach);
+		// The wash along a shore is soft and broken: it swells, thins out, and leaves gaps.
+		vec2 drift = vec2(TIME * 0.11, -TIME * 0.08);
+		float grain = value_noise(v_world.xz * 1.7 + drift * 2.0) * 0.6 + value_noise(v_world.xz * 4.3 - drift * 3.0) * 0.4;
+		float reach = mix(0.35, 1.0, value_noise(v_world.xz * 0.23 + drift)) * (0.85 + 0.15 * sin(TIME * 1.1 + v_world.x * 0.35 + v_world.z * 0.27));
+		float wash = 1.0 - smoothstep(0.02, mix(0.07, 0.17, beach) * reach, depth + (grain - 0.35) * 0.09);
+		float foam = wash * mix(0.45, 0.8, beach) * smoothstep(0.2, 0.5, reach);
 		foam = max(foam, smoothstep(0.6, 0.8, ring - (1.0 - smoothstep(0.0, 0.25, border)) * 0.4) * 0.35);
 		water = mix(water, foam_lit, foam * 0.9);
 		// The same white as the foot of the fall, so the two run into each other.
 		water = mix(water, fall_foam_lit, fall_foam(v_world.xz, v_world.y));
-		cover = smoothstep(0.0, 0.05, depth);
+		cover = smoothstep(0.0, 0.09, depth);
 	}
 
 	if (falling > 0.0) {

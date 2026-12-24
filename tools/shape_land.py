@@ -26,6 +26,7 @@ smooth = pw.smooth
 MEADOW, MEADOW_BLEND = 256, 110.0
 WATERFALL_DROP, WATERFALL_REACH = 4.0, 2.0
 RIVER_HALF, POOL_EXTRA, RIVER_DEPTH, BANK_HEIGHT, VALLEY = 6.0, 6.0, 2.2, 1.2, 45.0
+RIVER_SPREAD = 2.6  # Away from falls the water may reach this much further. LandscapeBuilder has the same number.
 STRATA = 13.0
 CRATER = (-24.0, -22.0, 12.5, 4.2)  # From the middle of the Fallen District: x, z, radius, depth.
 # The last ground a walker can stand on ends below this cliff, 70 degrees steep.
@@ -78,6 +79,7 @@ class Shape:
         self._lakes()
         self._rivers()
         self._open_lakes()
+        self._mouths()
         self._meadow(10.0)
         self._cliffs()
         self.height = np.round(self.height * STEPS) / STEPS
@@ -171,19 +173,38 @@ class Shape:
         crest = 9.0 * np.abs(wk.fbm(self.x, self.z, 34.0, 3, SEED + 63)) * smooth(20, 60, beyond)
         self.height += ((tall * faces + crest) * smooth(-70, -35, self.shore)).astype(np.float32)
 
+    def _lake_field(self, x, z, radius, at):
+        """How far each place lies from the middle of a lake, as if the lake were round: `radius`
+        is its shore. Bays and points come from noise that grows with the lake. The second field
+        says how far the shelf of shallow water reaches, from 0 for a steep side to 1."""
+        away = np.hypot(self.x[at] - x, self.z[at] - z)
+        bend = wk.fbm(self.x[at], self.z[at], radius * 1.5, 3, SEED + 59) * 0.42 + wk.fbm(self.x[at], self.z[at], 13.0, 2, SEED + 64) * 0.05
+        # Every lake is longer one way than the other.
+        longer = (x * 0.37 + z * 0.61) % np.pi
+        bend = bend + 0.2 * np.cos(2 * (np.arctan2(self.z[at] - z, self.x[at] - x) - longer))
+        # The middle stays where it is, and the outline inside the disc of water.
+        bend = np.clip(bend, -0.3, 0.5) * smooth(0.1, 0.7, away / radius)
+        shelf = smooth(-0.3, 0.35, wk.fbm(self.x[at], self.z[at], radius * 1.1, 2, SEED + 65))
+        return away * (1 + bend), shelf
+
+    def _bowl(self, radius, near, shelf):
+        """Depth of a lake: a shallow shelf, and then the slope into the deep."""
+        deep = min(9.0, 1.5 + radius * 0.13)
+        inner = radius * (0.95 - 0.35 * shelf)
+        return 0.8 * smooth(radius, radius * 0.8, near) + (deep - 0.8) * np.clip(1 - near / inner, 0, 1) ** 1.15
+
     def _lakes(self):
-        wobble = wk.fbm(self.x, self.z, 60.0, 2, SEED + 59)
         for lake in self.water.lakes + self.water.frozen:
             x, z, radius, level = lake
             at = self._window(x, z, radius * 2 + 240)
             away = np.hypot(self.x[at] - x, self.z[at] - z)
             past = np.maximum(away - radius * pw.LAKE_REACH, 0)
-            near = away + wobble[at] * radius * 0.2
+            near, shelf = self._lake_field(x, z, radius, at)
             high = self.height[at]
             share = smooth(radius, radius * 1.9, near)
             high = (level - 0.3) * (1 - share) + high * share
             high = np.maximum(high, level - 0.3 + 2.8 * smooth(radius, radius * 1.3, near) - past * 1.1)
-            high -= min(9.0, 1.5 + radius * 0.13) * smooth(radius, radius * 0.36, near)
+            high -= self._bowl(radius, near, shelf)
             self.height[at] = high
             disc = away < radius * pw.LAKE_REACH
             self.level[at] = np.where(disc, np.maximum(self.level[at], level), self.level[at])
@@ -191,10 +212,47 @@ class Shape:
     def _open_lakes(self):
         """Digs the lakes out again, where rivers have carried their banks into them."""
         for x, z, radius, level in self.water.lakes:
-            at = self._window(x, z, radius)
-            away = np.hypot(self.x[at] - x, self.z[at] - z)
-            bowl = level - 0.3 - min(9.0, 1.5 + radius * 0.13) * smooth(radius * 0.92, radius * 0.4, away)
-            self.height[at] = np.where(away < radius * 0.92, np.minimum(self.height[at], bowl), self.height[at])
+            at = self._window(x, z, radius * 1.5)
+            near, shelf = self._lake_field(x, z, radius, at)
+            bowl = level - 0.3 - self._bowl(radius, near, shelf)
+            self.height[at] = np.where(near < radius * 0.96, np.minimum(self.height[at], bowl), self.height[at])
+            for course, _ in self.courses:
+                for end in (course[0], course[-1]):
+                    if np.hypot(end[0] - x, end[2] - z) > radius * 1.05:
+                        continue
+                    # The river keeps an open way to the middle, whatever the shelf does.
+                    line = np.array([[end[0], 0, end[2]], [x, 0, z]], np.float64)
+                    gap, _ = wk.nearest_on_course(self.x[at].astype(np.float64), self.z[at].astype(np.float64), line, np.zeros(2), 12.0)
+                    self.height[at] = np.where(gap < 11, np.minimum(self.height[at], level - 1.7 + np.maximum(gap - 4, 0) ** 2 * 0.05), self.height[at])
+
+    def _mouths(self):
+        """Opens the rivers into the sea: a channel that widens and runs on until the water is deep."""
+        slope_z, slope_x = np.gradient(ndimage.gaussian_filter(self.shore[::4, ::4], 5))
+        for course, starts in self.courses:
+            if course[-1, 1] > SEA_LEVEL + 0.5:
+                continue
+            place = np.array([np.interp(starts[-1] - 14.0, starts, course[:, k]) for k in (0, 2)])
+            ahead = course[-1][[0, 2]] - place
+            ahead /= np.hypot(*ahead)
+            line = [place]
+            for step in range(70):
+                r, c = (np.clip(place[::-1] + SIZE / 2, 0, SIZE - 1) / 4).astype(int)
+                down = -np.array([slope_x[r, c], slope_z[r, c]])
+                ahead = ahead + 0.12 * down / max(np.hypot(*down), 1e-6)
+                ahead /= np.hypot(*ahead)
+                place = place + ahead * 4.0
+                line.append(place)
+                if step > 6 and self.height[int(np.clip(place[1] + SIZE / 2, 0, SIZE - 1)), int(np.clip(place[0] + SIZE / 2, 0, SIZE - 1))] < SEA_LEVEL - 2.4:
+                    break
+            line = np.array(line)
+            low, top = line.min(0) - 45, line.max(0) + 45
+            half = SIZE // 2
+            at = (slice(max(int(low[1]) + half, 0), int(top[1]) + half), slice(max(int(low[0]) + half, 0), int(top[0]) + half))
+            along = np.arange(len(line)) * 4.0
+            gap, here = wk.nearest_on_course(self.x[at].astype(np.float64), self.z[at].astype(np.float64), np.column_stack([line[:, 0], np.zeros(len(line)), line[:, 1]]), along, 44.0)
+            wide = 5.5 + 11.0 * smooth(0, 90, here) + 2.5 * wk.fbm(self.x[at], self.z[at], 22.0, 2, SEED + 66)
+            bed = SEA_LEVEL - 0.1 - 2.2 * np.clip(1 - (gap / wide) ** 2, 0, 1) ** 0.8 + np.maximum(gap - wide, 0) * 0.13
+            self.height[at] = np.where(gap < wide + 24, np.minimum(self.height[at], bed), self.height[at])
 
     def _rivers(self):
         wobble = wk.fbm(self.x, self.z, 10.0, 2, SEED + 60)
@@ -213,7 +271,9 @@ class Shape:
             away, along = wk.nearest_on_course(self.x[at].astype(np.float64), self.z[at].astype(np.float64), course, starts, reach)
             ground = self.height[at].copy()
             level_here = self.level[at].copy()
-            carve(ground, level_here, away, along, wobble[at], course[:, 1].copy(), starts, starts[falls], 0.4 if in_lake else 1.0, starts[-6], starts[5] if in_lake else -1000.0)
+            side = self._side(course, starts, at, along)
+            width = wk.fbm(self.x[at], self.z[at], 70.0, 2, SEED + 67) * 1.5
+            carve(ground, level_here, away, along, wobble[at], side, width, course[:, 1].copy(), starts, starts[falls], 0.4 if in_lake else 1.0, starts[-6], starts[5] if in_lake else -1000.0)
             self.height[at], self.level[at] = ground, level_here
             for fall in falls:
                 top, foot = course[fall - 1], course[fall]
@@ -226,6 +286,16 @@ class Shape:
             away = np.hypot((fx * ax + fz * az - 2) / 6, (fx * az - fz * ax) / 11) + wobble[at] * 0.1
             basin = np.where(away < 1, y - 0.1 - RIVER_DEPTH * (1 - away * away), y - 0.1 + (away - 1) * max(drop * 3, 20))
             self.height[at] = np.minimum(self.height[at], basin)
+
+    def _side(self, course, starts, at, along):
+        """1 on the inner side of a sharp bend, -1 on its outer side, 0 where the river runs straight."""
+        steps = np.arange(0, starts[-1] + 3, 3.0)
+        line = np.column_stack([np.interp(steps, starts, course[:, k]) for k in (0, 2)])
+        way = ndimage.gaussian_filter1d(np.gradient(line, axis=0), 2.5, axis=0)
+        turn = ndimage.gaussian_filter1d(np.gradient(np.unwrap(np.arctan2(way[:, 1], way[:, 0]))), 3.0) / 3.0
+        index = np.clip((along / 3.0).astype(int), 0, len(steps) - 1)
+        across = way[index, 0] * (self.z[at] - line[index, 1]) - way[index, 1] * (self.x[at] - line[index, 0])
+        return np.sign(across) * np.clip(turn[index] * 45.0, -1, 1)
 
     def _meadow(self, blend):
         """The start meadow stays as it was, to the last vertex."""
@@ -258,7 +328,7 @@ def step_up(low, high, value):
 
 
 @njit(parallel=True, cache=True)
-def carve(ground, water, away, along, wobble, levels, starts, falls, spring, mouth, outlet):
+def carve(ground, water, away, along, wobble, side, width, levels, starts, falls, spring, mouth, outlet):
     """Lays a river's bed, banks, and valley into the ground. The valley sides lean back in a gorge."""
     for row in prange(ground.shape[0]):
         for column in range(ground.shape[1]):
@@ -266,11 +336,15 @@ def carve(ground, water, away, along, wobble, levels, starts, falls, spring, mou
             if gap > 130.0:
                 continue
             extra = spring * np.exp(-((here / 14.0) ** 2))
+            free = 1.0
             for start in falls:
                 past = here - start
+                free = min(free, step_up(12.0, 32.0, abs(past)))
                 if past > -1.0:
                     extra = max(extra, np.exp(-((max(abs(past - 4.0) - 4.0, 0.0) / 8.0) ** 2)))
-            half = RIVER_HALF + POOL_EXTRA * extra
+            half = RIVER_HALF + POOL_EXTRA * extra + RIVER_SPREAD * free
+            # Wide and shallow inside a bend, steep and deep outside.
+            inner = side[row, column] * free
             high = ground[row, column]
             limit = level_at(levels, starts, here) + BANK_HEIGHT + max(gap - 14.0, 0.0) * 0.55
             low = limit - max(gap - 14.0, 0.0) * 1.0 - 1.0
@@ -281,20 +355,25 @@ def carve(ground, water, away, along, wobble, levels, starts, falls, spring, mou
             elif high < low:
                 high = high + (low - high) * fade
             if gap < VALLEY + half:
-                narrow = half - 0.9 + wobble[row, column] * 1.0
+                spare = RIVER_SPREAD * free
+                narrow = half - 0.9 - spare + wobble[row, column] * 1.0 + min(max(width[row, column] + 1.7 * inner, -1.3), 2.4) * free
+                narrow = min(narrow, half - 0.7)
+                rise = 4.0 + 3.5 * max(inner, 0.0)
                 if gap < narrow:
                     across = gap / narrow
-                    bed = level_at(levels, starts, here) - RIVER_DEPTH * (1 - across * across) ** 2 - 0.1
+                    even, shoal, steep = (1 - across * across) ** 2, (1 - across) ** 1.25, (1 - across**4) ** 1.5
+                    lie = even + (shoal - even) * max(inner, 0.0) + (steep - even) * max(-inner, 0.0)
+                    bed = level_at(levels, starts, here) - RIVER_DEPTH * lie - 0.1
                     high = bed if outlet < here < mouth else min(bed, high)
                 else:
                     spread = (gap - narrow) * 0.8
                     level = 0.0
                     for sample in range(-3, 4):
                         level += level_at(levels, starts, here + spread * sample / 3.0) / 7.0
-                    bank = level - 0.1 + (BANK_HEIGHT + 0.1) * step_up(narrow, narrow + 4.0, gap)
+                    bank = level - 0.1 + (BANK_HEIGHT + 0.1) * step_up(narrow, narrow + rise, gap)
                     in_lake = max(step_up(mouth - 4.0, mouth, here), step_up(-outlet - 4.0, -outlet, -here))
                     bank = bank + (min(bank, high) - bank) * in_lake
-                    high = bank + (high - bank) * step_up(narrow + 4.0, narrow + VALLEY, gap)
+                    high = bank + (high - bank) * step_up(narrow + rise, narrow + VALLEY, gap)
             ground[row, column] = high
             if gap < half + 1.0:
                 water[row, column] = level_at(levels, starts, here)
