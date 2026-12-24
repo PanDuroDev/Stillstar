@@ -12,7 +12,8 @@ const CITY := &"city"
 ## The files are recorded this much louder than they play.
 const LOOP_LEVEL := -18.0
 const FADE_SECONDS := 4.0
-## Birds, gusts, and creaks sound from chance places around the listener, at chance times.
+## Gusts, breaking waves, and creaks sound from chance places around the listener, at chance
+## times. Animals are not among them: Wildlife sounds each one from where it is.
 const CALLS: Dictionary[StringName, StringName] = {
 	&"meadow": &"call_meadow", &"snow": &"call_snow", &"desert": &"call_desert",
 	&"coast": &"call_coast", &"city": &"call_city",
@@ -88,7 +89,7 @@ func _process(delta: float) -> void:
 	sounds.returns = &"" if is_submerged else &"tail_city" if is_street else &"tail_open"
 
 
-## One creature or thing nearby makes itself heard.
+## The land makes itself heard somewhere nearby.
 func _call() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or not CALLS.has(_current):
