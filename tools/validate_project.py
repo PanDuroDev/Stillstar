@@ -113,6 +113,7 @@ REQUIRED_PATHS = (
     ROOT / "tests/godot/terrain3d_region_tests.gd",
     ROOT / "tests/godot/player_controller_tests.gd",
     ROOT / "tests/godot/combat_tests.gd",
+    ROOT / "tests/godot/party_tests.gd",
     ROOT / "tests/godot/world_effects_tests.gd",
     ROOT / "scripts/world/ground_kind.gd",
     ROOT / "scripts/world/ground_dust.gd",
