@@ -33,11 +33,12 @@ static func blow(effects: CombatEffects, point: Vector3, along: Vector3, tone: E
 ## A bullet meets a body. A weak point rings.
 static func shot_landed(effects: CombatEffects, point: Vector3, along: Vector3, tone: EffectTone, is_weak_point: bool) -> void:
 	var stage := effects.stage
-	var size := 0.9 if is_weak_point else 0.55
-	stage.shape(EffectStage.Shape.BURST, point, tone, size, 0.12, stage.turn_of(-along), 0.5)
-	stage.shards(EffectStage.Piece.SPLINTER, point, -along, tone, 9 if is_weak_point else 5, 5.0, 0.14, 0.26, 0.6)
+	var size := 1.25 if is_weak_point else 0.9
+	# The shot ends within the outline of the body, and its picture must lie before it.
+	stage.shape(EffectStage.Shape.BURST, point - along.normalized() * 0.45, tone, size, 0.12, stage.turn_of(-along), 0.5)
+	stage.shards(EffectStage.Piece.SPLINTER, point, -along, tone, 12 if is_weak_point else 7, 8.0, 0.2, 0.28, 0.6)
 	if is_weak_point:
-		stage.shape(EffectStage.Shape.RING, point, tone, 1.1, 0.22)
+		stage.shape(EffectStage.Shape.RING, point, tone, 1.5, 0.22)
 
 
 ## An enemy reaches the player. It is kept small, for the player must see what comes next.
@@ -45,7 +46,7 @@ static func on_player(effects: CombatEffects, point: Vector3, along: Vector3, to
 	var stage := effects.stage
 	var size := 1.0 if is_heavy else 0.7
 	stage.shape(EffectStage.Shape.BURST, point, tone, size, 0.14, stage.turn_of(along), 0.85)
-	stage.cut(point, along, tone, size * 1.7, 0.18)
+	stage.cut(point, along, tone, size * 1.4, 0.18)
 	stage.shards(EffectStage.Piece.SPLINTER, point, along, tone, 9 if is_heavy else 5, 5.0, 0.16, 0.28, 0.5)
 
 

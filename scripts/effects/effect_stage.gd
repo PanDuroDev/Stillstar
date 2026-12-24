@@ -6,7 +6,7 @@ extends Node3D
 
 enum Shape { BURST, CUT, RING, GLINT, TRACER, MUZZLE }
 enum Piece { SPLINTER, TILE, DROP }
-enum Ground { SHOCK, WAVE, CIRCLE, SLICE, LANE, PATCH, MARK }
+enum Ground { SHOCK, WAVE, CIRCLE, SLICE, LANE, PATCH, MARK, RIPPLE }
 
 const SHAPE_SHADER := preload("res://resources/shaders/effect_shape.gdshader")
 const SHARD_SHADER := preload("res://resources/shaders/effect_shards.gdshader")
@@ -23,7 +23,7 @@ const SHAPE_COUNTS: Array[int] = [16, 20, 14, 10, 36, 8]
 const SHARD_COUNTS: Array[int] = [18, 14, 6]
 const PUFF_COUNT := 14
 ## Warnings and burning ground belong to their enemies; these are the shocks, waves, and marks.
-const GROUND_COUNTS: Dictionary[Ground, int] = { Ground.SHOCK: 6, Ground.WAVE: 8, Ground.MARK: 24 }
+const GROUND_COUNTS: Dictionary[Ground, int] = { Ground.SHOCK: 6, Ground.WAVE: 8, Ground.MARK: 24, Ground.RIPPLE: 4 }
 const SPIRE_COUNT := 4
 const ARC_COUNT := 10
 const LIGHT_COUNT := 6
@@ -37,6 +37,9 @@ const DETAIL_RANGE := 25.0
 const SHAPE_RANGE := 55.0
 ## Above and below a picture on the ground, in which it still finds ground.
 const GROUND_DEPTH := 0.7
+## Below this share of its length a direction points at the camera.
+const FORESHORTENED := 0.45
+const SLANT := 0.62
 ## Cuts lie over bursts, bursts over rings, and the ground under all of them.
 const PRIORITIES: Array[int] = [2, 3, 1, 5, 2, 4]
 
@@ -196,6 +199,7 @@ func puffs(
 
 
 ## A shock, a wave, or a mark thrown onto the ground or a wall, `reach` metres from its middle.
+## A ripple is a wave that lies on its own plane, for water, instead of on what is below.
 func ground(
 	kind: Ground, point: Vector3, normal: Vector3, tone: EffectTone, reach: float, seconds: float,
 	width: float = 0.12, delay: float = 0.0
@@ -274,7 +278,8 @@ static func shape_material(kind: Shape) -> ShaderMaterial:
 
 static func ground_material(kind: Ground) -> ShaderMaterial:
 	var material := _material(GROUND_SHADER, kind)
-	material.render_priority = -1
+	# Over the water, which is drawn between the ground and everything else.
+	material.render_priority = 1 if kind == Ground.RIPPLE else -1
 	return material
 
 
@@ -317,7 +322,9 @@ func turn_of(along: Vector3) -> float:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return 0.0
-	return atan2(along.dot(camera.global_basis.y), along.dot(camera.global_basis.x))
+	var seen := Vector2(along.dot(camera.global_basis.x), along.dot(camera.global_basis.y))
+	# What runs towards the eye has no way on the screen, and gets the slant of the house style.
+	return seen.angle() if seen.length() > FORESHORTENED * along.length() else SLANT
 
 
 ## Pictures that are playing now, for tests and measurements.

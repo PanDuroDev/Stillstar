@@ -53,8 +53,9 @@ static func fall(effects: CombatEffects, middle: Vector3, height: float, tone: E
 	var stage := effects.stage
 	stage.shape(EffectStage.Shape.BURST, middle, tone, 2.1 * height, 0.28, PI * 0.5, 0.3)
 	stage.shape(EffectStage.Shape.CUT, middle, tone, 3.2 * height, 0.3, 0.6)
-	stage.shards(EffectStage.Piece.TILE, middle, Vector3.UP, tone, 32, 4.6, 0.2, 1.0, 2.0, -0.4)
-	stage.puffs(middle + Vector3.DOWN * 0.4, Vector3.UP, EffectPalette.tone(&"fall"), 8, 2.4, 0.5 * height, 0.7, 1.0, true)
+	stage.shards(EffectStage.Piece.TILE, middle, Vector3.UP, tone, 32, 9.0, 0.26, 1.0, 2.0, -0.4)
+	stage.ground(EffectStage.Ground.WAVE, middle + Vector3.DOWN * 0.95 * height, Vector3.UP, tone, 2.2 * height, 0.5, 0.12)
+	stage.puffs(middle + Vector3.DOWN * 0.4, Vector3.UP, EffectPalette.tone(&"fall"), 11, 5.0, 0.6 * height, 0.8, 1.0, true)
 
 
 static func mend(effects: CombatEffects, middle: Vector3) -> void:

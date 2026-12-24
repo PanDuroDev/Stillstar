@@ -8,7 +8,7 @@ render_mode unshaded, cull_front, blend_mix, depth_draw_never, depth_test_disabl
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
 // 0 shock with cracks, 1 a running ring, 2 the warning of a circle, 3 of a slice, 4 of a lane,
-// 5 ground that goes on hurting, 6 the mark of a bullet.
+// 5 ground that goes on hurting, 6 the mark of a bullet, 7 a ring on water.
 uniform int kind = 0;
 
 const float BORDER = 0.09;
@@ -33,8 +33,18 @@ float area_inside(vec2 at, float reach) {
 }
 
 void fragment() {
-	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_texture, SCREEN_UV).r, 1.0);
+	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, max(texture(depth_texture, SCREEN_UV).r, 0.00001), 1.0);
 	vec3 from = (INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).xyz - MODEL_MATRIX[3].xyz;
+	if (kind == 7) {
+		// Water leaves no depth, so a ripple lies on its own plane, behind whatever is nearer.
+		vec3 eye = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz;
+		vec3 up = normalize(MODEL_MATRIX[1].xyz);
+		float way = dot(eye, up) / max(dot(eye - from, up), 0.0001);
+		if (way > 1.0 || way < 0.0) {
+			discard;
+		}
+		from = mix(eye, from, way);
+	}
 	vec3 sizes = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	vec3 metres = vec3(dot(from, MODEL_MATRIX[0].xyz) / sizes.x, dot(from, MODEL_MATRIX[1].xyz) / sizes.y, dot(from, MODEL_MATRIX[2].xyz) / sizes.z);
 	float reach = sizes.x;
@@ -73,7 +83,7 @@ void fragment() {
 		vec4 line = effect_paint(crack, mix(1.4, 0.22, hot), mix(2.0, 0.6, hot), step(0.2, progress));
 		paint = mix(line.rgb, rim.rgb, rim.a);
 		alpha = max(line.a * mix(0.75, 1.0, hot), rim.a);
-	} else if (kind == 1) {
+	} else if (kind == 1 || kind == 7) {
 		// form.x is the width of the ring at its start.
 		float out_fast = 1.0 - pow(1.0 - progress, 3.0);
 		float torn = texture(wear_map, vec2(turn * 3.0, play.y)).r;

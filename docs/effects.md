@@ -75,6 +75,7 @@ The ground shows the place of every SPOT blow and of each FAN or LINE that can o
 - Lights are half white, reach 3 to 5 m, and there are six. A coloured light on grass turns the whole field into that colour.
 - Pools are made once; a full pool gives up its oldest picture. A burst has at most 32 pieces, moved by the shader.
 - Beyond 25 m only shapes, strokes, and ground shocks are drawn, beyond 55 m nothing. A scope brings both closer.
+- On water take a ripple instead of a wave: water leaves no depth to lie on.
 - StrikeEffects draws every kind once, too small to see, while the world opens. Add new shaders to EffectStage.warm_up.
 
 ## Add an effect
