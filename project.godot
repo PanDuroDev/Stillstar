@@ -5,9 +5,16 @@ config_version=5
 
 [application]
 
-config/name="Stylized Open World"
+config/name="Stillstar"
 run/main_scene="res://scenes/world/world.tscn"
 config/features=PackedStringArray("4.8")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Stylized Open World"
+config/custom_user_dir_name.linuxbsd="godot/app_userdata/Stylized Open World"
+boot_splash/bg_color=Color(0.045, 0.045, 0.06, 1)
+boot_splash/image="res://assets/branding/splash.png"
+config/icon="res://assets/branding/icon_256.png"
+config/windows_native_icon="res://assets/branding/icon.ico"
 
 [autoload]
 
