@@ -7,6 +7,7 @@ const NAMES: Array[String] = ["maren", "sovra", "vesk", "noct", "rook", "thorn",
 ## Stands in the scene many times: no face, no hair, few surfaces, and lighter versions for the distance.
 const COMMON := "trooper"
 const SCENE := "res://assets/characters/%s/%s.scn"
+const CLIPS := "res://assets/characters/anime_girl/clips.res"
 const HEROINE := "res://assets/characters/anime_girl/anime_girl.scn"
 const SHAPES: Array[String] = ["Blink", "Smile", "Angry", "Surprise"]
 const EXTRA_TRIANGLES := 1.12
@@ -53,13 +54,17 @@ func _test_skeleton(mine: Skeleton3D, theirs: Skeleton3D) -> void:
 
 ## Equal clips on equal bones move the feet and hold the weapons exactly as the player character does.
 func _test_clips(mine: AnimationPlayer, theirs: AnimationPlayer) -> void:
+	for player: AnimationPlayer in [mine, theirs]:
+		_check(player.get_animation_library(&"").resource_path == CLIPS, "A character carries clips of its own.")
 	_check(mine.get_animation_list() == theirs.get_animation_list(), "The clips differ.")
+	var skeleton := mine.get_parent().get_node(^"Skeleton3D") as Skeleton3D
 	for clip in theirs.get_animation_list():
 		var a := mine.get_animation(clip)
 		var b := theirs.get_animation(clip)
 		_check(a.length == b.length and a.get_track_count() == b.get_track_count(), clip + " differs.")
 		for track in range(b.get_track_count()):
 			_check(a.track_get_path(track) == b.track_get_path(track), clip + " moves other bones.")
+			_check(skeleton.find_bone(a.track_get_path(track).get_concatenated_subnames()) >= 0, clip + " moves a missing bone.")
 			var keys := b.track_get_key_count(track)
 			_check(a.track_get_key_count(track) == keys, clip + " has other keys.")
 			_check(a.track_get_key_value(track, keys - 1) == b.track_get_key_value(track, keys - 1), clip + " ends elsewhere.")
