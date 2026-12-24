@@ -1,65 +1,150 @@
 class_name SettingsPage
-extends MenuPage
+extends WidePage
 ## The settings that the game really has. A change is heard and seen at once.
 
-signal back_chosen
 signal changed
 
+const PITCH := 54.0
+## A bar would move away from the mouse while it changes the size of everything.
+const SIZES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.2]
+const ON_OFF: PackedStringArray = ["OFF", "ON"]
+
 var _settings: GameSettings
-var _look: SlantSlider
-var _volume: SlantSlider
-var _shake: SlantSlider
-var _fullscreen: SlantButton
+var _groups: Array[StringName] = []
+var _rows: Dictionary[StringName, MenuRow] = {}
+var _pages: Dictionary[StringName, Array] = {}
 
 
 func _init(settings: GameSettings) -> void:
-	super()
 	_settings = settings
+	for group in GameSettings.GROUPS:
+		_groups.append(group)
+	super("SETTINGS", ["PLAY", "SOUND", "PICTURE", "INTERFACE"])
+	var times := func(value: float) -> String: return "%.2fx" % value
 	var percent := func(value: float) -> String: return "%d%%" % roundi(value * 100.0)
-	_look = SlantSlider.new(
-		"MOUSE SENSITIVITY", 0.2, 3.0, func(value: float) -> String: return "%.2fx" % value
-	)
-	_volume = SlantSlider.new("MASTER VOLUME", 0.0, 1.0, percent)
-	_shake = SlantSlider.new("CAMERA SHAKE", 0.0, 1.0, percent)
-	_fullscreen = SlantButton.new("FULLSCREEN", 4)
-	_fullscreen.toggle_mode = true
-	_fullscreen.custom_minimum_size = Vector2(860.0, 62.0)
-	var back := SlantButton.new("BACK", 5)
-	back.pressed.connect(back_chosen.emit)
-	var rows: Array[Control] = [_look, _volume, _shake, _fullscreen]
-	for index in range(rows.size()):
-		add_entry(rows[index], Vector2(0.5, 0.5), Vector2(-660.0 - index * 14.0, -186.0 + index * 94.0))
-	add_entry(back, Vector2(0.5, 0.5), Vector2(-700.0, 306.0))
+
+	_slider(&"play", &"look_scale", "MOUSE SENSITIVITY", "How far the view turns with the mouse.", 0.05, times)
+	_slider(&"play", &"stick_scale", "STICK SENSITIVITY", "How fast the view turns with the right stick.", 0.05, times)
+	_choice(&"play", &"is_look_inverted", "INVERT UP AND DOWN", "Pushing up looks down, for the mouse and the stick.", ON_OFF)
+	_slider(&"play", &"shake", "CAMERA SHAKE", "Shakes, kicks, and zooms of the view. 0% keeps it still.", 0.05, percent)
+
+	_slider(&"sound", &"volume", "MASTER VOLUME", "Everything together.", 0.05, percent)
+	_slider(&"sound", &"world_volume", "FIGHTS AND STEPS", "Weapons, blows, footsteps, and water.", 0.05, percent)
+	_slider(&"sound", &"air_volume", "SURROUNDINGS", "Wind, birds, waves, and the quiet of the cities.", 0.05, percent)
+	_slider(&"sound", &"interface_volume", "MENU SOUNDS", "The sounds of these pages.", 0.05, percent)
+
+	_choice(&"picture", &"display", "WINDOW", "A window, a borderless full screen, or a full screen of its own.", ["WINDOWED", "BORDERLESS", "FULL SCREEN"])
+	_choice(&"picture", &"has_vsync", "VERTICAL SYNC", "Waits for the monitor, so the picture does not tear.", ON_OFF)
+	var quality := _choice(&"picture", &"quality", "QUALITY", "Sets the three rows below at once.", ["LOW", "MEDIUM", "HIGH", "ULTRA"])
+	quality._otherwise = "CUSTOM"
+	_choice(&"picture", &"shadows", "SHADOWS", "How sharp and how soft the sun's shadows are.", ["LOW", "MEDIUM", "HIGH", "ULTRA"])
+	_slider(&"picture", &"render_scale", "RENDER SCALE", "Draws the world smaller and enlarges it. Less is faster.", 0.05, percent)
+	_choice(&"picture", &"smoothing", "EDGE SMOOTHING", "FXAA is the fastest and a little soft; MSAA is sharper.", ["OFF", "FXAA", "MSAA 2X", "MSAA 4X"])
+
+	_choice(&"interface", &"interface_size", "INTERFACE SIZE", "The size of all words and signs, here and in the world.", ["80%", "90%", "100%", "110%", "120%"])
+	_choice(&"interface", &"does_hud_fade", "HIDE WHEN QUIET", "Health and weapons leave the screen while nothing happens.", ON_OFF)
+	_choice(&"interface", &"has_hints", "HINTS", "Shows the right button until you know it.", ON_OFF)
+
+	for group in _groups:
+		var reset := MenuReset.new("RESTORE THIS PAGE", "Puts the settings of this page back.")
+		reset.changed.connect(_reset.bind(group))
+		_add_row(group, &"", reset)
+	_tabs.picked.connect(_show_group)
 
 
-func _ready() -> void:
-	link_entries()
-	_look.value_changed.connect(func(value: float) -> void: _change(&"look_scale", value))
-	_volume.value_changed.connect(func(value: float) -> void: _change(&"volume", value))
-	_shake.value_changed.connect(func(value: float) -> void: _change(&"shake", value))
-	_fullscreen.toggled.connect(func(is_on: bool) -> void: _change(&"is_fullscreen", is_on))
+func _slider(group: StringName, key: StringName, title: String, help: String, step: float, format: Callable) -> void:
+	_add_row(group, key, SlantSlider.new(title, help, GameSettings.LIMITS[key], step, format))
 
 
-func open() -> void:
-	_look.set_value_no_signal(_settings.look_scale)
-	_volume.set_value_no_signal(_settings.volume)
-	_shake.set_value_no_signal(_settings.shake)
-	_fullscreen.set_pressed_no_signal(_settings.is_fullscreen)
-	super()
+func _choice(group: StringName, key: StringName, title: String, help: String, names: PackedStringArray) -> SlantChoice:
+	var row := SlantChoice.new(title, help, names)
+	_add_row(group, key, row)
+	return row
 
 
-func _change(property: StringName, value: Variant) -> void:
-	_settings.set(property, value)
+func _add_row(group: StringName, key: StringName, row: MenuRow) -> void:
+	add_child(row)
+	row.visible = false
+	row.focus_entered.connect(queue_redraw)
+	_pages.get_or_add(group, []).append(row)
+	if not key.is_empty():
+		_rows[key] = row
+		row.changed.connect(_change.bind(key))
+
+
+func _change(key: StringName) -> void:
+	var value: Variant = _rows[key].get(&"value")
+	if key == &"quality":
+		_settings.choose_quality(value)
+	elif key == &"interface_size":
+		_settings.interface_size = SIZES[value]
+	elif _settings.get(key) is bool:
+		_settings.set(key, value == 1)
+	else:
+		_settings.set(key, value)
+	_show_values()
 	changed.emit()
 
 
+func _reset(group: StringName) -> void:
+	_settings.reset(group)
+	_show_values()
+	changed.emit()
+
+
+func _show_values() -> void:
+	for key in _rows:
+		var value: Variant = _settings.quality() if key == &"quality" else _settings.get(key)
+		if key == &"interface_size":
+			value = roundi((_settings.interface_size - SIZES[0]) / 0.1)
+		_rows[key].call(&"show_value", value)
+
+
+func open() -> void:
+	_show_values()
+	_tabs.pick(0, true)
+	_fill(0)
+	super()
+
+
+func _show_group(index: int) -> void:
+	_fill(index)
+	_layout()
+	_enter_entries()
+	_last_focus = null
+	take_focus()
+	arrival = 1.0
+
+
+func _fill(index: int) -> void:
+	# A change to the picture has to be seen in a clear one.
+	var is_picture := _groups[index] == &"picture"
+	blur = 0.0 if is_picture else 1.0
+	for group in _pages:
+		for row: MenuRow in _pages[group]:
+			row.visible = group == _groups[index]
+	_entries.assign(_pages[_groups[index]])
+	link_entries()
+
+
+func _layout() -> void:
+	super()
+	var box := field()
+	for group in _pages:
+		var rows: Array = _pages[group]
+		for index in range(rows.size()):
+			var row: MenuRow = rows[index]
+			row.position = box.position + Vector2(0.0, index * PITCH)
+			row.size = Vector2(box.size.x, MenuRow.HIGH)
+
+
+func hints() -> Array[Array]:
+	return [[[&"ui_left", &"ui_right"], "Change"], [[&"ui_cancel"], "Back"]]
+
+
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(UiStyle.INK, 0.62 * arrival))
-	var middle := size * 0.5 + Vector2((1.0 - arrival) * -260.0, 0.0)
-	ControlsPage.draw_header(self, middle, "SETTINGS")
-	var panel := PackedVector2Array([
-		middle + Vector2(400.0, -262.0), middle + Vector2(780.0, -262.0),
-		middle + Vector2(736.8, 278.0), middle + Vector2(356.8, 278.0),
-	])
-	UiStyle.dots(self, panel, Color(UiStyle.LIME, 0.9))
-	draw_hints(Vector2(size.x * 0.5 + 440.0, size.y * 0.5 + 330.0), true)
+	super()
+	var focused := get_viewport().gui_get_focus_owner() as MenuRow
+	if focused != null and focused in _entries:
+		var line := field().position.y + _entries.size() * PITCH + 34.0
+		UiStyle.write(self, Vector2(LEFT + 26.0, line), focused.help, 21, UiStyle.PAPER, 0, UiStyle.plain())

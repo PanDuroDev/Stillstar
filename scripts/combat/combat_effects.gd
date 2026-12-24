@@ -19,6 +19,12 @@ const IMPACT_TIME := 0.07
 const LIME := Color(0.72, 1.0, 0.1)
 const VIOLET := Color(0.55, 0.3, 1.0)
 
+## Damage numbers take turns at both sides of the blow, clear of the middle and of the
+## enemy's bar above, so that fast shots stay readable.
+const NUMBER_PLACES: Array[Vector2] = [
+	Vector2(1.0, 0.1), Vector2(-1.0, 0.1), Vector2(1.35, -0.55), Vector2(-1.35, -0.55), Vector2(1.0, -1.2), Vector2(-1.0, -1.2),
+]
+
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _sounds := SoundBank.new()
 var _quad := QuadMesh.new()
@@ -31,6 +37,7 @@ var _screen_seconds: float = 1.0
 var _screen_left: float = 0.0
 var _impact: float = 0.0
 var _impact_left: float = 0.0
+var _number_turn: int = 0
 
 
 ## Finds the shared effects node, or adds one beside the running scene.
@@ -324,28 +331,42 @@ func impact(point: Vector3, along: Vector3, color: Color, size: float) -> void:
 	spray_sparks(point, along, 2.0 + size * 3.0, roundi(4.0 + size * 9.0), color, 0.5 + size * 0.45)
 
 
+## The damage of one blow. Numbers of quick blows take turns at three places, so they can
+## be told apart.
 func number(point: Vector3, amount: float, color: Color, is_big: bool) -> void:
 	var label := Label3D.new()
 	label.text = str(roundi(amount))
+	label.font = UiStyle.heavy()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.fixed_size = true
 	label.pixel_size = 0.0011
-	label.font_size = 58 if is_big else 40
-	label.outline_size = 14
+	var camera := get_viewport().get_camera_3d()
+	# A scope would magnify the number, and its distance from the target, with everything else.
+	var shrink := 1.0
+	if camera != null:
+		shrink = minf(tan(deg_to_rad(camera.fov * 0.5)) / tan(deg_to_rad(35.0)), 1.0)
+	label.pixel_size *= shrink
+	label.font_size = 74 if is_big else 46
+	label.outline_size = 22 if is_big else 16
 	label.modulate = color
-	label.outline_modulate = Color(0.06, 0.03, 0.12)
+	label.outline_modulate = UiStyle.INK
 	label.render_priority = 10
 	label.outline_render_priority = 9
 	add_child(label)
-	var side := Vector3(randf_range(-0.35, 0.35), randf_range(0.0, 0.25), randf_range(-0.35, 0.35))
-	label.global_position = point + side
-	label.scale = Vector3.ONE * 1.6
+	_number_turn = (_number_turn + 1) % NUMBER_PLACES.size()
+	var right := camera.global_basis.x if camera != null else Vector3.RIGHT
+	# The letters keep their size on the screen, so far away they need more room in the world.
+	var room := camera.global_position.distance_to(point) * 0.085 * shrink if camera != null else 0.6
+	var place := NUMBER_PLACES[_number_turn]
+	label.global_position = point + (right * place.x + Vector3.UP * place.y) * room
+	label.scale = Vector3.ONE * (1.9 if is_big else 1.5)
 	var tween := label.create_tween()
-	tween.tween_property(label, ^"scale", Vector3.ONE, 0.12).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, ^"position:y", label.position.y + 0.55, 0.5)
-	tween.parallel().tween_property(label, ^"modulate:a", 0.0, 0.5).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(label, ^"outline_modulate:a", 0.0, 0.5).set_ease(Tween.EASE_IN)
+	tween.tween_property(label, ^"scale", Vector3.ONE, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_property(label, ^"position:y", label.position.y + room * 0.3, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	# It stays whole long enough to be read, then goes quickly.
+	for part: NodePath in [^"modulate:a", ^"outline_modulate:a"]:
+		tween.parallel().tween_property(label, part, 0.0, 0.18).set_delay(0.37)
 	tween.tween_callback(label.queue_free)
 
 

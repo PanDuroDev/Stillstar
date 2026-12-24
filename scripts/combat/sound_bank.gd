@@ -18,7 +18,7 @@ const HEARING_DISTANCE := 110.0
 
 ## Loud sounds come back from the land around them: the level of their return, in dB.
 const RETURNS: Dictionary[StringName, float] = {
-	&"slam": 2.0, &"break": 0.0, &"pistol_shot": 0.0, &"rifle_shot": -4.0, &"hit_heavy": -7.0,
+	&"slam": 2.0, &"break": 0.0, &"pistol_shot": 0.0, &"rifle_shot": -4.0, &"sniper_shot": 3.0, &"hit_heavy": -7.0,
 	&"stone_break": -5.0, &"tree_fall": -3.0, &"tree_crack": -7.0, &"parry": -7.0, &"ultimate": -3.0,
 }
 ## Automatic fire renews its return only this often.

@@ -7,7 +7,7 @@
 ## Project Stage
 - The initial world-authoring foundation and first Terrain3D validation region are complete.
 - The baseline player controller and third-person camera are complete.
-- Combat with a sword, a greatsword, a pistol, and a rifle is in scope; docs/combat.md describes it. Do not add a spear, inventory, quests, NPCs, progression, multiplayer, or save systems.
+- Combat with a sword, a greatsword, a pistol, a rifle, and a sniper is in scope; docs/combat.md describes it. Do not add a spear, inventory, quests, NPCs, progression, multiplayer, or save systems.
 - Named Input Map actions are already defined in project.godot. Gameplay scripts must use these action names instead of hard-coded physical keys.
 
 ## Engine and Dependencies

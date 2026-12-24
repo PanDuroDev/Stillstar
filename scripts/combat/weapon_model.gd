@@ -13,6 +13,10 @@ const LEAVE_TIME := 0.24
 const SHARD_GAP := 0.025
 ## Tiles at the edge are missing up to this far behind it.
 const EDGE := 0.3
+const BREECH_TRAVEL := 0.05
+const BREECH_BACK := 0.05
+const BREECH_WAIT := 0.4
+const BREECH_FORWARD := 0.12
 
 static var _materials: Dictionary[String, ShaderMaterial] = {}
 
@@ -20,6 +24,10 @@ var data: WeaponData
 var _parts: Array[MeshInstance3D] = []
 var _magazine: Node3D
 var _seat: Transform3D
+## A part that every shot throws back, with the light of the shot in it.
+var _breech: Node3D
+var _breech_seat: Vector3
+var _since_shot: float = 100.0
 var _appear_left: float = APPEAR_TIME
 var _flash: float = 0.0
 var _leave_left: float = 0.0
@@ -44,6 +52,9 @@ func _ready() -> void:
 		if part.name.begins_with("magazine"):
 			_magazine = part
 			_seat = part.transform
+		elif part.name.begins_with("breech"):
+			_breech = part
+			_breech_seat = part.position
 	_tip = data.muzzle if data.is_gun() else Vector3(0.0, data.blade_end, 0.0)
 	_apply_look()
 	_greet.call_deferred()
@@ -65,6 +76,16 @@ static func _material(role: String) -> ShaderMaterial:
 ## Lights the whole weapon: 1 is white, 0 is its own colours.
 func flash(amount: float) -> void:
 	_flash = maxf(_flash, amount)
+
+
+## The gun has fired; a breech goes back at once, waits, and closes again.
+func cycle() -> void:
+	_since_shot = 0.0
+
+
+## How far the breech is open, 0 to 1, this long after a shot.
+static func breech_open(since: float) -> float:
+	return smoothstep(0.0, BREECH_BACK, since) * (1.0 - smoothstep(BREECH_WAIT, BREECH_WAIT + BREECH_FORWARD, since))
 
 
 func muzzle_position() -> Vector3:
@@ -119,6 +140,9 @@ func _greet() -> void:
 
 func _process(delta: float) -> void:
 	_flash = move_toward(_flash, 0.0, delta * 6.0)
+	if _breech != null:
+		_since_shot += delta
+		_breech.position = _breech_seat + Vector3.DOWN * BREECH_TRAVEL * breech_open(_since_shot)
 	if is_leaving():
 		_leave_left -= delta
 		if _leave_left <= 0.0:
