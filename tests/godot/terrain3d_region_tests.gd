@@ -347,6 +347,9 @@ func _find_low_bank(surface: WaterSurface, data: Object) -> Vector3:
 			continue
 		if absf(here.x) < widest[here.y] - 0.01:
 			continue
+		# Where a river begins or ends in a lake, the lake's own water lies beside it.
+		if Landscape.LAKES.any(func(lake: Vector4) -> bool: return Vector2(vertices[index].x - lake.x, vertices[index].z - lake.y).length() < lake.z):
+			continue
 		if float(data.call("get_height", vertices[index])) < vertices[index].y - 0.15:
 			return vertices[index]
 	return Vector3.INF

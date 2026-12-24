@@ -315,7 +315,7 @@ places = Array[Dictionary]([{
 "setting": "desert",
 "size": "stronghold",
 "strength": 14,
-"suits": "Sovra with her elites and troopers",
+"suits": PackedStringArray("sovra", "sovra_guard", "vesk_squad", "trooper_squad"),
 "title": "Sovra's Stronghold"
 }, {
 "facing": Vector3(-504, 41.046875, -1784),
@@ -330,7 +330,7 @@ places = Array[Dictionary]([{
 "setting": "desert",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Cinder or Mirage",
+"suits": PackedStringArray("trooper_squad", "cinder", "mirage"),
 "title": "Dustmark"
 }, {
 "facing": Vector3(1032, 76.921875, -1792),
@@ -345,7 +345,7 @@ places = Array[Dictionary]([{
 "setting": "snow",
 "size": "outpost",
 "strength": 3,
-"suits": "a trooper group with Rook",
+"suits": PackedStringArray("trooper_squad", "rook"),
 "title": "Frostgate"
 }, {
 "facing": Vector3(-1704, -0.7265625, 16),
@@ -360,7 +360,7 @@ places = Array[Dictionary]([{
 "setting": "coast",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Wisp",
+"suits": PackedStringArray("trooper_squad", "wisp"),
 "title": "Saltwatch"
 }, {
 "facing": Vector3(-128, 16.523438, -440),
@@ -375,7 +375,7 @@ places = Array[Dictionary]([{
 "setting": "green",
 "size": "fort",
 "strength": 8,
-"suits": "a trooper group with Noct at night",
+"suits": PackedStringArray("trooper_squad", "noct"),
 "title": "Millfield Camp"
 }, {
 "facing": Vector3(728, 27.15625, 16),
@@ -390,7 +390,7 @@ places = Array[Dictionary]([{
 "setting": "forest",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Thorn or Vesk",
+"suits": PackedStringArray("trooper_squad", "thorn", "vesk"),
 "title": "Hollow Bough Camp"
 }, {
 "facing": Vector3(1312, 23.609375, 1424),
@@ -405,7 +405,7 @@ places = Array[Dictionary]([{
 "setting": "desert",
 "size": "outpost",
 "strength": 3,
-"suits": "a trooper group with Cinder or Mirage",
+"suits": PackedStringArray("trooper_squad", "cinder", "mirage"),
 "title": "Redledge Camp"
 }, {
 "facing": Vector3(-888, 93.99219, -120),
@@ -420,7 +420,7 @@ places = Array[Dictionary]([{
 "setting": "snow",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Rook",
+"suits": PackedStringArray("trooper_squad", "rook"),
 "title": "White Post"
 }, {
 "facing": Vector3(-792, 2.921875, 1352),
@@ -435,7 +435,7 @@ places = Array[Dictionary]([{
 "setting": "coast",
 "size": "fort",
 "strength": 8,
-"suits": "a trooper group with Wisp",
+"suits": PackedStringArray("trooper_squad", "wisp"),
 "title": "Driftwood Camp"
 }, {
 "facing": Vector3(1664, 58.453125, 640),
@@ -450,7 +450,7 @@ places = Array[Dictionary]([{
 "setting": "green",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Noct at night",
+"suits": PackedStringArray("trooper_squad", "noct"),
 "title": "Hillgate"
 }, {
 "facing": Vector3(-1600, 3.4765625, 840),
@@ -465,7 +465,7 @@ places = Array[Dictionary]([{
 "setting": "forest",
 "size": "outpost",
 "strength": 3,
-"suits": "a trooper group with Thorn or Vesk",
+"suits": PackedStringArray("trooper_squad", "thorn", "vesk"),
 "title": "Greenwatch"
 }, {
 "facing": Vector3(64, 47.054688, -1800),
@@ -480,7 +480,7 @@ places = Array[Dictionary]([{
 "setting": "desert",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Cinder or Mirage",
+"suits": PackedStringArray("trooper_squad", "cinder", "mirage"),
 "title": "Kiln Post"
 }, {
 "facing": Vector3(-176, 112.88281, -1344),
@@ -495,7 +495,7 @@ places = Array[Dictionary]([{
 "setting": "snow",
 "size": "fort",
 "strength": 8,
-"suits": "a trooper group with Rook",
+"suits": PackedStringArray("trooper_squad", "rook"),
 "title": "Rime Yard"
 }, {
 "facing": Vector3(-1728, -0.3125, -1536),
@@ -510,7 +510,7 @@ places = Array[Dictionary]([{
 "setting": "coast",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Wisp",
+"suits": PackedStringArray("trooper_squad", "wisp"),
 "title": "Tidewall"
 }, {
 "facing": Vector3(-40, 1.5625, 1560),
@@ -525,7 +525,7 @@ places = Array[Dictionary]([{
 "setting": "green",
 "size": "outpost",
 "strength": 3,
-"suits": "a trooper group with Noct at night",
+"suits": PackedStringArray("trooper_squad", "noct"),
 "title": "Barrow Post"
 }, {
 "facing": Vector3(-832, 18.867188, -872),
@@ -540,7 +540,7 @@ places = Array[Dictionary]([{
 "setting": "forest",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Thorn or Vesk",
+"suits": PackedStringArray("trooper_squad", "thorn", "vesk"),
 "title": "Owl Post"
 }, {
 "facing": Vector3(544, 2.4375, 1160),
@@ -555,7 +555,7 @@ places = Array[Dictionary]([{
 "setting": "desert",
 "size": "fort",
 "strength": 8,
-"suits": "a trooper group with Cinder or Mirage",
+"suits": PackedStringArray("trooper_squad", "cinder", "mirage"),
 "title": "Sunscar Yard"
 }, {
 "facing": Vector3(1064, 113.07031, -592),
@@ -570,7 +570,7 @@ places = Array[Dictionary]([{
 "setting": "snow",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Rook",
+"suits": PackedStringArray("trooper_squad", "rook"),
 "title": "Coldhorn Camp"
 }, {
 "facing": Vector3(-1584, 0.2421875, 1648),
@@ -585,7 +585,7 @@ places = Array[Dictionary]([{
 "setting": "coast",
 "size": "outpost",
 "strength": 3,
-"suits": "a trooper group with Wisp",
+"suits": PackedStringArray("trooper_squad", "wisp"),
 "title": "Gull Post"
 }, {
 "facing": Vector3(-224, 30.382813, 432),
@@ -600,7 +600,7 @@ places = Array[Dictionary]([{
 "setting": "green",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Noct at night",
+"suits": PackedStringArray("trooper_squad", "noct"),
 "title": "Longgrass Yard"
 }, {
 "facing": Vector3(-1016, 19, 512),
@@ -615,7 +615,7 @@ places = Array[Dictionary]([{
 "setting": "forest",
 "size": "fort",
 "strength": 8,
-"suits": "a trooper group with Thorn or Vesk",
+"suits": PackedStringArray("trooper_squad", "thorn", "vesk"),
 "title": "Mossgate"
 }, {
 "facing": Vector3(1712, 58.28125, -264),
@@ -630,7 +630,7 @@ places = Array[Dictionary]([{
 "setting": "desert",
 "size": "camp",
 "strength": 5,
-"suits": "a trooper group with Cinder or Mirage",
+"suits": PackedStringArray("trooper_squad", "cinder", "mirage"),
 "title": "Drywell Fort"
 }, {
 "facing": Vector3(1528, 62.679688, -1616),
@@ -645,7 +645,7 @@ places = Array[Dictionary]([{
 "setting": "snow",
 "size": "outpost",
 "strength": 3,
-"suits": "a trooper group with Rook",
+"suits": PackedStringArray("trooper_squad", "rook"),
 "title": "Icefall Watch"
 }, {
 "facing": Vector3(inf, inf, inf),

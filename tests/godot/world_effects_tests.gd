@@ -75,8 +75,8 @@ func _test_ground_kinds() -> void:
 
 func _test_area_names() -> void:
 	_expect(AreaTracker.land_name(Vector3(131, 0, 146)) == "Skybell Meadow", "the start lies in the Skybell Meadow")
-	_expect(AreaTracker.land_name(Vector3(-211, 0, -1406)).contains("Snow"), "snow names the snowfields")
-	_expect(AreaTracker.land_name(Vector3(1434, 0, 1583)).contains("Desert"), "sand inland is desert")
+	_expect(AreaTracker.kind_at(self, Vector3(-211, 0, -1406)) == AreaTracker.SNOWFIELDS, "snow makes the snowfields")
+	_expect(AreaTracker.kind_at(self, Vector3(1434, 0, 1583)) == AreaTracker.DESERT, "sand inland is desert")
 	_expect(AreaTracker.land_name(Vector3(-211, 0, -1406)) != AreaTracker.land_name(Vector3(1081, 0, 639)), "two snowfields have two names")
 
 

@@ -55,11 +55,13 @@
 - [x] Extend the world to 2 km × 2 km with snow, desert, forest, meadow, river, and sea areas.
 - [x] Build a half-ruined and a destroyed city of the future.
 - [x] Build the enemy system with a test ground; see [enemies.md](enemies.md).
-- [ ] Place enemy camps in the world.
+- [x] Rebuild the world at 4 km × 4 km, with mixed areas, a natural border, and land beyond it; see [world_generation.md](world_generation.md).
+- [x] Build camps, Sovra's stronghold, and the player's house; see [world_places.md](world_places.md).
+- [ ] Connect the enemies to the camps.
 - [ ] Design the exploration loop and points of interest.
 - [ ] Add quests and progression.
 - [ ] Add NPCs and world interactions.
-- [ ] Implement region streaming if profiling shows it is needed.
+- [x] Stream plants and build collision only near the player.
 - [ ] Add final audio, optimization, and platform testing.
 
 > The initial player controller is a technical prototype. Do not add unrelated gameplay systems until they have separate scoped requirements.

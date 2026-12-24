@@ -9,8 +9,7 @@ const WORLD_SCENE := "res://scenes/world/world.tscn"
 const MEAN_WAY := 110.0
 const FARTHEST_WAY := 260.0
 const KINDS := [&"city", &"camp", &"leader", &"house", &"viewpoint", &"island", &"world_tree", &"sky_island", &"landmark"]
-const SAMPLE := 64.0
-const FOOT_OF_THE_CLIFF := 20.0
+const WALK_CELL := 16
 
 var _assertions := 0
 var _failures := 0
@@ -42,6 +41,7 @@ func _run() -> void:
 	_test_current()
 	await _test_house()
 	await _test_camps()
+	await _test_enemies_fit()
 	await _test_border()
 	print("World places tests: %d assertions, %d failures." % [_assertions, _failures])
 	_world.queue_free()
@@ -77,32 +77,40 @@ func _test_entries() -> void:
 		_expect(points.size() >= int(camp["strength"]), "%s has room for its enemies (%d of %d)" % [camp["id"], points.size(), camp["strength"]])
 
 
-## Asks every 64 m of land that can be walked on for the nearest place.
+## Follows the ground from the house as a walker does, and asks for the nearest place there.
 func _test_spread() -> void:
+	var side := int(LandscapeBuilder.plan["size"]) / WALK_CELL
+	var start := Vector2i(Vector2(131.0, 146.0) / WALK_CELL) + Vector2i.ONE * (side / 2)
+	var ways: Array[Vector2i] = [start]
+	var known := {start: true}
 	var total := 0.0
 	var farthest := 0.0
-	var count := 0
-	for x in range(-1984, 2048, int(SAMPLE)):
-		for z in range(-1984, 2048, int(SAMPLE)):
-			var here := Vector3(x, 0.0, z)
-			if _places.inwards(here).y < FOOT_OF_THE_CLIFF or not _is_walkable(here):
+	var lonely := Vector3.ZERO
+	while not ways.is_empty():
+		var cell: Vector2i = ways.pop_back()
+		var here := Vector3((cell.x - side / 2) * WALK_CELL, 0.0, (cell.y - side / 2) * WALK_CELL)
+		here.y = _height(here.x, here.z)
+		var nearest := INF
+		for place in _places.places:
+			var point: Vector3 = place["point"]
+			nearest = minf(nearest, maxf(Vector2(point.x - here.x, point.z - here.z).length() - float(place["radius"]), 0.0))
+		total += nearest
+		if nearest > farthest:
+			farthest = nearest
+			lonely = here
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + way
+			var there := here + Vector3(way.x, 0.0, way.y) * WALK_CELL
+			if known.has(next) or not _places.has_point(there):
 				continue
-			var nearest := INF
-			for place in _places.places:
-				var point: Vector3 = place["point"]
-				nearest = minf(nearest, maxf(Vector2(point.x - x, point.z - z).length() - float(place["radius"]), 0.0))
-			total += nearest
-			farthest = maxf(farthest, nearest)
-			count += 1
-	print("Nearest place: %.0f m on average, %.0f m at most, over %d spots" % [total / count, farthest, count])
-	_expect(total / count < MEAN_WAY, "something of interest is near on average")
+			there.y = _height(there.x, there.z)
+			if there.y > LandscapeBuilder.SEA_LEVEL and absf(there.y - here.y) < WALK_CELL * 0.9:
+				known[next] = true
+				ways.append(next)
+	print("Nearest place: %.0f m on average, %.0f m at most, at %s, over %.1f km2" % [total / known.size(), farthest, lonely, known.size() * WALK_CELL * WALK_CELL / 1e6])
+	_expect(known.size() * WALK_CELL * WALK_CELL > 9e6, "most of the land can be reached on foot")
+	_expect(total / known.size() < MEAN_WAY, "something of interest is near on average")
 	_expect(farthest < FARTHEST_WAY, "no lonely area")
-
-
-func _is_walkable(at: Vector3) -> bool:
-	if _height(at.x, at.z) < LandscapeBuilder.SEA_LEVEL:
-		return false
-	return (_data.call("get_normal", at) as Vector3).y > cos(deg_to_rad(40.0))
 
 
 ## Snow, desert, and green land each lie in many quarters of the world, not in one.
@@ -241,6 +249,30 @@ func _test_camps() -> void:
 		var goal := point + gate * 5.0
 		var near := await _walk(goal, out / 6.0 + 4.0, true)
 		_expect(near < 0.8, "%s can be entered by its gate (%.1f m left)" % [camp["id"], near])
+
+
+## A real squad moves into a camp as docs/enemies.md says, and stands on its ground.
+func _test_enemies_fit() -> void:
+	var camp := _places.of_kind(&"camp").filter(func(place: Dictionary) -> bool: return place["size"] == "fort")[0] as Dictionary
+	var director := EnemyDirector.of(_player)
+	var before := director.enemies.duplicate()
+	var middle: Vector3 = camp["point"]
+	var gate: Vector3 = camp["gate"]
+	var watch := middle + gate * 110.0
+	watch.y = _height(watch.x, watch.z) + 0.1
+	await _put(watch)
+	var spawner := EnemySpawner.make(load("res://resources/enemies/masked/trooper_squad.tres"), middle, gate, camp["points"])
+	_world.add_child(spawner)
+	for _frame in range(900):
+		await physics_frame
+		_player.global_position = watch
+		_player.velocity = Vector3.ZERO
+	var squad := director.enemies.filter(func(enemy: Enemy) -> bool: return is_instance_valid(enemy) and not before.has(enemy))
+	_expect(squad.size() >= 3, "a squad moves into the camp (%d)" % squad.size())
+	for enemy: Enemy in squad:
+		var at := enemy.global_position
+		_expect(at.y > _height(at.x, at.z) - 0.3 and Vector2(at.x - middle.x, at.z - middle.z).length() < float(camp["radius"]) + 12.0, "an enemy stands in the camp, at %s" % at)
+	spawner.queue_free()
 
 
 ## Runs and jumps at the border from inside; nobody may end up beyond the cliff.
