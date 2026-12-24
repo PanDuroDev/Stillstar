@@ -87,6 +87,8 @@ func _build_arena() -> void:
 	_player = (load(PLAYER_SCENE) as PackedScene).instantiate() as PlayerController
 	root.add_child(_player)
 	_combat = _player.get_node(^"Combat") as PlayerCombat
+	# These tests need every weapon, not only those of the first character.
+	_combat.weapons = (_player.get_node(^"Party") as Party).arsenal
 	_sentinel = (load(SENTINEL_SCENE) as PackedScene).instantiate() as TrainingSentinel
 	_sentinel.is_passive = true
 	root.add_child(_sentinel)

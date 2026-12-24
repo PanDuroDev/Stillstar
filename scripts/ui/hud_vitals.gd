@@ -26,6 +26,11 @@ func strike() -> void:
 	_late_wait = 0.45
 
 
+## Another character has another health; nothing was lost.
+func settle() -> void:
+	_late_health = combat.damageable.health / combat.damageable.maximum_health
+
+
 func update(delta: float, wanted: float) -> void:
 	var share := combat.damageable.health / combat.damageable.maximum_health
 	_late_wait = maxf(_late_wait - delta, 0.0)

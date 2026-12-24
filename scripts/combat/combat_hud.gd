@@ -12,6 +12,7 @@ const REST_TIME := 5.0
 const SLOW_TINT := 0.14
 
 @export var combat_path: NodePath = ^"../Combat"
+@export var party_path: NodePath = ^"../Party"
 
 ## The player's settings: parts may leave when they are not needed, and hints may teach.
 var does_fade: bool = true
@@ -23,6 +24,7 @@ var _weapons := HudWeapons.new()
 var _rack := HudRack.new()
 var _targets := HudTargets.new()
 var _combo := HudCombo.new()
+var _party := HudParty.new()
 var _notice := HudNotice.new()
 var _compass := HudCompass.new()
 var _hints := HudHints.new()
@@ -47,6 +49,9 @@ func _ready() -> void:
 	for part: HudPart in parts():
 		part.combat = _combat
 		add_child(part)
+	_party.party = get_node_or_null(party_path) as Party
+	if _party.party != null:
+		_party.party.switched.connect(func(_index: int) -> void: _vitals.settle())
 	add_child(_banner)
 	_combat.dodged_perfectly.connect(func() -> void: _notice.say("PERFECT DODGE", UiStyle.VIOLET_LIGHT))
 	_combat.parried.connect(func() -> void: _notice.say("PARRY", UiStyle.GOLD))
@@ -64,7 +69,7 @@ func _ready() -> void:
 
 ## Every part, from the back to the front.
 func parts() -> Array[HudPart]:
-	return [_edges, _targets, _compass, _hints, _vitals, _weapons, _rack, _skills, _combo, _notice]
+	return [_edges, _targets, _compass, _hints, _vitals, _weapons, _rack, _skills, _party, _combo, _notice]
 
 
 ## A world without named areas has no tracker.
@@ -119,6 +124,7 @@ func _process(delta: float) -> void:
 	_rack.update(delta, _as_share(is_recent or is_enemy_near and not is_armed))
 	_targets.update(delta)
 	_combo.update(delta)
+	_party.update(delta)
 	_notice.update(delta)
 	_edges.update(delta, life.health / life.maximum_health)
 	_hints.update(delta, _as_share(has_hints and not _banner.visible), is_enemy_near)
@@ -134,7 +140,7 @@ func _make_room_for_scope() -> void:
 	var is_scoped: bool = _combat.gunplay.has_method(&"is_scoped") and _combat.gunplay.call(&"is_scoped")
 	_targets.is_scoped = is_scoped
 	if is_scoped:
-		for part: HudPart in [_rack, _skills, _compass, _hints]:
+		for part: HudPart in [_rack, _skills, _party, _compass, _hints]:
 			part.hide_now()
 
 

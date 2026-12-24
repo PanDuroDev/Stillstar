@@ -38,6 +38,8 @@ func _run() -> void:
 	_player = world.get_node(^"Actors/Player") as PlayerController
 	_hud = _player.get_node(^"CombatHud") as CombatHud
 	_combat = _player.get_node(^"Combat") as PlayerCombat
+	# These tests need every weapon, not only those of the first character.
+	_combat.weapons = (_player.get_node(^"Party") as Party).arsenal
 	await _test_pages()
 	await _test_focus()
 	await _test_settings_page()
@@ -46,6 +48,7 @@ func _run() -> void:
 	await _test_title()
 	await _test_new_page()
 	await _test_portrait()
+	await _test_party()
 	await _test_sizes()
 	await _test_quiet()
 	await _test_fight()
@@ -403,7 +406,89 @@ func _test_portrait() -> void:
 # --- Room -----------------------------------------------------------------------
 
 
+func _ids(weapons: Array[WeaponData]) -> Array:
+	return weapons.map(func(weapon: WeaponData) -> StringName: return weapon.id)
+
+
+## Needs no second character: the player's own scene plays both parts.
+func _test_party() -> void:
+	var own: Party = _player.get_node(^"Party")
+	var skeleton := _player.get_node(^"VisualRoot/Character/Skeleton3D") as Skeleton3D
+	var party := Party.new()
+	var twin := PartyMember.new()
+	twin.id = &"twin"
+	twin.scene_path = own.members[0].scene_path
+	twin.weapon_ids = [&"pistol", &"rifle", &"sniper"]
+	var ghost := PartyMember.new()
+	ghost.id = &"ghost"
+	ghost.scene_path = "res://assets/characters/nobody.scn"
+	party.members = [own.members[0], twin, ghost]
+	own.set_process_unhandled_input(false)
+	_player.add_child(party)
+	_expect(party.members.size() == 2, "a character without a scene is left out")
+	for _frame in range(120):
+		await process_frame
+	_hud._party.party = party
+	_hud._party._lit.clear()
+	_hud._party.update(0.5)
+	_expect(_hud._party.visible, "two characters stand at the edge")
+	_expect(_ids(_combat.weapons) == [&"sword", &"greatsword"], "the first character has the blades")
+	_combat.equip(1)
+	var body := skeleton.get_node(^"Body")
+	_combat.damageable.health = 40.0
+	_tap("next_character")
+	for _frame in range(5):
+		await physics_frame
+	_expect(party.active == 1 and skeleton.get_node(^"Body") != body, "the button brings the other character")
+	_expect(_combat.damageable.health == 100.0 and party.health_of(0) < 0.45, "each keeps her own health")
+	_expect(_combat.weapon.id == &"pistol" and not &"sword" in _ids(_combat.weapons), "the other has the guns, and draws one")
+	_expect(_ids(_combat.weapons).size() == party.arsenal.size() - 2, "no weapon is left without an owner")
+	_hud._rack.update(0.1, 1.0)
+	_expect(is_equal_approx(_hud._rack.size.x, HudRack.PITCH * (_combat.weapons.size() - 1) + HudRack.SLOT.x), "the rack shows only her weapons")
+	_combat.equip(1)
+	for part: String in ["Face", "Hair", "SpringBones", "CoatCloth", "PoseOverlay"]:
+		_expect(skeleton.has_node(part), "%s is there after the switch" % part)
+	_expect(skeleton.get_node(^"PoseOverlay").get_index() < skeleton.get_node(^"SpringBones").get_index(), "the hair still follows the final pose")
+	_expect(not body.is_inside_tree(), "the first body waits outside the world")
+	party.request_next()
+	await physics_frame
+	_expect(party.active == 1, "a second switch waits for its rest")
+	for _frame in range(70):
+		await physics_frame
+	_combat.action = PlayerCombat.Action.DOWN
+	_combat._action_left = 5.0
+	party.request_next()
+	for _frame in range(3):
+		await physics_frame
+	_expect(party.active == 1, "nobody switches while lying down")
+	_combat._stop_action()
+	party.request_next()
+	for _frame in range(3):
+		await physics_frame
+	_expect(party.active == 0 and skeleton.get_node(^"Body") == body, "and back again")
+	_expect(_combat.weapon.id == &"greatsword", "she draws the weapon that she held last")
+	_expect(_combat.damageable.health > 40.0 and _combat.damageable.health < 60.0, "waiting heals slowly")
+	_combat.damageable.restore()
+	_combat.equip(-1)
+	_combat.weapons = party.arsenal
+	own.set_process_unhandled_input(true)
+
+
 func _test_sizes() -> void:
+	# Room for four characters.
+	var team := _hud._party.party
+	while team.members.size() < 4:
+		team.members.append(team.members[0])
+		team.portraits.append(null)
+		team._health.append(1.0)
+		team._is_ready.append(false)
+		team._wardrobe.append([])
+		team._rests.append({})
+	_hud._party.update(0.1)
+	for data in _combat.weapons:
+		var room := HudRack.SLOT.x - HudRack.SLOT.y * UiStyle.SLANT
+		var wide := WeaponShapes.length_within(data.id, HudRack.LENGTH * WeaponShapes.size_of(data.id), HudRack.SLOT.y)
+		_expect(wide <= room - 10.0, "%s stays inside its slot" % data.id)
 	# One more weapon than has been traced, which must neither fail nor run out of room.
 	var own_weapons := _combat.weapons
 	var stranger := own_weapons[3].duplicate() as WeaponData
@@ -433,7 +518,7 @@ func _test_sizes() -> void:
 func _check_hud(label: String) -> void:
 	var screen := Rect2(Vector2.ZERO, _hud._banner.size)
 	_hud._banner._name = "FALLEN DISTRICT"
-	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice]
+	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party]
 	var boxes: Dictionary[String, Rect2] = {"compass": _hud._compass.get_rect(), "banner": _hud._banner.bounds()}
 	for part in fight:
 		boxes[(part.get_script() as Script).get_global_name()] = part.get_rect()
