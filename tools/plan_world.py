@@ -91,8 +91,8 @@ LOWLANDS = [
 ]
 # The walker's limit. Between the marks of BORDER_LAND it runs along a wall of rock, elsewhere through the sea.
 BORDER = [
-    (-2000, -1700), (-1760, -1750), (-1300, -1810), (-820, -1770), (-300, -1830), (220, -1790), (760, -1840), (1250, -1800),
-    (1640, -1690), (1790, -1330), (1845, -880), (1790, -420), (1850, 60), (1795, 560), (1845, 1040), (1800, 1480), (1850, 1990),
+    (-2000, -1800), (-1760, -1860), (-1300, -1925), (-820, -1900), (-300, -1945), (220, -1915), (760, -1950), (1250, -1910),
+    (1640, -1790), (1790, -1330), (1845, -880), (1790, -420), (1850, 60), (1795, 560), (1845, 1040), (1800, 1480), (1850, 1990),
     (1300, 1985), (700, 1960), (0, 1950), (-700, 1965), (-1300, 1960), (-1820, 1900), (-1975, 1450), (-1990, 700), (-1985, -200), (-1990, -1000),
 ]
 BORDER_LAND = (0, 16)
@@ -202,7 +202,7 @@ class Land:
             self.mountain += high * np.exp(-1.9 * (np.hypot(wx - px, wz - pz) / reach) ** 1.55)
         # The rim of the world and what lies behind it.
         behind = -self.border * smooth(-60, 260, self.shore)
-        rim = (128.0 * smooth(-190, 210, behind) * (0.78 + 0.5 * rough) - 58.0 * smooth(420, 1500, behind)) * smooth(-30, 200, self.shore)
+        rim = (128.0 * smooth(-120, 230, behind) * (0.78 + 0.5 * rough) - 58.0 * smooth(420, 1500, behind)) * smooth(-30, 200, self.shore)
         self.mountain = np.maximum(self.mountain, np.maximum(rim, 0.0))
         # Sharp crests and spurs between the valleys that the rivers will deepen.
         spurs = 1.0 - np.abs(wk.fbm(wx, wz, 330.0, 4, SEED + 17)) * 2.2
@@ -280,7 +280,8 @@ STEM_FLOW = 0.12  # A river needs this much water at its mouth, and a side river
 SPRING_FLOW = 0.02  # Rivers begin where this much has run together.
 SHORTEST_RIVER = 420.0
 RIVER_STEP = 52.0  # Between course points. A bend takes 7 to 12 channel widths of 12 m.
-BEND = 13.0
+BEND = 15.0
+WIDE_BEND = 34.0  # Slow wide bends on open ground; none in gorges.
 REACH_FALL = 0.012  # Slope of the water between falls.
 GORGE = 8.0  # The river cuts this deep before its bed steps down, and up to DEEP_GORGE in the mountains.
 DEEP_GORGE = 34.0
@@ -351,6 +352,9 @@ class Water:
         ahead = np.gradient(course, axis=0)
         aside = np.column_stack([-ahead[:, 1], ahead[:, 0]]) / np.maximum(np.hypot(*ahead.T), 1e-6)[:, None]
         wave = np.sin(along / 118.0 * np.pi + len(self.rivers) * 1.7) * BEND * smooth(0, 120, along) * smooth(lengths[-1], lengths[-1] - 120, along)
+        open_ground = np.array([smooth(14, 5, self.relief[self._cell(*spot)]) for spot in course])
+        ends = smooth(60, 260, along) * smooth(lengths[-1] - 60, lengths[-1] - 260, along)
+        wave += WIDE_BEND * open_ground * ends * np.sin(along / 205.0 * np.pi + 2.0 + 1.3 * len(self.rivers) + 0.9 * np.sin(along / 330.0))
         course += aside * wave[:, None]
         ground = np.array([self.low[self._cell(x, z)] for x, z in course])
         peaks = np.array([ndimage.maximum(self.land.mountain[max(r - 6, 0):r + 7, max(c - 6, 0):c + 7]) for r, c in (self._cell(x, z) for x, z in course)])
@@ -536,11 +540,13 @@ LANDMARKS = {
     "giant_tree": ("Old Giant", "forest", 18, 32), "lantern_shrine": ("Lantern Shrine", "forest snow green", 16, 9), "glow_caps": ("Glowcap Ring", "forest", 16, 8),
     "rock_arch": ("Wind Arch", "desert", 20, 20), "pillars": ("Stone Pillars", "desert green", 26, 38), "colossus": ("Sleeping Colossus", "desert snow", 26, 17), "sky_wreck": ("Fallen Skyship", "desert snow", 28, 15),
     "crystals": ("Crystal Grove", "snow desert", 20, 16), "relay": ("Silent Relay", "green desert forest snow", 18, 16),
+    "bell_tower": ("Bell Tower", "green forest snow", 14, 18), "moon_gate": ("Moon Gate", "forest green snow", 14, 11), "koi_banners": ("Banner Field", "green coast", 16, 10),
+    "stone_faces": ("Watching Heads", "green desert", 18, 8), "tea_house": ("Tea House", "forest green coast", 14, 6), "obelisk": ("Star Obelisk", "desert snow", 12, 20), "ice_arch": ("Ice Arch", "snow", 18, 14),
     "lighthouse": ("Lighthouse", "coast", 14, 26), "ship_wreck": ("Stranded Ship", "coast", 18, 13), "sea_gate": ("Gate of the Tides", "sea", 10, 14),
 }
 # The great wonders stay rare, or they are no wonders. The rest may come back up to COMMON times.
 RARE = {"giant_sword": 2, "colossus": 2, "sky_wreck": 2, "windmill": 4, "lighthouse": 3, "ship_wreck": 4, "giant_tree": 4, "rock_arch": 5, "sea_gate": 3}
-COMMON = 9
+COMMON = 5
 SKY_ISLANDS = 7  # Groups of floating islands, over the emptiest skies.
 CAMPS = {"outpost": 24.0, "camp": 34.0, "fort": 46.0, "stronghold": 64.0}
 
