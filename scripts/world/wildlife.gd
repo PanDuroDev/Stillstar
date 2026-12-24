@@ -84,6 +84,11 @@ func _ready() -> void:
 	process_priority = 5
 
 
+func _exit_tree() -> void:
+	# A static cache would hold the models past the end of the game.
+	_models.clear()
+
+
 func _process(delta: float) -> void:
 	_sense(delta)
 	_until_plan -= delta
