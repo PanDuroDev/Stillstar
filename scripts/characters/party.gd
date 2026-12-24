@@ -142,7 +142,7 @@ func switch_to(index: int) -> void:
 	var effects := CombatEffects.of(self)
 	var place := _combat.body.global_position
 	BodyEffects.arrive(effects, place, EffectPalette.tone(&"sword"))
-	effects.play_sound(&"draw", place + Vector3.UP)
+	effects.play_sound(&"switch", place + Vector3.UP, 0.0, SoundBank.Rank.PLAYER)
 	switched.emit(index)
 
 

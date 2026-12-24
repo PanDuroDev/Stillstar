@@ -65,7 +65,7 @@ Each entry of attacks is a suggestion: the part of the clip, the frames that cut
 
 1. Write a function in tools/character_motion/enemy_weapons.py and add it to ALL. The handle must have the thickness and place of the hold that it uses: tests check it.
 2. Build it: blender --background --factory-startup --python tools/character_motion/enemy_weapons.py -- its_name. Without a name it builds all.
-3. Let Godot import the project, then write resources/enemies/weapons/its_name.tres. problems() lists what is missing.
+3. Let Godot import the project, then write resources/enemies/weapons/its_name.tres. Give it sounds of its own (see [sound.md](sound.md)). problems() lists what is missing.
 4. Raise EXPECTED in tests/godot/enemy_weapon_tests.gd and run it. It measures reach, edge, muzzle, and grip on the model, and the reach of every blow in its clip.
 
 To change the clips, run enemy_clips.py in the same way, then godot --headless --path . --script res://tools/fit_enemy_motion.gd.

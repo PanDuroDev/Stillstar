@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_183ms"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/lot_b_mesh.res" id="2_pr7qy"]
+[ext_resource type="Shape3D" path="res://assets/ruins/lot_b_shape.res" id="3_65gsp"]
+
+[node name="LotB" type="StaticBody3D" unique_id=486288060 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=356267688]
+material_override = ExtResource("1_183ms")
+mesh = ExtResource("2_pr7qy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1471606953]
+shape = ExtResource("3_65gsp")

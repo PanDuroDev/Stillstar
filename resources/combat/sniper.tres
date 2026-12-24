@@ -46,3 +46,5 @@ scope_zooms = PackedFloat32Array(4, 8)
 focus_time = 0.9
 focus_multiplier = 1.8
 focus_pierce = 2
+draw_sound = &"gun_draw"
+ultimate_sound = &"ultimate_gun"

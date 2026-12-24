@@ -60,6 +60,8 @@ const ROCK_SINK := 0.12
 ## What the Python tools leave for this one.
 const CACHE := "res://.asset_cache/world"
 const PLANT_DIRECTORY := TERRAIN_RESOURCE_ROOT + "/plants"
+## Metres at the rim of the first tile that are painted anew.
+const MEADOW_RIM := 20
 ## The first tile of the world, kept as it was made.
 const START_MEADOW := "res://resources/world/start_meadow.res"
 ## No tree stands this close to the house, and no grass this close.
@@ -207,11 +209,13 @@ func _generate() -> void:
 	material_resource.take_over_path(MATERIAL_PATH)
 	terrain.set("material", material_resource)
 
-	var heights := _read_grid("height.f32")
+	var heights := _read_grid("ground.f32")
 	_heights = heights.get_data().to_float32_array()
 	var controls := _read_grid("control.u32")
 	var meadow := (load(START_MEADOW) as Resource).get("control_map") as Image
-	controls.blit_rect(meadow, Rect2i(0, 0, REGION_SIZE, REGION_SIZE), Vector2i.ONE * -WORLD_ORIGIN)
+	# The rim takes the paint of the land around it, so that no patch ends in a straight line.
+	var inner := REGION_SIZE - 2 * MEADOW_RIM
+	controls.blit_rect(meadow, Rect2i(MEADOW_RIM, MEADOW_RIM, inner, inner), Vector2i.ONE * (MEADOW_RIM - WORLD_ORIGIN))
 	# Height samples are already expressed in metres. Do not apply an extra height multiplier.
 	data.call("import_images", [heights, controls, null], Vector3(WORLD_ORIGIN, 0.0, WORLD_ORIGIN), 0.0, 1.0)
 	data.call("calc_height_range", true)

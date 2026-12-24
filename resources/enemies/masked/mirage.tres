@@ -114,3 +114,4 @@ attacks = Array[ExtResource("2_attack")]([SubResource("BehindYou"), SubResource(
 model_path = "res://assets/characters/mirage/mirage.scn"
 weapon = ExtResource("7_weapon")
 remains_time = 4.0
+voice_pitch = 1.14

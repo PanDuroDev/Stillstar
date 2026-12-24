@@ -63,8 +63,10 @@ func sounds() -> SoundBank:
 	return _sounds
 
 
-func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> AudioStreamPlayer3D:
-	return _sounds.play(sound, point, volume_db)
+func play_sound(
+	sound: StringName, point: Vector3, volume_db: float = 0.0, rank := SoundBank.Rank.WORLD, pitch: float = 1.0
+) -> AudioStreamPlayer3D:
+	return _sounds.play(sound, point, volume_db, rank, pitch)
 
 
 ## The damage of one blow. Numbers of quick blows take turns at three places, so they can

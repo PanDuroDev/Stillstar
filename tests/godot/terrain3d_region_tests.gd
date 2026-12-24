@@ -283,7 +283,7 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 	return ""
 
 
-## Both cities stand on level ground without rocks or trees in the way, and nothing floats.
+## Both cities stand on level ground without rocks. Trees keep off streets and houses, and nothing floats.
 func _check_cities(region_root: Node3D, data: Object) -> String:
 	var trunks: PackedVector4Array = region_root.get_node("VegetationRoot/TreeColliders").trunks
 	for settings: Dictionary in RuinedCityPlan.CITIES:
@@ -306,10 +306,10 @@ func _check_cities(region_root: Node3D, data: Object) -> String:
 		for prop: Node3D in region_root.get_node("PropsRoot").get_children():
 			if Vector2(prop.position.x, prop.position.z).distance_to(center) < float(settings.radius):
 				return "%s must stay free of rocks." % settings.name
-		for trunk in trunks:
-			if Vector2(trunk.x, trunk.z).distance_to(center) < float(settings.radius):
-				return "%s must stay free of trees." % settings.name
 		var plan := RuinedCityPlan.new(settings)
+		for trunk in trunks:
+			if plan.covers(trunk.x, trunk.z, 1.0):
+				return "A tree stands on a street or a house of %s at %s." % [settings.name, trunk]
 		var count := 0
 		for places: Array in plan.things.values():
 			count += places.size()

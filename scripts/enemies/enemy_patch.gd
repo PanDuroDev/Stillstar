@@ -4,6 +4,7 @@ extends Node3D
 ## player stands in it, and a dodge passes through unharmed. EnemyDirector runs and reuses it.
 
 const BITE_TIME := 0.5
+const QUIET := -60.0
 ## Flames rise from it this often.
 const FLAME_GAP := 0.28
 
@@ -12,6 +13,7 @@ var attack: EnemyAttack
 
 var _left: float = 0.0
 var _bite_left: float = 0.0
+var _voice := AudioStreamPlayer3D.new()
 var _flame_left: float = 0.0
 var _seed: float = 0.0
 var _tone: EffectTone
@@ -25,6 +27,11 @@ func _init() -> void:
 	_sheet.material_override = EffectStage.ground_material(EffectStage.Ground.PATCH)
 	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sheet)
+	_voice.bus = SoundBank.BUSES[SoundBank.Rank.ENEMY]
+	_voice.unit_size = SoundBank.FULL_DISTANCE
+	_voice.max_db = 0.0
+	_voice.max_distance = 45.0
+	add_child(_voice)
 
 
 func begin(by_enemy: Enemy, by_attack: EnemyAttack, place: Vector3) -> void:
@@ -43,11 +50,20 @@ func begin(by_enemy: Enemy, by_attack: EnemyAttack, place: Vector3) -> void:
 	_sheet.global_transform = EffectStage.ground_place(place, normal, Vector3.FORWARD, attack.reach, 0.45 + attack.reach * 0.1)
 	_show()
 	visible = true
+	var swing := enemy.data.swing_of(attack)
+	if swing != null and not swing.linger_sound.is_empty():
+		_voice.stream = AreaSound.load_loop(swing.linger_sound)
+		_voice.volume_db = QUIET
+		_voice.play(randf() * _voice.stream.get_length())
 
 
 func advance(delta: float, director: EnemyDirector) -> bool:
 	_left -= delta
 	_bite_left -= delta
+	# It comes up under the blast and dies away with its light.
+	_voice.volume_db = maxf(linear_to_db(clampf(minf(_left, (attack.lingers - _left) * 4.0), 0.0001, 1.0)), QUIET)
+	if _left <= 0.0:
+		_voice.stop()
 	_flame_left -= delta
 	_show()
 	if _flame_left <= 0.0 and _left > 0.6:

@@ -142,7 +142,7 @@ func _show_slam(point: Vector3, power: float) -> void:
 	if power > 0.8:
 		effects.overlay.strokes(1.0, 0.32)
 		effects.overlay.drawing()
-	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power))
+	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power), SoundBank.Rank.PLAYER)
 
 
 ## What a landed blow does to the view, and what a strong one adds to the common star and ring.

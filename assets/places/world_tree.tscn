@@ -1,14 +1,24 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_lr7ay"]
-[ext_resource type="ArrayMesh" path="res://assets/places/world_tree_mesh.res" id="2_x1qhv"]
-[ext_resource type="Shape3D" path="res://assets/places/world_tree_shape.res" id="3_mdwkb"]
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_x1qhv"]
+[ext_resource type="ArrayMesh" path="res://assets/places/world_tree_mesh.res" id="2_mdwkb"]
+[ext_resource type="Shape3D" path="res://assets/places/world_tree_shape.res" id="3_r46ot"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_kicgp"]
 
-[node name="WorldTree" type="StaticBody3D" unique_id=764958061 groups=["concrete"]]
+[node name="WorldTree" type="StaticBody3D" unique_id=114381666 groups=["concrete"]]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1682217030]
-material_override = ExtResource("1_lr7ay")
-mesh = ExtResource("2_x1qhv")
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=998435351]
+material_override = ExtResource("1_x1qhv")
+mesh = ExtResource("2_mdwkb")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=721542051]
-shape = ExtResource("3_mdwkb")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=815030539]
+shape = ExtResource("3_r46ot")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=377203935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+light_color = Color(0.55, 0.88, 1, 1)
+distance_fade_enabled = true
+distance_fade_begin = 130.0
+distance_fade_length = 20.0
+omni_range = 26.0
+script = ExtResource("4_kicgp")

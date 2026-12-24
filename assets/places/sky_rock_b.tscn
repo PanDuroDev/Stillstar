@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_yi2r2"]
+[ext_resource type="ArrayMesh" path="res://assets/places/sky_rock_b_mesh.res" id="2_v5fp8"]
+[ext_resource type="Shape3D" path="res://assets/places/sky_rock_b_shape.res" id="3_t50sk"]
+
+[node name="SkyRockB" type="StaticBody3D" unique_id=145577720 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1879567335]
+material_override = ExtResource("1_yi2r2")
+mesh = ExtResource("2_v5fp8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1626893139]
+shape = ExtResource("3_t50sk")

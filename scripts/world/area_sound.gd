@@ -1,6 +1,6 @@
 class_name AreaSound
 extends Node
-## The air of each area, the answer of its land to loud sounds, and the dull hearing under
+## The air of each area, what its land is made of for SoundSpace, and the dull hearing under
 ## water. The air makes way for blows and shots: the bus "Air" is ducked by the bus "World".
 
 const FOLDER := "res://assets/audio/ambience/%s.wav"
@@ -23,11 +23,8 @@ const SHORTEST_WAIT := 2.0
 const LONGEST_WAIT := 7.0
 const NEAREST_CALL := 14.0
 const FARTHEST_CALL := 45.0
-const WORLD_BUS := &"World"
 const AIR_BUS := &"Air"
-## Two short echoes off the fronts of a street. In the open there is nothing to echo.
-const STREET := 0
-const MUFFLE_OF: Dictionary[StringName, int] = {&"World": 1, &"Air": 1}
+const MUFFLE_OF: Dictionary[StringName, int] = {&"World": 0, &"Air": 1}
 
 @export var tracker_path: NodePath
 @export var underwater_view_path: NodePath
@@ -60,7 +57,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_enable(WORLD_BUS, STREET, false)
 	_muffle(false)
 
 
@@ -77,8 +73,6 @@ func _process(delta: float) -> void:
 		elif share <= 0.0 and air.playing:
 			air.stop()
 	var is_submerged := _underwater.is_submerged()
-	var is_street := _current == CITY and not is_submerged
-	_enable(WORLD_BUS, STREET, is_street)
 	_muffle(is_submerged)
 	var sounds := CombatEffects.of(self).sounds()
 	_until_call -= delta
@@ -86,7 +80,9 @@ func _process(delta: float) -> void:
 		_until_call = randf_range(SHORTEST_WAIT, LONGEST_WAIT)
 		if not is_submerged:
 			_call()
-	sounds.returns = &"" if is_submerged else &"tail_city" if is_street else &"tail_open"
+	sounds.space.is_silent = is_submerged
+	sounds.space.ground = &"snow" if _current == &"snow" else &"open"
+	sounds.space.walls = &"street" if _current == CITY else &"canyon"
 
 
 ## The land makes itself heard somewhere nearby.

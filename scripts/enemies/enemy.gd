@@ -44,6 +44,10 @@ const BODY_DEPTH := 0.2
 const VANISH_AGAIN := 2.0
 const VANISH_GAP := 1.3
 const FLEE_TIME := 6.0
+## A crowd of blows does not make it cry out more often than this.
+const HURT_REST := 0.55
+## Moments that its voice carries.
+const VOICED: Array[StringName] = [&"notice", &"hurt", &"fall", &"effort", &"order"]
 const PATROL_REST := Vector2(3.0, 7.0)
 ## Seconds without getting anywhere before it gives up, and before it is put home.
 const STUCK_GIVES_UP := 5.0
@@ -83,6 +87,8 @@ var _has_struck: bool = false
 var _cut: int = -1
 var _has_begun: bool = false
 var _has_fled: bool = false
+var _has_glinted: bool = false
+var _quiet_until: float = 0.0
 var _stop_left: float = 0.0
 var _clock: float = 0.0
 var _choice_left: float = 0.0
@@ -169,6 +175,7 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_clock = 0.0
 	_choice_left = 0.0
 	_steady_until = 0.0
+	_quiet_until = 0.0
 	_rest_until = randf_range(PATROL_REST.x, PATROL_REST.y)
 	_ready_at.clear()
 	_shape.set_deferred(&"disabled", false)
@@ -257,14 +264,25 @@ func go_home_at_once() -> void:
 	reset_physics_interpolation()
 
 
-## Reports a moment by name and plays the recording that the data gives it.
-func cue(moment: StringName) -> void:
+## Reports a moment by name and plays the recording that the data gives it, or the one of
+## another moment.
+func cue(moment: StringName, sounds_as: StringName = &"") -> void:
 	if moment.is_empty():
 		return
 	var place := Damageable.middle_of(self)
 	cued.emit(moment, place)
-	if data.cues.has(moment):
-		CombatEffects.of(self).play_sound(data.cues[moment], place)
+	_say(sounds_as if not sounds_as.is_empty() else moment, place)
+
+
+func _say(moment: StringName, place: Vector3) -> void:
+	var sound := data.sound_for(moment)
+	if sound.is_empty():
+		return
+	var is_warning := moment == &"warning_parry" or moment == &"warning_dodge" or moment == &"glint"
+	CombatEffects.of(self).play_sound(
+		sound, place, 0.0, SoundBank.Rank.WARNING if is_warning else SoundBank.Rank.ENEMY,
+		data.voice_pitch if moment in VOICED else 1.0
+	)
 
 
 ## Where its projectiles leave.
@@ -321,6 +339,11 @@ func _on_damaged(hit: CombatHit, amount: float) -> void:
 	CombatEffects.of(self).number(above, amount, tone, is_big)
 	velocity += hit.knockback * 2.0 * data.size.knockback_scale
 	struck.emit(hit, amount, answer)
+	if _was_shielded:
+		_say(&"blocked", hit.point)
+	elif damageable.is_alive() and not is_passive and _clock >= _quiet_until:
+		_quiet_until = _clock + HURT_REST
+		_say(&"hurt", Damageable.middle_of(self))
 	if state == State.OPEN or not damageable.is_alive():
 		return
 	if hit.impact >= _impact_needed() and _clock >= _steady_until:
@@ -638,8 +661,10 @@ func _choose(distance: float) -> EnemyAttack:
 func _warn() -> Vector3:
 	if not _has_begun:
 		_has_begun = true
+		_has_glinted = false
 		_cut = -1
-		cue(attack.warning_cue)
+		var answer := &"order" if attack.is_help() else &"warning_parry" if attack.parry_time > 0.0 else &"warning_dodge"
+		cue(attack.warning_cue, answer if attack.warning_cue == &"warning" else &"")
 		attack_began.emit(attack)
 	if state_time >= attack.warning:
 		_enter(State.STRIKING)
@@ -647,6 +672,9 @@ func _warn() -> Vector3:
 	if state_time < attack.warning - attack.aim_fixed and director.player != null:
 		_turn_to(director.player.global_position)
 		_spot = director.player.global_position
+	if not _has_glinted and can_be_parried():
+		_has_glinted = true
+		_say(&"glint", Damageable.middle_of(self))
 	var travel := attack.lunge_length(data.acceleration) if attack.lunge > 0.0 else 0.0
 	var travelled := attack.lunge * maxf(state_time - attack.warning + attack.step_time, 0.0)
 	var body := BODY_DEPTH if data.swing_of(attack) != null else 0.0
@@ -659,6 +687,8 @@ func _strike() -> Vector3:
 		_has_begun = true
 		_warning.stop()
 		cue(attack.strike_cue)
+		if not attack.is_help():
+			_say(&"effort", Damageable.middle_of(self))
 		attack_struck.emit(attack)
 		director.note_strike(self, attack)
 		_show_strike()

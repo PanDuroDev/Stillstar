@@ -9,6 +9,7 @@ const WORLD_MASK := 1
 var enemy: Enemy
 var attack: EnemyAttack
 
+var _blast: StringName
 var _along := Vector3.FORWARD
 var _left: float = 0.0
 var _has_passed: bool = false
@@ -25,6 +26,8 @@ func begin(from_enemy: Enemy, by_attack: EnemyAttack, from: Vector3, along: Vect
 	_left = attack.reach
 	_has_passed = false
 	_tone = enemy.data.tone()
+	var swing := enemy.data.swing_of(attack)
+	_blast = swing.blast_sound if swing != null else &""
 	_dress()
 	visible = true
 	reset_physics_interpolation()
@@ -48,14 +51,21 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 		# A dodged projectile flies on, and cannot come back to the same player.
 		_has_passed = true
 		if enemy.land(attack, to, _along) == Damageable.Result.LANDED:
+			_hear_end(to)
 			return false
 	if not cover.is_empty():
 		EnemyEffects.shot_ended(CombatEffects.of(self), to, _along, _tone)
+		_hear_end(to)
 		return false
 	global_position = to
 	_look.rotate_object_local(Vector3.RIGHT, attack.shot_spin * TAU * delta)
 	_left -= step
 	return _left > 0.0
+
+
+func _hear_end(place: Vector3) -> void:
+	if not _blast.is_empty():
+		CombatEffects.of(self).play_sound(_blast, place, 0.0, SoundBank.Rank.ENEMY)
 
 
 func _meets(from: Vector3, to: Vector3, player: PlayerController) -> bool:

@@ -20,7 +20,7 @@ Every place has these:
 | point | Vector3 | On the ground, in the middle |
 | reach | float | Within this many metres one has found it |
 | radius | float | How far its buildings go |
-| landing | Vector3 | A safe dry spot to arrive at, or Vector3.INF if there is none |
+| landing | Vector3 | A safe dry spot to arrive at, or Vector3.INF if there is none. At a camp it is where the path meets the gate, unless that is wet |
 | facing | Vector3 | What somebody who arrives should look at |
 
 A landmark also has model, the shape that stands there, such as windmill or shipwreck. Camps and the stronghold have these too:
@@ -49,6 +49,15 @@ resources/world/camp_enemies.json says who lives in each camp; see [enemies.md](
 | world_tree | The World Tree, seen from most of the world |
 | sky_island | An island in the air, out of reach |
 | landmark | Anything else worth a walk |
+
+## The World Tree and the floating lands
+
+They belong together: the tree lifted people off the roads to the sky islands. Pale roots of the same wood hold each island, a young tree with the same blossom stands on it, and a piece of road that came along ends at its rim. The petals around the World Tree rise.
+
+- tools/build_place_models.py makes the wood and the land, and writes where the leaves, trees, and water belong to resources/world/world_tree.json and resources/world/sky_lands.json. scripts/world/world_tree.gd and scripts/world/sky_land.gd grow them when the world loads.
+- The front of the World Tree has a gate, and its hollow can be entered.
+- LAMP_ISLAND in tools/build_places.gd is the island above the house. It has one lamp, which looks like a low star at night: SkyLand.lamp_point() says where. No other window up there is lit, so that nothing is given away.
+- Falling water uses resources/shaders/sky_fall.gdshader and ends in the air.
 
 A new kind needs a line here, and one in MapMark.GROUPS so that the map shows it.
 

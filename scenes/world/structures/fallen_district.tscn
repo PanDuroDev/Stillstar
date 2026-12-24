@@ -1,1184 +1,1336 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/ruins/crossing_dusty.tscn" id="1_46rhr"]
-[ext_resource type="PackedScene" path="res://assets/ruins/street_c_dusty.tscn" id="2_icrhg"]
-[ext_resource type="PackedScene" path="res://assets/ruins/street_b_dusty.tscn" id="3_pjoph"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wreck_pod_b_dusty.tscn" id="4_5amfl"]
-[ext_resource type="PackedScene" path="res://assets/ruins/heap_small_dusty.tscn" id="5_g1adq"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wall_white_dusty.tscn" id="6_cfli6"]
-[ext_resource type="PackedScene" path="res://assets/ruins/chunk_a_dusty.tscn" id="7_khtwu"]
-[ext_resource type="PackedScene" path="res://assets/ruins/chunk_b_dusty.tscn" id="8_y6egx"]
-[ext_resource type="PackedScene" path="res://assets/ruins/chunk_c_dusty.tscn" id="9_2mim0"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wreck_shop_dusty.tscn" id="10_0dtek"]
-[ext_resource type="PackedScene" path="res://assets/ruins/heap_large_dusty.tscn" id="11_7i325"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wall_teal_dusty.tscn" id="12_f2g8u"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wreck_pod_a_dusty.tscn" id="13_4o8ay"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wreck_capsules_dusty.tscn" id="14_jcws6"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wreck_tower_b_dusty.tscn" id="15_mg8d2"]
-[ext_resource type="PackedScene" path="res://assets/ruins/wreck_tower_a_dusty.tscn" id="16_40hmw"]
-[ext_resource type="PackedScene" path="res://assets/ruins/leaning_tower_dusty.tscn" id="17_apeo4"]
-[ext_resource type="PackedScene" path="res://assets/ruins/maglev_dusty.tscn" id="18_eujp6"]
-[ext_resource type="PackedScene" path="res://assets/ruins/maglev_broken_dusty.tscn" id="19_vo4ve"]
-[ext_resource type="PackedScene" path="res://assets/ruins/tram_dusty.tscn" id="20_ae1ao"]
-[ext_resource type="PackedScene" path="res://assets/ruins/car_yellow_dusty.tscn" id="21_pnr2w"]
-[ext_resource type="PackedScene" path="res://assets/ruins/lamp_dusty.tscn" id="22_1f5h2"]
-[ext_resource type="PackedScene" path="res://assets/ruins/lamp_bent_dusty.tscn" id="23_kpp14"]
-[ext_resource type="PackedScene" path="res://assets/ruins/bench_dusty.tscn" id="24_siedn"]
-[ext_resource type="PackedScene" path="res://assets/ruins/kiosk_dusty.tscn" id="25_7dsuw"]
-[ext_resource type="PackedScene" path="res://assets/ruins/relay_pylon_dusty.tscn" id="26_0xa1s"]
-[ext_resource type="PackedScene" path="res://assets/ruins/barrier_dusty.tscn" id="27_eesc0"]
-[ext_resource type="PackedScene" path="res://assets/ruins/cone_dusty.tscn" id="28_ul3yt"]
-[ext_resource type="PackedScene" path="res://assets/ruins/car_red_dusty.tscn" id="29_rq85o"]
-[ext_resource type="PackedScene" path="res://assets/ruins/car_blue_dusty.tscn" id="30_df17g"]
+[ext_resource type="PackedScene" path="res://assets/ruins/crossing_dusty.tscn" id="1_g1adq"]
+[ext_resource type="PackedScene" path="res://assets/ruins/street_c_dusty.tscn" id="2_cfli6"]
+[ext_resource type="PackedScene" path="res://assets/ruins/street_end_dusty.tscn" id="3_khtwu"]
+[ext_resource type="PackedScene" path="res://assets/ruins/street_b_dusty.tscn" id="4_y6egx"]
+[ext_resource type="PackedScene" path="res://assets/ruins/leaning_tower_dusty.tscn" id="5_2mim0"]
+[ext_resource type="PackedScene" path="res://assets/ruins/maglev_broken_dusty.tscn" id="6_0dtek"]
+[ext_resource type="PackedScene" path="res://assets/ruins/maglev_dusty.tscn" id="7_7i325"]
+[ext_resource type="PackedScene" path="res://assets/ruins/heap_small_dusty.tscn" id="8_f2g8u"]
+[ext_resource type="PackedScene" path="res://assets/ruins/tram_dusty.tscn" id="9_4o8ay"]
+[ext_resource type="PackedScene" path="res://assets/ruins/chunk_c_dusty.tscn" id="10_jcws6"]
+[ext_resource type="PackedScene" path="res://assets/ruins/chunk_a_dusty.tscn" id="11_mg8d2"]
+[ext_resource type="PackedScene" path="res://assets/ruins/heap_large_dusty.tscn" id="12_40hmw"]
+[ext_resource type="PackedScene" path="res://assets/ruins/car_yellow_dusty.tscn" id="13_apeo4"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wreck_tower_a_dusty.tscn" id="14_eujp6"]
+[ext_resource type="PackedScene" path="res://assets/ruins/lot_b_dusty.tscn" id="15_vo4ve"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wreck_pod_b_dusty.tscn" id="16_ae1ao"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wreck_pod_a_dusty.tscn" id="17_pnr2w"]
+[ext_resource type="PackedScene" path="res://assets/ruins/lot_a_dusty.tscn" id="18_1f5h2"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wreck_shop_dusty.tscn" id="19_kpp14"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wreck_tower_b_dusty.tscn" id="20_siedn"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wall_teal_dusty.tscn" id="21_7dsuw"]
+[ext_resource type="PackedScene" path="res://assets/ruins/chunk_b_dusty.tscn" id="22_0xa1s"]
+[ext_resource type="PackedScene" path="res://assets/ruins/bench_dusty.tscn" id="23_eesc0"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wall_white_dusty.tscn" id="24_ul3yt"]
+[ext_resource type="PackedScene" path="res://assets/ruins/wreck_capsules_dusty.tscn" id="25_rq85o"]
+[ext_resource type="PackedScene" path="res://assets/ruins/lamp_bent_dusty.tscn" id="26_df17g"]
+[ext_resource type="PackedScene" path="res://assets/ruins/kiosk_dusty.tscn" id="27_7xtgc"]
+[ext_resource type="PackedScene" path="res://assets/ruins/barrier_dusty.tscn" id="28_4ub8q"]
+[ext_resource type="PackedScene" path="res://assets/ruins/cone_dusty.tscn" id="29_evn2u"]
+[ext_resource type="PackedScene" path="res://assets/ruins/lamp_dusty.tscn" id="30_0b1ft"]
+[ext_resource type="PackedScene" path="res://assets/ruins/car_blue_dusty.tscn" id="31_1w47u"]
+[ext_resource type="PackedScene" path="res://assets/ruins/relay_pylon_dusty.tscn" id="32_jf0x1"]
+[ext_resource type="PackedScene" path="res://assets/ruins/car_red_dusty.tscn" id="33_5l2wb"]
+[ext_resource type="PackedScene" path="res://assets/ruins/road_sign_dusty.tscn" id="34_3khal"]
 
-[node name="FallenDistrict" type="Node3D" unique_id=911029233 groups=["ruined_city"]]
+[node name="FallenDistrict" type="Node3D" unique_id=599601687 groups=["ruined_city"]]
 metadata/area_name = "Fallen District"
-metadata/radius = 84.0
+metadata/radius = 112.0
 
-[node name="Crossing000" type="StaticBody3D" parent="." unique_id=1172701919 groups=["concrete"] instance=ExtResource("1_46rhr")]
+[node name="Crossing000" type="StaticBody3D" parent="." unique_id=1172701919 groups=["concrete"] instance=ExtResource("1_g1adq")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, -44.2)
 
-[node name="Crossing001" type="StaticBody3D" parent="." unique_id=105232577 groups=["concrete"] instance=ExtResource("1_46rhr")]
+[node name="Crossing001" type="StaticBody3D" parent="." unique_id=2133371542 groups=["concrete"] instance=ExtResource("1_g1adq")]
 transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, 0)
 
-[node name="Crossing002" type="StaticBody3D" parent="." unique_id=1308393080 groups=["concrete"] instance=ExtResource("1_46rhr")]
+[node name="Crossing002" type="StaticBody3D" parent="." unique_id=1132303 groups=["concrete"] instance=ExtResource("1_g1adq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.2, 0, 44.2)
 
-[node name="Crossing003" type="StaticBody3D" parent="." unique_id=1534217490 groups=["concrete"] instance=ExtResource("1_46rhr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -44.2)
+[node name="Crossing003" type="StaticBody3D" parent="." unique_id=572048980 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -88.4)
 
-[node name="Crossing004" type="StaticBody3D" parent="." unique_id=464540728 groups=["concrete"] instance=ExtResource("1_46rhr")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+[node name="Crossing004" type="StaticBody3D" parent="." unique_id=2000980879 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -44.2)
 
-[node name="Crossing005" type="StaticBody3D" parent="." unique_id=31846866 groups=["concrete"] instance=ExtResource("1_46rhr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 44.2)
+[node name="Crossing005" type="StaticBody3D" parent="." unique_id=1574673679 groups=["concrete"] instance=ExtResource("1_g1adq")]
 
-[node name="Crossing006" type="StaticBody3D" parent="." unique_id=1335359889 groups=["concrete"] instance=ExtResource("1_46rhr")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 44.2, 0, -44.2)
-
-[node name="Crossing007" type="StaticBody3D" parent="." unique_id=1513266140 groups=["concrete"] instance=ExtResource("1_46rhr")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 44.2, 0, 0)
-
-[node name="Crossing008" type="StaticBody3D" parent="." unique_id=469975748 groups=["concrete"] instance=ExtResource("1_46rhr")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, 44.2)
-
-[node name="StreetC009" type="StaticBody3D" parent="." unique_id=33115547 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, -34.1, 0, -44.2)
-
-[node name="StreetC010" type="StaticBody3D" parent="." unique_id=2053657793 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, -26.099998, 0, -44.2)
-
-[node name="StreetC011" type="StaticBody3D" parent="." unique_id=573356103 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -18.099998, 0, -44.2)
-
-[node name="StreetC012" type="StaticBody3D" parent="." unique_id=286809455 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -10.099999, 0, -44.2)
-
-[node name="StreetC013" type="StaticBody3D" parent="." unique_id=1906940808 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, -62.300003, 0, -44.2)
-
-[node name="StreetC014" type="StaticBody3D" parent="." unique_id=814621036 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-1.0000002, 0, -8.742278e-08, 0, 1, 0, 8.74228e-08, 0, -1, -54.3, 0, -44.2)
-
-[node name="StreetC015" type="StaticBody3D" parent="." unique_id=2036255235 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 18.099998, 0, -44.2)
-
-[node name="StreetC016" type="StaticBody3D" parent="." unique_id=1260228720 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 26.099998, 0, -44.2)
-
-[node name="StreetC017" type="StaticBody3D" parent="." unique_id=509789264 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 34.1, 0, -44.2)
-
-[node name="StreetC018" type="StaticBody3D" parent="." unique_id=745212132 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-1.0000002, 0, -8.742278e-08, 0, 1, 0, 8.74228e-08, 0, -1, 54.3, 0, -44.2)
-
-[node name="StreetC019" type="StaticBody3D" parent="." unique_id=1633112852 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -34.1, 0, 0)
-
-[node name="StreetC020" type="StaticBody3D" parent="." unique_id=969121551 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -10.099999, 0, 0)
-
-[node name="StreetC021" type="StaticBody3D" parent="." unique_id=2122894707 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-1.0000002, 0, -8.742278e-08, 0, 1, 0, 8.74228e-08, 0, -1, -62.300003, 0, 0)
-
-[node name="StreetC022" type="StaticBody3D" parent="." unique_id=335070109 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-1.0000002, 0, -8.742278e-08, 0, 1, 0, 8.74228e-08, 0, -1, -54.3, 0, 0)
-
-[node name="StreetC023" type="StaticBody3D" parent="." unique_id=966947538 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 26.099998, 0, 0)
-
-[node name="StreetC024" type="StaticBody3D" parent="." unique_id=1268322402 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 34.1, 0, 0)
-
-[node name="StreetC025" type="StaticBody3D" parent="." unique_id=1661754030 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 0, 0)
-
-[node name="StreetC026" type="StaticBody3D" parent="." unique_id=625047308 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -34.1, 0, 44.2)
-
-[node name="StreetC027" type="StaticBody3D" parent="." unique_id=1747370586 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, -18.099998, 0, 44.2)
-
-[node name="StreetC028" type="StaticBody3D" parent="." unique_id=1987879861 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, -10.099999, 0, 44.2)
-
-[node name="StreetC029" type="StaticBody3D" parent="." unique_id=109181838 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-1.0000002, 0, -8.742278e-08, 0, 1, 0, 8.74228e-08, 0, -1, -54.3, 0, 44.2)
-
-[node name="StreetC030" type="StaticBody3D" parent="." unique_id=1323608406 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 18.099998, 0, 44.2)
-
-[node name="StreetC031" type="StaticBody3D" parent="." unique_id=1318538070 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 26.099998, 0, 44.2)
-
-[node name="StreetC032" type="StaticBody3D" parent="." unique_id=723707600 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 34.1, 0, 44.2)
-
-[node name="StreetC033" type="StaticBody3D" parent="." unique_id=1916020747 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, 62.300003, 0, 44.2)
-
-[node name="StreetC034" type="StaticBody3D" parent="." unique_id=1249454519 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.1924883e-08, 0, -1, 0, 1, 0, 1.0000002, 0, 1.1924881e-08, -44.2, 0, -62.300003)
-
-[node name="StreetC035" type="StaticBody3D" parent="." unique_id=2091415716 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, -44.2, 0, 10.099999)
-
-[node name="StreetC036" type="StaticBody3D" parent="." unique_id=190820792 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, -44.2, 0, 18.099998)
-
-[node name="StreetC037" type="StaticBody3D" parent="." unique_id=374628224 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, -44.2, 0, 34.1)
-
-[node name="StreetC038" type="StaticBody3D" parent="." unique_id=1315270267 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1.0000002, 0, -4.371139e-08, -44.2, 0, 54.3)
-
-[node name="StreetC039" type="StaticBody3D" parent="." unique_id=1608163381 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1.0000002, 0, -4.371139e-08, -44.2, 0, 62.300003)
-
-[node name="StreetC040" type="StaticBody3D" parent="." unique_id=295088015 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 0, 0, -18.099998)
-
-[node name="StreetC041" type="StaticBody3D" parent="." unique_id=519191882 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1.0000002, 0, -4.371139e-08, 0, 0, -62.300003)
-
-[node name="StreetC042" type="StaticBody3D" parent="." unique_id=1026907657 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.1924883e-08, 0, -1, 0, 1, 0, 1.0000002, 0, 1.1924881e-08, 0, 0, -54.3)
-
-[node name="StreetC043" type="StaticBody3D" parent="." unique_id=785287593 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 0, 0, 10.099999)
-
-[node name="StreetC044" type="StaticBody3D" parent="." unique_id=804872696 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 0, 0, 18.099998)
-
-[node name="StreetC045" type="StaticBody3D" parent="." unique_id=1055345125 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 0, 0, 26.099998)
-
-[node name="StreetC046" type="StaticBody3D" parent="." unique_id=1062402821 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.1924883e-08, 0, -1, 0, 1, 0, 1.0000002, 0, 1.1924881e-08, 0, 0, 54.3)
-
-[node name="StreetC047" type="StaticBody3D" parent="." unique_id=1788484652 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 44.2, 0, -34.1)
-
-[node name="StreetC048" type="StaticBody3D" parent="." unique_id=571277428 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 44.2, 0, -18.099998)
-
-[node name="StreetC049" type="StaticBody3D" parent="." unique_id=650030831 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 44.2, 0, -10.099999)
-
-[node name="StreetC050" type="StaticBody3D" parent="." unique_id=1359578676 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1.0000002, 0, -4.371139e-08, 44.2, 0, -54.3)
-
-[node name="StreetC051" type="StaticBody3D" parent="." unique_id=1752646705 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 44.2, 0, 18.099998)
-
-[node name="StreetC052" type="StaticBody3D" parent="." unique_id=327246434 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 44.2, 0, 26.099998)
-
-[node name="StreetC053" type="StaticBody3D" parent="." unique_id=624501905 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 44.2, 0, 34.1)
-
-[node name="StreetC054" type="StaticBody3D" parent="." unique_id=255952376 groups=["concrete"] instance=ExtResource("2_icrhg")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1.0000002, 0, -4.371139e-08, 44.2, 0, 54.3)
-
-[node name="StreetB055" type="StaticBody3D" parent="." unique_id=1166578892 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 10.099999, 0, -44.2)
-
-[node name="StreetB056" type="StaticBody3D" parent="." unique_id=1428843914 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, 62.300003, 0, -44.2)
-
-[node name="StreetB057" type="StaticBody3D" parent="." unique_id=1293391551 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -26.099998, 0, 0)
-
-[node name="StreetB058" type="StaticBody3D" parent="." unique_id=698428095 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, -18.099998, 0, 0)
-
-[node name="StreetB059" type="StaticBody3D" parent="." unique_id=706376703 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 10.099999, 0, 0)
-
-[node name="StreetB060" type="StaticBody3D" parent="." unique_id=1162713045 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 18.099998, 0, 0)
-
-[node name="StreetB061" type="StaticBody3D" parent="." unique_id=1826482869 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, 62.300003, 0, 0)
-
-[node name="StreetB062" type="StaticBody3D" parent="." unique_id=338272477 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, -26.099998, 0, 44.2)
-
-[node name="StreetB063" type="StaticBody3D" parent="." unique_id=2091856487 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, -62.300003, 0, 44.2)
-
-[node name="StreetB064" type="StaticBody3D" parent="." unique_id=1161133170 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(-0.99999994, 0, -8.742278e-08, 0, 1, 0, 8.742277e-08, 0, -1, 10.099999, 0, 44.2)
-
-[node name="StreetB065" type="StaticBody3D" parent="." unique_id=713238871 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.0000002, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 0, 44.2)
-
-[node name="StreetB066" type="StaticBody3D" parent="." unique_id=353193561 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1.0000002, 0, -4.371139e-08, -44.2, 0, -54.3)
-
-[node name="StreetB067" type="StaticBody3D" parent="." unique_id=803343156 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, -44.2, 0, 26.099998)
-
-[node name="StreetB068" type="StaticBody3D" parent="." unique_id=1437013828 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 0, 0, -34.1)
-
-[node name="StreetB069" type="StaticBody3D" parent="." unique_id=1071556632 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 0, 0, -26.099998)
-
-[node name="StreetB070" type="StaticBody3D" parent="." unique_id=10000598 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 0, 0, -10.099999)
-
-[node name="StreetB071" type="StaticBody3D" parent="." unique_id=3918017 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 0, 0, 34.1)
-
-[node name="StreetB072" type="StaticBody3D" parent="." unique_id=904939326 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.1924883e-08, 0, -1, 0, 1, 0, 1.0000002, 0, 1.1924881e-08, 0, 0, 62.300003)
-
-[node name="StreetB073" type="StaticBody3D" parent="." unique_id=720641451 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.192488e-08, 0, -1, 0, 1, 0, 0.99999994, 0, 1.1924881e-08, 44.2, 0, -26.099998)
-
-[node name="StreetB074" type="StaticBody3D" parent="." unique_id=1733532747 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.1924883e-08, 0, -1, 0, 1, 0, 1.0000002, 0, 1.1924881e-08, 44.2, 0, -62.300003)
-
-[node name="StreetB075" type="StaticBody3D" parent="." unique_id=1728912903 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(-4.3711385e-08, 0, 1, 0, 1, 0, -0.99999994, 0, -4.371139e-08, 44.2, 0, 10.099999)
-
-[node name="StreetB076" type="StaticBody3D" parent="." unique_id=926225932 groups=["concrete"] instance=ExtResource("3_pjoph")]
-transform = Transform3D(1.1924883e-08, 0, -1, 0, 1, 0, 1.0000002, 0, 1.1924881e-08, 44.2, 0, 62.300003)
-
-[node name="WreckPodB077" type="StaticBody3D" parent="." unique_id=1750849588 groups=["concrete"] instance=ExtResource("4_5amfl")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 14.1, 0, 14.1)
-
-[node name="WreckPodB078" type="StaticBody3D" parent="." unique_id=2025071494 groups=["concrete"] instance=ExtResource("4_5amfl")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 14.1)
-
-[node name="WreckPodB079" type="StaticBody3D" parent="." unique_id=618990929 groups=["concrete"] instance=ExtResource("4_5amfl")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -58.3, 0, -30.1)
-
-[node name="HeapSmall080" type="StaticBody3D" parent="." unique_id=1291996574 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(0.756643, 0, -0.65382826, 0, 1, 0, 0.65382826, 0, 0.756643, -12.252972, 0, 14.823519)
-
-[node name="HeapSmall081" type="StaticBody3D" parent="." unique_id=1397633010 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(-0.45911166, 0, -0.88837856, 0, 1, 0, 0.88837856, 0, -0.45911166, 58.602283, 0, 11.831647)
-
-[node name="HeapSmall082" type="StaticBody3D" parent="." unique_id=877413864 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(-0.33941635, 0, 0.9406362, 0, 1, 0, -0.9406362, 0, -0.33941635, 57.06919, 0, 31.503632)
-
-[node name="HeapSmall083" type="StaticBody3D" parent="." unique_id=2062333039 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(-0.6679781, 0, 0.73234165, 0, 0.99122095, 0, -0.73234165, 0, -0.6679781, -9.218294, 0, -21.335333)
-
-[node name="HeapSmall084" type="StaticBody3D" parent="." unique_id=1669209938 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(0.52275157, 0, 0.6179995, 0, 0.80943966, 0, -0.6179995, 0, 0.52275157, -22.814655, 0, -9.535217)
-
-[node name="HeapSmall085" type="StaticBody3D" parent="." unique_id=1757436861 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(1.0215088, 0, -0.11604198, 0, 1.0280788, 0, 0.11604198, 0, 1.0215088, -37.09223, 0, -22.527466)
-
-[node name="HeapSmall086" type="StaticBody3D" parent="." unique_id=674967869 groups=["concrete"] instance=ExtResource("5_g1adq")]
-transform = Transform3D(0.2038908, 0, -0.72968835, 0, 0.7576388, 0, 0.72968835, 0, 0.2038908, -25.373652, 0, -34.75654)
-
-[node name="WallWhite087" type="StaticBody3D" parent="." unique_id=1855108563 groups=["concrete"] instance=ExtResource("6_cfli6")]
-transform = Transform3D(0.99361724, 0, -0.11280444, 0, 1, 0, 0.11280444, 0, 0.99361724, -14.307165, 0, 8.6)
-
-[node name="WallWhite088" type="StaticBody3D" parent="." unique_id=160881546 groups=["concrete"] instance=ExtResource("6_cfli6")]
-transform = Transform3D(0.9994947, 0, -0.031786807, 0, 1, 0, 0.031786807, 0, 0.9994947, 56.99338, 0, 8.6)
-
-[node name="WallWhite089" type="StaticBody3D" parent="." unique_id=1519224825 groups=["concrete"] instance=ExtResource("6_cfli6")]
-transform = Transform3D(0.9936937, 0, 0.11212878, 0, 1, 0, -0.11212878, 0, 0.9936937, -16.222475, 0, 52.8)
-
-[node name="WallWhite090" type="StaticBody3D" parent="." unique_id=1704246270 groups=["concrete"] instance=ExtResource("6_cfli6")]
-transform = Transform3D(0.999233, 0, -0.039158627, 0, 1, 0, 0.039158627, 0, 0.999233, 17.062544, 0, -63.8)
-
-[node name="ChunkA091" type="StaticBody3D" parent="." unique_id=2137385603 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.90070206, 0, -0.40680823, 0, 0.9883102, 0, 0.40680823, 0, 0.90070206, -9.975878, 0, 12.936928)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA092" type="StaticBody3D" parent="." unique_id=930126216 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.7858383, 0, 0.35674748, 0, 0.8630241, 0, -0.35674748, 0, -0.7858383, 16.100826, 0, 34.513313)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA093" type="StaticBody3D" parent="." unique_id=1199676275 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.61788446, 0, 0.6074632, 0, 0.8664829, 0, -0.6074632, 0, 0.61788446, 53.447727, 0, 10.935531)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA094" type="StaticBody3D" parent="." unique_id=1928248573 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.6914351, 0, 0.84382397, 0, 1.0909269, 0, -0.84382397, 0, 0.6914351, -13.644298, 0, 58.839996)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA095" type="StaticBody3D" parent="." unique_id=1140526397 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.73866063, 0, 0.3650369, 0, 0.8239366, 0, -0.3650369, 0, 0.73866063, 17.105873, 0, -52.416687)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA096" type="StaticBody3D" parent="." unique_id=951746766 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.64888906, 0, 0.4536429, 0, 0.7917379, 0, -0.4536429, 0, -0.64888906, 62.536587, 0, 27.626081)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA097" type="StaticBody3D" parent="." unique_id=1333351539 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.7449117, 0, 0.43231994, 0, 0.8612746, 0, -0.43231994, 0, 0.7449117, -15.369597, 0, -13.649414)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA098" type="StaticBody3D" parent="." unique_id=1934424748 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.27492166, 0, 0.7789626, 0, 0.8260537, 0, -0.7789626, 0, -0.27492166, -35.48996, 0, -12.53401)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA099" type="StaticBody3D" parent="." unique_id=1184429532 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.5216796, 0, -0.58355266, 0, 0.7827409, 0, 0.58355266, 0, -0.5216796, -33.359386, 0, -29.902075)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA100" type="StaticBody3D" parent="." unique_id=352212406 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.71756303, 0, -0.40103728, 0, 0.82202655, 0, 0.40103728, 0, -0.71756303, -14.638891, 0, -30.604998)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA101" type="StaticBody3D" parent="." unique_id=317266763 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.39811552, 0, 0.61542785, 0, 0.7329716, 0, -0.61542785, 0, 0.39811552, -25.907118, 0.05, -44.64554)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA102" type="StaticBody3D" parent="." unique_id=1386541900 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.6277629, 0, -0.2261428, 0, 0.6672532, 0, 0.2261428, 0, -0.6277629, -62.88112, 0.05, -44.286243)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA103" type="StaticBody3D" parent="." unique_id=234174468 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.4368106, 0, 0.8720874, 0, 0.9753666, 0, -0.8720874, 0, 0.4368106, -63.12616, 0.05, -39.85977)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA104" type="StaticBody3D" parent="." unique_id=1694969797 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.33543608, 0, -0.45904735, 0, 0.5685436, 0, 0.45904735, 0, -0.33543608, 27.75188, 0.05, -47.753002)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA105" type="StaticBody3D" parent="." unique_id=1985770780 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.7667278, 0, -0.5660691, 0, 0.9530508, 0, 0.5660691, 0, -0.7667278, 31.678617, 0.05, -47.394615)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA106" type="StaticBody3D" parent="." unique_id=316597575 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.6240842, 0, 0.046188015, 0, 0.625791, 0, -0.046188015, 0, 0.6240842, 27.741861, 0.05, -49.417835)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA107" type="StaticBody3D" parent="." unique_id=550885158 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.024197783, 0, -0.89656794, 0, 0.8968944, 0, 0.89656794, 0, 0.024197783, -16.606737, 0.05, 0.28653526)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA108" type="StaticBody3D" parent="." unique_id=442366532 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.22199842, 0, -0.6904162, 0, 0.7252295, 0, 0.6904162, 0, -0.22199842, -25.758095, 0.05, -0.21869898)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA109" type="StaticBody3D" parent="." unique_id=437089624 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.13820672, 0, -0.6114184, 0, 0.62684417, 0, 0.6114184, 0, 0.13820672, -58.16034, 0.05, 1.799427)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA110" type="StaticBody3D" parent="." unique_id=2022164430 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.6303694, 0, -0.5314346, 0, 0.82449275, 0, 0.5314346, 0, 0.6303694, 55.33608, 0.05, 5.311474)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA111" type="StaticBody3D" parent="." unique_id=249406298 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.4635379, 0, -0.8671618, 0, 0.9832787, 0, 0.8671618, 0, 0.4635379, -22.568413, 0.05, 46.338688)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA112" type="StaticBody3D" parent="." unique_id=695671271 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.13567986, 0, 0.7742136, 0, 0.78601253, 0, -0.7742136, 0, -0.13567986, -33.20002, 0.05, 39.321526)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA113" type="StaticBody3D" parent="." unique_id=943182415 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.07989174, 0, 0.83123446, 0, 0.8350649, 0, -0.83123446, 0, -0.07989174, -11.262133, 0.05, 45.11638)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA114" type="StaticBody3D" parent="." unique_id=1850567734 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.7198137, 0, 0.34323886, 0, 0.7974614, 0, -0.34323886, 0, 0.7198137, -53.39917, 0.05, 40.593304)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA115" type="StaticBody3D" parent="." unique_id=1280893967 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.005556106, 0, 0.9048466, 0, 0.90486366, 0, -0.9048466, 0, 0.005556106, -59.29444, 0.05, 45.77092)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA116" type="StaticBody3D" parent="." unique_id=114538147 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.8017188, 0, 0.058638074, 0, 0.8038603, 0, -0.058638074, 0, 0.8017188, 11.313399, 0.05, 39.41986)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA117" type="StaticBody3D" parent="." unique_id=1065973206 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.705067, 0, 0.4741812, 0, 0.84968656, 0, -0.4741812, 0, 0.705067, 58.208282, 0.05, 41.49244)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA118" type="StaticBody3D" parent="." unique_id=672602667 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.6711448, 0, -0.3776043, 0, 0.7700781, 0, 0.3776043, 0, -0.6711448, 55.53136, 0.05, 44.467113)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA119" type="StaticBody3D" parent="." unique_id=1815486161 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.82314235, 0, -0.013610242, 0, 0.8232549, 0, 0.013610242, 0, -0.82314235, -39.694397, 0.05, -51.426235)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA120" type="StaticBody3D" parent="." unique_id=785511146 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.7578066, 0, -0.5485756, 0, 0.93552446, 0, 0.5485756, 0, 0.7578066, -41.34263, 0.05, -56.33111)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA121" type="StaticBody3D" parent="." unique_id=220269707 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.47879684, 0, 0.7674351, 0, 0.9045457, 0, -0.7674351, 0, -0.47879684, -40.126236, 0.05, 29.63522)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA122" type="StaticBody3D" parent="." unique_id=354827203 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.37307465, 0, 0.7504217, 0, 0.8380438, 0, -0.7504217, 0, 0.37307465, -48.96661, 0.05, 55.327065)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA123" type="StaticBody3D" parent="." unique_id=1784236568 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.8258779, 0, -0.5379699, 0, 0.98563987, 0, 0.5379699, 0, 0.8258779, 0.57507277, 0.05, -25.108822)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA124" type="StaticBody3D" parent="." unique_id=390848481 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.5804308, 0, 0.42968908, 0, 0.72217214, 0, -0.42968908, 0, 0.5804308, -2.811915, 0.05, -60.31417)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA125" type="StaticBody3D" parent="." unique_id=1346931356 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.5127836, 0, 0.28068265, 0, 0.58457655, 0, -0.28068265, 0, -0.5127836, -0.350132, 0.05, -52.457253)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA126" type="StaticBody3D" parent="." unique_id=2012250606 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.6654077, 0, 0.28780118, 0, 0.72498065, 0, -0.28780118, 0, -0.6654077, 0.09205055, 0.05, 7.803851)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA127" type="StaticBody3D" parent="." unique_id=1293612143 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.4271268, 0, 0.42915908, 0, 0.6054872, 0, -0.42915908, 0, 0.4271268, 2.336769, 0.05, 29.464596)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA128" type="StaticBody3D" parent="." unique_id=19306032 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.86188465, 0, -0.12422993, 0, 0.87079173, 0, 0.12422993, 0, -0.86188465, 0.43556356, 0.05, 57.09646)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA129" type="StaticBody3D" parent="." unique_id=1743667925 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.5078323, 0, -0.5762284, 0, 0.7680708, 0, 0.5762284, 0, -0.5078323, 49.581123, 0.05, -36.118427)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA130" type="StaticBody3D" parent="." unique_id=1955536790 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.16872196, 0, -0.8749048, 0, 0.891025, 0, 0.8749048, 0, 0.16872196, 43.69419, 0.05, -9.485035)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA131" type="StaticBody3D" parent="." unique_id=75158503 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(0.9374373, 0, -0.16642196, 0, 0.95209503, 0, 0.16642196, 0, 0.9374373, 43.36196, 0.05, -65.233505)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA132" type="StaticBody3D" parent="." unique_id=3863608 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.117340244, 0, 0.9013723, 0, 0.9089779, 0, -0.9013723, 0, -0.117340244, 49.289314, 0.05, 27.954308)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA133" type="StaticBody3D" parent="." unique_id=183997760 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.6688878, 0, -0.56866485, 0, 0.8779468, 0, 0.56866485, 0, -0.6688878, 48.78041, 0.05, 20.161165)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkA134" type="StaticBody3D" parent="." unique_id=1684599576 groups=["breakable_stone", "concrete"] instance=ExtResource("7_khtwu")]
-transform = Transform3D(-0.6759413, 0, 0.729907, 0, 0.99481696, 0, -0.729907, 0, -0.6759413, 39.72539, 0.05, 53.183384)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB135" type="StaticBody3D" parent="." unique_id=1055762625 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.7896941, 0, 0.95000094, 0, 1.2353617, 0, -0.95000094, 0, 0.7896941, -8.986972, 0, 10.605579)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB136" type="StaticBody3D" parent="." unique_id=1351343391 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-1.0476754, 0, 0.20481578, 0, 1.0675079, 0, -0.20481578, 0, -1.0476754, 16.270193, 0, 28.9885)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB137" type="StaticBody3D" parent="." unique_id=920096371 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.7576138, 0, 0.6207763, 0, 0.97946, 0, -0.6207763, 0, -0.7576138, 53.151844, 0, 19.128681)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB138" type="StaticBody3D" parent="." unique_id=1321280131 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.8310449, 0, 0.8981024, 0, 1.2236109, 0, -0.8981024, 0, 0.8310449, -14.131236, 0, 57.511528)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB139" type="StaticBody3D" parent="." unique_id=1031193665 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-1.0543127, 0, 0.051719274, 0, 1.0555805, 0, -0.051719274, 0, -1.0543127, 16.788107, 0, -55.855465)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB140" type="StaticBody3D" parent="." unique_id=1805774369 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.9705051, 0, -0.17972459, 0, 0.9870061, 0, 0.17972459, 0, -0.9705051, 55.309563, 0, 35.056107)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB141" type="StaticBody3D" parent="." unique_id=2123422364 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.231787, 0, 0.5938528, 0, 0.63748443, 0, -0.5938528, 0, -0.231787, -36.79243, 0.05, -41.896767)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB142" type="StaticBody3D" parent="." unique_id=1407708801 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.13277191, 0, -0.7537521, 0, 0.76535654, 0, 0.7537521, 0, -0.13277191, 11.969968, 0.05, -38.876472)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB143" type="StaticBody3D" parent="." unique_id=981989367 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.64235485, 0, 0.29869664, 0, 0.70840627, 0, -0.29869664, 0, -0.64235485, 28.72703, 0.05, -40.013573)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB144" type="StaticBody3D" parent="." unique_id=581385457 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.6685862, 0, -0.68356246, 0, 0.95617217, 0, 0.68356246, 0, -0.6685862, 51.650467, 0.05, -40.483994)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB145" type="StaticBody3D" parent="." unique_id=1638134942 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.70230114, 0, -0.30734226, 0, 0.7666069, 0, 0.30734226, 0, 0.70230114, 59.25217, 0.05, -44.235786)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB146" type="StaticBody3D" parent="." unique_id=2029543879 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.096386395, 0, -0.9598943, 0, 0.9647214, 0, 0.9598943, 0, -0.096386395, -9.6809025, 0.05, -4.7574244)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB147" type="StaticBody3D" parent="." unique_id=690378614 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.5537844, 0, -0.74614453, 0, 0.9291979, 0, 0.74614453, 0, 0.5537844, -22.03735, 0.05, 4.957779)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB148" type="StaticBody3D" parent="." unique_id=1622586805 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.8301834, 0, -0.1888988, 0, 0.85140306, 0, 0.1888988, 0, -0.8301834, -52.71553, 0.05, 3.7640028)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB149" type="StaticBody3D" parent="." unique_id=1359076935 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.29758987, 0, 0.515859, 0, 0.59554195, 0, -0.515859, 0, 0.29758987, 29.648329, 0.05, -2.8275428)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB150" type="StaticBody3D" parent="." unique_id=1684254627 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.6935323, 0, 0.44684198, 0, 0.8250181, 0, -0.44684198, 0, -0.6935323, 35.20413, 0.05, -4.1186285)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB151" type="StaticBody3D" parent="." unique_id=481882756 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.73291975, 0, -0.2565203, 0, 0.77651405, 0, 0.2565203, 0, -0.73291975, 30.873884, 0.05, -0.035690784)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB152" type="StaticBody3D" parent="." unique_id=838110106 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.32583812, 0, 0.7917213, 0, 0.85615015, 0, -0.7917213, 0, 0.32583812, 53.203236, 0.05, 0.5222893)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB153" type="StaticBody3D" parent="." unique_id=231689407 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.7614966, 0, -0.462136, 0, 0.89075625, 0, 0.462136, 0, 0.7614966, 56.93973, 0.05, 0.07403803)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB154" type="StaticBody3D" parent="." unique_id=2025357922 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.30402467, 0, -0.8559028, 0, 0.90829545, 0, 0.8559028, 0, -0.30402467, -36.76134, 0.05, 43.73732)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB155" type="StaticBody3D" parent="." unique_id=1092011289 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.20758072, 0, 0.696551, 0, 0.726824, 0, -0.696551, 0, 0.20758072, -27.132849, 0.05, 38.720264)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB156" type="StaticBody3D" parent="." unique_id=32805538 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.55342156, 0, 0.5407781, 0, 0.77376765, 0, -0.5407781, 0, -0.55342156, -14.9704685, 0.05, 45.92818)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB157" type="StaticBody3D" parent="." unique_id=637988739 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.49495023, 0, -0.7337773, 0, 0.8851016, 0, 0.7337773, 0, 0.49495023, -54.82519, 0.05, 49.090668)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB158" type="StaticBody3D" parent="." unique_id=752001875 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.44897476, 0, 0.8817542, 0, 0.98947906, 0, -0.8817542, 0, -0.44897476, 24.88637, 0.05, 43.224533)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB159" type="StaticBody3D" parent="." unique_id=64124328 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.5830143, 0, 0.25086552, 0, 0.6346961, 0, -0.25086552, 0, 0.5830143, -43.71071, 0.05, 28.114185)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB160" type="StaticBody3D" parent="." unique_id=1204456916 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.84265995, 0, -0.17922029, 0, 0.86150783, 0, 0.17922029, 0, -0.84265995, -47.28856, 0.05, 59.576435)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB161" type="StaticBody3D" parent="." unique_id=215915734 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.5941087, 0, 0.3585277, 0, 0.6939072, 0, -0.3585277, 0, -0.5941087, 3.1385546, 0.05, -36.17133)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB162" type="StaticBody3D" parent="." unique_id=1959965810 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.68683535, 0, 0.41975725, 0, 0.80494654, 0, -0.41975725, 0, 0.68683535, -3.3966281, 0.05, -27.347878)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB163" type="StaticBody3D" parent="." unique_id=1280579850 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.32944864, 0, -0.53022283, 0, 0.62423766, 0, 0.53022283, 0, 0.32944864, 0.30996418, 0.05, -9.156092)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB164" type="StaticBody3D" parent="." unique_id=1552525431 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.4536622, 0, 0.77138764, 0, 0.8949012, 0, -0.77138764, 0, -0.4536622, 5.461005, 0.05, -25.28196)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB165" type="StaticBody3D" parent="." unique_id=2103309324 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.7370742, 0, -0.24794297, 0, 0.77765936, 0, 0.24794297, 0, -0.7370742, -4.5675173, 0.05, -64.62657)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB166" type="StaticBody3D" parent="." unique_id=240829661 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.09295835, 0, -0.9448954, 0, 0.949457, 0, 0.9448954, 0, 0.09295835, 0.36485815, 0.05, 31.755972)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB167" type="StaticBody3D" parent="." unique_id=1944652375 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(-0.45047265, 0, -0.55368066, 0, 0.7137842, 0, 0.55368066, 0, -0.45047265, 3.0171938, 0.05, 52.55413)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB168" type="StaticBody3D" parent="." unique_id=1626796659 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.63696915, 0, -0.55116236, 0, 0.84232396, 0, 0.55116236, 0, 0.63696915, 48.118126, 0.05, 13.962055)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB169" type="StaticBody3D" parent="." unique_id=1759678779 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.52662605, 0, -0.514738, 0, 0.7364036, 0, 0.514738, 0, 0.52662605, 45.705395, 0.05, 10.803032)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkB170" type="StaticBody3D" parent="." unique_id=894841578 groups=["breakable_stone", "concrete"] instance=ExtResource("8_y6egx")]
-transform = Transform3D(0.09199586, 0, 0.7107878, 0, 0.71671647, 0, -0.7107878, 0, 0.09199586, 40.386787, 0.05, 22.97027)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC171" type="StaticBody3D" parent="." unique_id=1217788779 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.9717644, 0, -0.6176441, 0, 1.1514384, 0, 0.6176441, 0, 0.9717644, -18.84945, 0, 19.517193)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC172" type="StaticBody3D" parent="." unique_id=12016621 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.48523185, 0, 0.9686717, 0, 1.0834088, 0, -0.9686717, 0, -0.48523185, 18.116346, 0, 26.468382)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC173" type="StaticBody3D" parent="." unique_id=1960130793 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.9545162, 0, 0.040025923, 0, 0.955355, 0, -0.040025923, 0, -0.9545162, 56.931152, 0, 12.386822)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC174" type="StaticBody3D" parent="." unique_id=144884705 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.7566869, 0, 0.25184035, 0, 0.79749525, 0, -0.25184035, 0, -0.7566869, -13.686701, 0, 62.083607)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC175" type="StaticBody3D" parent="." unique_id=1272602507 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.4331776, 0, -0.7804775, 0, 0.8926298, 0, 0.7804775, 0, -0.4331776, 14.194864, 0, -57.933132)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC176" type="StaticBody3D" parent="." unique_id=1464020679 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.55132943, 0, 0.50479084, 0, 0.74751455, 0, -0.50479084, 0, -0.55132943, 61.802723, 0, 34.431892)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC177" type="StaticBody3D" parent="." unique_id=2046458318 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(1.0404915, 0, -0.069678105, 0, 1.0428219, 0, 0.069678105, 0, 1.0404915, -12.534437, 0, -15.920139)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC178" type="StaticBody3D" parent="." unique_id=2004198791 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.36493298, 0, -1.0430456, 0, 1.1050432, 0, 1.0430456, 0, 0.36493298, -28.27321, 0, -9.686422)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC179" type="StaticBody3D" parent="." unique_id=956145369 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.76387125, 0, 0.21767414, 0, 0.7942804, 0, -0.21767414, 0, 0.76387125, -38.194164, 0, -25.97755)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC180" type="StaticBody3D" parent="." unique_id=386292992 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.6238758, 0, -0.8667288, 0, 1.0679138, 0, 0.8667288, 0, -0.6238758, -20.265528, 0, -34.337746)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC181" type="StaticBody3D" parent="." unique_id=1010835314 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.9685234, 0, -0.21357767, 0, 0.9917928, 0, 0.21357767, 0, -0.9685234, -36.50649, 0.05, -39.56787)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC182" type="StaticBody3D" parent="." unique_id=355777700 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.95135105, 0, -0.12913847, 0, 0.9600758, 0, 0.12913847, 0, 0.95135105, -25.537725, 0.05, -48.256634)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC183" type="StaticBody3D" parent="." unique_id=79566159 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.65526, 0, -0.5468984, 0, 0.8535008, 0, 0.5468984, 0, -0.65526, -7.24008, 0.05, -43.850323)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC184" type="StaticBody3D" parent="." unique_id=978799357 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.23520224, 0, -0.67107064, 0, 0.71109486, 0, 0.67107064, 0, -0.23520224, -15.981678, 0.05, -39.998417)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC185" type="StaticBody3D" parent="." unique_id=635219988 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.73127735, 0, -0.66652703, 0, 0.98945683, 0, 0.66652703, 0, 0.73127735, -51.733704, 0.05, -49.68184)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC186" type="StaticBody3D" parent="." unique_id=1625205960 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.11228, 0, 0.74026185, 0, 0.7487285, 0, -0.74026185, 0, -0.11228, 31.02481, 0.05, -47.067387)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC187" type="StaticBody3D" parent="." unique_id=879026299 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.7686895, 0, -0.22226125, 0, 0.8001772, 0, 0.22226125, 0, -0.7686895, 52.17337, 0.05, -49.41004)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC188" type="StaticBody3D" parent="." unique_id=1724039482 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.74215966, 0, -0.17908874, 0, 0.7634617, 0, 0.17908874, 0, 0.74215966, -36.920715, 0.05, 4.054428)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC189" type="StaticBody3D" parent="." unique_id=463220242 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.029991569, 0, 0.8424824, 0, 0.8430161, 0, -0.8424824, 0, -0.029991569, -29.134708, 0.05, 3.5102997)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC190" type="StaticBody3D" parent="." unique_id=1018396999 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.2722458, 0, -0.73175955, 0, 0.7807623, 0, 0.73175955, 0, 0.2722458, -59.1028, 0.05, -5.049208)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC191" type="StaticBody3D" parent="." unique_id=229912485 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.67235243, 0, 0.5797633, 0, 0.8877969, 0, -0.5797633, 0, -0.67235243, 35.31313, 0.05, 4.3054867)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC192" type="StaticBody3D" parent="." unique_id=1815201123 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.5860083, 0, 0.090263814, 0, 0.5929193, 0, -0.090263814, 0, -0.5860083, 27.321466, 0.05, 2.8491678)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC193" type="StaticBody3D" parent="." unique_id=917122579 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.6891644, 0, -0.35503882, 0, 0.775242, 0, 0.35503882, 0, 0.6891644, 26.669334, 0.05, -0.10860443)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC194" type="StaticBody3D" parent="." unique_id=738457103 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.7126241, 0, -0.37536466, 0, 0.8054388, 0, 0.37536466, 0, 0.7126241, 13.727896, 0.05, 47.182076)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC195" type="StaticBody3D" parent="." unique_id=1925673005 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.4939616, 0, -0.5777075, 0, 0.76009476, 0, 0.5777075, 0, -0.4939616, 22.862995, 0.05, 46.416836)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC196" type="StaticBody3D" parent="." unique_id=750463484 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.569966, 0, 0.19490822, 0, 0.60237074, 0, -0.19490822, 0, 0.569966, 27.228907, 0.05, 44.758015)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC197" type="StaticBody3D" parent="." unique_id=1882596249 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.62004936, 0, 0.6383459, 0, 0.88991386, 0, -0.6383459, 0, -0.62004936, 9.238311, 0.05, 41.99286)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC198" type="StaticBody3D" parent="." unique_id=1377179369 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.10206557, 0, 0.82631415, 0, 0.83259386, 0, -0.82631415, 0, -0.10206557, 56.07386, 0.05, 42.944397)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC199" type="StaticBody3D" parent="." unique_id=1922913975 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.65903103, 0, 0.42969945, 0, 0.7867423, 0, -0.42969945, 0, 0.65903103, -49.651356, 0.05, -59.773582)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC200" type="StaticBody3D" parent="." unique_id=793821594 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.66365564, 0, 0.117248565, 0, 0.67393327, 0, -0.117248565, 0, -0.66365564, -42.492527, 0.05, 25.6996)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC201" type="StaticBody3D" parent="." unique_id=824600144 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.8720189, 0, 0.21570207, 0, 0.89830077, 0, -0.21570207, 0, -0.8720189, -39.47117, 0.05, 21.385937)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC202" type="StaticBody3D" parent="." unique_id=249943889 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.69951236, 0, -0.27265555, 0, 0.750772, 0, 0.27265555, 0, -0.69951236, -48.83684, 0.05, 22.328932)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC203" type="StaticBody3D" parent="." unique_id=1694847980 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.4652477, 0, -0.7515188, 0, 0.8838755, 0, 0.7515188, 0, 0.4652477, -43.95645, 0.05, 9.002525)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC204" type="StaticBody3D" parent="." unique_id=275081006 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.10546383, 0, -0.5821298, 0, 0.591606, 0, 0.5821298, 0, -0.10546383, -42.31054, 0.05, 52.447586)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC205" type="StaticBody3D" parent="." unique_id=881006910 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.09291063, 0, -0.97717667, 0, 0.9815838, 0, 0.97717667, 0, 0.09291063, 4.953554, 0.05, -27.579998)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC206" type="StaticBody3D" parent="." unique_id=1093644967 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.7064653, 0, -0.17140274, 0, 0.7269609, 0, 0.17140274, 0, -0.7064653, 2.9810104, 0.05, 9.122795)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC207" type="StaticBody3D" parent="." unique_id=619926224 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.7671356, 0, -0.18601006, 0, 0.7893648, 0, 0.18601006, 0, 0.7671356, -2.244682, 0.05, 29.641981)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC208" type="StaticBody3D" parent="." unique_id=1131440836 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.19877431, 0, -0.9363329, 0, 0.9571993, 0, 0.9363329, 0, 0.19877431, 2.9358912, 0.05, 36.24726)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC209" type="StaticBody3D" parent="." unique_id=365021973 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.03878566, 0, -0.91855407, 0, 0.91937256, 0, 0.91855407, 0, 0.03878566, 4.839018, 0.05, 60.245995)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC210" type="StaticBody3D" parent="." unique_id=568977143 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.8489155, 0, -0.13069513, 0, 0.85891724, 0, 0.13069513, 0, 0.8489155, 48.475163, 0.05, -9.196552)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC211" type="StaticBody3D" parent="." unique_id=1960394593 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.7646296, 0, -0.1397418, 0, 0.77729416, 0, 0.1397418, 0, 0.7646296, 42.53096, 0.05, -31.464386)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC212" type="StaticBody3D" parent="." unique_id=1318125785 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.6849281, 0, 0.15286337, 0, 0.70177895, 0, -0.15286337, 0, 0.6849281, 45.836487, 0.05, -20.140469)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC213" type="StaticBody3D" parent="." unique_id=875989728 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.1678713, 0, -0.96671885, 0, 0.9811861, 0, 0.96671885, 0, 0.1678713, 41.162453, 0.05, -31.049107)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC214" type="StaticBody3D" parent="." unique_id=281319274 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.4031455, 0, 0.54809475, 0, 0.6803927, 0, -0.54809475, 0, -0.4031455, 42.550426, 0.05, -52.119072)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC215" type="StaticBody3D" parent="." unique_id=825644957 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.01355187, 0, -0.9741379, 0, 0.97423214, 0, 0.9741379, 0, -0.01355187, 42.833344, 0.05, -53.704308)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC216" type="StaticBody3D" parent="." unique_id=933785647 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(-0.2524247, 0, -0.57876104, 0, 0.63141316, 0, 0.57876104, 0, -0.2524247, 43.59042, 0.05, 10.859316)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC217" type="StaticBody3D" parent="." unique_id=1621747915 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.41057855, 0, -0.5710407, 0, 0.7033223, 0, 0.5710407, 0, 0.41057855, 47.404266, 0.05, 58.818367)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="ChunkC218" type="StaticBody3D" parent="." unique_id=1746282665 groups=["breakable_stone", "concrete"] instance=ExtResource("9_2mim0")]
-transform = Transform3D(0.101471946, 0, 0.9913477, 0, 0.9965273, 0, -0.9913477, 0, 0.101471946, 47.478817, 0.05, 64.004425)
-metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
-
-[node name="WreckShop219" type="StaticBody3D" parent="." unique_id=105313088 groups=["concrete"] instance=ExtResource("10_0dtek")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -30.1, 0, 14.1)
-
-[node name="WreckShop220" type="StaticBody3D" parent="." unique_id=986027465 groups=["concrete"] instance=ExtResource("10_0dtek")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 0, -58.3)
-
-[node name="HeapLarge221" type="StaticBody3D" parent="." unique_id=2066470834 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(0.45310637, 0, 0.8914565, 0, 1, 0, -0.8914565, 0, 0.45310637, 17.084558, 0, 30.489668)
-
-[node name="HeapLarge222" type="StaticBody3D" parent="." unique_id=693233172 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(0.10180503, 0, 0.9948044, 0, 1, 0, -0.9948044, 0, 0.10180503, -16.730474, 0, 57.20039)
-
-[node name="HeapLarge223" type="StaticBody3D" parent="." unique_id=140708597 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(-0.6791606, 0, 0.7339897, 0, 1, 0, -0.7339897, 0, -0.6791606, 14.24355, 0, -57.673325)
-
-[node name="HeapLarge224" type="StaticBody3D" parent="." unique_id=1348489939 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(-0.5383115, 0, 0.71632916, 0, 0.89605063, 0, -0.71632916, 0, -0.5383115, -16.95204, 0, -9.467015)
-
-[node name="HeapLarge225" type="StaticBody3D" parent="." unique_id=216910862 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(0.58543146, 0, -0.64965075, 0, 0.87451476, 0, 0.64965075, 0, 0.58543146, -36.92539, 0, -14.778938)
-
-[node name="HeapLarge226" type="StaticBody3D" parent="." unique_id=1934543447 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(0.1822845, 0, -0.727867, 0, 0.7503453, 0, 0.727867, 0, 0.1822845, -28.688139, 0, -35.18803)
-
-[node name="HeapLarge227" type="StaticBody3D" parent="." unique_id=1738437106 groups=["concrete"] instance=ExtResource("11_7i325")]
-transform = Transform3D(-0.06648902, 0, -0.8953036, 0, 0.8977691, 0, 0.8953036, 0, -0.06648902, -11.899792, 0, -28.01931)
-
-[node name="WallTeal228" type="StaticBody3D" parent="." unique_id=1152642032 groups=["concrete"] instance=ExtResource("12_f2g8u")]
-transform = Transform3D(0.987257, 0, -0.15913408, 0, 1, 0, 0.15913408, 0, 0.987257, 14.535842, 0, 24.6)
-
-[node name="WallTeal229" type="StaticBody3D" parent="." unique_id=118945731 groups=["concrete"] instance=ExtResource("12_f2g8u")]
-transform = Transform3D(0.9841924, 0, -0.1771029, 0, 1, 0, 0.1771029, 0, 0.9841924, 58.884365, 0, 24.6)
-
-[node name="WreckPodA230" type="StaticBody3D" parent="." unique_id=1713517332 groups=["concrete"] instance=ExtResource("13_4o8ay")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 0, 30.1)
-
-[node name="WreckPodA231" type="StaticBody3D" parent="." unique_id=1020943551 groups=["concrete"] instance=ExtResource("13_4o8ay")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -58.3, 0, -14.1)
-
-[node name="WreckPodA232" type="StaticBody3D" parent="." unique_id=1911669539 groups=["concrete"] instance=ExtResource("13_4o8ay")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0, -58.3)
-
-[node name="WreckPodA233" type="StaticBody3D" parent="." unique_id=1780154161 groups=["concrete"] instance=ExtResource("13_4o8ay")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.3, 0, -30.1)
-
-[node name="WreckPodA234" type="StaticBody3D" parent="." unique_id=690809960 groups=["concrete"] instance=ExtResource("13_4o8ay")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.1, 0, -58.3)
-
-[node name="WreckCapsules235" type="StaticBody3D" parent="." unique_id=869888239 groups=["concrete"] instance=ExtResource("14_jcws6")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 30.1)
-
-[node name="WreckCapsules236" type="StaticBody3D" parent="." unique_id=423782051 groups=["concrete"] instance=ExtResource("14_jcws6")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.3, 0, -14.1)
-
-[node name="WreckCapsules237" type="StaticBody3D" parent="." unique_id=1528512750 groups=["concrete"] instance=ExtResource("14_jcws6")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14.1, 0, 58.3)
-
-[node name="WreckCapsules238" type="StaticBody3D" parent="." unique_id=518968499 groups=["concrete"] instance=ExtResource("14_jcws6")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 30.1, 0, 58.3)
-
-[node name="WreckTowerB239" type="StaticBody3D" parent="." unique_id=450533386 groups=["concrete"] instance=ExtResource("15_mg8d2")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -30.1, 0, 30.1)
-
-[node name="WreckTowerB240" type="StaticBody3D" parent="." unique_id=1508088559 groups=["concrete"] instance=ExtResource("15_mg8d2")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -58.3, 0, 30.1)
-
-[node name="WreckTowerA241" type="StaticBody3D" parent="." unique_id=2082211906 groups=["concrete"] instance=ExtResource("16_40hmw")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -58.3, 0, 14.1)
-
-[node name="WreckTowerA242" type="StaticBody3D" parent="." unique_id=2041564772 groups=["concrete"] instance=ExtResource("16_40hmw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -30.1, 0, 58.3)
-
-[node name="LeaningTower243" type="StaticBody3D" parent="." unique_id=1251704650 groups=["concrete"] instance=ExtResource("17_apeo4")]
-transform = Transform3D(0.87758255, 0, 0.47942555, 0, 1, 0, -0.47942555, 0, 0.87758255, 22.1, 0, -22.1)
-
-[node name="Maglev244" type="StaticBody3D" parent="." unique_id=947306849 groups=["concrete"] instance=ExtResource("18_eujp6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0, 44.2)
-
-[node name="Maglev245" type="StaticBody3D" parent="." unique_id=693290839 groups=["concrete"] instance=ExtResource("18_eujp6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0, 44.2)
-
-[node name="Maglev246" type="StaticBody3D" parent="." unique_id=347149551 groups=["concrete"] instance=ExtResource("18_eujp6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, 44.2)
-
-[node name="Maglev247" type="StaticBody3D" parent="." unique_id=555437488 groups=["concrete"] instance=ExtResource("18_eujp6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 44.2)
-
-[node name="Maglev248" type="StaticBody3D" parent="." unique_id=337935551 groups=["concrete"] instance=ExtResource("18_eujp6")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 44.2)
-
-[node name="MaglevBroken249" type="StaticBody3D" parent="." unique_id=1034141191 groups=["concrete"] instance=ExtResource("19_vo4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 44.2)
-
-[node name="MaglevBroken250" type="StaticBody3D" parent="." unique_id=1506513300 groups=["concrete"] instance=ExtResource("19_vo4ve")]
+[node name="Crossing006" type="StaticBody3D" parent="." unique_id=575080978 groups=["concrete"] instance=ExtResource("1_g1adq")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 44.2)
 
-[node name="MaglevBroken251" type="StaticBody3D" parent="." unique_id=500205734 groups=["concrete"] instance=ExtResource("19_vo4ve")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 44.2)
+[node name="Crossing007" type="StaticBody3D" parent="." unique_id=876865321 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 88.4)
 
-[node name="MaglevBroken252" type="StaticBody3D" parent="." unique_id=1228135196 groups=["concrete"] instance=ExtResource("19_vo4ve")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 64, 0, 44.2)
+[node name="Crossing008" type="StaticBody3D" parent="." unique_id=1533925180 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, -88.4)
 
-[node name="Tram253" type="StaticBody3D" parent="." unique_id=1485040473 groups=["concrete"] instance=ExtResource("20_ae1ao")]
-transform = Transform3D(0.9130889, 0, 0.40776044, 0, 1, 0, -0.40776044, 0, 0.9130889, -15, 0.05, 43.6)
+[node name="Crossing009" type="StaticBody3D" parent="." unique_id=156436729 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.2, 0, -44.2)
 
-[node name="CarYellow254" type="StaticBody3D" parent="." unique_id=759305087 groups=["concrete"] instance=ExtResource("21_pnr2w")]
+[node name="Crossing010" type="StaticBody3D" parent="." unique_id=626974094 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, 0)
+
+[node name="Crossing011" type="StaticBody3D" parent="." unique_id=364701514 groups=["concrete"] instance=ExtResource("1_g1adq")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, 44.2)
+
+[node name="StreetC012" type="StaticBody3D" parent="." unique_id=33115547 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -34.1, 0, -44.2)
+
+[node name="StreetC013" type="StaticBody3D" parent="." unique_id=1653963960 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.1, 0, -44.2)
+
+[node name="StreetC014" type="StaticBody3D" parent="." unique_id=952231025 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 0, -44.2)
+
+[node name="StreetC015" type="StaticBody3D" parent="." unique_id=200930453 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 0, -44.2)
+
+[node name="StreetC016" type="StaticBody3D" parent="." unique_id=1232133226 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -54.3, 0, -44.2)
+
+[node name="StreetC017" type="StaticBody3D" parent="." unique_id=1915802964 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.1, 0, 0)
+
+[node name="StreetC018" type="StaticBody3D" parent="." unique_id=1392830448 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -18.1, 0, 0)
+
+[node name="StreetC019" type="StaticBody3D" parent="." unique_id=688377544 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -10.1, 0, 0)
+
+[node name="StreetC020" type="StaticBody3D" parent="." unique_id=929320148 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, 10.1)
+
+[node name="StreetC021" type="StaticBody3D" parent="." unique_id=1110046466 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, 18.1)
+
+[node name="StreetC022" type="StaticBody3D" parent="." unique_id=962715334 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, 34.1)
+
+[node name="StreetC023" type="StaticBody3D" parent="." unique_id=1684670965 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70.3, 0, 0)
+
+[node name="StreetC024" type="StaticBody3D" parent="." unique_id=1214038777 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -62.3, 0, 0)
+
+[node name="StreetC025" type="StaticBody3D" parent="." unique_id=789878748 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -54.3, 0, 0)
+
+[node name="StreetC026" type="StaticBody3D" parent="." unique_id=1665724956 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -18.1, 0, 44.2)
+
+[node name="StreetC027" type="StaticBody3D" parent="." unique_id=1533395276 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 0, 44.2)
+
+[node name="StreetC028" type="StaticBody3D" parent="." unique_id=464834794 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, 54.3)
+
+[node name="StreetC029" type="StaticBody3D" parent="." unique_id=1223374460 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -44.2, 0, 62.3)
+
+[node name="StreetC030" type="StaticBody3D" parent="." unique_id=2049778678 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.1, 0, -88.4)
+
+[node name="StreetC031" type="StaticBody3D" parent="." unique_id=177838785 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.1, 0, -88.4)
+
+[node name="StreetC032" type="StaticBody3D" parent="." unique_id=1344523535 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -78.3)
+
+[node name="StreetC033" type="StaticBody3D" parent="." unique_id=1152050964 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -70.3)
+
+[node name="StreetC034" type="StaticBody3D" parent="." unique_id=254444488 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, -62.3)
+
+[node name="StreetC035" type="StaticBody3D" parent="." unique_id=1162486215 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -54.3)
+
+[node name="StreetC036" type="StaticBody3D" parent="." unique_id=138490672 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, -44.2)
+
+[node name="StreetC037" type="StaticBody3D" parent="." unique_id=1893419955 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.1, 0, -44.2)
+
+[node name="StreetC038" type="StaticBody3D" parent="." unique_id=1825743435 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.1, 0, -44.2)
+
+[node name="StreetC039" type="StaticBody3D" parent="." unique_id=420855537 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -34.1)
+
+[node name="StreetC040" type="StaticBody3D" parent="." unique_id=253785687 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, 0)
+
+[node name="StreetC041" type="StaticBody3D" parent="." unique_id=624256342 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.1, 0, 0)
+
+[node name="StreetC042" type="StaticBody3D" parent="." unique_id=459473263 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, 18.1)
+
+[node name="StreetC043" type="StaticBody3D" parent="." unique_id=1653009590 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, 26.1)
+
+[node name="StreetC044" type="StaticBody3D" parent="." unique_id=458983674 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 34.1)
+
+[node name="StreetC045" type="StaticBody3D" parent="." unique_id=1692013769 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.1, 0, 44.2)
+
+[node name="StreetC046" type="StaticBody3D" parent="." unique_id=1312979272 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, 54.3)
+
+[node name="StreetC047" type="StaticBody3D" parent="." unique_id=90815316 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, 78.3)
+
+[node name="StreetC048" type="StaticBody3D" parent="." unique_id=1217035799 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, 88.4)
+
+[node name="StreetC049" type="StaticBody3D" parent="." unique_id=542006106 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, -78.3)
+
+[node name="StreetC050" type="StaticBody3D" parent="." unique_id=230420474 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, -62.3)
+
+[node name="StreetC051" type="StaticBody3D" parent="." unique_id=1265379555 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, -54.3)
+
+[node name="StreetC052" type="StaticBody3D" parent="." unique_id=1035959388 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.3, 0, -44.2)
+
+[node name="StreetC053" type="StaticBody3D" parent="." unique_id=2085728200 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 70.3, 0, -44.2)
+
+[node name="StreetC054" type="StaticBody3D" parent="." unique_id=1170635406 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, -34.1)
+
+[node name="StreetC055" type="StaticBody3D" parent="." unique_id=1240192468 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, -26.1)
+
+[node name="StreetC056" type="StaticBody3D" parent="." unique_id=744557395 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, -18.1)
+
+[node name="StreetC057" type="StaticBody3D" parent="." unique_id=564295690 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, -10.1)
+
+[node name="StreetC058" type="StaticBody3D" parent="." unique_id=1607240560 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, 54.3)
+
+[node name="StreetC059" type="StaticBody3D" parent="." unique_id=1367665743 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, 62.3)
+
+[node name="StreetC060" type="StaticBody3D" parent="." unique_id=1786822375 groups=["concrete"] instance=ExtResource("2_cfli6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, 70.3)
+
+[node name="StreetEnd061" type="StaticBody3D" parent="." unique_id=1537318114 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -62.3, 0, -44.2)
+
+[node name="StreetEnd062" type="StaticBody3D" parent="." unique_id=1871846661 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -44.2, 0, -54.3)
+
+[node name="StreetEnd063" type="StaticBody3D" parent="." unique_id=1565549386 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -78.3, 0, 0)
+
+[node name="StreetEnd064" type="StaticBody3D" parent="." unique_id=1514404245 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -44.2, 0, 70.3)
+
+[node name="StreetEnd065" type="StaticBody3D" parent="." unique_id=1551013194 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -62.3, 0, 44.2)
+
+[node name="StreetEnd066" type="StaticBody3D" parent="." unique_id=423984272 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -18.1, 0, -88.4)
+
+[node name="StreetEnd067" type="StaticBody3D" parent="." unique_id=1351447238 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -98.5)
+
+[node name="StreetEnd068" type="StaticBody3D" parent="." unique_id=1696886872 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.1, 0, 88.4)
+
+[node name="StreetEnd069" type="StaticBody3D" parent="." unique_id=2028083281 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0, 98.5)
+
+[node name="StreetEnd070" type="StaticBody3D" parent="." unique_id=1907420293 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -26.1, 0, 88.4)
+
+[node name="StreetEnd071" type="StaticBody3D" parent="." unique_id=358896617 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 0, -88.4)
+
+[node name="StreetEnd072" type="StaticBody3D" parent="." unique_id=725577533 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, -98.5)
+
+[node name="StreetEnd073" type="StaticBody3D" parent="." unique_id=138748373 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.3, 0, -44.2)
+
+[node name="StreetEnd074" type="StaticBody3D" parent="." unique_id=308849644 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.3, 0, 0)
+
+[node name="StreetEnd075" type="StaticBody3D" parent="." unique_id=521703956 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.3, 0, 44.2)
+
+[node name="StreetEnd076" type="StaticBody3D" parent="." unique_id=1430661853 groups=["concrete"] instance=ExtResource("3_khtwu")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 44.2, 0, 78.3)
+
+[node name="StreetB077" type="StaticBody3D" parent="." unique_id=1166578892 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.1, 0, 0)
+
+[node name="StreetB078" type="StaticBody3D" parent="." unique_id=74774695 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -44.2, 0, 26.1)
+
+[node name="StreetB079" type="StaticBody3D" parent="." unique_id=1477170085 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -34.1, 0, 44.2)
+
+[node name="StreetB080" type="StaticBody3D" parent="." unique_id=2125492530 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.1, 0, 44.2)
+
+[node name="StreetB081" type="StaticBody3D" parent="." unique_id=2139469984 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -54.3, 0, 44.2)
+
+[node name="StreetB082" type="StaticBody3D" parent="." unique_id=390741524 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, -88.4)
+
+[node name="StreetB083" type="StaticBody3D" parent="." unique_id=2021850061 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.1, 0, -88.4)
+
+[node name="StreetB084" type="StaticBody3D" parent="." unique_id=1658007861 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.1, 0, -88.4)
+
+[node name="StreetB085" type="StaticBody3D" parent="." unique_id=586222236 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.1, 0, -44.2)
+
+[node name="StreetB086" type="StaticBody3D" parent="." unique_id=517675218 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -26.1)
+
+[node name="StreetB087" type="StaticBody3D" parent="." unique_id=472767277 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -18.1)
+
+[node name="StreetB088" type="StaticBody3D" parent="." unique_id=2066493937 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -10.1)
+
+[node name="StreetB089" type="StaticBody3D" parent="." unique_id=1576433228 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.1, 0, 0)
+
+[node name="StreetB090" type="StaticBody3D" parent="." unique_id=2107488620 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 34.1, 0, 0)
+
+[node name="StreetB091" type="StaticBody3D" parent="." unique_id=328940850 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 10.1)
+
+[node name="StreetB092" type="StaticBody3D" parent="." unique_id=1972354058 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, 44.2)
+
+[node name="StreetB093" type="StaticBody3D" parent="." unique_id=467631533 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.1, 0, 44.2)
+
+[node name="StreetB094" type="StaticBody3D" parent="." unique_id=1618300583 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 34.1, 0, 44.2)
+
+[node name="StreetB095" type="StaticBody3D" parent="." unique_id=1143269982 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 62.3)
+
+[node name="StreetB096" type="StaticBody3D" parent="." unique_id=1075966362 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0, 0, 70.3)
+
+[node name="StreetB097" type="StaticBody3D" parent="." unique_id=1826420119 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 88.4)
+
+[node name="StreetB098" type="StaticBody3D" parent="." unique_id=2105100217 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -18.1, 0, 88.4)
+
+[node name="StreetB099" type="StaticBody3D" parent="." unique_id=1471085357 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -10.1, 0, 88.4)
+
+[node name="StreetB100" type="StaticBody3D" parent="." unique_id=1647052183 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, -70.3)
+
+[node name="StreetB101" type="StaticBody3D" parent="." unique_id=1227387271 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 0, -44.2)
+
+[node name="StreetB102" type="StaticBody3D" parent="." unique_id=1809853272 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 54.3, 0, 0)
+
+[node name="StreetB103" type="StaticBody3D" parent="." unique_id=309031556 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, 10.1)
+
+[node name="StreetB104" type="StaticBody3D" parent="." unique_id=1891137993 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, 18.1)
+
+[node name="StreetB105" type="StaticBody3D" parent="." unique_id=1080390900 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 44.2, 0, 26.1)
+
+[node name="StreetB106" type="StaticBody3D" parent="." unique_id=1721541352 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 44.2, 0, 34.1)
+
+[node name="StreetB107" type="StaticBody3D" parent="." unique_id=1222804270 groups=["concrete"] instance=ExtResource("4_y6egx")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 54.3, 0, 44.2)
+
+[node name="LeaningTower108" type="StaticBody3D" parent="." unique_id=1251704650 groups=["concrete"] instance=ExtResource("5_2mim0")]
+transform = Transform3D(0.87758255, 0, 0.47942555, 0, 1, 0, -0.47942555, 0, 0.87758255, 22.1, 0, -22.1)
+
+[node name="MaglevBroken109" type="StaticBody3D" parent="." unique_id=1034141191 groups=["concrete"] instance=ExtResource("6_0dtek")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -84, 0, 47.2)
+
+[node name="MaglevBroken110" type="StaticBody3D" parent="." unique_id=2081013095 groups=["concrete"] instance=ExtResource("6_0dtek")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 47.2)
+
+[node name="MaglevBroken111" type="StaticBody3D" parent="." unique_id=2111439441 groups=["concrete"] instance=ExtResource("6_0dtek")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4, 0, 47.2)
+
+[node name="MaglevBroken112" type="StaticBody3D" parent="." unique_id=1277995283 groups=["concrete"] instance=ExtResource("6_0dtek")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 47.2)
+
+[node name="MaglevBroken113" type="StaticBody3D" parent="." unique_id=2037649384 groups=["concrete"] instance=ExtResource("6_0dtek")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 60, 0, 47.2)
+
+[node name="MaglevBroken114" type="StaticBody3D" parent="." unique_id=499215872 groups=["concrete"] instance=ExtResource("6_0dtek")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 0, 47.2)
+
+[node name="Maglev115" type="StaticBody3D" parent="." unique_id=947306849 groups=["concrete"] instance=ExtResource("7_7i325")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68, 0, 47.2)
+
+[node name="Maglev116" type="StaticBody3D" parent="." unique_id=604210453 groups=["concrete"] instance=ExtResource("7_7i325")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 47.2)
+
+[node name="Maglev117" type="StaticBody3D" parent="." unique_id=1342228659 groups=["concrete"] instance=ExtResource("7_7i325")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 47.2)
+
+[node name="HeapSmall118" type="StaticBody3D" parent="." unique_id=1291996574 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(-0.9178925, 0, -0.39682907, 0, 1, 0, 0.39682907, 0, -0.9178925, -99, 0, 47.2)
+
+[node name="HeapSmall119" type="StaticBody3D" parent="." unique_id=2032091119 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(0.45310637, 0, 0.8914565, 0, 1, 0, -0.8914565, 0, 0.45310637, 91, 0, 47.2)
+
+[node name="HeapSmall120" type="StaticBody3D" parent="." unique_id=1596141850 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(0.86114156, 0, 0.6295186, 0, 1.0667045, 0, -0.6295186, 0, 0.86114156, -10.335708, 0, -21.924236)
+
+[node name="HeapSmall121" type="StaticBody3D" parent="." unique_id=2062449477 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(0.61526257, 0, 0.42178148, 0, 0.74595416, 0, -0.42178148, 0, 0.61526257, -23.310987, 0, -8.828886)
+
+[node name="HeapSmall122" type="StaticBody3D" parent="." unique_id=27656462 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(-0.21300153, 0, -1.2160367, 0, 1.2345505, 0, 1.2160367, 0, -0.21300153, -25.052292, 0, -35.614876)
+
+[node name="HeapSmall123" type="StaticBody3D" parent="." unique_id=1512951755 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(0.83911425, 0, 0.54395515, 0, 1, 0, -0.54395515, 0, 0.83911425, -14.1, 0, 58.300003)
+
+[node name="HeapSmall124" type="StaticBody3D" parent="." unique_id=1514068384 groups=["concrete"] instance=ExtResource("8_f2g8u")]
+transform = Transform3D(-0.92752427, 0, -0.37376294, 0, 1, 0, 0.37376294, 0, -0.92752427, -74.3, 0, 14.1)
+
+[node name="Tram125" type="StaticBody3D" parent="." unique_id=1485040473 groups=["concrete"] instance=ExtResource("9_4o8ay")]
+transform = Transform3D(0.9992001, 0, 0.039989334, 0, 1, 0, -0.039989334, 0, 0.9992001, -20, 0.05, 46.6)
+
+[node name="ChunkC126" type="StaticBody3D" parent="." unique_id=1217788779 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.30888003, 0, 1.0291127, 0, 1.0744672, 0, -1.0291127, 0, -0.30888003, -12.236309, 0, -15.955934)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC127" type="StaticBody3D" parent="." unique_id=1649375424 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(1.0795153, 0, 0.5161825, 0, 1.1965775, 0, -0.5161825, 0, 1.0795153, -27.817913, 0, -9.760732)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC128" type="StaticBody3D" parent="." unique_id=1201369987 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(1.1259111, 0, 0.1333774, 0, 1.1337836, 0, -0.1333774, 0, 1.1259111, -35.631416, 0, -25.627789)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC129" type="StaticBody3D" parent="." unique_id=413577941 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.0874288, 0, -0.8633978, 0, 0.8678131, 0, 0.8633978, 0, -0.0874288, -18.360645, 0, -33.486816)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC130" type="StaticBody3D" parent="." unique_id=695080328 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.12056932, 0, 1.0124578, 0, 1.0196116, 0, -1.0124578, 0, -0.12056932, -9.219448, 0, 56.84538)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC131" type="StaticBody3D" parent="." unique_id=772246264 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.75511354, 0, 0.007831525, 0, 0.75515413, 0, -0.007831525, 0, 0.75511354, -35.685238, 0, 57.514698)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC132" type="StaticBody3D" parent="." unique_id=2136154273 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.16596489, 0, -0.9421902, 0, 0.9566957, 0, 0.9421902, 0, -0.16596489, 61.171715, 0, 35.047592)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC133" type="StaticBody3D" parent="." unique_id=1437381061 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.82564104, 0, 0.01905899, 0, 0.825861, 0, -0.01905899, 0, 0.82564104, -63.49332, 0, -26.830608)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC134" type="StaticBody3D" parent="." unique_id=1562785998 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.6338143, 0, 0.79470104, 0, 1.016499, 0, -0.79470104, 0, 0.6338143, -18.202229, 0, -73.35717)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC135" type="StaticBody3D" parent="." unique_id=2040803507 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.81314886, 0, 0.14721334, 0, 0.82636726, 0, -0.14721334, 0, -0.81314886, -78.08844, 0, 14.598729)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC136" type="StaticBody3D" parent="." unique_id=1394684783 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.80191773, 0, 0.5610574, 0, 0.9787019, 0, -0.5610574, 0, -0.80191773, 80.0133, 0, -25.989292)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC137" type="StaticBody3D" parent="." unique_id=166766911 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.09986468, 0, 1.0390431, 0, 1.0438311, 0, -1.0390431, 0, -0.09986468, -64.58292, 0, 52.766453)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC138" type="StaticBody3D" parent="." unique_id=2049187610 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.77930284, 0, 0.10984853, 0, 0.78700674, 0, -0.10984853, 0, 0.77930284, -52.95029, 0, -62.498634)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC139" type="StaticBody3D" parent="." unique_id=336979758 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.44347003, 0, 0.3451336, 0, 0.5619456, 0, -0.3451336, 0, -0.44347003, -59.471558, 0.05, -39.974762)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC140" type="StaticBody3D" parent="." unique_id=383198979 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.7563429, 0, -0.5500545, 0, 0.93520826, 0, 0.5500545, 0, 0.7563429, -48.57595, 0.05, -54.172874)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC141" type="StaticBody3D" parent="." unique_id=1214122474 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.5564247, 0, -0.22424434, 0, 0.59991163, 0, 0.22424434, 0, 0.5564247, 24.289753, 0.05, -83.400635)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC142" type="StaticBody3D" parent="." unique_id=785017925 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.7686488, 0, -0.11698687, 0, 0.77750045, 0, 0.11698687, 0, 0.7686488, -3.5250015, 0.05, -80.75319)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC143" type="StaticBody3D" parent="." unique_id=917110742 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.5989929, 0, 0.46341628, 0, 0.7573289, 0, -0.46341628, 0, 0.5989929, 4.270363, 0.05, -17.937366)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC144" type="StaticBody3D" parent="." unique_id=824607280 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.5312336, 0, 0.35537657, 0, 0.6391414, 0, -0.35537657, 0, -0.5312336, -4.726491, 0.05, 10.544941)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC145" type="StaticBody3D" parent="." unique_id=1348670911 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.75495815, 0, -0.52097297, 0, 0.91726476, 0, 0.52097297, 0, 0.75495815, 23.83517, 0.05, 93.14279)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC146" type="StaticBody3D" parent="." unique_id=810842422 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.04695462, 0, 0.8864206, 0, 0.8876633, 0, -0.8864206, 0, -0.04695462, 40.411915, 0.05, -62.796055)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC147" type="StaticBody3D" parent="." unique_id=800188723 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(0.5675841, 0, 0.711462, 0, 0.9101263, 0, -0.711462, 0, 0.5675841, 58.96727, 0.05, -49.26116)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkC148" type="StaticBody3D" parent="." unique_id=429909375 groups=["breakable_stone", "concrete"] instance=ExtResource("10_jcws6")]
+transform = Transform3D(-0.47663587, 0, 0.48171112, 0, 0.67766315, 0, -0.48171112, 0, -0.47663587, 48.312874, 0.05, -20.768715)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA149" type="StaticBody3D" parent="." unique_id=2137385603 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.5698679, 0, -1.009318, 0, 1.1590825, 0, 1.009318, 0, -0.5698679, -14.100394, 0, -13.056125)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA150" type="StaticBody3D" parent="." unique_id=1117633613 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.6226015, 0, 0.5424684, 0, 0.82577515, 0, -0.5424684, 0, -0.6226015, -33.26681, 0, -12.234025)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA151" type="StaticBody3D" parent="." unique_id=1581903981 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.7153182, 0, -0.550879, 0, 0.9028554, 0, 0.550879, 0, -0.7153182, -33.500084, 0, -31.608835)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA152" type="StaticBody3D" parent="." unique_id=1510020538 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(1.1003172, 0, 0.3953183, 0, 1.1691769, 0, -0.3953183, 0, 1.1003172, -13.548734, 0, -30.922424)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA153" type="StaticBody3D" parent="." unique_id=1173737050 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.389564, 0, 1.0674891, 0, 1.1363509, 0, -1.0674891, 0, -0.389564, -19.237629, 0, 52.949467)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA154" type="StaticBody3D" parent="." unique_id=1021687823 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.7753491, 0, 0.2016941, 0, 0.80115336, 0, -0.2016941, 0, -0.7753491, -25.149273, 0, 63.39357)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA155" type="StaticBody3D" parent="." unique_id=665482170 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(1.1301581, 0, 0.13857082, 0, 1.1386216, 0, -0.13857082, 0, 1.1301581, 54.91127, 0, 33.653294)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA156" type="StaticBody3D" parent="." unique_id=1708693717 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.37683296, 0, 1.0867035, 0, 1.150186, 0, -1.0867035, 0, -0.37683296, -64.45733, 0, -31.502733)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA157" type="StaticBody3D" parent="." unique_id=1712348920 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.09594824, 0, -0.97142166, 0, 0.9761486, 0, 0.97142166, 0, 0.09594824, -14.1, 0, -74.3)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA158" type="StaticBody3D" parent="." unique_id=565625735 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.3403072, 0, -0.9146994, 0, 0.97595286, 0, 0.9146994, 0, 0.3403072, -70.723495, 0, 15.241283)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA159" type="StaticBody3D" parent="." unique_id=19328795 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-1.0931367, 0, 0.26871863, 0, 1.1256809, 0, -0.26871863, 0, -1.0931367, 78.44092, 0, -24.584255)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA160" type="StaticBody3D" parent="." unique_id=694947423 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.89742243, 0, -0.37121126, 0, 0.97116673, 0, 0.37121126, 0, -0.89742243, -53.896843, 0, 63.12721)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA161" type="StaticBody3D" parent="." unique_id=114188828 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.95034987, 0, 0.4547469, 0, 1.0535462, 0, -0.4547469, 0, -0.95034987, -56.04673, 0, -59.103725)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA162" type="StaticBody3D" parent="." unique_id=20216346 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.93110627, 0, -0.023631629, 0, 0.93140614, 0, 0.023631629, 0, 0.93110627, -38.89714, 0.05, 15.05789)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA163" type="StaticBody3D" parent="." unique_id=132237782 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.5122954, 0, -0.5372349, 0, 0.7423395, 0, 0.5372349, 0, 0.5122954, -39.00759, 0.05, 63.70572)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA164" type="StaticBody3D" parent="." unique_id=761443991 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.72263545, 0, 0.36469662, 0, 0.8094477, 0, -0.36469662, 0, 0.72263545, -49.282604, 0.05, 69.25718)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA165" type="StaticBody3D" parent="." unique_id=2075991400 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.53066015, 0, -0.62852013, 0, 0.82258, 0, 0.62852013, 0, 0.53066015, -3.8021386, 0.05, -66.297935)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA166" type="StaticBody3D" parent="." unique_id=1397475247 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.51821446, 0, 0.22168525, 0, 0.5636405, 0, -0.22168525, 0, -0.51821446, 4.246866, 0.05, -68.66355)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA167" type="StaticBody3D" parent="." unique_id=1800820224 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.7793852, 0, 0.3239535, 0, 0.8440303, 0, -0.3239535, 0, -0.7793852, 12.272152, 0.05, -49.04258)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA168" type="StaticBody3D" parent="." unique_id=810961598 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.573851, 0, 0.42610568, 0, 0.7147524, 0, -0.42610568, 0, -0.573851, 27.515314, 0.05, -49.272987)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA169" type="StaticBody3D" parent="." unique_id=701235713 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.2444855, 0, 0.8325961, 0, 0.86774963, 0, -0.8325961, 0, 0.2444855, 5.2058115, 0.05, -13.149254)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA170" type="StaticBody3D" parent="." unique_id=1598404185 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(-0.8757429, 0, -0.3037064, 0, 0.9269106, 0, 0.3037064, 0, -0.8757429, 3.6837816, 0.05, 52.28605)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA171" type="StaticBody3D" parent="." unique_id=1124123465 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.04324162, 0, -0.7012579, 0, 0.7025898, 0, 0.7012579, 0, 0.04324162, 57.206303, 0.05, -49.590397)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkA172" type="StaticBody3D" parent="." unique_id=253659051 groups=["breakable_stone", "concrete"] instance=ExtResource("11_mg8d2")]
+transform = Transform3D(0.84360945, 0, 0.2646101, 0, 0.8841354, 0, -0.2646101, 0, 0.84360945, 47.634533, 0.05, 53.968117)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="HeapLarge173" type="StaticBody3D" parent="." unique_id=2066470834 groups=["concrete"] instance=ExtResource("12_40hmw")]
+transform = Transform3D(0.931118, 0, -0.12819573, 0, 0.93990153, 0, 0.12819573, 0, 0.931118, -36.30333, 0, -16.880705)
+
+[node name="HeapLarge174" type="StaticBody3D" parent="." unique_id=1436178631 groups=["concrete"] instance=ExtResource("12_40hmw")]
+transform = Transform3D(-0.9992359, 0, -0.039083865, 0, 1, 0, 0.039083865, 0, -0.9992359, -30.1, 0, 58.300003)
+
+[node name="HeapLarge175" type="StaticBody3D" parent="." unique_id=496962066 groups=["concrete"] instance=ExtResource("12_40hmw")]
+transform = Transform3D(0.7540681, 0, 0.6567963, 0, 1, 0, -0.6567963, 0, 0.7540681, -58.300003, 0, -30.1)
+
+[node name="HeapLarge176" type="StaticBody3D" parent="." unique_id=1533633376 groups=["concrete"] instance=ExtResource("12_40hmw")]
+transform = Transform3D(-0.94804454, 0, -0.31813765, 0, 1, 0, 0.31813765, 0, -0.94804454, 74.3, 0, -30.1)
+
+[node name="HeapLarge177" type="StaticBody3D" parent="." unique_id=801686389 groups=["concrete"] instance=ExtResource("12_40hmw")]
+transform = Transform3D(-0.5316561, 0, 0.84696037, 0, 1, 0, -0.84696037, 0, -0.5316561, -58.300003, 0, 58.300003)
+
+[node name="CarYellow178" type="StaticBody3D" parent="." unique_id=759305087 groups=["concrete"] instance=ExtResource("13_apeo4")]
 transform = Transform3D(0.7648422, 0, 0.64421767, 0, 1, 0, -0.64421767, 0, 0.7648422, -28, -3.612, -19)
 
-[node name="CarYellow255" type="StaticBody3D" parent="." unique_id=368289275 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.9983844, 0, -0.056820616, 0, 1, 0, 0.056820616, 0, -0.9983844, -23.06464, 0.05, -42.199997)
+[node name="CarYellow179" type="StaticBody3D" parent="." unique_id=915871586 groups=["concrete"] instance=ExtResource("13_apeo4")]
+transform = Transform3D(-0.9879226, 0, -0.15494831, 0, 1, 0, 0.15494831, 0, -0.9879226, -60.8, 0.05, 47.21635)
 
-[node name="CarYellow256" type="StaticBody3D" parent="." unique_id=1126274843 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(0.99957836, 0, -0.02903563, 0, 1, 0, 0.02903563, 0, 0.99957836, -54.49175, 0.05, -46.199997)
+[node name="CarYellow180" type="StaticBody3D" parent="." unique_id=705888281 groups=["concrete"] instance=ExtResource("13_apeo4")]
+transform = Transform3D(-0.99750644, 0, -0.07057573, 0, 1, 0, 0.07057573, 0, -0.99750644, -10.433073, 0.05, -85.10324)
 
-[node name="CarYellow257" type="StaticBody3D" parent="." unique_id=691878992 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.940942, 0, -0.33856788, 0, 1, 0, 0.33856788, 0, -0.940942, 30.019255, 0.05, -42.199997)
+[node name="CarYellow181" type="StaticBody3D" parent="." unique_id=1125249757 groups=["concrete"] instance=ExtResource("13_apeo4")]
+transform = Transform3D(0.9790214, 0, -0.20375748, 0, 1, 0, 0.20375748, 0, 0.9790214, 52.8, 0.05, -91.90174)
 
-[node name="CarYellow258" type="StaticBody3D" parent="." unique_id=1270560415 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.8934101, 0, -0.449242, 0, 1, 0, 0.449242, 0, -0.8934101, -17.437597, 0.05, 2)
+[node name="CarYellow182" type="StaticBody3D" parent="." unique_id=993729583 groups=["concrete"] instance=ExtResource("13_apeo4")]
+transform = Transform3D(-0.99381554, 0, -0.111043654, 0, 1, 0, 0.111043654, 0, -0.99381554, 60.8, 0.05, 3.385863)
 
-[node name="CarYellow259" type="StaticBody3D" parent="." unique_id=1528097435 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.9973712, 0, -0.072461784, 0, 1, 0, 0.072461784, 0, -0.9973712, -60.71367, 0.05, 2)
+[node name="CarYellow183" type="StaticBody3D" parent="." unique_id=1037269537 groups=["concrete"] instance=ExtResource("13_apeo4")]
+transform = Transform3D(0.17430696, 0, -0.9846914, 0, 1, 0, 0.9846914, 0, 0.17430696, 47.521103, 0.05, 76.8)
 
-[node name="CarYellow260" type="StaticBody3D" parent="." unique_id=367619300 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.9578373, 0, 0.28731117, 0, 1, 0, -0.28731117, 0, -0.9578373, 32.637573, 0.05, 2)
+[node name="WreckTowerA184" type="StaticBody3D" parent="." unique_id=2082211906 groups=["concrete"] instance=ExtResource("14_eujp6")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 15.1, 0, 14.1)
 
-[node name="CarYellow261" type="StaticBody3D" parent="." unique_id=1839907750 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.2635341, 0, 0.9646501, 0, 1, 0, -0.9646501, 0, -0.2635341, -46.199997, 0.05, 58.793304)
+[node name="WreckTowerA185" type="StaticBody3D" parent="." unique_id=442844160 groups=["concrete"] instance=ExtResource("14_eujp6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.807107, 0, 30.807108)
 
-[node name="CarYellow262" type="StaticBody3D" parent="." unique_id=760054671 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(0.15787195, 0, 0.9874596, 0, 1, 0, -0.9874596, 0, 0.15787195, 42.199997, 0.05, -22.328608)
+[node name="WreckTowerA186" type="StaticBody3D" parent="." unique_id=1200435106 groups=["concrete"] instance=ExtResource("14_eujp6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.1, 0, 30.1)
 
-[node name="CarYellow263" type="StaticBody3D" parent="." unique_id=959860743 groups=["concrete"] instance=ExtResource("21_pnr2w")]
-transform = Transform3D(-0.3636485, 0, 0.93153626, 0, 1, 0, -0.93153626, 0, -0.3636485, 42.199997, 0.05, -59.206783)
+[node name="WreckTowerA187" type="StaticBody3D" parent="." unique_id=240092865 groups=["concrete"] instance=ExtResource("14_eujp6")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 57.592896, 0, -14.807107)
 
-[node name="Lamp264" type="StaticBody3D" parent="." unique_id=255297228 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -34.1, 0.17, -48.499996)
+[node name="WreckTowerA188" type="StaticBody3D" parent="." unique_id=796319427 groups=["concrete"] instance=ExtResource("14_eujp6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -56.885788, 0, 28.685787)
 
-[node name="Lamp265" type="StaticBody3D" parent="." unique_id=2062048821 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 22.1, 0.17, -48.499996)
+[node name="WreckTowerA189" type="StaticBody3D" parent="." unique_id=650560810 groups=["concrete"] instance=ExtResource("14_eujp6")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 31.514214, 0, -72.88579)
 
-[node name="Lamp266" type="StaticBody3D" parent="." unique_id=1679400440 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 34.1, 0.17, -39.899998)
+[node name="LotB190" type="StaticBody3D" parent="." unique_id=1193876303 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14.1, 0, 14.1)
 
-[node name="Lamp267" type="StaticBody3D" parent="." unique_id=1207903581 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 54.3, 0.17, -39.899998)
+[node name="LotB191" type="StaticBody3D" parent="." unique_id=1636330979 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -14.1, 0, 14.1)
 
-[node name="Lamp268" type="StaticBody3D" parent="." unique_id=1212292139 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 22.1, 0.17, -4.3)
+[node name="LotB192" type="StaticBody3D" parent="." unique_id=1473663833 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14.1, 0, 30.1)
 
-[node name="Lamp269" type="StaticBody3D" parent="." unique_id=1827812127 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 54.3, 0.17, -4.3)
+[node name="LotB193" type="StaticBody3D" parent="." unique_id=353085556 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0, 30.1)
 
-[node name="Lamp270" type="StaticBody3D" parent="." unique_id=1774129925 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.499996, 0.17, 54.3)
+[node name="LotB194" type="StaticBody3D" parent="." unique_id=1014111196 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.1, 0, 30.1)
 
-[node name="Lamp271" type="StaticBody3D" parent="." unique_id=1617504370 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 0.17, -22.099998)
+[node name="LotB195" type="StaticBody3D" parent="." unique_id=1814549905 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -58.300003, 0, 14.1)
 
-[node name="Lamp272" type="StaticBody3D" parent="." unique_id=1515490935 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.3, 0.17, 10.1)
+[node name="LotB196" type="StaticBody3D" parent="." unique_id=1700535802 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.300003, 0, -14.1)
 
-[node name="Lamp273" type="StaticBody3D" parent="." unique_id=495282123 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 0.17, 22.1)
+[node name="LotB197" type="StaticBody3D" parent="." unique_id=1678597813 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 58.300003, 0, 14.1)
 
-[node name="Lamp274" type="StaticBody3D" parent="." unique_id=1479232452 groups=["concrete"] instance=ExtResource("22_1f5h2")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.499996, 0.17, -34.1)
+[node name="LotB198" type="StaticBody3D" parent="." unique_id=2022876342 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14.1, 0, 58.300003)
 
-[node name="LampBent275" type="StaticBody3D" parent="." unique_id=1705543503 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -22.099998, 0.17, -39.899998)
+[node name="LotB199" type="StaticBody3D" parent="." unique_id=1861984695 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -30.1, 0, 58.300003)
 
-[node name="LampBent276" type="StaticBody3D" parent="." unique_id=110277291 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -10.099998, 0.17, -48.499996)
+[node name="LotB200" type="StaticBody3D" parent="." unique_id=2012661083 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -30.1, 0, -58.300003)
 
-[node name="LampBent277" type="StaticBody3D" parent="." unique_id=1518623715 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -62.300003, 0.17, -48.499996)
+[node name="LotB201" type="StaticBody3D" parent="." unique_id=1947484077 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 30.1, 0, -58.300003)
 
-[node name="LampBent278" type="StaticBody3D" parent="." unique_id=972608588 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.1, 0.17, -39.899998)
+[node name="LotB202" type="StaticBody3D" parent="." unique_id=305473269 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.300003, 0, 30.1)
 
-[node name="LampBent279" type="StaticBody3D" parent="." unique_id=721775528 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -34.1, 0.17, 4.3)
+[node name="LotB203" type="StaticBody3D" parent="." unique_id=739666374 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -58.300003, 0, -30.1)
 
-[node name="LampBent280" type="StaticBody3D" parent="." unique_id=930187461 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -22.099998, 0.17, -4.3)
+[node name="LotB204" type="StaticBody3D" parent="." unique_id=1089557671 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14.1, 0, 74.3)
 
-[node name="LampBent281" type="StaticBody3D" parent="." unique_id=833994541 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10.099998, 0.17, 4.3)
+[node name="LotB205" type="StaticBody3D" parent="." unique_id=249492057 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 0, 74.3)
 
-[node name="LampBent282" type="StaticBody3D" parent="." unique_id=1684087772 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -62.300003, 0.17, 4.3)
+[node name="LotB206" type="StaticBody3D" parent="." unique_id=1801913408 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.1, 0, -74.3)
 
-[node name="LampBent283" type="StaticBody3D" parent="." unique_id=1727701807 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.1, 0.17, 4.3)
+[node name="LotB207" type="StaticBody3D" parent="." unique_id=1292214975 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 74.3)
 
-[node name="LampBent284" type="StaticBody3D" parent="." unique_id=765068828 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 34.1, 0.17, 4.3)
+[node name="LotB208" type="StaticBody3D" parent="." unique_id=9291348 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 30.1, 0, -74.3)
 
-[node name="LampBent285" type="StaticBody3D" parent="." unique_id=324515835 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -34.1, 0.17, 48.499996)
+[node name="LotB209" type="StaticBody3D" parent="." unique_id=1210749436 groups=["concrete"] instance=ExtResource("15_vo4ve")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 58.300003, 0, -74.3)
 
-[node name="LampBent286" type="StaticBody3D" parent="." unique_id=1968462259 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -22.099998, 0.17, 39.899998)
+[node name="WreckPodB210" type="StaticBody3D" parent="." unique_id=1750849588 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -14.1, 0, 14.1)
 
-[node name="LampBent287" type="StaticBody3D" parent="." unique_id=1456511483 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10.099998, 0.17, 48.499996)
+[node name="WreckPodB211" type="StaticBody3D" parent="." unique_id=970879197 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -30.1, 0, 30.1)
 
-[node name="LampBent288" type="StaticBody3D" parent="." unique_id=1449144429 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -62.300003, 0.17, 48.499996)
+[node name="WreckPodB212" type="StaticBody3D" parent="." unique_id=502522783 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -58.300003, 0, 14.1)
 
-[node name="LampBent289" type="StaticBody3D" parent="." unique_id=2005374718 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10.1, 0.17, 39.899998)
+[node name="WreckPodB213" type="StaticBody3D" parent="." unique_id=877789838 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 14.1, 0, -58.300003)
 
-[node name="LampBent290" type="StaticBody3D" parent="." unique_id=618661292 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 22.1, 0.17, 48.499996)
+[node name="WreckPodB214" type="StaticBody3D" parent="." unique_id=1419062245 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 30.1, 0, 58.300003)
 
-[node name="LampBent291" type="StaticBody3D" parent="." unique_id=128330100 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 34.1, 0.17, 39.899998)
+[node name="WreckPodB215" type="StaticBody3D" parent="." unique_id=1099845532 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 58.300003, 0, 58.300003)
 
-[node name="LampBent292" type="StaticBody3D" parent="." unique_id=1769996807 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 54.3, 0.17, 39.899998)
+[node name="WreckPodB216" type="StaticBody3D" parent="." unique_id=1440942590 groups=["concrete"] instance=ExtResource("16_ae1ao")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.3, 0, -58.300003)
 
-[node name="LampBent293" type="StaticBody3D" parent="." unique_id=64500895 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -39.899998, 0.17, -62.300003)
+[node name="WreckPodA217" type="StaticBody3D" parent="." unique_id=1713517332 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -30.1, 0, 14.1)
 
-[node name="LampBent294" type="StaticBody3D" parent="." unique_id=1743242846 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -39.899998, 0.17, 10.1)
+[node name="WreckPodA218" type="StaticBody3D" parent="." unique_id=604915023 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 0, -58.300003)
 
-[node name="LampBent295" type="StaticBody3D" parent="." unique_id=764020528 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.499996, 0.17, 22.1)
+[node name="WreckPodA219" type="StaticBody3D" parent="." unique_id=1653350520 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 58.300003, 0, 14.1)
 
-[node name="LampBent296" type="StaticBody3D" parent="." unique_id=165714886 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -39.899998, 0.17, 34.1)
+[node name="WreckPodA220" type="StaticBody3D" parent="." unique_id=1165714809 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 58.300003, 0, -30.1)
 
-[node name="LampBent297" type="StaticBody3D" parent="." unique_id=1129838581 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.3, 0.17, -34.1)
+[node name="WreckPodA221" type="StaticBody3D" parent="." unique_id=720564487 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -14.1, 0, 74.3)
 
-[node name="LampBent298" type="StaticBody3D" parent="." unique_id=656355499 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.3, 0.17, -10.099998)
+[node name="WreckPodA222" type="StaticBody3D" parent="." unique_id=193457897 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.300003, 0, -58.300003)
 
-[node name="LampBent299" type="StaticBody3D" parent="." unique_id=458851857 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.3, 0.17, -62.300003)
+[node name="WreckPodA223" type="StaticBody3D" parent="." unique_id=1912731120 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.300003, 0, -74.3)
 
-[node name="LampBent300" type="StaticBody3D" parent="." unique_id=2099376475 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.3, 0.17, 34.1)
+[node name="WreckPodA224" type="StaticBody3D" parent="." unique_id=658888158 groups=["concrete"] instance=ExtResource("17_pnr2w")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.300003, 0, 74.3)
 
-[node name="LampBent301" type="StaticBody3D" parent="." unique_id=1311923194 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 0.17, 54.3)
+[node name="LotA225" type="StaticBody3D" parent="." unique_id=960970696 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0, 14.1)
 
-[node name="LampBent302" type="StaticBody3D" parent="." unique_id=721424063 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.899998, 0.17, -22.099998)
+[node name="LotA226" type="StaticBody3D" parent="." unique_id=1718577227 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 14.1)
 
-[node name="LampBent303" type="StaticBody3D" parent="." unique_id=879850228 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.499996, 0.17, -10.099998)
+[node name="LotA227" type="StaticBody3D" parent="." unique_id=2037308039 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 0, 30.1)
 
-[node name="LampBent304" type="StaticBody3D" parent="." unique_id=1217961757 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.899998, 0.17, -62.300003)
+[node name="LotA228" type="StaticBody3D" parent="." unique_id=1625066653 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -14.1, 0, -58.300003)
 
-[node name="LampBent305" type="StaticBody3D" parent="." unique_id=1750536400 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.499996, 0.17, 10.1)
+[node name="LotA229" type="StaticBody3D" parent="." unique_id=953451648 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.300003, 0, -14.1)
 
-[node name="LampBent306" type="StaticBody3D" parent="." unique_id=1294557854 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.899998, 0.17, 22.1)
+[node name="LotA230" type="StaticBody3D" parent="." unique_id=710978427 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -14.1, 0, 58.300003)
 
-[node name="LampBent307" type="StaticBody3D" parent="." unique_id=923800640 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.499996, 0.17, 34.1)
+[node name="LotA231" type="StaticBody3D" parent="." unique_id=105968651 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14.1, 0, -58.300003)
 
-[node name="LampBent308" type="StaticBody3D" parent="." unique_id=379671038 groups=["concrete"] instance=ExtResource("23_kpp14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.899998, 0.17, 54.3)
+[node name="LotA232" type="StaticBody3D" parent="." unique_id=1246389038 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 58.300003)
 
-[node name="Bench309" type="StaticBody3D" parent="." unique_id=821207169 groups=["concrete"] instance=ExtResource("24_siedn")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -10.45425, 0.17, -38.999996)
+[node name="LotA233" type="StaticBody3D" parent="." unique_id=644829486 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -58.300003, 0, 30.1)
 
-[node name="Bench310" type="StaticBody3D" parent="." unique_id=1498136523 groups=["concrete"] instance=ExtResource("24_siedn")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.448368, 0.17, -49.399998)
+[node name="LotA234" type="StaticBody3D" parent="." unique_id=257979235 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.300003, 0, -30.1)
 
-[node name="Bench311" type="StaticBody3D" parent="." unique_id=161681240 groups=["concrete"] instance=ExtResource("24_siedn")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -31.414585, 0.17, 49.399998)
+[node name="LotA235" type="StaticBody3D" parent="." unique_id=1638206557 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -14.1, 0, -74.3)
 
-[node name="Bench312" type="StaticBody3D" parent="." unique_id=1287312364 groups=["concrete"] instance=ExtResource("24_siedn")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 5.2, 0.17, 13.706151)
+[node name="LotA236" type="StaticBody3D" parent="." unique_id=1887182737 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 74.3, 0, -30.1)
 
-[node name="Kiosk313" type="StaticBody3D" parent="." unique_id=1141133440 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 15.078545, 0.17, -38.799995)
+[node name="LotA237" type="StaticBody3D" parent="." unique_id=1649940524 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -58.300003, 0, 58.300003)
 
-[node name="Kiosk314" type="StaticBody3D" parent="." unique_id=1970794098 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 26.25932, 0.17, 5.4)
+[node name="LotA238" type="StaticBody3D" parent="." unique_id=759674340 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 58.300003, 0, -58.300003)
 
-[node name="Kiosk315" type="StaticBody3D" parent="." unique_id=1161438075 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.793861, 0.17, 38.799995)
+[node name="LotA239" type="StaticBody3D" parent="." unique_id=1422230129 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 58.300003, 0, 58.300003)
 
-[node name="Kiosk316" type="StaticBody3D" parent="." unique_id=1912750633 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.568853, 0.17, 38.799995)
+[node name="LotA240" type="StaticBody3D" parent="." unique_id=1994325300 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 74.3, 0, -58.300003)
 
-[node name="Kiosk317" type="StaticBody3D" parent="." unique_id=1756979105 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63.066383, 0.17, 38.799995)
+[node name="LotA241" type="StaticBody3D" parent="." unique_id=2058654785 groups=["concrete"] instance=ExtResource("18_1f5h2")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 58.300003, 0, 74.3)
 
-[node name="Kiosk318" type="StaticBody3D" parent="." unique_id=290851001 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 5.4, 0.17, 55.22961)
+[node name="WreckShop242" type="StaticBody3D" parent="." unique_id=105313088 groups=["concrete"] instance=ExtResource("19_kpp14")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 14.1, 0, 30.1)
 
-[node name="Kiosk319" type="StaticBody3D" parent="." unique_id=410421880 groups=["concrete"] instance=ExtResource("25_7dsuw")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 38.799995, 0.17, 10.353519)
+[node name="WreckShop243" type="StaticBody3D" parent="." unique_id=2117047548 groups=["concrete"] instance=ExtResource("19_kpp14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.300003, 0, -14.1)
 
-[node name="RelayPylon320" type="StaticBody3D" parent="." unique_id=1294235602 groups=["concrete"] instance=ExtResource("26_0xa1s")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -29.432812, 0.17, -5.6)
+[node name="WreckShop244" type="StaticBody3D" parent="." unique_id=1369194130 groups=["concrete"] instance=ExtResource("19_kpp14")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14.1, 0, 58.300003)
 
-[node name="RelayPylon321" type="StaticBody3D" parent="." unique_id=1304570264 groups=["concrete"] instance=ExtResource("26_0xa1s")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.799995, 0.17, -57.29265)
+[node name="WreckShop245" type="StaticBody3D" parent="." unique_id=1088527270 groups=["concrete"] instance=ExtResource("19_kpp14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0, -58.300003)
 
-[node name="RelayPylon322" type="StaticBody3D" parent="." unique_id=1776670138 groups=["concrete"] instance=ExtResource("26_0xa1s")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.6, 0.17, -15.0573845)
+[node name="WreckShop246" type="StaticBody3D" parent="." unique_id=314267492 groups=["concrete"] instance=ExtResource("19_kpp14")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 74.3)
 
-[node name="Barrier323" type="StaticBody3D" parent="." unique_id=609528523 groups=["concrete"] instance=ExtResource("27_eesc0")]
-transform = Transform3D(-0.99995506, 0, -0.009482806, 0, 1, 0, 0.009482806, 0, -0.99995506, 61.78395, 0.05, 1.6)
+[node name="WreckTowerB247" type="StaticBody3D" parent="." unique_id=450533386 groups=["concrete"] instance=ExtResource("20_siedn")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 30.1, 0, 14.1)
 
-[node name="Barrier324" type="StaticBody3D" parent="." unique_id=1982456294 groups=["concrete"] instance=ExtResource("27_eesc0")]
-transform = Transform3D(0.9950851, 0, 0.09902351, 0, 1, 0, -0.09902351, 0, 0.9950851, 28.637825, 0.05, 42.6)
+[node name="WreckTowerB248" type="StaticBody3D" parent="." unique_id=464902847 groups=["concrete"] instance=ExtResource("20_siedn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.1, 0, -58.300003)
 
-[node name="Barrier325" type="StaticBody3D" parent="." unique_id=1826534211 groups=["concrete"] instance=ExtResource("27_eesc0")]
-transform = Transform3D(0.23695247, 0, -0.97152126, 0, 1, 0, 0.97152126, 0, 0.23695247, 1.6, 0.05, -61.63144)
+[node name="WreckTowerB249" type="StaticBody3D" parent="." unique_id=1153411953 groups=["concrete"] instance=ExtResource("20_siedn")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 14.807107, 0, -73.592896)
 
-[node name="Cone326" type="StaticBody3D" parent="." unique_id=502188273 groups=["concrete"] instance=ExtResource("28_ul3yt")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 62.983948, 0.05, 3)
+[node name="WallTeal250" type="StaticBody3D" parent="." unique_id=1152642032 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(0.9840611, 0, -0.17783047, 0, 1, 0, 0.17783047, 0, 0.9840611, -14.1, 0, 52.800003)
 
-[node name="Cone327" type="StaticBody3D" parent="." unique_id=1295516953 groups=["concrete"] instance=ExtResource("28_ul3yt")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 60.78395, 0.05, 0.4)
+[node name="WallTeal251" type="StaticBody3D" parent="." unique_id=761711210 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.300003, 0, 23.7)
 
-[node name="Cone328" type="StaticBody3D" parent="." unique_id=1163525488 groups=["concrete"] instance=ExtResource("28_ul3yt")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 29.837824, 0.05, 41.199997)
+[node name="WallTeal252" type="StaticBody3D" parent="." unique_id=1730932374 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 64.700005, 0, 31.1)
 
-[node name="Cone329" type="StaticBody3D" parent="." unique_id=1517856125 groups=["concrete"] instance=ExtResource("28_ul3yt")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 27.637825, 0.05, 43.799995)
+[node name="WallTeal253" type="StaticBody3D" parent="." unique_id=2025445681 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.1, 0, -80.700005)
 
-[node name="Cone330" type="StaticBody3D" parent="." unique_id=84190409 groups=["concrete"] instance=ExtResource("28_ul3yt")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 3, 0.05, -60.43144)
+[node name="WallTeal254" type="StaticBody3D" parent="." unique_id=888766594 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.7000003, 0, -73.3)
 
-[node name="Cone331" type="StaticBody3D" parent="." unique_id=994222159 groups=["concrete"] instance=ExtResource("28_ul3yt")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.4, 0.05, -62.63144)
+[node name="WallTeal255" type="StaticBody3D" parent="." unique_id=374721491 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(0.98551416, 0, 0.16959305, 0, 1, 0, -0.16959305, 0, 0.98551416, -74.3, 0, 8.6)
 
-[node name="CarRed332" type="StaticBody3D" parent="." unique_id=249930673 groups=["concrete"] instance=ExtResource("29_rq85o")]
-transform = Transform3D(0.9107673, 0, -0.41291997, 0, 1, 0, 0.41291997, 0, 0.9107673, -57.027588, 0.05, 42.199997)
+[node name="WallTeal256" type="StaticBody3D" parent="." unique_id=771040229 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(0.9989741, 0, -0.045285497, 0, 1, 0, 0.045285497, 0, 0.9989741, 75.617424, 0, -37.10504)
 
-[node name="CarRed333" type="StaticBody3D" parent="." unique_id=954200251 groups=["concrete"] instance=ExtResource("29_rq85o")]
-transform = Transform3D(-0.24906082, 0, -0.96848786, 0, 1, 0, 0.96848786, 0, -0.24906082, -42.199997, 0.05, 22.14276)
+[node name="WallTeal257" type="StaticBody3D" parent="." unique_id=878795793 groups=["concrete"] instance=ExtResource("21_7dsuw")]
+transform = Transform3D(0.9952842, 0, 0.09700163, 0, 1, 0, -0.09700163, 0, 0.9952842, -58.300003, 0, 52.800003)
 
-[node name="CarRed334" type="StaticBody3D" parent="." unique_id=886554539 groups=["concrete"] instance=ExtResource("29_rq85o")]
-transform = Transform3D(-0.16499917, 0, -0.98629373, 0, 1, 0, 0.98629373, 0, -0.16499917, 46.199997, 0.05, -25.516914)
+[node name="ChunkB258" type="StaticBody3D" parent="." unique_id=1055762625 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.4801241, 0, 0.94265914, 0, 1.0578872, 0, -0.94265914, 0, -0.4801241, -11.903857, 0, 60.57829)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
 
-[node name="CarRed335" type="StaticBody3D" parent="." unique_id=409135488 groups=["concrete"] instance=ExtResource("29_rq85o")]
-transform = Transform3D(-0.066876575, 0, 0.99776125, 0, 1, 0, -0.99776125, 0, -0.066876575, 42.199997, 0.05, 22.921003)
+[node name="ChunkB259" type="StaticBody3D" parent="." unique_id=215205802 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.7727723, 0, 0.5679418, 0, 0.9590281, 0, -0.5679418, 0, -0.7727723, -33.431156, 0, 64.39728)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
 
-[node name="CarRed336" type="StaticBody3D" parent="." unique_id=1833395956 groups=["concrete"] instance=ExtResource("29_rq85o")]
-transform = Transform3D(0.22631353, 0, 0.9740545, 0, 1, 0, -0.9740545, 0, 0.22631353, 42.199997, 0.05, 58.21824)
+[node name="ChunkB260" type="StaticBody3D" parent="." unique_id=1849116738 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.82466936, 0, 0.3136361, 0, 0.8822965, 0, -0.3136361, 0, 0.82466936, 60.68401, 0, 28.392733)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
 
-[node name="CarBlue337" type="StaticBody3D" parent="." unique_id=1004147694 groups=["concrete"] instance=ExtResource("30_df17g")]
-transform = Transform3D(-0.45460486, 0, 0.89069325, 0, 1, 0, -0.89069325, 0, -0.45460486, -46.199997, 0.05, 32.498066)
+[node name="ChunkB261" type="StaticBody3D" parent="." unique_id=1569051001 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.3668271, 0, -0.91409177, 0, 0.9849497, 0, 0.91409177, 0, -0.3668271, -63.70608, 0, -23.970993)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
 
-[node name="CarBlue338" type="StaticBody3D" parent="." unique_id=1564658391 groups=["concrete"] instance=ExtResource("30_df17g")]
-transform = Transform3D(0.45080385, 0, -0.89262307, 0, 1, 0, 0.89262307, 0, 0.45080385, 2, 0.05, -32.939526)
+[node name="ChunkB262" type="StaticBody3D" parent="." unique_id=696271001 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(1.0002891, 0, -0.32010695, 0, 1.0502603, 0, 0.32010695, 0, 1.0002891, -11.493675, 0, -75.91822)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
 
-[node name="CarBlue339" type="StaticBody3D" parent="." unique_id=1798300937 groups=["concrete"] instance=ExtResource("30_df17g")]
-transform = Transform3D(0.036259342, 0, -0.99934244, 0, 1, 0, 0.99934244, 0, 0.036259342, 2, 0.05, 30.925255)
+[node name="ChunkB263" type="StaticBody3D" parent="." unique_id=534546017 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.5073038, 0, -0.7990927, 0, 0.94652325, 0, 0.7990927, 0, -0.5073038, -72.78769, 0, 19.36879)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB264" type="StaticBody3D" parent="." unique_id=285273962 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.95200247, 0, 0.21526738, 0, 0.97603726, 0, -0.21526738, 0, -0.95200247, -60.85561, 0, 64.72879)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB265" type="StaticBody3D" parent="." unique_id=1152640348 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.4364175, 0, -1.0316179, 0, 1.120132, 0, 1.0316179, 0, 0.4364175, -58.300003, 0, -58.300003)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB266" type="StaticBody3D" parent="." unique_id=1848944563 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.3579993, 0, 0.5065042, 0, 0.6202499, 0, -0.5065042, 0, 0.3579993, -49.560707, 0.05, 35.12927)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB267" type="StaticBody3D" parent="." unique_id=459390984 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.8921592, 0, -0.4225534, 0, 0.98716736, 0, 0.4225534, 0, -0.8921592, -41.34754, 0.05, 18.53302)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB268" type="StaticBody3D" parent="." unique_id=1999999711 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.70078933, 0, 0.23154683, 0, 0.73805124, 0, -0.23154683, 0, 0.70078933, -60.747463, 0.05, -3.192802)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB269" type="StaticBody3D" parent="." unique_id=827765598 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.8678834, 0, 0.20236109, 0, 0.89116305, 0, -0.20236109, 0, -0.8678834, -76.833786, 0.05, -4.6223626)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB270" type="StaticBody3D" parent="." unique_id=1784523136 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.96242225, 0, 0.18111576, 0, 0.9793159, 0, -0.18111576, 0, -0.96242225, -41.47435, 0.05, 57.199593)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB271" type="StaticBody3D" parent="." unique_id=716219701 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.63696915, 0, -0.55116236, 0, 0.84232396, 0, 0.55116236, 0, 0.63696915, -55.92759, 0.05, 48.118126)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB272" type="StaticBody3D" parent="." unique_id=30072249 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.4606815, 0, 0.3399837, 0, 0.5725525, 0, -0.3399837, 0, 0.4606815, 29.772306, 0.05, -47.691696)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB273" type="StaticBody3D" parent="." unique_id=12704046 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.58133924, 0, -0.7656459, 0, 0.9613371, 0, 0.7656459, 0, -0.58133924, 23.738377, 0.05, -5.126985)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB274" type="StaticBody3D" parent="." unique_id=1624488190 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.44620094, 0, -0.68053013, 0, 0.8137669, 0, 0.68053013, 0, 0.44620094, 3.7674274, 0.05, 25.21529)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB275" type="StaticBody3D" parent="." unique_id=2075267504 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.8188305, 0, -0.047747187, 0, 0.8202214, 0, 0.047747187, 0, 0.8188305, -12.284184, 0.05, 92.10063)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB276" type="StaticBody3D" parent="." unique_id=1955423296 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.72466147, 0, -0.331537, 0, 0.79690087, 0, 0.331537, 0, -0.72466147, -8.596805, 0.05, 91.713135)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB277" type="StaticBody3D" parent="." unique_id=1721462021 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.7487928, 0, 0.058141455, 0, 0.7510467, 0, -0.058141455, 0, -0.7487928, 49.363937, 0.05, -63.80107)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB278" type="StaticBody3D" parent="." unique_id=721105762 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.5382283, 0, 0.5477368, 0, 0.7679227, 0, -0.5477368, 0, 0.5382283, 39.01637, 0.05, -66.1423)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB279" type="StaticBody3D" parent="." unique_id=942662003 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.71859527, 0, 0.23699817, 0, 0.75666857, 0, -0.23699817, 0, 0.71859527, 39.44382, 0.05, -96.79019)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB280" type="StaticBody3D" parent="." unique_id=2096318942 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(-0.31867713, 0, -0.50987345, 0, 0.6012704, 0, 0.50987345, 0, -0.31867713, 40.45521, 0.05, -31.922003)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB281" type="StaticBody3D" parent="." unique_id=1924923889 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.2527325, 0, -0.57186395, 0, 0.62522167, 0, 0.57186395, 0, 0.2527325, 59.56475, 0.05, -3.1157758)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB282" type="StaticBody3D" parent="." unique_id=397085449 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.15413992, 0, -0.56454974, 0, 0.5852141, 0, 0.56454974, 0, 0.15413992, 47.085846, 0.05, 10.107933)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="ChunkB283" type="StaticBody3D" parent="." unique_id=1490894742 groups=["breakable_stone", "concrete"] instance=ExtResource("22_0xa1s")]
+transform = Transform3D(0.4826513, 0, -0.5495332, 0, 0.73139524, 0, 0.5495332, 0, 0.4826513, 39.530445, 0.05, 18.255594)
+metadata/stone_color = Color(0.7882353, 0.7607843, 0.72156864, 1)
+
+[node name="Bench284" type="StaticBody3D" parent="." unique_id=821207169 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 57.300003, 0, 32.1)
+
+[node name="Bench285" type="StaticBody3D" parent="." unique_id=1013030828 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -15.1, 0, -72.3)
+
+[node name="Bench286" type="StaticBody3D" parent="." unique_id=178965562 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -59.300003, 0, -56.300003)
+
+[node name="Bench287" type="StaticBody3D" parent="." unique_id=1883452770 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.8, 0.17, -49.399998)
+
+[node name="Bench288" type="StaticBody3D" parent="." unique_id=1154420928 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -49.399998, 0.17, 62.393997)
+
+[node name="Bench289" type="StaticBody3D" parent="." unique_id=512623258 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -54.659206, 0.17, 49.399998)
+
+[node name="Bench290" type="StaticBody3D" parent="." unique_id=2098640383 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.2, 0.17, -70.28423)
+
+[node name="Bench291" type="StaticBody3D" parent="." unique_id=318745373 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 12.881335, 0.17, 5.2)
+
+[node name="Bench292" type="StaticBody3D" parent="." unique_id=428471973 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.519432, 0.17, 38.999996)
+
+[node name="Bench293" type="StaticBody3D" parent="." unique_id=263216991 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 5.2, 0.17, 57.73426)
+
+[node name="Bench294" type="StaticBody3D" parent="." unique_id=1325511757 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 69.85437, 0.17, -38.999996)
+
+[node name="Bench295" type="StaticBody3D" parent="." unique_id=1021077249 groups=["concrete"] instance=ExtResource("23_eesc0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.8, 0.17, 38.999996)
+
+[node name="WallWhite296" type="StaticBody3D" parent="." unique_id=1855108563 groups=["concrete"] instance=ExtResource("24_ul3yt")]
+transform = Transform3D(0.99987346, 0, -0.015906572, 0, 1, 0, 0.015906572, 0, 0.99987346, -60.25297, 0, -37.0019)
+
+[node name="WallWhite297" type="StaticBody3D" parent="." unique_id=165305959 groups=["concrete"] instance=ExtResource("24_ul3yt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.300003, 0, -64.700005)
+
+[node name="WallWhite298" type="StaticBody3D" parent="." unique_id=1557347280 groups=["concrete"] instance=ExtResource("24_ul3yt")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -51.9, 0, -57.300003)
+
+[node name="WreckCapsules299" type="StaticBody3D" parent="." unique_id=869888239 groups=["concrete"] instance=ExtResource("25_rq85o")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 13.392894, 0, 73.592896)
+
+[node name="LampBent300" type="StaticBody3D" parent="." unique_id=1705543503 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -34.1, 0.17, -48.699997)
+
+[node name="LampBent301" type="StaticBody3D" parent="." unique_id=148383727 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -22.099998, 0.17, -39.699997)
+
+[node name="LampBent302" type="StaticBody3D" parent="." unique_id=1348023455 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -10.099998, 0.17, -48.699997)
+
+[node name="LampBent303" type="StaticBody3D" parent="." unique_id=1098083606 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -54.3, 0.17, -48.699997)
+
+[node name="LampBent304" type="StaticBody3D" parent="." unique_id=2134704144 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -22.099998, 0.17, -4.5)
+
+[node name="LampBent305" type="StaticBody3D" parent="." unique_id=868406437 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10.099998, 0.17, 4.5)
+
+[node name="LampBent306" type="StaticBody3D" parent="." unique_id=1540667518 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -39.699997, 0.17, 10.1)
+
+[node name="LampBent307" type="StaticBody3D" parent="." unique_id=1798735957 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.699997, 0.17, 22.1)
+
+[node name="LampBent308" type="StaticBody3D" parent="." unique_id=280742397 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -39.699997, 0.17, 34.1)
+
+[node name="LampBent309" type="StaticBody3D" parent="." unique_id=351483842 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -70.3, 0.17, 4.5)
+
+[node name="LampBent310" type="StaticBody3D" parent="." unique_id=1407256034 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.699997, 0.17, 54.3)
+
+[node name="LampBent311" type="StaticBody3D" parent="." unique_id=859728003 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 22.1, 0.17, -92.9)
+
+[node name="LampBent312" type="StaticBody3D" parent="." unique_id=620872307 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 34.1, 0.17, -83.9)
+
+[node name="LampBent313" type="StaticBody3D" parent="." unique_id=83789918 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.17, -78.3)
+
+[node name="LampBent314" type="StaticBody3D" parent="." unique_id=1902045396 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.17, -66.3)
+
+[node name="LampBent315" type="StaticBody3D" parent="." unique_id=315025259 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.17, -54.300003)
+
+[node name="LampBent316" type="StaticBody3D" parent="." unique_id=712740574 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10.1, 0.17, -48.699997)
+
+[node name="LampBent317" type="StaticBody3D" parent="." unique_id=6561315 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 22.1, 0.17, -39.699997)
+
+[node name="LampBent318" type="StaticBody3D" parent="." unique_id=29130398 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 34.1, 0.17, -48.699997)
+
+[node name="LampBent319" type="StaticBody3D" parent="." unique_id=749965941 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.17, -34.1)
+
+[node name="LampBent320" type="StaticBody3D" parent="." unique_id=1859374057 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.17, -22.099998)
+
+[node name="LampBent321" type="StaticBody3D" parent="." unique_id=716415563 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.17, -10.099998)
+
+[node name="LampBent322" type="StaticBody3D" parent="." unique_id=1025806693 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 22.1, 0.17, -4.5)
+
+[node name="LampBent323" type="StaticBody3D" parent="." unique_id=1266570775 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.17, 10.1)
+
+[node name="LampBent324" type="StaticBody3D" parent="." unique_id=1676031515 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.17, 22.1)
+
+[node name="LampBent325" type="StaticBody3D" parent="." unique_id=1307889230 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.1, 0.17, 48.699997)
+
+[node name="LampBent326" type="StaticBody3D" parent="." unique_id=2067537715 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.17, 54.3)
+
+[node name="LampBent327" type="StaticBody3D" parent="." unique_id=55110510 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.17, 66.3)
+
+[node name="LampBent328" type="StaticBody3D" parent="." unique_id=368754386 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.17, 78.3)
+
+[node name="LampBent329" type="StaticBody3D" parent="." unique_id=1567543898 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -18.1, 0.17, 92.9)
+
+[node name="LampBent330" type="StaticBody3D" parent="." unique_id=569317916 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.699997, 0.17, -78.3)
+
+[node name="LampBent331" type="StaticBody3D" parent="." unique_id=1972501338 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.699997, 0.17, -66.3)
+
+[node name="LampBent332" type="StaticBody3D" parent="." unique_id=1614815427 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.699997, 0.17, -54.300003)
+
+[node name="LampBent333" type="StaticBody3D" parent="." unique_id=469057345 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 54.3, 0.17, -39.699997)
+
+[node name="LampBent334" type="StaticBody3D" parent="." unique_id=1232555624 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 66.3, 0.17, -48.699997)
+
+[node name="LampBent335" type="StaticBody3D" parent="." unique_id=422672885 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.699997, 0.17, -34.1)
+
+[node name="LampBent336" type="StaticBody3D" parent="." unique_id=1011073390 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.699997, 0.17, -10.099998)
+
+[node name="LampBent337" type="StaticBody3D" parent="." unique_id=216101450 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 55.8, 0.17, -4.5)
+
+[node name="LampBent338" type="StaticBody3D" parent="." unique_id=410350364 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.699997, 0.17, 22.1)
+
+[node name="LampBent339" type="StaticBody3D" parent="." unique_id=794222155 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.699997, 0.17, 34.1)
+
+[node name="LampBent340" type="StaticBody3D" parent="." unique_id=796103740 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.699997, 0.17, 54.3)
+
+[node name="LampBent341" type="StaticBody3D" parent="." unique_id=636148 groups=["concrete"] instance=ExtResource("26_df17g")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.699997, 0.17, 66.3)
+
+[node name="Kiosk342" type="StaticBody3D" parent="." unique_id=1141133440 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -34.822556, 0.17, -38.799995)
+
+[node name="Kiosk343" type="StaticBody3D" parent="." unique_id=707163022 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -54.922623, 0.17, -38.799995)
+
+[node name="Kiosk344" type="StaticBody3D" parent="." unique_id=1667444568 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -38.799995, 0.17, -52.8)
+
+[node name="Kiosk345" type="StaticBody3D" parent="." unique_id=1994263966 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -32.353867, 0.17, 5.4)
+
+[node name="Kiosk346" type="StaticBody3D" parent="." unique_id=327871757 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 5.4, 0.17, -8.3424835)
+
+[node name="Kiosk347" type="StaticBody3D" parent="." unique_id=1016793873 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.421043, 0.17, -5.4)
+
+[node name="Kiosk348" type="StaticBody3D" parent="." unique_id=553469166 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 5.4, 0.17, 17.62489)
+
+[node name="Kiosk349" type="StaticBody3D" parent="." unique_id=587317320 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -5.4, 0.17, 97)
+
+[node name="Kiosk350" type="StaticBody3D" parent="." unique_id=1476115504 groups=["concrete"] instance=ExtResource("27_7xtgc")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 38.799995, 0.17, -10.6506405)
+
+[node name="Barrier351" type="StaticBody3D" parent="." unique_id=609528523 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.98526, 0, 0.1710635, 0, 1, 0, -0.1710635, 0, 0.98526, -23.321457, 0.05, -47.299995)
+
+[node name="Barrier352" type="StaticBody3D" parent="." unique_id=756141868 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(-0.2640824, 0, -0.9645001, 0, 1, 0, 0.9645001, 0, -0.2640824, -41.1, 0.05, 12.594091)
+
+[node name="Barrier353" type="StaticBody3D" parent="." unique_id=1807899072 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.16767137, 0, 0.98584294, 0, 1, 0, -0.98584294, 0, 0.16767137, -47.299995, 0.05, 13.367418)
+
+[node name="Barrier354" type="StaticBody3D" parent="." unique_id=1895883582 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(-0.18213655, 0, 0.98327327, 0, 1, 0, -0.98327327, 0, -0.18213655, -47.299995, 0.05, 68.8)
+
+[node name="Barrier355" type="StaticBody3D" parent="." unique_id=212415980 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(-0.98426616, 0, 0.17669229, 0, 1, 0, -0.17669229, 0, -0.98426616, -16.6, 0.05, -85.3)
+
+[node name="Barrier356" type="StaticBody3D" parent="." unique_id=997275970 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.10344618, 0, 0.99463505, 0, 1, 0, -0.99463505, 0, 0.10344618, -3.1, 0.05, -97)
+
+[node name="Barrier357" type="StaticBody3D" parent="." unique_id=1957946418 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(-0.9586999, 0, 0.28441966, 0, 1, 0, -0.28441966, 0, -0.9586999, 8.835365, 0.05, 47.299995)
+
+[node name="Barrier358" type="StaticBody3D" parent="." unique_id=2067924110 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.99171203, 0, 0.12848051, 0, 1, 0, -0.12848051, 0, 0.99171203, 11.255446, 0.05, 85.3)
+
+[node name="Barrier359" type="StaticBody3D" parent="." unique_id=495329477 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.9883112, 0, -0.15245001, 0, 1, 0, 0.15245001, 0, 0.9883112, 24.6, 0.05, 85.3)
+
+[node name="Barrier360" type="StaticBody3D" parent="." unique_id=931903085 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.99584156, 0, 0.09110182, 0, 1, 0, -0.09110182, 0, 0.99584156, -9.909379, 0.05, 85.3)
+
+[node name="Barrier361" type="StaticBody3D" parent="." unique_id=1256839436 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(-0.28625652, 0, 0.958153, 0, 1, 0, -0.958153, 0, -0.28625652, 41.1, 0.05, -97)
+
+[node name="Barrier362" type="StaticBody3D" parent="." unique_id=59306336 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(0.9566232, 0, 0.2913282, 0, 1, 0, -0.2913282, 0, 0.9566232, 76.8, 0.05, -47.299995)
+
+[node name="Barrier363" type="StaticBody3D" parent="." unique_id=1814979630 groups=["concrete"] instance=ExtResource("28_4ub8q")]
+transform = Transform3D(-0.06957483, 0, -0.9975767, 0, 1, 0, 0.9975767, 0, -0.06957483, 47.299995, 0.05, -18.659)
+
+[node name="Cone364" type="StaticBody3D" parent="." unique_id=502188273 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -20.221457, 0.05, -47.1)
+
+[node name="Cone365" type="StaticBody3D" parent="." unique_id=1689332072 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -26.221457, 0.05, -46.6)
+
+[node name="Cone366" type="StaticBody3D" parent="." unique_id=1301537792 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -41.299995, 0.05, 15.694091)
+
+[node name="Cone367" type="StaticBody3D" parent="." unique_id=682110103 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.1, 0.05, 16.467419)
+
+[node name="Cone368" type="StaticBody3D" parent="." unique_id=1449869735 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.6, 0.05, 10.467418)
+
+[node name="Cone369" type="StaticBody3D" parent="." unique_id=1112413542 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.6, 0.05, 70.4)
+
+[node name="Cone370" type="StaticBody3D" parent="." unique_id=251446665 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, 0.05, -86)
+
+[node name="Cone371" type="StaticBody3D" parent="." unique_id=1964003745 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14.935366, 0.05, 47.1)
+
+[node name="Cone372" type="StaticBody3D" parent="." unique_id=205741726 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14.355447, 0.05, 85.5)
+
+[node name="Cone373" type="StaticBody3D" parent="." unique_id=454322110 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 8.355447, 0.05, 86)
+
+[node name="Cone374" type="StaticBody3D" parent="." unique_id=109757218 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 23.2, 0.05, 86)
+
+[node name="Cone375" type="StaticBody3D" parent="." unique_id=1875947826 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -6.809379, 0.05, 85.5)
+
+[node name="Cone376" type="StaticBody3D" parent="." unique_id=1539548204 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -12.809379, 0.05, 86)
+
+[node name="Cone377" type="StaticBody3D" parent="." unique_id=156328601 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 47.1, 0.05, -15.559)
+
+[node name="Cone378" type="StaticBody3D" parent="." unique_id=2028290238 groups=["concrete"] instance=ExtResource("29_evn2u")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 46.6, 0.05, -20.059)
+
+[node name="Lamp379" type="StaticBody3D" parent="." unique_id=255297228 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -34.1, 0.17, 4.5)
+
+[node name="Lamp380" type="StaticBody3D" parent="." unique_id=1557310664 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -58.300003, 0.17, -4.5)
+
+[node name="Lamp381" type="StaticBody3D" parent="." unique_id=1277721133 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.1, 0.17, -83.9)
+
+[node name="Lamp382" type="StaticBody3D" parent="." unique_id=989685306 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -10.1, 0.17, -92.9)
+
+[node name="Lamp383" type="StaticBody3D" parent="." unique_id=746512391 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 10.1, 0.17, 4.5)
+
+[node name="Lamp384" type="StaticBody3D" parent="." unique_id=1891355385 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 34.1, 0.17, 4.5)
+
+[node name="Lamp385" type="StaticBody3D" parent="." unique_id=1122553101 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4.5, 0.17, 34.1)
+
+[node name="Lamp386" type="StaticBody3D" parent="." unique_id=926635189 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 10.1, 0.17, 83.9)
+
+[node name="Lamp387" type="StaticBody3D" parent="." unique_id=953132388 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.699997, 0.17, -22.099998)
+
+[node name="Lamp388" type="StaticBody3D" parent="." unique_id=1333726225 groups=["concrete"] instance=ExtResource("30_0b1ft")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 48.699997, 0.17, 10.1)
+
+[node name="CarBlue389" type="StaticBody3D" parent="." unique_id=1004147694 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(0.99016976, 0, 0.1398709, 0, 1, 0, -0.1398709, 0, 0.99016976, -12.270624, 0.05, -3.3811364)
+
+[node name="CarBlue390" type="StaticBody3D" parent="." unique_id=172535835 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(-0.9780056, 0, -0.2085787, 0, 1, 0, 0.2085787, 0, -0.9780056, -61.76461, 0.05, 3.392707)
+
+[node name="CarBlue391" type="StaticBody3D" parent="." unique_id=492396785 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(0.99539715, 0, -0.095835775, 0, 1, 0, 0.095835775, 0, 0.99539715, 15.438538, 0.05, -92.09488)
+
+[node name="CarBlue392" type="StaticBody3D" parent="." unique_id=1183286833 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(0.99040776, 0, -0.13817555, 0, 1, 0, 0.13817555, 0, 0.99040776, 9.188099, 0.05, -92.06737)
+
+[node name="CarBlue393" type="StaticBody3D" parent="." unique_id=728022619 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(-0.31956947, 0, 0.9475629, 0, 1, 0, -0.9475629, 0, -0.31956947, -3.509938, 0.05, -35.47885)
+
+[node name="CarBlue394" type="StaticBody3D" parent="." unique_id=1532711480 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(0.13818301, 0, -0.9904067, 0, 1, 0, 0.9904067, 0, 0.13818301, 3.629425, 0.05, 77.17235)
+
+[node name="CarBlue395" type="StaticBody3D" parent="." unique_id=1712282631 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(-0.99476814, 0, 0.10215826, 0, 1, 0, -0.10215826, 0, -0.99476814, -24.6, 0.05, 91.76353)
+
+[node name="CarBlue396" type="StaticBody3D" parent="." unique_id=1197234222 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(-0.15140824, 0, -0.9884713, 0, 1, 0, 0.9884713, 0, -0.15140824, 47.20794, 0.05, 14.044369)
+
+[node name="CarBlue397" type="StaticBody3D" parent="." unique_id=438113578 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(0.11689059, 0, -0.9931448, 0, 1, 0, 0.9931448, 0, 0.11689059, 47.61676, 0.05, 21.458212)
+
+[node name="CarBlue398" type="StaticBody3D" parent="." unique_id=1964943831 groups=["concrete"] instance=ExtResource("31_1w47u")]
+transform = Transform3D(-0.31095153, 0, -0.95042574, 0, 1, 0, 0.95042574, 0, -0.31095153, 47.841324, 0.05, 62.319435)
+
+[node name="RelayPylon399" type="StaticBody3D" parent="." unique_id=1294235602 groups=["concrete"] instance=ExtResource("32_jf0x1")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -70.14114, 0.17, -5.4)
+
+[node name="RelayPylon400" type="StaticBody3D" parent="." unique_id=1617811793 groups=["concrete"] instance=ExtResource("32_jf0x1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0.17, -67.25297)
+
+[node name="CarRed401" type="StaticBody3D" parent="." unique_id=249930673 groups=["concrete"] instance=ExtResource("33_5l2wb")]
+transform = Transform3D(-0.98063827, 0, 0.19582802, 0, 1, 0, -0.19582802, 0, -0.98063827, -76.8, 0.05, 3.559013)
+
+[node name="CarRed402" type="StaticBody3D" parent="." unique_id=87577636 groups=["concrete"] instance=ExtResource("33_5l2wb")]
+transform = Transform3D(-0.9885206, 0, -0.15108594, 0, 1, 0, 0.15108594, 0, -0.9885206, 17.478544, 0.05, -40.70184)
+
+[node name="CarRed403" type="StaticBody3D" parent="." unique_id=815536078 groups=["concrete"] instance=ExtResource("33_5l2wb")]
+transform = Transform3D(-0.07588064, 0, 0.9971169, 0, 1, 0, -0.9971169, 0, -0.07588064, 40.73253, 0.05, -74.80772)
+
+[node name="CarRed404" type="StaticBody3D" parent="." unique_id=747114002 groups=["concrete"] instance=ExtResource("33_5l2wb")]
+transform = Transform3D(0.25201434, 0, -0.9677235, 0, 1, 0, 0.9677235, 0, 0.25201434, 47.41556, 0.05, -57.65071)
+
+[node name="CarRed405" type="StaticBody3D" parent="." unique_id=973898702 groups=["concrete"] instance=ExtResource("33_5l2wb")]
+transform = Transform3D(-0.059266668, 0, 0.9982422, 0, 1, 0, -0.9982422, 0, -0.059266668, 40.62382, 0.05, 60.255714)
+
+[node name="RoadSign406" type="StaticBody3D" parent="." unique_id=2093531327 groups=["concrete"] instance=ExtResource("34_3khal")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 24.463026, 0.17, -39.399998)
+
+[node name="RoadSign407" type="StaticBody3D" parent="." unique_id=867554101 groups=["concrete"] instance=ExtResource("34_3khal")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 59.40097, 0.17, -39.399998)

@@ -40,3 +40,5 @@ ultimate_shots = 30
 ultimate_interval = 0.05
 ultimate_damage_multiplier = 1.5
 aim_move_scale = 0.6
+draw_sound = &"gun_draw"
+ultimate_sound = &"ultimate_gun"

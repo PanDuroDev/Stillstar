@@ -19,7 +19,8 @@ shape = 3
 reach = 40.0
 from_range = 6.0
 to_range = 24.0
-strike_sound = &"rifle_shot"
+strike_sound = &"quill_shot"
+blast_sound = &"quill_hit"
 width = 0.15
 is_contact = false
 
@@ -38,7 +39,8 @@ shape = 3
 reach = 26.0
 from_range = 5.0
 to_range = 16.0
-strike_sound = &"rifle_shot"
+strike_sound = &"quill_shot"
+blast_sound = &"quill_hit"
 width = 0.15
 is_contact = false
 
@@ -56,3 +58,4 @@ reload_clip = &"Rifle_Reload"
 reach = 0.73
 muzzle = Vector3(0, 0.678, 0.095)
 attacks = Array[ExtResource("2_attack")]([SubResource("Quill"), SubResource("Flock")])
+ready_sound = &"quill_ready"

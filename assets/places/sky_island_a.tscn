@@ -4,11 +4,11 @@
 [ext_resource type="ArrayMesh" path="res://assets/places/sky_island_a_mesh.res" id="2_g3e5p"]
 [ext_resource type="Shape3D" path="res://assets/places/sky_island_a_shape.res" id="3_f8a6b"]
 
-[node name="SkyIslandA" type="StaticBody3D" unique_id=1094009247 groups=["concrete"]]
+[node name="SkyIslandA" type="StaticBody3D" unique_id=1903980395 groups=["concrete"]]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1557511414]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1889862897]
 material_override = ExtResource("1_bh4uy")
 mesh = ExtResource("2_g3e5p")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1409722320]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=99565838]
 shape = ExtResource("3_f8a6b")

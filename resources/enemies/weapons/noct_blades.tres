@@ -19,7 +19,7 @@ shape = 0
 reach = 1.0
 from_range = 0.0
 to_range = 1.6
-strike_sound = &"hit_light"
+strike_sound = &"hush_hit"
 angle = 170.0
 travel = 1.0
 
@@ -38,7 +38,7 @@ shape = 0
 reach = 1.15
 from_range = 0.0
 to_range = 1.8
-strike_sound = &"hit_heavy"
+strike_sound = &"hush_hit"
 angle = 140.0
 travel = 1.25
 
@@ -57,9 +57,30 @@ shape = 1
 reach = 1.2
 from_range = 1.5
 to_range = 3.6
-strike_sound = &"hit_heavy"
+strike_sound = &"hush_hit"
 width = 1.4
 travel = 2.65
+
+[sub_resource type="Resource" id="Hush"]
+script = ExtResource("2_attack")
+id = &"hush"
+clip = &"arms/Twin_Combo"
+start_frame = 64.0
+hold_frame = 82.0
+end_frame = 140.0
+cuts = PackedVector2Array(94, 99)
+warning = 0.75
+parry_time = 0.0
+damage_scale = 1.1
+shape = 0
+reach = 1.15
+from_range = 0.0
+to_range = 1.8
+strike_sound = &"hush_hit"
+blast_sound = &"hush_burst"
+linger_sound = &"poison"
+angle = 140.0
+travel = 1.25
 
 [resource]
 script = ExtResource("1_weapon")
@@ -74,5 +95,6 @@ run_clip = &"arms/Twin_Run"
 reach = 0.58
 edge_from = Vector3(0, 0.15, 0.04)
 edge_to = Vector3(0, 0.5, 0.11)
-attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Turn"), SubResource("Pounce")])
-swing_sound = &"swing_light"
+attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Turn"), SubResource("Pounce"), SubResource("Hush")])
+ready_sound = &"hush_ready"
+swing_sound = &"hush_swing"

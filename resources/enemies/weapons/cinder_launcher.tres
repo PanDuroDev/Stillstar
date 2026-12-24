@@ -19,7 +19,9 @@ shape = 2
 reach = 2.4
 from_range = 5.0
 to_range = 16.0
-strike_sound = &"sniper_shot"
+strike_sound = &"kiln_shot"
+blast_sound = &"kiln_blast"
+linger_sound = &"fire"
 is_contact = false
 
 [sub_resource type="Resource" id="Breath"]
@@ -37,7 +39,7 @@ shape = 0
 reach = 5.0
 from_range = 0.0
 to_range = 4.5
-strike_sound = &"rifle_shot"
+strike_sound = &"kiln_breath"
 angle = 40.0
 is_contact = false
 
@@ -55,3 +57,4 @@ reload_clip = &"Rifle_Reload"
 reach = 0.66
 muzzle = Vector3(0, 0.545, 0.094)
 attacks = Array[ExtResource("2_attack")]([SubResource("Charge"), SubResource("Breath")])
+ready_sound = &"kiln_ready"
