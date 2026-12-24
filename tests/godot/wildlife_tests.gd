@@ -10,6 +10,8 @@ const STREET := Vector3(90, 0, 1042)
 const LAKE := Vector3(254, 7, 369)
 const SEA := Vector3(722, -6, 1543)
 const WOOD := Vector3(360, 0, 162)
+const WOOD_REACH := 40.0
+const WOOD_SPOTS := 40
 const BEACH := Vector3(-91, 0, 1603)
 const RIVER := Vector3(994, 20, -74)
 
@@ -56,6 +58,8 @@ func _run() -> void:
 	await _test_population()
 	await _test_gulls_have_a_place()
 	await _test_combat_scares()
+	await _go_to(MEADOW)
+	_test_pets_turn_round()
 	print("Wildlife tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
 
@@ -247,14 +251,28 @@ func _crowns_near(place: Vector3, reach: float) -> Array:
 ## trunks, or rocks.
 func _test_flight_round_trees() -> void:
 	for species: StringName in [&"sparrow", &"dove", &"bluebird"]:
-		var home := _on_ground(WOOD)
-		var trees := _crowns_near(home, 75.0)
-		var flock := BirdFlock.new()
-		_wildlife.add_child(flock)
-		if not flock.start(species, home, _wildlife):
-			_expect(false, "%s find room between the trees" % species)
-			flock.free()
+		# As in play, a flock that finds no room under the crowns tries another spot. Enough of
+		# the wood must have room, so a wood that is too dense still fails.
+		var flock: BirdFlock = null
+		var home := Vector3.INF
+		var with_room := 0
+		for _spot in range(WOOD_SPOTS):
+			var spot := _on_ground(WOOD + Vector3(_wildlife.random.randf_range(-WOOD_REACH, WOOD_REACH), 0.0, _wildlife.random.randf_range(-WOOD_REACH, WOOD_REACH)))
+			var tried := BirdFlock.new()
+			_wildlife.add_child(tried)
+			if not spot.is_finite() or not tried.start(species, spot, _wildlife):
+				tried.free()
+				continue
+			with_room += 1
+			if flock == null:
+				flock = tried
+				home = spot
+			else:
+				tried.free()
+		_expect(with_room * 3 >= WOOD_SPOTS, "%s find room between the trees, at %d of %d spots" % [species, with_room, WOOD_SPOTS])
+		if flock == null:
 			continue
+		var trees := _crowns_near(home, 75.0)
 		flock.set_process(false)
 		for _step in range(240):
 			flock.advance(STEP)
@@ -399,6 +417,25 @@ func _test_pets_walk() -> void:
 				_expect(farthest < 0.95, name + " keeps its paws under it, %.2f" % farthest)
 				_wildlife.pets.erase(pet)
 				pet.free()
+
+
+## Whichever way it faces at first, a running pet turns to its way and does not circle its start.
+func _test_pets_turn_round() -> void:
+	for species: StringName in Pet.KINDS:
+		for part in range(48):
+			var pet := _pet(species, Pet.COATS[species][0], MEADOW)
+			pet._yaw = TAU * part / 48.0
+			pet._go(pet.global_position + Vector3(9, 0, 0), Pet.KINDS[species]["run"], 1.0)
+			pet._wanted_speed = Pet.KINDS[species]["run"] * 1.08
+			pet.mood = Pet.Mood.WANDER
+			pet._until_thought = INF
+			var from := pet.global_position
+			for _step in range(200):
+				pet.advance(STEP)
+			var gone := pet.global_position.distance_to(from)
+			_expect(gone > 4.0, "%s turned %d degrees gets along, moved %.2f" % [species, roundi(360.0 * part / 48.0), gone])
+			_wildlife.pets.erase(pet)
+			pet.free()
 
 
 func _test_pet_moods() -> void:

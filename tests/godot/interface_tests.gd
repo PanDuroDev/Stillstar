@@ -362,6 +362,13 @@ func _test_title() -> void:
 	_menu.open_title()
 	await _frames(20)
 	_expect(_menu._page == _menu._title and paused, "the title stops the world")
+	var logo := _menu._title._word as TitleLogo
+	_expect(logo != null and logo.has_picture() and logo.size.x > 400.0, "the title shows the logo")
+	_expect(logo.accessibility_name == ProjectSettings.get_setting("application/config/name"), "the logo says the game's name")
+	var bare := TitleLogo.new(["STILL", "STAR"], 148, "res://missing.png")
+	_expect(not bare.has_picture() and bare.size.x > 200.0 and bare._halves[0].visible, "the name is written when the logo is missing")
+	bare.free()
+	_expect(OS.get_user_data_dir().ends_with("app_userdata/Stylized Open World"), "the player's files stay in their folder")
 	_tap("ui_cancel")
 	_expect(_menu._page == _menu._pages[&"quit"], "cancel on the title asks before leaving")
 	_expect(_focus().name == "Stay", "staying is chosen first")

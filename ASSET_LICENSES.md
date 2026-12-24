@@ -74,6 +74,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - The gestures of conversations in assets/animations/talk.res, from tools/character_motion/talk_clips.py. They start from the idle clip of the same libraries (CC0).
 - Every sound in assets/audio/combat/ and assets/audio/ambience/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
 - The music in assets/audio/music/, an original composition synthesized by tools/build_film_music.py. Nothing is sampled or quoted.
+- The Stillstar logo and icon in assets/branding/. Tree, star, and letters are drawn for this project; no font was the base.
 - The training machine, combat effects, and interface in scripts/combat/.
 - The effects: their shaders in resources/shaders/, and the wear map in assets/effects/, from tools/build_effect_textures.py.
 - The world heightfield, control map, water, and plant placement from tools/plan_world.py, tools/shape_land.py, tools/plant_world.py, and tools/create_first_terrain_region.gd, and the far land from tools/build_far_land.gd.

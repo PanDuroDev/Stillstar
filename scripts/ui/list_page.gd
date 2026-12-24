@@ -18,7 +18,7 @@ var _base_letters: int
 func _init(headline: PackedStringArray, letters: int, choices: Array[Array]) -> void:
 	_base_letters = letters
 	super()
-	_word = CutWord.new(headline, letters)
+	_word = _make_word(headline, letters)
 	add_child(_word)
 	for choice in choices:
 		var button := SlantButton.new(choice[0])
@@ -28,6 +28,11 @@ func _init(headline: PackedStringArray, letters: int, choices: Array[Array]) -> 
 
 func _ready() -> void:
 	link_entries()
+
+
+## The headline of the page; the title page puts the logo here.
+func _make_word(headline: PackedStringArray, letters: int) -> CutWord:
+	return CutWord.new(headline, letters)
 
 
 func edge() -> float:

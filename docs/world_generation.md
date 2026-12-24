@@ -34,6 +34,13 @@ The numbers are constants at the top of tools/plan_world.py, with their reasons.
 
 tests/godot/world_places_tests.gd checks the finished world against these rules.
 
+## Water
+
+- A lake is longer one way, with bays and a shelf of shallow water whose width changes. LandscapeBuilder.LAKE_REACH is how far its surface reaches under the banks.
+- A river is wide and shallow on the inner side of a bend, and steep and deep on the outer side. RIVER_SPREAD must be the same in tools/shape_land.py and scripts/world/landscape_builder.gd.
+- Where a river ends at the sea, a channel runs on until the water is deep.
+- Banks change between grass, pebbles, mud, and sand. Reeds stand in the shallows.
+
 ## Areas
 
 The world has 38 districts. Each gives its forest, green, desert, and snow a name and a colour of its own, so two snowfields differ. AreaTracker.land_name(point) and AreaTracker.kind_at(tree, point) answer for any point, near or far.

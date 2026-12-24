@@ -52,6 +52,8 @@ A page with steps of its own overrides `step_back()`. The map (`MapPage`) covers
 
 Focus, going back, the hints at the foot, and the entrance come with the base class.
 
+The title page shows the logo in place of a cut headline (`TitleLogo`). Without the picture it writes the name as a cut headline. [branding.md](branding.md) has the rest.
+
 ## Hints for buttons
 
 `InputGlyph.draw(canvas, place, action, height)` draws the key, mouse button, or gamepad part bound to an action. It reads the Input Map, so a changed binding needs no other change. `InputGlyph.is_gamepad` follows the device that was used last.
