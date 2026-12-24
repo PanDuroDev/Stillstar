@@ -52,6 +52,15 @@ No camp has enemies yet. To fill one:
 | sky_island | An island in the air, out of reach |
 | landmark | Anything else worth a walk |
 
+## The World Tree and the floating lands
+
+They belong together: the tree lifted people off the roads to the sky islands. Pale roots of the same wood hold each island, a young tree with the same blossom stands on it, and a piece of road that came along ends at its rim. The petals around the World Tree rise.
+
+- tools/build_place_models.py makes the wood and the land, and writes where the leaves, trees, and water belong to resources/world/world_tree.json and resources/world/sky_lands.json. scripts/world/world_tree.gd and scripts/world/sky_land.gd grow them when the world loads.
+- The front of the World Tree has a gate, and its hollow can be entered.
+- LAMP_ISLAND in tools/build_places.gd is the island above the house. It has one lamp, which looks like a low star at night: SkyLand.lamp_point() says where. No other window up there is lit, so that nothing is given away.
+- Falling water uses resources/shaders/sky_fall.gdshader and ends in the air.
+
 A new kind needs a line here, and one in MapMark.GROUPS so that the map shows it.
 
 ## The border

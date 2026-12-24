@@ -39,6 +39,8 @@ func _run() -> void:
 	_test_names()
 	_test_plants()
 	_test_current()
+	_test_sky_lands()
+	_test_world_tree()
 	await _test_house()
 	await _test_camps()
 	await _test_enemies_fit()
@@ -47,6 +49,47 @@ func _run() -> void:
 	_world.queue_free()
 	await process_frame
 	quit(0 if _failures == 0 else 1)
+
+
+## The floating lands carry their water and trees, and one of them the lamp that the story tells of.
+func _test_sky_lands() -> void:
+	var lands := _world.find_children("*", "SkyLand", true, false)
+	var lamps := lands.filter(func(land: SkyLand) -> bool: return land.lamp_point().is_finite())
+	_expect(lands.size() >= _places.of_kind(&"sky_island").size() * 3, "every sky island has lesser lands around it (%d)" % lands.size())
+	_expect(lamps.size() == 1, "one lamp is lit in the sky (%d)" % lamps.size())
+	for land: SkyLand in lands:
+		var at := land.global_position
+		var size := land.global_basis.get_scale().y
+		_expect(land.get_node_or_null(^"Fall") != null and land.get_node_or_null(^"Pond") != null, "%s has water" % land.name)
+		var foot := maxf(_height(at.x, at.z), LandscapeBuilder.SEA_LEVEL)
+		_expect(at.y - land.drop * size > foot, "%s: its water ends in the air" % land.name)
+	if lamps.size() == 1:
+		var home: Vector3 = _places.of_kind(&"house")[0]["point"]
+		var lamp: Vector3 = (lamps[0] as SkyLand).lamp_point()
+		var space := _player.get_world_3d().direct_space_state
+		var sight := PhysicsRayQueryParameters3D.create(lamp + (home - lamp).normalized() * 3.0, lamp + (home - lamp).normalized() * 90.0)
+		_expect(space.intersect_ray(sight).is_empty(), "nothing on the island hides the lamp from the house")
+		_expect(lamp.distance_to(home) < 450.0, "the lamp is near enough to be seen from the house")
+
+
+## One can walk through the gate into the hollow of the World Tree.
+func _test_world_tree() -> void:
+	var tree := _world.find_children("WorldTree", "StaticBody3D", true, false)[0] as Node3D
+	var space := _player.get_world_3d().direct_space_state
+	var body := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.6
+	capsule.height = 2.2
+	body.shape = capsule
+	var free := true
+	for step in range(30):
+		var spot := tree.global_transform * Vector3(0.0, 0.0, 33.0 - step)
+		spot.y = maxf(_height(spot.x, spot.z), tree.global_position.y + 0.2) + 1.5
+		body.transform.origin = spot
+		for hit: Dictionary in space.intersect_shape(body):
+			if hit["collider"] == tree:
+				free = false
+	_expect(free, "the way into the World Tree is free")
 
 
 func _expect(condition: bool, description: String) -> void:

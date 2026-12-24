@@ -19,6 +19,9 @@ const SHAPES := {
 const FIXED := ["tea_house", "windmill", "bell_tower", "lookout", "lighthouse", "lantern_shrine", "sea_gate"]
 ## The house's front looks to the start, and its terrace to the pond.
 const HOME_TURN := -2.21
+## The floating island above the house, whose lamp is lit every night.
+const LAMP_ISLAND := 4
+const LAMP_ISLAND_NEARER := 0.38
 ## Kinds of the plan that the map and others know by their own names.
 const OWN_KINDS := ["city", "camp", "leader", "house", "viewpoint", "island", "world_tree", "sky_island"]
 ## Read from the water itself by everyone who needs them.
@@ -183,7 +186,11 @@ func _build_place(source: Dictionary, place: Dictionary) -> void:
 			_build_home(place)
 		"world_tree":
 			_put("world_tree", _turned(turn, 1.0, point))
-			_grow(point, 58.0, 27.0, 46, 5.4, number)
+			var life := WorldTree.new()
+			life.name = "Leaves"
+			life.transform = _turned(turn, 1.0, point)
+			_group.add_child(life)
+			life.owner = _scene
 		"giant_tree":
 			_put(["giant_trunk_a", "giant_trunk_b"][number % 2], _turned(turn, rng.randf_range(0.9, 1.15), point))
 			_grow(point, 20.0, 8.5, 13, 2.4, number)
@@ -197,11 +204,12 @@ func _build_place(source: Dictionary, place: Dictionary) -> void:
 			for angle: float in [1.0, 3.1, 5.2]:
 				_put("relay_pylon_green", _turned(angle, 1.0, _ground(point.x + cos(angle) * 14.0, point.z + sin(angle) * 14.0)), "res://assets/ruins")
 		"sky_island":
-			for index in range(3):
-				var angle := rng.randf() * TAU / 3.0 + index * TAU / 3.0
-				var out := 0.0 if index == 0 else rng.randf_range(34.0, 52.0)
-				var high := maxf(point.y, Landscape.SEA_LEVEL) + 78.0 + index * 13.0 + (number % 3) * 9.0
-				_put("sky_island_" + "abc"[(number + index) % 3], _turned(angle, 1.0 if index == 0 else 0.6, Vector3(point.x + cos(angle) * out, high, point.z + sin(angle) * out)))
+			if number == LAMP_ISLAND:
+				# Nearer to the house than the plan has it, and out of the snow of its mountain.
+				var home: Dictionary = Landscape.place_named("Home")
+				var nearer := Vector2(point.x, point.z).lerp(Vector2(home["x"], home["z"]), LAMP_ISLAND_NEARER)
+				point = _ground(nearer.x, nearer.y)
+			_build_sky_island(point, number, rng)
 			place["point"] = Vector3(point.x, maxf(point.y, Landscape.SEA_LEVEL), point.z)
 		"island":
 			_put("moon_gate_" + "abc"[number % 3], _turned(turn, 0.75, point))
@@ -215,6 +223,39 @@ func _build_place(source: Dictionary, place: Dictionary) -> void:
 			elif kind == "viewpoint":
 				turn += PI
 			_put("%s_%s" % [model, "abc"[number % int(SHAPES[model])]], _turned(turn, size, point))
+
+
+## A floating island that looks towards the house, with lesser lands drifting around it.
+func _build_sky_island(point: Vector3, number: int, rng: RandomNumberGenerator) -> void:
+	var foot := maxf(point.y, Landscape.SEA_LEVEL)
+	# The one with the lamp stands higher, clear of the trees around the house.
+	var is_lit := number == LAMP_ISLAND
+	var high := foot + (138.0 if is_lit else 78.0 + (number % 3) * 9.0)
+	var size := 1.35 if is_lit else 1.0
+	var home: Dictionary = Landscape.place_named("Home")
+	var turn := atan2(float(home["x"]) - point.x, float(home["z"]) - point.z)
+	var model := "sky_island_" + ("d" if is_lit else "abc"[number % 3])
+	_put_sky_land(model, _turned(turn, size, Vector3(point.x, high, point.z)), high - foot)
+	for index in range(3):
+		# Never before the island's face, where the view from the house lies.
+		var angle := turn + PI + (index - 1) * 1.35 + rng.randf_range(-0.25, 0.25)
+		var out := rng.randf_range(50.0, 66.0) * size
+		var at := Vector3(point.x + sin(angle) * out, high + [15.0, -9.0, 24.0][index] + rng.randf_range(-3.0, 3.0), point.z + cos(angle) * out)
+		# Clear of the slope of a mountain beside it, with room for its water.
+		var under := maxf(_ground(at.x, at.z).y, Landscape.SEA_LEVEL)
+		at.y = maxf(at.y, under + 52.0)
+		_put_sky_land("sky_rock_" + "ab"[(number + index) % 2], _turned(rng.randf() * TAU, rng.randf_range(0.8, 1.15), at), at.y - under)
+
+
+func _put_sky_land(model: String, at: Transform3D, above: float) -> void:
+	_put(model, at)
+	var life := SkyLand.new()
+	life.name = model.to_pascal_case() + "Life"
+	life.transform = at
+	life.land = model
+	life.drop = clampf(above * 0.62 / at.basis.get_scale().y, 20.0, 58.0)
+	_group.add_child(life, true)
+	life.owner = _scene
 
 
 func _grow(point: Vector3, high: float, reach: float, count: int, size: float, number: int, is_pink := false) -> void:

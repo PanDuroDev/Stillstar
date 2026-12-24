@@ -33,6 +33,7 @@ const LAMPS := {
 	"lighthouse_a": [Vector3(0, 21, 0), Color(1.0, 0.85, 0.6), 40.0], "lighthouse_b": [Vector3(0, 21, 0), Color(1.0, 0.85, 0.6), 40.0],
 	"lighthouse_c": [Vector3(0, 21, 0), Color(1.0, 0.85, 0.6), 40.0], "glow_caps_a": [Vector3(0, 6, 0), Color(0.35, 0.9, 1.0), 18.0],
 	"glow_caps_b": [Vector3(0, 6, 0), Color(0.9, 0.5, 1.0), 18.0], "fort_hall": [Vector3(0, 5, 2), Color(1.0, 0.62, 0.34), 22.0],
+	"world_tree": [Vector3(0, 5, 0), Color(0.55, 0.88, 1.0), 26.0],
 }
 const WOODEN := ["home", "fence", "tent", "palisade", "crates", "barricade", "watchtower", "camp_hut", "garden_bench", "ship_wreck", "weapon_rack", "camp_table"]
 

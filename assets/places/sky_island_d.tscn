@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_vuq1i"]
+[ext_resource type="ArrayMesh" path="res://assets/places/sky_island_d_mesh.res" id="2_6wag5"]
+[ext_resource type="Shape3D" path="res://assets/places/sky_island_d_shape.res" id="3_nqwlc"]
+
+[node name="SkyIslandD" type="StaticBody3D" unique_id=841472951 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1623960177]
+material_override = ExtResource("1_vuq1i")
+mesh = ExtResource("2_6wag5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1230543423]
+shape = ExtResource("3_nqwlc")

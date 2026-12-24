@@ -1628,7 +1628,7 @@ places = Array[Dictionary]([{
 "id": "sky_island_664_272",
 "kind": &"sky_island",
 "landing": Vector3(inf, inf, inf),
-"point": Vector3(664, 54.25, 272),
+"point": Vector3(468.68, 10.84375, 229.44),
 "radius": 60.0,
 "reach": 74.0,
 "title": "Lost Floating Isles"
