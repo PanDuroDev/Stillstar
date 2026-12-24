@@ -31,7 +31,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-584, 21.007813, 1752),
 "radius": 59.49999999999999,
 "reach": 73.5,
-"title": "Silent Island"
+"title": "Still Island"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "island_536_1840",
@@ -76,7 +76,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-880, 64.34375, -1520),
 "radius": 10.0,
 "reach": 24.0,
-"title": "Silent Lookout"
+"title": "Still Lookout"
 }, {
 "facing": Vector3(-64, 143.89844, -1512),
 "id": "viewpoint_-64_-1512",
@@ -157,7 +157,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-576, 166.11719, -248),
 "radius": 10.0,
 "reach": 24.0,
-"title": "Silent Lookout 2"
+"title": "Still Lookout 2"
 }, {
 "facing": Vector3(1512, 180.57031, -224),
 "id": "viewpoint_1512_-224",
@@ -238,7 +238,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-960, 77.46875, 824),
 "radius": 10.0,
 "reach": 24.0,
-"title": "Silent Lookout 3"
+"title": "Still Lookout 3"
 }, {
 "facing": Vector3(328, 50.226563, 1032),
 "id": "viewpoint_328_1032",
@@ -316,7 +316,7 @@ places = Array[Dictionary]([{
 "size": "stronghold",
 "strength": 14,
 "suits": PackedStringArray("sovra", "sovra_guard", "vesk_squad", "trooper_squad"),
-"title": "Sovra's Stronghold"
+"title": "Sovra's Hold"
 }, {
 "facing": Vector3(-504, 41.046875, -1784),
 "gate": Vector3(0.5810017, 0, 0.8139024),
@@ -391,7 +391,7 @@ places = Array[Dictionary]([{
 "size": "camp",
 "strength": 5,
 "suits": PackedStringArray("trooper_squad", "thorn", "vesk"),
-"title": "Hollow Bough Camp"
+"title": "Hollow Bough"
 }, {
 "facing": Vector3(1312, 23.609375, 1424),
 "gate": Vector3(-0.9541538, 0, -0.29931685),
@@ -656,7 +656,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1776, -7.9453125, 1920),
 "radius": 10.0,
 "reach": 24.0,
-"title": "Gate of the Tides"
+"title": "Tide Gate"
 }, {
 "facing": Vector3(1016, 72.09375, -1000),
 "id": "obelisk_1016_-1000",
@@ -666,7 +666,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1016, 70.59375, -1000),
 "radius": 12.0,
 "reach": 26.0,
-"title": "Star Obelisk"
+"title": "Obelisk"
 }, {
 "facing": Vector3(-368, 3.015625, 1280),
 "id": "giant_sword_-368_1280",
@@ -676,7 +676,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-368, 1.515625, 1280),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Fallen Star Blade"
+"title": "Star Blade"
 }, {
 "facing": Vector3(-1456, 89.40805, -384),
 "id": "bell_tower_-1456_-384",
@@ -706,7 +706,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-512, 18.875, -632),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Relay"
+"title": "Relay"
 }, {
 "facing": Vector3(-1264, 23.476563, 1072),
 "id": "moon_gate_-1264_1072",
@@ -756,7 +756,7 @@ places = Array[Dictionary]([{
 "point": Vector3(680, 55.476563, -736),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Banner Field"
+"title": "Banners"
 }, {
 "facing": Vector3(-1400, 15.4453125, 184),
 "id": "lantern_shrine_-1400_184",
@@ -766,7 +766,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1400, 13.9453125, 184),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Lantern Shrine"
+"title": "Shrine"
 }, {
 "facing": Vector3(-832, 45.921875, -480),
 "id": "glow_caps_-832_-480",
@@ -776,7 +776,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-832, 44.421875, -480),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Glowcap Ring"
+"title": "Glowcaps"
 }, {
 "facing": Vector3(-576, 20.476563, 1096),
 "id": "pillars_-576_1096",
@@ -786,7 +786,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-576, 18.976563, 1096),
 "radius": 26.0,
 "reach": 40.0,
-"title": "Stone Pillars"
+"title": "Pillars"
 }, {
 "facing": Vector3(1408, 41.914063, 1128),
 "id": "stone_faces_1408_1128",
@@ -796,7 +796,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1408, 40.414063, 1128),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Watching Heads"
+"title": "Idols"
 }, {
 "facing": Vector3(144, 42.046875, -1504),
 "id": "blossom_tree_144_-1504",
@@ -806,7 +806,7 @@ places = Array[Dictionary]([{
 "point": Vector3(144, 40.546875, -1504),
 "radius": 24.0,
 "reach": 38.0,
-"title": "Thousand-Year Blossom"
+"title": "Blossom"
 }, {
 "facing": Vector3(-1296, 2.046875, 1752),
 "id": "lighthouse_-1296_1752",
@@ -826,7 +826,7 @@ places = Array[Dictionary]([{
 "point": Vector3(480, 14.8671875, 488),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Ring of Standing Stones"
+"title": "Stone Ring"
 }, {
 "facing": Vector3(1728, 51.1875, -864),
 "id": "giant_tree_1728_-864",
@@ -836,7 +836,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1728, 49.6875, -864),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Old Giant"
+"title": "Still Old Giant"
 }, {
 "facing": Vector3(1288, 53.828125, -1776),
 "id": "bell_tower_1288_-1776",
@@ -846,7 +846,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1288, 52.328125, -1776),
 "radius": 14.0,
 "reach": 28.0,
-"title": "Silent Bell Tower"
+"title": "Still Bell Tower"
 }, {
 "facing": Vector3(-1504, 0.6328125, 1368),
 "id": "ship_wreck_-1504_1368",
@@ -856,7 +856,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1504, -0.8671875, 1368),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Stranded Ship"
+"title": "Shipwreck"
 }, {
 "facing": Vector3(1752, 46.265625, 8),
 "id": "moon_gate_1752_8",
@@ -866,7 +866,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1752, 44.765625, 8),
 "radius": 14.0,
 "reach": 28.0,
-"title": "Silent Moon Gate"
+"title": "Still Moon Gate"
 }, {
 "facing": Vector3(816, 56.054688, -1256),
 "id": "rock_arch_816_-1256",
@@ -886,7 +886,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-272, 42.171875, -1848),
 "radius": 20.0,
 "reach": 34.0,
-"title": "Crystal Grove"
+"title": "Crystals"
 }, {
 "facing": Vector3(-1168, 44.335938, -1824),
 "id": "giant_sword_-1168_-1824",
@@ -896,7 +896,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1168, 42.835938, -1824),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Silent Fallen Star Blade"
+"title": "Still Star Blade"
 }, {
 "facing": Vector3(344, -1.1875, 1640),
 "id": "colossus_344_1640",
@@ -906,7 +906,7 @@ places = Array[Dictionary]([{
 "point": Vector3(344, -2.6875, 1640),
 "radius": 26.0,
 "reach": 40.0,
-"title": "Sleeping Colossus"
+"title": "Colossus"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sea_gate_-936_1640",
@@ -916,7 +916,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-936, -7.3359375, 1640),
 "radius": 10.0,
 "reach": 24.0,
-"title": "Silent Gate of the Tides"
+"title": "Still Tide Gate"
 }, {
 "facing": Vector3(-1736, -2.296875, -280),
 "id": "lighthouse_-1736_-280",
@@ -926,7 +926,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1736, -3.796875, -280),
 "radius": 14.0,
 "reach": 28.0,
-"title": "Silent Lighthouse"
+"title": "Still Lighthouse"
 }, {
 "facing": Vector3(1288, 81.390625, -928),
 "id": "ice_arch_1288_-928",
@@ -946,7 +946,7 @@ places = Array[Dictionary]([{
 "point": Vector3(432, 8.65625, 64),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Silent Relay"
+"title": "Still Relay"
 }, {
 "facing": Vector3(1336, 65.53125, -488),
 "id": "gate_row_1336_-488",
@@ -956,7 +956,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1336, 64.03125, -488),
 "radius": 14.0,
 "reach": 28.0,
-"title": "Silent Red Gates"
+"title": "Still Red Gates"
 }, {
 "facing": Vector3(248, 5.0390625, 672),
 "id": "tea_house_248_672",
@@ -966,7 +966,7 @@ places = Array[Dictionary]([{
 "point": Vector3(248, 3.5390625, 672),
 "radius": 14.0,
 "reach": 28.0,
-"title": "Silent Tea House"
+"title": "Still Tea House"
 }, {
 "facing": Vector3(1072, 23.789063, 104),
 "id": "sky_wreck_1072_104",
@@ -976,7 +976,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1072, 22.289063, 104),
 "radius": 28.0,
 "reach": 42.0,
-"title": "Fallen Skyship"
+"title": "Skyship"
 }, {
 "facing": Vector3(-1488, 1.1953125, -1344),
 "id": "ship_wreck_-1488_-1344",
@@ -986,7 +986,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1488, -0.3046875, -1344),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Stranded Ship"
+"title": "Still Shipwreck"
 }, {
 "facing": Vector3(-1120, 17.09375, 160),
 "id": "moon_gate_-1120_160",
@@ -1006,7 +1006,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1704, -1.859375, 288),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Silent Banner Field"
+"title": "Still Banners"
 }, {
 "facing": Vector3(160, 33.929688, -792),
 "id": "lantern_shrine_160_-792",
@@ -1016,7 +1016,7 @@ places = Array[Dictionary]([{
 "point": Vector3(160, 32.429688, -792),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Silent Lantern Shrine"
+"title": "Still Shrine"
 }, {
 "facing": Vector3(904, 1.5703125, 1296),
 "id": "windmill_904_1296",
@@ -1026,7 +1026,7 @@ places = Array[Dictionary]([{
 "point": Vector3(904, 0.0703125, 1296),
 "radius": 14.0,
 "reach": 28.0,
-"title": "Silent Windmill"
+"title": "Still Windmill"
 }, {
 "facing": Vector3(-1368, 102.21875, -144),
 "id": "obelisk_-1368_-144",
@@ -1036,7 +1036,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1368, 100.71875, -144),
 "radius": 12.0,
 "reach": 26.0,
-"title": "Silent Star Obelisk"
+"title": "Still Obelisk"
 }, {
 "facing": Vector3(-1728, -2.4765625, -560),
 "id": "giant_tree_-1728_-560",
@@ -1056,7 +1056,7 @@ places = Array[Dictionary]([{
 "point": Vector3(88, 17.203125, -128),
 "radius": 26.0,
 "reach": 40.0,
-"title": "Silent Stone Pillars"
+"title": "Still Pillars"
 }, {
 "facing": Vector3(-480, 28.78125, 8),
 "id": "stone_faces_-480_8",
@@ -1066,7 +1066,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-480, 27.28125, 8),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Watching Heads"
+"title": "Still Idols"
 }, {
 "facing": Vector3(1432, 66.15625, 456),
 "id": "rock_arch_1432_456",
@@ -1076,7 +1076,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1432, 64.65625, 456),
 "radius": 20.0,
 "reach": 34.0,
-"title": "Silent Wind Arch"
+"title": "Still Wind Arch"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sea_gate_-1216_-1248",
@@ -1086,7 +1086,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1216, -7.3046875, -1248),
 "radius": 10.0,
 "reach": 24.0,
-"title": "High Gate of the Tides"
+"title": "High Tide Gate"
 }, {
 "facing": Vector3(552, 1.4296875, 1448),
 "id": "lighthouse_552_1448",
@@ -1106,7 +1106,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1160, 81.82031, -1480),
 "radius": 20.0,
 "reach": 34.0,
-"title": "Silent Crystal Grove"
+"title": "Still Crystals"
 }, {
 "facing": Vector3(544, 48.039063, -384),
 "id": "blossom_tree_544_-384",
@@ -1116,7 +1116,7 @@ places = Array[Dictionary]([{
 "point": Vector3(544, 46.539063, -384),
 "radius": 24.0,
 "reach": 38.0,
-"title": "Silent Thousand-Year Blossom"
+"title": "Still Blossom"
 }, {
 "facing": Vector3(-248, 28.601563, 1064),
 "id": "obelisk_-248_1064",
@@ -1126,7 +1126,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-248, 27.101563, 1064),
 "radius": 12.0,
 "reach": 26.0,
-"title": "High Star Obelisk"
+"title": "High Obelisk"
 }, {
 "facing": Vector3(16, 24.359375, 624),
 "id": "colossus_16_624",
@@ -1136,7 +1136,7 @@ places = Array[Dictionary]([{
 "point": Vector3(16, 22.859375, 624),
 "radius": 26.0,
 "reach": 40.0,
-"title": "Silent Sleeping Colossus"
+"title": "Still Colossus"
 }, {
 "facing": Vector3(-336, 37.34375, -1568),
 "id": "glow_caps_-336_-1568",
@@ -1146,7 +1146,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-336, 35.84375, -1568),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Silent Glowcap Ring"
+"title": "Still Glowcaps"
 }, {
 "facing": Vector3(672, 62.125, -1616),
 "id": "ice_arch_672_-1616",
@@ -1156,7 +1156,7 @@ places = Array[Dictionary]([{
 "point": Vector3(672, 60.625, -1616),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Ice Arch"
+"title": "Still Ice Arch"
 }, {
 "facing": Vector3(-1056, 69.53906, 1248),
 "id": "stone_ring_-1056_1248",
@@ -1166,7 +1166,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1056, 68.03906, 1248),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Silent Ring of Standing Stones"
+"title": "Still Stone Ring"
 }, {
 "facing": Vector3(672, 24.007813, 720),
 "id": "bell_tower_672_720",
@@ -1196,7 +1196,7 @@ places = Array[Dictionary]([{
 "point": Vector3(560, 16.8125, 216),
 "radius": 16.0,
 "reach": 30.0,
-"title": "High Lantern Shrine"
+"title": "High Shrine"
 }, {
 "facing": Vector3(-1032, -2.5078125, -1048),
 "id": "tea_house_-1032_-1048",
@@ -1226,7 +1226,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-568, 30.976563, -768),
 "radius": 28.0,
 "reach": 42.0,
-"title": "Silent Fallen Skyship"
+"title": "Still Skyship"
 }, {
 "facing": Vector3(1520, 185.78906, 912),
 "id": "relay_1520_912",
@@ -1236,7 +1236,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1520, 184.28906, 912),
 "radius": 18.0,
 "reach": 32.0,
-"title": "High Silent Relay"
+"title": "High Relay"
 }, {
 "facing": Vector3(-688, 78.15625, -1096),
 "id": "ice_arch_-688_-1096",
@@ -1256,7 +1256,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-112, 4.8359375, 1312),
 "radius": 24.0,
 "reach": 38.0,
-"title": "High Thousand-Year Blossom"
+"title": "High Blossom"
 }, {
 "facing": Vector3(784, 66.015625, -992),
 "id": "stone_faces_784_-992",
@@ -1266,7 +1266,7 @@ places = Array[Dictionary]([{
 "point": Vector3(784, 64.515625, -992),
 "radius": 18.0,
 "reach": 32.0,
-"title": "High Watching Heads"
+"title": "High Idols"
 }, {
 "facing": Vector3(1024, 37.34375, -1256),
 "id": "glow_caps_1024_-1256",
@@ -1276,7 +1276,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1024, 35.84375, -1256),
 "radius": 16.0,
 "reach": 30.0,
-"title": "High Glowcap Ring"
+"title": "High Glowcaps"
 }, {
 "facing": Vector3(-1840, -2.375, -1752),
 "id": "koi_banners_-1840_-1752",
@@ -1286,7 +1286,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1840, -3.875, -1752),
 "radius": 16.0,
 "reach": 30.0,
-"title": "High Banner Field"
+"title": "High Banners"
 }, {
 "facing": Vector3(272, 35.929688, -1800),
 "id": "pillars_272_-1800",
@@ -1296,7 +1296,7 @@ places = Array[Dictionary]([{
 "point": Vector3(272, 34.429688, -1800),
 "radius": 26.0,
 "reach": 40.0,
-"title": "High Stone Pillars"
+"title": "High Pillars"
 }, {
 "facing": Vector3(-464, 121.92237, 872),
 "id": "bell_tower_-464_872",
@@ -1316,7 +1316,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-416, 54.273438, -352),
 "radius": 18.0,
 "reach": 32.0,
-"title": "High Ring of Standing Stones"
+"title": "High Stone Ring"
 }, {
 "facing": Vector3(1424, -2.4453125, 1648),
 "id": "ship_wreck_1424_1648",
@@ -1326,7 +1326,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1424, -3.9453125, 1648),
 "radius": 18.0,
 "reach": 32.0,
-"title": "High Stranded Ship"
+"title": "High Shipwreck"
 }, {
 "facing": Vector3(-624, 32.78125, 408),
 "id": "giant_tree_-624_408",
@@ -1366,7 +1366,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1088, 19.804688, 984),
 "radius": 26.0,
 "reach": 40.0,
-"title": "Far Stone Pillars"
+"title": "Far Pillars"
 }, {
 "facing": Vector3(-352, 131.5, -1376),
 "id": "obelisk_-352_-1376",
@@ -1376,7 +1376,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-352, 130, -1376),
 "radius": 12.0,
 "reach": 26.0,
-"title": "Far Star Obelisk"
+"title": "Far Obelisk"
 }, {
 "facing": Vector3(-528, 87.359375, 568),
 "id": "crystals_-528_568",
@@ -1386,7 +1386,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-528, 85.859375, 568),
 "radius": 20.0,
 "reach": 34.0,
-"title": "High Crystal Grove"
+"title": "High Crystals"
 }, {
 "facing": Vector3(-1232, 27.742188, 856),
 "id": "relay_-1232_856",
@@ -1396,7 +1396,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1232, 26.242188, 856),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Far Silent Relay"
+"title": "Far Relay"
 }, {
 "facing": Vector3(424, 36.640625, -744),
 "id": "moon_gate_424_-744",
@@ -1416,7 +1416,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1184, -3.8515625, 1648),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Far Banner Field"
+"title": "Far Banners"
 }, {
 "facing": Vector3(1712, 41.765625, -448),
 "id": "lantern_shrine_1712_-448",
@@ -1426,7 +1426,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1712, 40.265625, -448),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Far Lantern Shrine"
+"title": "Far Shrine"
 }, {
 "facing": Vector3(-1040, 41.523438, -1488),
 "id": "rock_arch_-1040_-1488",
@@ -1446,7 +1446,7 @@ places = Array[Dictionary]([{
 "point": Vector3(872, 37.398438, -840),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Far Ring of Standing Stones"
+"title": "Far Stone Ring"
 }, {
 "facing": Vector3(64, 5.328125, 288),
 "id": "glow_caps_64_288",
@@ -1456,7 +1456,7 @@ places = Array[Dictionary]([{
 "point": Vector3(64, 3.828125, 288),
 "radius": 16.0,
 "reach": 30.0,
-"title": "Far Glowcap Ring"
+"title": "Far Glowcaps"
 }, {
 "facing": Vector3(-136, 82.35719, -1088),
 "id": "gate_row_-136_-1088",
@@ -1476,7 +1476,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1424, 51.960938, -512),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Far Watching Heads"
+"title": "Far Idols"
 }, {
 "facing": Vector3(520, 24.109375, -168),
 "id": "rock_arch_520_-168",
@@ -1496,7 +1496,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1728, 47.101563, -1040),
 "radius": 24.0,
 "reach": 38.0,
-"title": "Far Thousand-Year Blossom"
+"title": "Far Blossom"
 }, {
 "facing": Vector3(1304, 71.453125, -112),
 "id": "crystals_1304_-112",
@@ -1506,7 +1506,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1304, 69.953125, -112),
 "radius": 20.0,
 "reach": 34.0,
-"title": "Far Crystal Grove"
+"title": "Far Crystals"
 }, {
 "facing": Vector3(-80, 10.40625, 104),
 "id": "moon_gate_-80_104",
@@ -1556,7 +1556,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1752, 56.1875, 864),
 "radius": 12.0,
 "reach": 26.0,
-"title": "Lost Star Obelisk"
+"title": "Lost Obelisk"
 }, {
 "facing": Vector3(-1280, 165.52344, -248),
 "id": "ice_arch_-1280_-248",
@@ -1576,7 +1576,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1376, 16.1875, -696),
 "radius": 26.0,
 "reach": 40.0,
-"title": "Lost Stone Pillars"
+"title": "Lost Pillars"
 }, {
 "facing": Vector3(-1600, -2.4765625, -968),
 "id": "relay_-1600_-968",
@@ -1586,7 +1586,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1600, -3.9765625, -968),
 "radius": 18.0,
 "reach": 32.0,
-"title": "Lost Silent Relay"
+"title": "Lost Relay"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_-1368_1624",
@@ -1595,7 +1595,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1368, 52.445313, 1624),
 "radius": 60.0,
 "reach": 74.0,
-"title": "Floating Isles"
+"title": "Sky Isles"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_-1656_-224",
@@ -1604,7 +1604,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1656, 0.6796875, -224),
 "radius": 60.0,
 "reach": 74.0,
-"title": "Silent Floating Isles"
+"title": "Still Sky Isles"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_1160_1648",
@@ -1613,7 +1613,7 @@ places = Array[Dictionary]([{
 "point": Vector3(1160, -4.2265625, 1648),
 "radius": 60.0,
 "reach": 74.0,
-"title": "High Floating Isles"
+"title": "High Sky Isles"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_-1488_-1328",
@@ -1622,7 +1622,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-1488, -0.5546875, -1328),
 "radius": 60.0,
 "reach": 74.0,
-"title": "Far Floating Isles"
+"title": "Far Sky Isles"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_664_272",
@@ -1631,7 +1631,7 @@ places = Array[Dictionary]([{
 "point": Vector3(468.68, 10.84375, 229.44),
 "radius": 60.0,
 "reach": 74.0,
-"title": "Lost Floating Isles"
+"title": "Lost Sky Isles"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_-440_-848",
@@ -1640,7 +1640,7 @@ places = Array[Dictionary]([{
 "point": Vector3(-440, 48.234375, -848),
 "radius": 60.0,
 "reach": 74.0,
-"title": "First Floating Isles"
+"title": "First Sky Isles"
 }, {
 "facing": Vector3(inf, inf, inf),
 "id": "sky_island_-1136_640",
@@ -1649,6 +1649,6 @@ places = Array[Dictionary]([{
 "point": Vector3(-1136, 15.0859375, 640),
 "radius": 60.0,
 "reach": 74.0,
-"title": "Last Floating Isles"
+"title": "Last Sky Isles"
 }])
 border = PackedVector2Array(-2000, -1800, -1760, -1860, -1300, -1925, -820, -1900, -300, -1945, 220, -1915, 760, -1950, 1250, -1910, 1640, -1790, 1790, -1330, 1845, -880, 1790, -420, 1850, 60, 1795, 560, 1845, 1040, 1800, 1480, 1850, 1990, 1300, 1985, 700, 1960, 0, 1950, -700, 1965, -1300, 1960, -1820, 1900, -1975, 1450, -1990, 700, -1985, -200, -1990, -1000)

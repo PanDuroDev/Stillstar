@@ -541,6 +541,18 @@ func _test_minimap() -> void:
 	_hud._rest_left = 5.0
 	await _settle(0.4)
 	_expect(small.visible and not _hud._compass.visible, "the small map takes the place of the compass")
+	var names := ["Fallen District", "Sector 07"]
+	for look: String in AreaTracker.NAMES["green"]:
+		names.append("%s Coast" % look)
+	for land: Dictionary in AreaTracker.NAMES.values():
+		names.append_array(land.values())
+	for name: String in names:
+		var letters := HudMinimap.letters_for(name.to_upper())
+		_expect(letters >= 14 and UiStyle.text_width(name.to_upper(), letters) <= HudMinimap.PLATE.size.x - HudMinimap.LEAN, "%s is readable under the small map, %d" % [name, letters])
+	var endless := "A NAME THAT NOBODY SHOULD EVER GIVE"
+	_expect(UiStyle.text_width(endless, HudMinimap.letters_for(endless)) < HudMinimap.PLATE.size.x + 34.0, "even a very long name stays on the screen")
+	for place: Dictionary in WorldPlaces.read().places:
+		_expect(str(place["title"]).length() <= 16, "%s is a short name" % place["title"])
 	small.mode = HudMinimap.Mode.TURNING
 	small._here = Vector2.ZERO
 	small._heading = PI * 0.5

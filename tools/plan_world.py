@@ -535,14 +535,14 @@ SPAWN = (131.0, 146.0)
 CITY_SIZES = {"Sector 07": (135.0, 34.0), "Fallen District": (84.0, 30.0)}
 # Kind -> title, where it belongs, level ground it needs, height in metres.
 LANDMARKS = {
-    "blossom_tree": ("Thousand-Year Blossom", "green", 24, 30), "windmill": ("Windmill", "green", 14, 17), "stone_ring": ("Ring of Standing Stones", "green", 18, 7),
-    "gate_row": ("Red Gates", "green forest snow", 14, 8), "giant_sword": ("Fallen Star Blade", "green desert snow", 16, 34),
-    "giant_tree": ("Old Giant", "forest", 18, 32), "lantern_shrine": ("Lantern Shrine", "forest snow green", 16, 9), "glow_caps": ("Glowcap Ring", "forest", 16, 8),
-    "rock_arch": ("Wind Arch", "desert", 20, 20), "pillars": ("Stone Pillars", "desert green", 26, 38), "colossus": ("Sleeping Colossus", "desert snow", 26, 17), "sky_wreck": ("Fallen Skyship", "desert snow", 28, 15),
-    "crystals": ("Crystal Grove", "snow desert", 20, 16), "relay": ("Silent Relay", "green desert forest snow", 18, 16),
-    "bell_tower": ("Bell Tower", "green forest snow", 14, 18), "moon_gate": ("Moon Gate", "forest green snow", 14, 11), "koi_banners": ("Banner Field", "green coast", 16, 10),
-    "stone_faces": ("Watching Heads", "green desert", 18, 8), "tea_house": ("Tea House", "forest green coast", 14, 6), "obelisk": ("Star Obelisk", "desert snow", 12, 20), "ice_arch": ("Ice Arch", "snow", 18, 14),
-    "lighthouse": ("Lighthouse", "coast", 14, 26), "ship_wreck": ("Stranded Ship", "coast", 18, 13), "sea_gate": ("Gate of the Tides", "sea", 10, 14),
+    "blossom_tree": ("Blossom", "green", 24, 30), "windmill": ("Windmill", "green", 14, 17), "stone_ring": ("Stone Ring", "green", 18, 7),
+    "gate_row": ("Red Gates", "green forest snow", 14, 8), "giant_sword": ("Star Blade", "green desert snow", 16, 34),
+    "giant_tree": ("Old Giant", "forest", 18, 32), "lantern_shrine": ("Shrine", "forest snow green", 16, 9), "glow_caps": ("Glowcaps", "forest", 16, 8),
+    "rock_arch": ("Wind Arch", "desert", 20, 20), "pillars": ("Pillars", "desert green", 26, 38), "colossus": ("Colossus", "desert snow", 26, 17), "sky_wreck": ("Skyship", "desert snow", 28, 15),
+    "crystals": ("Crystals", "snow desert", 20, 16), "relay": ("Relay", "green desert forest snow", 18, 16),
+    "bell_tower": ("Bell Tower", "green forest snow", 14, 18), "moon_gate": ("Moon Gate", "forest green snow", 14, 11), "koi_banners": ("Banners", "green coast", 16, 10),
+    "stone_faces": ("Idols", "green desert", 18, 8), "tea_house": ("Tea House", "forest green coast", 14, 6), "obelisk": ("Obelisk", "desert snow", 12, 20), "ice_arch": ("Ice Arch", "snow", 18, 14),
+    "lighthouse": ("Lighthouse", "coast", 14, 26), "ship_wreck": ("Shipwreck", "coast", 18, 13), "sea_gate": ("Tide Gate", "sea", 10, 14),
 }
 # The great wonders stay rare, or they are no wonders. The rest may come back up to COMMON times.
 RARE = {"giant_sword": 2, "colossus": 2, "sky_wreck": 2, "windmill": 4, "lighthouse": 3, "ship_wreck": 4, "giant_tree": 4, "rock_arch": 5, "sea_gate": 3}
@@ -655,7 +655,7 @@ class Places:
             away = np.minimum(self._from(("sky_island",)), self._from(("world_tree", "city", "leader")) + 250)
             allowed = self.walk & (self.land.border[self.cut] > 330) & (self.shore > -200) & (self.high < 55)
             at = self._pick(allowed, -np.minimum(away, 1100) - 0.2 * self.wet)
-            self.list.append(dict(kind="sky_island", title="Floating Isles", x=float(self.x[at]), z=float(self.z[at]), radius=60.0, tall=float(100 - self.high[at])))
+            self.list.append(dict(kind="sky_island", title="Sky Isles", x=float(self.x[at]), z=float(self.z[at]), radius=60.0, tall=float(100 - self.high[at])))
             self.fields["sky_island"] = np.minimum(self.fields.get("sky_island", 1e9), np.hypot(self.x - self.x[at], self.z - self.z[at]))
 
     def _camps(self):
@@ -679,7 +679,7 @@ class Places:
             else:
                 continue
             at = self._pick(fits, self._roughness(radius) - np.minimum(apart, 900) / 130 - np.minimum(self.gap, 300) / 90)
-            self._add("leader" if index == 0 else "camp", "Sovra's Stronghold" if index == 0 else "Camp", self.x[at], self.z[at], radius, 20.0 if index == 0 else 12.0, size=size, setting=setting)
+            self._add("leader" if index == 0 else "camp", "Sovra's Hold" if index == 0 else "Camp", self.x[at], self.z[at], radius, 20.0 if index == 0 else 12.0, size=size, setting=setting)
 
     def _landmarks(self):
         """Fills the emptiest spot again and again, each time with a kind that is rare and far away."""
