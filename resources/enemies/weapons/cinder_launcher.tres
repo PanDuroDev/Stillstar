@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="EnemyWeapon" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon_attack.gd" id="2_attack"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/cinder_launcher.glb" id="3_model"]
+
+[sub_resource type="Resource" id="Charge"]
+script = ExtResource("2_attack")
+id = &"charge"
+clip = &"arms/Launcher_Fire"
+start_frame = 0.0
+hold_frame = 1.0
+end_frame = 66.0
+cuts = PackedVector2Array(2, 3)
+warning = 1.3
+parry_time = 0.0
+damage_scale = 1.4
+shape = 2
+reach = 2.4
+from_range = 5.0
+to_range = 16.0
+strike_sound = &"sniper_shot"
+is_contact = false
+
+[sub_resource type="Resource" id="Breath"]
+script = ExtResource("2_attack")
+id = &"breath"
+clip = &"Rifle_Fire"
+start_frame = 0.0
+hold_frame = 28.0
+end_frame = 95.0
+cuts = PackedVector2Array(30, 60)
+warning = 0.95
+parry_time = 0.0
+damage_scale = 0.8
+shape = 0
+reach = 5.0
+from_range = 0.0
+to_range = 4.5
+strike_sound = &"rifle_shot"
+angle = 40.0
+is_contact = false
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"cinder_launcher"
+display_name = "Kiln"
+owner = &"cinder"
+role = &"ranged"
+model = ExtResource("3_model")
+hands = 1
+trail_color = Color(1, 0.45, 0.1, 1)
+idle_clip = &"Rifle_Idle"
+run_clip = &"Rifle_Run"
+reload_clip = &"Rifle_Reload"
+reach = 0.66
+muzzle = Vector3(0, 0.545, 0.094)
+attacks = Array[ExtResource("2_attack")]([SubResource("Charge"), SubResource("Breath")])

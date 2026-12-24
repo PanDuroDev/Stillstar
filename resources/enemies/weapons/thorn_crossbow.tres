@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="EnemyWeapon" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon_attack.gd" id="2_attack"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/thorn_crossbow.glb" id="3_model"]
+
+[sub_resource type="Resource" id="Quill"]
+script = ExtResource("2_attack")
+id = &"quill"
+clip = &"Rifle_Fire"
+start_frame = 0.0
+hold_frame = 28.0
+end_frame = 100.0
+cuts = PackedVector2Array(30, 31)
+warning = 1.0
+parry_time = 0.0
+damage_scale = 1.0
+shape = 3
+reach = 40.0
+from_range = 6.0
+to_range = 24.0
+strike_sound = &"rifle_shot"
+width = 0.15
+is_contact = false
+
+[sub_resource type="Resource" id="Flock"]
+script = ExtResource("2_attack")
+id = &"flock"
+clip = &"Rifle_Fire"
+start_frame = 0.0
+hold_frame = 28.0
+end_frame = 100.0
+cuts = PackedVector2Array(30, 31, 36, 37, 42, 43)
+warning = 1.2
+parry_time = 0.0
+damage_scale = 0.5
+shape = 3
+reach = 26.0
+from_range = 5.0
+to_range = 16.0
+strike_sound = &"rifle_shot"
+width = 0.15
+is_contact = false
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"thorn_crossbow"
+display_name = "Quillwing"
+owner = &"thorn"
+role = &"ranged"
+model = ExtResource("3_model")
+hands = 1
+trail_color = Color(0.95, 0.86, 0.17, 1)
+idle_clip = &"Rifle_Idle"
+run_clip = &"Rifle_Run"
+reload_clip = &"Rifle_Reload"
+reach = 0.73
+muzzle = Vector3(0, 0.678, 0.095)
+attacks = Array[ExtResource("2_attack")]([SubResource("Quill"), SubResource("Flock")])
