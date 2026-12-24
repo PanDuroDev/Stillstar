@@ -57,10 +57,13 @@ void fragment() {
 		discard;
 	}
 	float line = border(place / cell_size);
+	// A side that runs along a border would turn black all over: measure across the surface.
+	float slope = fwidth(line) * cell_size / max(length(fwidth(place)), 0.00001);
+	line /= clamp(slope, 0.12, 1.0);
 	float width = (0.05 + 0.08 * wear) * smoothstep(0.0, 0.7, strength) + 0.07 * max(crater, 0.0);
-	float soft = fwidth(line) + 0.004;
+	float soft = min(fwidth(line), 0.05) + 0.004;
 	float dark = 1.0 - smoothstep(width - soft, width + soft, line);
 	float pale = 1.0 - smoothstep(width * 1.7 - soft, width * 1.7 + soft, line);
 	ALBEDO = mix(lip.rgb, ink.rgb, dark);
-	ALPHA = max(dark, pale * 0.5) * step(0.001, width);
+	ALPHA = max(dark, pale * 0.5) * smoothstep(0.0, 0.3, strength);
 }

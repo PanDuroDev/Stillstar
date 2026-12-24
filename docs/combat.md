@@ -43,6 +43,25 @@ Decisions worth knowing:
 - **Final poses exist only in `skeleton_updated`.** Outside that signal the skeleton reports the pose without the overlay, so the magazine follows the hand from there.
 - Physics layer 1 is the world and the player; layer 3 is combat targets.
 
+## Stones and dust
+
+`StoneBreaker` finds stones at run time: the `Rock*` bodies under a region's PropsRoot, and every
+body in the group `breakable_stone`. Pebbles break at once, boulders after a few hits, and great
+outcrops only chip. A body may carry `stone_toughness` (float) and `stone_color` (Color) as
+metadata. A blow knocks off the corner it lands on, and the last one splits the stone around the
+point of impact: `MeshSolid` cuts the mesh by planes, and `BackgroundCuts` does it on other threads.
+The pieces are 54 pooled bodies in `StoneChunks`; a broken stone stays broken until the
+scene is loaded again.
+
+`TreeFeller` fells trees and cacti. It takes the struck instance out of the terrain in memory only,
+cuts the trunk at the height and slope of the last blow, and leaves the lower part as a stump.
+Trees of twice the ordinary scale only chip. Everything stands again when the scene is loaded anew.
+
+`GroundKind` names the ground: grass, soil, rock, snow, sand, or red rock from the terrain's
+texture, and concrete for any body in the group `concrete`. `DustRecipe` holds one look for each,
+and `GroundDust` shows it from a fixed pool for steps, landings, dodges, slams, and bullets. No
+dust rises under water. Each emitter keeps one mesh, because a change of mesh stalls the frame.
+
 ## Camera motion
 
 Three tools, and each means one thing. A shake says that something was struck, a push says which way, and a zoom says force (narrower) or speed (wider).
@@ -86,7 +105,7 @@ tools/build_sounds.py synthesizes every sound from noise and sine waves, then ru
 | Sounds | LUFS |
 | --- | ---: |
 | Ultimate, slam, a machine breaking | -14 |
-| Daze, heavy hit, parry, perfect dodge, breaking stone | -16 to -17 |
+| Daze, heavy hit, parry, perfect dodge, breaking stone, falling tree | -16 to -17 |
 | Light hit, hurt, pistol, warning | -19 to -20 |
 | Rifle, swings, dodge, bullet hits | -22 to -25 |
 | Drawing, reloading, menus | -26 to -32 |

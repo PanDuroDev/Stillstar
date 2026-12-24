@@ -8,6 +8,7 @@ const GROUP := &"ground_dust"
 const PUFF_EMITTERS := 16
 const BIT_EMITTERS := 6
 const CHIP_EMITTERS := 8
+const LEAF_EMITTERS := 10
 ## Particles in one burst, so a hail of bullets on one spot stays cheap.
 const MOST_PUFFS := 26
 const MOST_BITS := 40
@@ -17,6 +18,7 @@ var _recipes: Array[DustRecipe] = []
 ## each keeps its own.
 var _pools: Dictionary[Mesh, Array] = {}
 var _next: Dictionary[Mesh, int] = {}
+var _leaf_mesh: Mesh
 var _swell := Curve.new()
 var _shrink := Curve.new()
 var _fade := Gradient.new()
@@ -58,6 +60,8 @@ func _ready() -> void:
 	_chip_mesh = chip
 	_fill_pool(_puff_quad, PUFF_EMITTERS)
 	_fill_pool(_chip_mesh, CHIP_EMITTERS)
+	_leaf_mesh = _recipes[GroundKind.Kind.GRASS].bit_mesh.duplicate() as Mesh
+	_fill_pool(_leaf_mesh, LEAF_EMITTERS)
 	for recipe in _recipes:
 		_fill_pool(recipe.bit_mesh, BIT_EMITTERS)
 
@@ -146,6 +150,34 @@ func throw_chips(
 	# Solid pieces turn with their flight, which reads as tumbling.
 	chips.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)
 	_start(chips, point)
+
+
+## Leaves shaken from a crown: they burst out of a ball and flutter down.
+func throw_leaves(
+	point: Vector3, radius: float, color: Color, count: int, mesh_scale: float = 1.0
+) -> void:
+	var leaves := _take(_leaf_mesh, mini(count, MOST_BITS), 2.4)
+	leaves.emission_sphere_radius = radius
+	leaves.direction = Vector3.UP
+	leaves.spread = 180.0
+	leaves.initial_velocity_min = 0.6
+	leaves.initial_velocity_max = 3.4
+	leaves.damping_min = 1.6
+	leaves.damping_max = 2.6
+	leaves.gravity = Vector3(0.6, -2.6, 0.4)
+	leaves.scale_amount_min = 1.6 * mesh_scale
+	leaves.scale_amount_max = 3.2 * mesh_scale
+	leaves.scale_amount_curve = _shrink
+	leaves.color = color
+	leaves.color_initial_ramp = _white
+	leaves.color_ramp = null
+	leaves.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)
+	_start(leaves, point)
+
+
+## A cloud of one colour in the air, for things that are not ground.
+func puff(point: Vector3, color: Color, size: float, count: int) -> void:
+	_throw_puffs(_recipes[GroundKind.Kind.GRASS], color, point, Vector3.UP, Vector3.UP, size, count)
 
 
 func _throw_puffs(

@@ -326,6 +326,34 @@ def stone_break(r):
                (0.85, 0.05, grains(0.75, 85, 500, 5500, r, 0.014)), (0.35, 0.3, grains(0.6, 26, 900, 6000, r, 0.01)))
 
 
+# Wood gives a short, hollow knock: its overtones are those of a free bar and die at once.
+WOOD = (1, 2.57, 4.64, 6.9)
+
+
+def wood_chop(r):
+    k = r.uniform(0.88, 1.12)
+    return mix((1.5, 0, burst(1500, 9000, 0.03, r, 0.0002)), (1.0, 0.001, modes(310 * k, WOOD, 0.1, r)),
+               (0.8, 0, thump(230 * k, 95, 0.014, 0.12)), (0.45, 0.03, grains(0.2, 14, 1200, 6000, r, 0.006)))
+
+
+def tree_crack(r):
+    # Fibres give way one by one, faster and faster, and then all together.
+    when, layers = 0.0, []
+    for index in range(16):
+        layers.append((r.uniform(0.2, 0.5) + 0.03 * index, when, mix(
+            (1.0, 0, burst(1200, 8000, 0.02, r, 0.0002)), (0.7, 0, modes(r.uniform(380, 900), WOOD, 0.05, r)))))
+        when += 0.13 * 0.86 ** index * r.uniform(0.6, 1.4)
+    return mix(*layers, (1.4, when, burst(700, 8000, 0.07, r, 0.0002)), (1.1, when, modes(240, WOOD, 0.16, r)),
+               (0.8, when, thump(170, 70, 0.03, 0.25)), (0.4, when + 0.03, grains(0.4, 30, 900, 6000, r, 0.007)))
+
+
+def tree_fall(r):
+    # The crown brushes down first, and then the trunk lands.
+    return mix((0.5, 0, _gust(1500, 10000, 0.7, r)), (1.3, 0.22, thump(120, 42, 0.05, 0.45)), (0.9, 0.22, burst(250, 3500, 0.16, r)),
+               (0.5, 0.22, modes(130, WOOD, 0.22, r)), (0.7, 0.26, grains(0.8, 70, 900, 7000, r, 0.008)),
+               (0.35, 0.3, _gust(2200, 11000, 1.0, r)))
+
+
 def step_grass(r):
     return mix((0.8, 0, band(int(0.2 * RATE), 1800, 8000, r) * np.interp(span(0.2), (0, 0.02, 0.06, 0.1, 0.2), (0, 0.9, 0.25, 0.6, 0))),
                (0.7, 0, thump(120, 70, 0.02, 0.09, 0.004)), (0.4, 0, grains(0.2, 16, 2500, 8000, r, 0.004, two_steps())))
@@ -568,6 +596,8 @@ LOUDNESS = {
     "hit_heavy": (hit_heavy, 4, -17, BLOW, 0.1), "stone_break": (stone_break, 3, -17, GREAT, 0.1),
     "perfect_dodge": (perfect_dodge, 1, -17, SHINE, 0.7), "hit_light": (hit_light, 5, -19, BLOW, 0.1),
     "pistol_shot": (pistol_shot, 4, -20, SHOT, 0.1), "hurt": (hurt, 3, -19, BLOW, 0.1), "warning": (warning, 1, -20, DRY, 0.1),
+    "tree_fall": (tree_fall, 3, -17, GREAT, 0.1), "tree_crack": (tree_crack, 3, -19, BLOW, 0.1),
+    "wood_chop": (wood_chop, 5, -20, BLOW, 0.1),
     "stone_chip": (stone_chip, 4, -21, BLOW, 0.1), "rifle_shot": (rifle_shot, 6, -23, SHOT, 0.1),
     "charged": (charged, 1, -22, SHINE, 0.5), "swing_heavy": (swing_heavy, 3, -22, AIR, 0.2),
     "hit_shot": (hit_shot, 5, -25, _glue(5, 4), 0.1), "swing_light": (swing_light, 4, -25, AIR, 0.15),

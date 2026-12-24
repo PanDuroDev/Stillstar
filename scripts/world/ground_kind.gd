@@ -22,7 +22,7 @@ static func of_texture(sample: Vector3) -> Kind:
 
 ## The kind under a point, from the terrain alone.
 static func of_terrain(tree: SceneTree, point: Vector3) -> Kind:
-	var terrain := _find_terrain(tree)
+	var terrain := find_terrain(tree)
 	if terrain == null:
 		return Kind.SOIL
 	var data := terrain.get("data") as Object
@@ -55,7 +55,7 @@ static func is_under_water(tree: SceneTree, point: Vector3) -> bool:
 	return WaterSurface.highest_level_at(tree, point) > point.y + 0.02
 
 
-static func _find_terrain(tree: SceneTree) -> Node:
+static func find_terrain(tree: SceneTree) -> Node:
 	var known := _terrain.get_ref() as Node if _terrain != null else null
 	if known == null or not known.is_inside_tree():
 		known = tree.root.find_child("Terrain3D", true, false)

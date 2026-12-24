@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_ground_kinds()
 	_test_area_names()
 	_test_toughness()
+	_test_cuts()
 	_test_settings()
 	await _build_arena()
 	_test_stone_rules()
@@ -26,6 +27,7 @@ func _run() -> void:
 	await _test_low_stone()
 	await _test_outcrop_only_chips()
 	await _test_mesh_as_parent()
+	await _test_buried_rubble()
 	await _test_bullets()
 	await _test_slam_breaks_stones()
 	await _test_chunks_rest()
@@ -86,6 +88,34 @@ func _test_toughness() -> void:
 	var boulder := StoneBreaker.toughness_for(2.2)
 	_expect(boulder > 42.0 and boulder < 200.0, "a boulder takes a few blows")
 	_expect(is_inf(StoneBreaker.toughness_for(9.0)), "a great outcrop never breaks")
+
+
+func _test_cuts() -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(2, 2, 2)
+	var solid := MeshSolid.of(box)
+	var corners := solid.points.size()
+	var halves := solid.cut(Plane(Vector3.UP, 0.5))
+	_expect(is_equal_approx(halves[0].bounds.size.y, 0.5), "the upper part is as high as the cut")
+	_expect(is_equal_approx(halves[1].bounds.size.y, 1.5), "the lower part is the rest")
+	_expect(is_equal_approx(_volume(halves[0]), 2.0), "the upper part is closed")
+	_expect(is_equal_approx(_volume(halves[1]), 6.0), "the lower part is closed")
+	_expect(solid.points.size() == corners, "a cut leaves its source as it was")
+	_expect(solid.cut(Plane(Vector3.UP, 5.0))[0].is_empty(), "a plane beside the solid cuts nothing off")
+	var pieces := solid.shatter(Vector3.ONE, 9)
+	var total := 0.0
+	for piece in pieces:
+		total += _volume(piece)
+	_expect(pieces.size() == 9 and absf(total - 8.0) < 0.01, "the pieces together are the whole stone")
+
+
+## Right only for a closed solid whose sides all face outwards.
+func _volume(solid: MeshSolid) -> float:
+	var corners := solid.faces()
+	var total := 0.0
+	for at in range(0, corners.size(), 3):
+		total -= corners[at].dot(corners[at + 1].cross(corners[at + 2])) / 6.0
+	return total
 
 
 func _test_settings() -> void:
@@ -228,6 +258,24 @@ func _test_mesh_as_parent() -> void:
 	mesh.free()
 
 
+func _test_buried_rubble() -> void:
+	await _wait(300)
+	await _reset(1)
+	# The arena's floor is at 0: most of this stone lies inside it, as city rubble does.
+	var stone := _stone(Vector3(1.4, 1.4, 1.4), Vector3(0, -0.2, -1.5))
+	stone.add_to_group(GroundKind.CONCRETE_GROUP)
+	stone.set_meta(StoneBreaker.TOUGHNESS_META, 1.0)
+	await _attack(&"attack", 100)
+	_expect(not stone.visible, "half buried rubble breaks")
+	var pieces := 0
+	for chunk in StoneBreaker.of(_player)._chunks._chunks:
+		if chunk.left > 0.0:
+			pieces += 1
+			_expect(chunk.body.global_position.y > 0.0, "its pieces rest on the pavement")
+	_expect(pieces >= StoneChunks.FEWEST, "its pieces are still there to see")
+	stone.free()
+
+
 func _test_bullets() -> void:
 	for index: int in [2, 3]:
 		await _reset(index)
@@ -325,6 +373,8 @@ func _test_world() -> void:
 	_press("pause_game", false)
 	_expect(not menu.is_open() and not paused, "the pause action resumes")
 
+	await _test_trees(world, player)
+
 	var city := Node3D.new()
 	city.add_to_group(AreaTracker.CITY_GROUP)
 	city.set_meta(&"radius", 40.0)
@@ -334,3 +384,34 @@ func _test_world() -> void:
 	await _wait(90)
 	_expect((world.get_node(^"AreaTracker") as AreaTracker).area == "Old Quarter", "a city names itself")
 	_expect((world.get_node(^"AreaAir") as AreaAir)._target_ash == 1.0, "ash drifts over a city")
+
+
+func _test_trees(world: Node, player: PlayerController) -> void:
+	var feller := TreeFeller.of(player)
+	var colliders := world.find_child("TreeColliders", true, false) as TreeColliders
+	_expect(is_inf(TreeFeller.toughness_for(3.4, false)), "the great tree is never felled")
+	for height: float in [0.6, 1.5]:
+		var body: CollisionObject3D
+		var shape := -1
+		var foot := Vector3.INF
+		for cell: CollisionObject3D in colliders.get_children():
+			for index in range(cell.get_shape_owners().size()):
+				var spot := TreeFeller.foot_of(cell, index)
+				var is_new := not feller._trees.has(spot) and spot.distance_to(player.global_position) < 90.0
+				if is_new and not cell.is_shape_owner_disabled(cell.shape_find_owner(index)):
+					body = cell
+					shape = index
+					foot = spot
+		var point := foot + Vector3(0.0, height, 0.3)
+		var first := feller.strike(body, shape, point, Vector3.BACK, Vector3.RIGHT, 20.0)
+		_expect(first == TreeFeller.Result.CHIPPED, "one light blow does not fell a tree")
+		var tree: TreeFeller.Trunk = feller._trees[foot]
+		point.y = tree.foot.y + height
+		_expect(tree.node.global_position.distance_to(foot) < 0.5, "the struck tree stands where it stood")
+		var last := feller.strike(body, shape, point, Vector3.BACK, Vector3.RIGHT, 500.0)
+		_expect(last == TreeFeller.Result.FELLED, "enough damage fells it")
+		_expect(body.is_shape_owner_disabled(tree.shape_owner), "a felled trunk no longer blocks the way")
+		_expect(is_equal_approx(tree.cut, height), "the trunk is cut where it was hit")
+		_expect(tree.way.dot(Vector3.BACK) < 0.0, "it falls away from the blow")
+		await _wait(400)
+		_expect(tree.node == null and not feller.is_physics_processing(), "it breaks up and costs nothing more")

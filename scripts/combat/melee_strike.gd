@@ -9,6 +9,10 @@ signal cut_began(cut: int)
 signal slammed(point: Vector3, power: float)
 ## The blade met a breakable stone; `sweep` is the way it moved.
 signal stone_struck(stone: Node3D, point: Vector3, normal: Vector3, sweep: Vector3, damage: float)
+## `shape` tells which trunk of the body was cut.
+signal tree_struck(
+	body: CollisionObject3D, shape: int, point: Vector3, normal: Vector3, sweep: Vector3, damage: float
+)
 
 const TARGET_MASK := 4
 const WORLD_MASK := 1
@@ -51,6 +55,7 @@ var _damage_scale: float = 1.0
 var _stop_left: float = 0.0
 var _cut: int = -1
 var _already_cut: Array[Object] = []
+var _cut_trees: Array[Vector3] = []
 var _last_tip := Vector3.INF
 var _assist: float = 0.0
 var _is_in_air: bool = false
@@ -282,6 +287,7 @@ func _swing(before: float, delta: float) -> void:
 		if cut != _cut:
 			_cut = cut
 			_already_cut.clear()
+			_cut_trees.clear()
 			_last_tip = Vector3.INF
 			_close_trail()
 			if cut >= 0:
@@ -332,6 +338,9 @@ func _strike_stones(shape: Shape3D, place: Transform3D, cut: int, sweep: Vector3
 	_query.collision_mask = TARGET_MASK
 	for one in found:
 		var stone := one["collider"] as Node3D
+		if TreeFeller.is_tree(stone):
+			_strike_tree(stone as CollisionObject3D, one["shape"], place.origin, cut, sweep)
+			continue
 		if stone in _already_cut or not StoneBreaker.is_stone(stone):
 			continue
 		_already_cut.append(stone)
@@ -348,9 +357,25 @@ func _strike_stones(shape: Shape3D, place: Transform3D, cut: int, sweep: Vector3
 				point = met["position"]
 				normal = met["normal"]
 				break
-		var damage := attack.damage[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
 		_stop_left = maxf(_stop_left, STONE_STOP)
-		stone_struck.emit(stone, point, normal, sweep, damage)
+		stone_struck.emit(stone, point, normal, sweep, _damage_of(cut))
+
+
+func _strike_tree(body: CollisionObject3D, shape: int, blade: Vector3, cut: int, sweep: Vector3) -> void:
+	var foot := TreeFeller.foot_of(body, shape)
+	if foot in _cut_trees:
+		return
+	_cut_trees.append(foot)
+	var normal := _body.global_position - foot
+	normal.y = 0.0
+	normal = normal.normalized() if normal.length_squared() > 0.001 else -_direction
+	var height := clampf(blade.y - foot.y, 0.4, 1.7)
+	_stop_left = maxf(_stop_left, STONE_STOP)
+	tree_struck.emit(body, shape, foot + Vector3.UP * height + normal * 0.3, normal, sweep, _damage_of(cut))
+
+
+func _damage_of(cut: int) -> float:
+	return attack.damage[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
 
 
 func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, tip: Vector3) -> void:
