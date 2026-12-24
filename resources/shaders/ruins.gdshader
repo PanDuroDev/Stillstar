@@ -4,6 +4,8 @@ shader_type spatial;
 // UV2.x a painted shade. One material covers every building, so that they draw together.
 render_mode specular_disabled;
 
+#include "climate.gdshaderinc"
+
 uniform sampler2D detail_texture : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 shade_tint : source_color = vec3(0.6, 0.62, 0.86);
 uniform vec3 frame_color : source_color = vec3(0.2, 0.22, 0.34);
@@ -28,6 +30,8 @@ varying vec3 v_world;
 varying vec3 v_world_normal;
 varying vec3 v_paint;
 varying flat float v_phase;
+// Snow, wet, and thirst.
+varying vec3 v_state;
 
 void vertex() {
 	v_model = VERTEX;
@@ -36,6 +40,8 @@ void vertex() {
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_paint = pow(COLOR.rgb, vec3(2.2));
 	v_phase = fract(dot(MODEL_MATRIX[3].xz, vec2(0.137, 0.271)));
+	Climate here = climate_at(v_world);
+	v_state = vec3(here.snow, here.wet, max(max(here.dry, season_share.z * 0.7), season_share.w * 0.5));
 }
 
 float detail_tone(vec3 p, vec3 weight) {
@@ -134,6 +140,15 @@ void fragment() {
 			+ smoothstep(0.78, 0.79, slant) * (1.0 - smoothstep(0.83, 0.84, slant));
 		paint = mix(mix(paint, vec3(0.32, 0.26, 0.62), 0.5 * fract(wall.y * 0.29)) * 0.8, vec3(0.75, 0.95, 1.0), glint * 0.65);
 		shade = max(shade, 0.6);
+		// By night a few rooms still have power, each behind its own window.
+		if (weather_now.w > 0.01) {
+			vec2 room = floor(wall / vec2(3.4, 3.1)) + floor(v_phase * 91.0);
+			vec2 chance = cell_point(room);
+			vec3 lamp = chance.y > 0.72 ? vec3(0.25, 0.75, 1.0) : mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.72, 0.36), chance.y);
+			vec2 inside = abs(fract(wall / vec2(3.4, 3.1)) - 0.5);
+			live = lamp * step(chance.x, 0.2) * weather_now.w * (0.55 + 0.35 * glint);
+			live *= 1.0 - 0.5 * smoothstep(0.2, 0.5, max(inside.x, inside.y));
+		}
 	} else if (kind == METAL) {
 		// Scratched lacquer.
 		float bare = smoothstep(0.6, 0.66, detail + damage * 0.12);
@@ -163,16 +178,35 @@ void fragment() {
 		float moss = smoothstep(0.0, 0.05, moss_coverage + (broad - 0.5) * 1.6 + (detail - 0.5) * 0.9 - 0.28);
 		// Moss also creeps up the feet of walls.
 		float foot = upright * smoothstep(0.7, 0.0, v_model.y + (detail - 0.5) * 2.6) * 0.7;
-		paint = mix(paint, moss_color * (0.62 + 0.5 * tone + (detail - 0.5) * 0.4), max(moss * up, kind == PANEL ? foot * step(0.02, moss_coverage) : 0.0));
+		vec3 moss_now = mix(moss_color, vec3(0.50, 0.38, 0.14), v_state.z * 0.8);
+		paint = mix(paint, moss_now * (0.62 + 0.5 * tone + (detail - 0.5) * 0.4), max(moss * up, kind == PANEL ? foot * step(0.02, moss_coverage) : 0.0));
+	}
+	float up_face = smoothstep(0.55, 0.85, v_world_normal.y);
+	if (v_state.x > 0.01 && kind != GLOW) {
+		float lies = v_state.x + (broad - 0.5) * 0.9 + (detail - 0.5) * 0.35;
+		paint = mix(paint, SNOW_LIT * (0.9 + detail * 0.12), smoothstep(0.42, 0.5, lies) * up_face);
+	}
+	if (v_state.y > 0.01) {
+		// Wet streets mirror the sky, most of all in the hollows where water gathers.
+		float pool = smoothstep(0.7, 0.73, climate_blotch(v_world.xz * 0.45) + (detail - 0.5) * 0.12 + v_state.y * 0.16) * up_face;
+		pool *= smoothstep(0.2, 0.8, v_state.y);
+		paint = soaked(paint, v_state.y * mix(0.45, 0.9, up_face)) * (1.0 - 0.35 * pool);
+		float glance = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		float mirror = mix(v_state.y * 0.22, 0.95, pool) * glance * max(up_face, 0.35) + pool * 0.08;
+		if (pool > 0.01 && length(VERTEX) < 28.0) {
+			mirror += rain_rings(v_world.xz * 1.4, TIME, weather_now.x) * pool * 0.22;
+		}
+		paint *= 1.0 - mirror * 0.6;
+		live += sky_mirror.rgb * mirror;
 	}
 	if (kind == GLOW) {
 		// Signs on failing power: most hold steady, and some blink out for a moment.
 		float beat = fract(TIME * 0.23 + v_phase);
 		float flicker = beat > 0.9 ? step(0.45, fract(beat * 47.0)) : 1.0;
-		EMISSION = paint * glow_energy * mix(0.12, 1.0, flicker);
+		EMISSION = paint * glow_energy * mix(0.12, 1.0, flicker) * (1.0 + weather_now.w * 0.9);
 		paint *= 0.55;
 	}
-	if (kind == PANEL) {
+	if (kind != GLOW) {
 		EMISSION = live;
 	}
 	ALBEDO = paint;

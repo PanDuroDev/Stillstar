@@ -25,6 +25,10 @@ const GROUPS: Array[Array] = [
 		["Reload", [&"reload"]],
 	]],
 ]
+## Only builds for developers can turn the world's time and weather.
+const DEVELOPER: Array = ["DEVELOPER", [
+	["Hour, weather, season", [&"skip_time", &"next_weather", &"next_season"]],
+]]
 const ROW := 42.0
 const HEAD := 38.0
 const GAP := 56.0
@@ -70,6 +74,8 @@ func _draw() -> void:
 		if index == 2:
 			at = box.position + Vector2(wide + GAP, 0.0)
 		at.y = _draw_group(at, wide, GROUPS[index]) + 16.0
+	if OS.is_debug_build() and _tabs.index == 0:
+		_draw_group(at, wide, DEVELOPER)
 
 
 ## Returns where the group ends.

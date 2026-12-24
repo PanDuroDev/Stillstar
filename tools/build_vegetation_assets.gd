@@ -7,6 +7,7 @@ extends SceneTree
 
 const Builder = preload("res://scripts/vegetation/procedural_vegetation_builder.gd")
 const FOLIAGE_SHADER = preload("res://resources/shaders/foliage_wind.gdshader")
+const TREE_SHADER = preload("res://resources/shaders/tree_leaves.gdshader")
 const OUTPUT := "res://assets/vegetation/generated"
 const PROP_SHADER = preload("res://resources/shaders/stylized_prop.gdshader")
 const MODELS := "res://assets/models"
@@ -28,6 +29,11 @@ const TREES := {
 	"tree_conifer_a": ["fir_atlas", Color("164a44"), Color("66ab68")],
 	"tree_conifer_b": ["fir_atlas", Color("1a5247"), Color("7ab96a")],
 	"tree_palm": ["", Color("2f7a48"), Color("a5d25c")],
+}
+## season_kind of tree_leaves.gdshader; every other plant is low growth with foliage_wind.gdshader.
+const SEASON_KINDS := {
+	"tree_broadleaf_a": 1, "tree_broadleaf_b": 1, "tree_broadleaf_c": 1, "tree_conifer_a": 2,
+	"tree_conifer_b": 2, "tree_conifer_snow": 3, "celandine_01": 4, "tree_palm": 5,
 }
 const TREE_LODS := 4
 const ROCKS := ["rock_boulder", "rock_slab", "rock_spire", "rock_outcrop", "rock_pebbles"]
@@ -84,6 +90,8 @@ func _build_tree(model: String, asset_name: String, style: Array, bark: Material
 	if not String(style[0]).is_empty():
 		leaves.set_shader_parameter("use_albedo_texture", true)
 		leaves.set_shader_parameter("albedo_texture", _texture(TEXTURES.path_join(style[0] + ".png")))
+	leaves.shader = TREE_SHADER
+	leaves.set_shader_parameter("season_kind", SEASON_KINDS[asset_name])
 	_save(leaves, OUTPUT + "/%s_material.tres" % asset_name)
 	_save_scene(asset_name, _load_lods(model, [bark, leaves]))
 
@@ -125,6 +133,9 @@ func _build_detail_models() -> void:
 		# The celandine keeps its yellow flowers.
 		if model_id != "celandine_01":
 			_set_palette(material, Color("3f8a3f"), Color("a4d052"), Vector2(0.02, 0.25))
+		if SEASON_KINDS.has(model_id):
+			material.shader = TREE_SHADER
+			material.set_shader_parameter("season_kind", SEASON_KINDS[model_id])
 		_save(material, OUTPUT + "/%s_material.tres" % model_id)
 		_save_scene(model_id, [_with_materials(node.mesh.duplicate(), [material])])
 		source.free()

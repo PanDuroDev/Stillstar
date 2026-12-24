@@ -70,7 +70,7 @@ bind/20/name = &"Tail4"
 bind/20/bone = -1
 bind/20/pose = Transform3D(1, 0, 0, 0, 0.86824423, -0.4961391, 0, 0.49613926, 0.8682431, 0, -0.24869013, -0.5624977)
 
-[node name="Cat" type="Node3D" unique_id=283039582]
+[node name="Cat" type="Node3D" unique_id=343850450]
 
 [node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=439712128]
 bones/0/name = "Hips"

@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://resources/shaders/foliage_wind.gdshader" id="1_6nkg2"]
+[ext_resource type="Shader" path="res://resources/shaders/tree_leaves.gdshader" id="1_6nkg2"]
 [ext_resource type="Texture2D" path="res://assets/models/textures/fir_atlas.png" id="2_oqil4"]
 
 [resource]
@@ -23,6 +23,7 @@ shader_parameter/alpha_scissor = null
 shader_parameter/shade_tint = null
 shader_parameter/volume_normals = null
 shader_parameter/color_variation = 0.22
+shader_parameter/season_kind = 2
 shader_parameter/wind_strength = 0.16
 shader_parameter/wind_speed = null
 shader_parameter/wind_direction = null

@@ -13,6 +13,7 @@ This file records third-party content and tools used by the project.
 - **License text:** https://github.com/TokisanGames/Terrain3D/blob/v1.1.0-stable/LICENSE.txt
 - **Installation:** Downloaded locally by tools/setup_editor_addons.py.
 - **Repository status:** Platform-specific native binaries are excluded from Git. Only project-authored terrain data and resources are committed.
+- **Derived file:** `resources/shaders/terrain.gdshader` is the shader that Terrain3D generates (MIT), with the climate code of this project added.
 
 ### ProtonScatter
 

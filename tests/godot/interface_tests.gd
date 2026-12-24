@@ -478,6 +478,13 @@ func _test_quiet() -> void:
 	await _settle(12.0)
 	for part: HudPart in [_hud._vitals, _hud._skills, _hud._weapons, _hud._compass]:
 		_expect(not part.visible, "%s leaves a quiet screen" % (part.get_script() as Script).get_global_name())
+	var keys := _hud._weather_keys
+	_expect(keys != null, "the interface knows the developer's line")
+	_hud._rest_left = 5.0
+	keys.visible = true
+	_hud._process(0.5)
+	_expect(not _hud._compass.visible, "the compass makes room for the developer's line")
+	keys.visible = false
 	_combat.damageable.health = 50.0
 	await _settle(1.0)
 	_expect(_hud._vitals.visible, "health stays while it is not full")

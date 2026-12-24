@@ -33,6 +33,8 @@ var _fight_left: float = 0.0
 var _change_left: float = 0.0
 var _rest_left: float = REST_TIME
 var _last_heading: float = 0.0
+## A line for developers that needs the place of the compass while it is shown.
+var _weather_keys: WeatherKeys
 
 @onready var _combat: PlayerCombat = get_node(combat_path) as PlayerCombat
 
@@ -67,6 +69,8 @@ func parts() -> Array[HudPart]:
 
 ## A world without named areas has no tracker.
 func _watch_area() -> void:
+	for keys: WeatherKeys in get_tree().root.find_children("*", "WeatherKeys", true, false):
+		_weather_keys = keys
 	var tracker := get_tree().get_first_node_in_group(AreaTracker.GROUP) as AreaTracker
 	if tracker != null:
 		tracker.entered.connect(announce)
@@ -134,7 +138,8 @@ func _update_compass(delta: float, is_kept: bool) -> void:
 		_rest_left = REST_TIME
 	_last_heading = heading
 	_rest_left = maxf(_rest_left - delta, 0.0)
-	var is_wanted := (_rest_left > 0.0 or is_kept) and not is_fighting() and not _banner.visible
+	var is_wanted: bool = (_rest_left > 0.0 or is_kept) and not is_fighting() and not _banner.visible
+	is_wanted = is_wanted and (_weather_keys == null or not _weather_keys.visible)
 	_compass.update(delta, _as_share(is_wanted), heading, _combat.body.global_position)
 
 

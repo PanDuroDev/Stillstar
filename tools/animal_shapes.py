@@ -6,6 +6,7 @@ place on the body, baked into a texture. Forward is +Y and up is +Z, which Godot
 """
 
 import math
+from itertools import repeat
 
 import bmesh
 import bpy
@@ -471,7 +472,9 @@ def bake(obj, field, painters, size, oversample=2):
     uvs = uvs.reshape(-1, 2)[corners] * n
     spots = np.concatenate([positions(obj), field.gradient(positions(obj))], axis=1)[vertices]
     where, owner = np.zeros((n, n, 6), dtype=np.float32), np.zeros((n, n), dtype=bool)
-    for uv, spot in zip(uvs, spots):
+    # First a little past each triangle, so no gaps stay; then exactly, so that no triangle keeps
+    # pixels of its neighbour in the texture.
+    for uv, spot, reach in [*zip(uvs, spots, repeat(0.02)), *zip(uvs, spots, repeat(0.0))]:
         x0, y0 = np.maximum(np.floor(uv.min(axis=0)).astype(int) - 1, 0)
         x1, y1 = np.minimum(np.ceil(uv.max(axis=0)).astype(int) + 2, n)
         xs, ys = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
@@ -482,7 +485,7 @@ def bake(obj, field, painters, size, oversample=2):
         w1 = ((xs - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (ys - a[1])) / area
         w2 = ((b[0] - a[0]) * (ys - a[1]) - (xs - a[0]) * (b[1] - a[1])) / area
         w0 = 1 - w1 - w2
-        hit = np.minimum(np.minimum(w0, w1), w2) > -0.02
+        hit = np.minimum(np.minimum(w0, w1), w2) > -reach
         window = where[y0:y1, x0:x1]
         window[hit] = np.stack([w0[hit], w1[hit], w2[hit]], axis=1) @ spot
         owner[y0:y1, x0:x1] |= hit
