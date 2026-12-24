@@ -1,6 +1,7 @@
 class_name CombatEffects
 extends Node3D
 ## Short-lived flashes, sparks, tracers, numbers, and sounds in world space.
+## Dust belongs to GroundDust, which knows the area.
 ## Any fighter may use it through CombatEffects.of(node).
 
 enum Shape { DISC, STAR, RING, STREAK }
@@ -10,10 +11,7 @@ const GLOW := preload("res://resources/shaders/combat_glow.gdshader")
 const SOUND_FOLDER := "res://assets/audio/combat/%s.wav"
 const PILLAR := preload("res://resources/shaders/energy_pillar.gdshader")
 const SHOCK := preload("res://resources/shaders/ground_shock.gdshader")
-const DUST := preload("res://resources/shaders/dust_puff.gdshader")
 const SCREEN := preload("res://resources/shaders/screen_impact.gdshader")
-const DUST_COLOR := Color(0.93, 0.9, 0.82)
-const STONE_COLOR := Color(0.42, 0.36, 0.33)
 ## The two-tone picture of the greatest blows lasts only this long.
 const IMPACT_TIME := 0.07
 const VOICES := 12
@@ -25,7 +23,6 @@ var _sounds: Dictionary[StringName, AudioStream] = {}
 var _voices: Array[AudioStreamPlayer3D] = []
 var _next_voice: int = 0
 var _quad := QuadMesh.new()
-var _dust_material: ShaderMaterial
 var _screen: ColorRect
 var _screen_material: ShaderMaterial
 var _screen_lines: float = 0.0
@@ -56,8 +53,6 @@ func _ready() -> void:
 		voice.max_distance = 90.0
 		add_child(voice)
 		_voices.append(voice)
-	_dust_material = ShaderMaterial.new()
-	_dust_material.shader = DUST
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
@@ -92,13 +87,6 @@ func screen(lines: float, impact: float, seconds: float) -> void:
 		_impact = impact
 		_impact_left = IMPACT_TIME
 	_screen.visible = true
-
-
-func ground_below(point: Vector3, depth: float) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(point, point + Vector3.DOWN * depth, 1)
-	for body: Node in get_tree().get_nodes_in_group(&"player"):
-		query.exclude = [(body as CollisionObject3D).get_rid()]
-	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
 func ground_shock(point: Vector3, normal: Vector3, size: float, seconds: float) -> void:
@@ -149,46 +137,6 @@ func light(point: Vector3, color: Color, energy: float, reach: float, seconds: f
 	var tween := lamp.create_tween()
 	tween.tween_property(lamp, ^"light_energy", 0.0, seconds).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(lamp.queue_free)
-
-
-func spray_dust(
-	point: Vector3, along: Vector3, size: float, count: int, mesh_scale: float = 1.0
-) -> void:
-	var puff := QuadMesh.new()
-	puff.size = Vector2.ONE * mesh_scale
-	puff.material = _dust_material
-	var spray := _spray(puff, point, along, count, 0.6)
-	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	spray.emission_sphere_radius = size * 0.25
-	spray.spread = 80.0
-	spray.initial_velocity_min = size * 1.6
-	spray.initial_velocity_max = size * 3.6
-	spray.damping_min = size * 4.0
-	spray.damping_max = size * 6.0
-	spray.gravity = Vector3.UP * 0.5
-	spray.scale_amount_min = 0.3 + size * 0.18
-	spray.scale_amount_max = 0.5 + size * 0.4
-	spray.color = DUST_COLOR
-
-
-func spray_stones(
-	point: Vector3, along: Vector3, size: float, count: int, mesh_scale: float = 1.0
-) -> void:
-	var stone := PrismMesh.new()
-	stone.size = Vector3(0.12, 0.1, 0.1) * mesh_scale
-	var material := StandardMaterial3D.new()
-	material.albedo_color = STONE_COLOR
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	stone.material = material
-	var spray := _spray(stone, point, along, count, 0.8)
-	spray.spread = 55.0
-	spray.initial_velocity_min = 2.5
-	spray.initial_velocity_max = 2.5 + size * 1.1
-	spray.gravity = Vector3.DOWN * 13.0
-	spray.angular_velocity_min = -500.0
-	spray.angular_velocity_max = 500.0
-	spray.scale_amount_min = 0.5
-	spray.scale_amount_max = 1.7
 
 
 func spray_sparks(

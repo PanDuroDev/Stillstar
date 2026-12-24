@@ -40,6 +40,8 @@ const RECOIL_RETURN := 9.0
 @onready var _phantom_camera: Node3D = $PhantomCamera3D
 @onready var _camera: Camera3D = $Camera3D
 
+## The player's own setting, on top of mouse_sensitivity.
+var look_scale: float = 1.0
 var is_aiming: bool = false
 ## Shakes, kicks, and zooms go through here.
 var motion: CameraMotion
@@ -270,7 +272,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		var sensitivity := mouse_sensitivity * _look_scale()
+		var sensitivity := mouse_sensitivity * look_scale * _look_scale()
 		if motion.relative.length() > SNAP_BREAK:
 			_snap_left = 0.0
 		_spend_recoil(-rad_to_deg(motion.relative.y * sensitivity))

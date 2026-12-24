@@ -1,0 +1,166 @@
+class_name StoneChunks
+extends Node3D
+## The pieces of shattered stones: they fly, tumble, come to rest on the real ground, and
+## shrink away. The bodies are made once; a new break takes over the oldest pieces.
+
+const POOL := 54
+const SHAPES := 5
+const FEWEST := 5
+const MOST := 18
+const REST_TIME := 2.6
+const FADE_TIME := 0.7
+const WORLD_MASK := 1
+
+class Chunk:
+	var body: RigidBody3D
+	var mesh: MeshInstance3D
+	var box: BoxShape3D
+	var size: float = 1.0
+	## Seconds until it is gone; 0 rests in the pool.
+	var left: float = 0.0
+
+var _chunks: Array[Chunk] = []
+var _meshes: Array[ArrayMesh] = []
+var _next: int = 0
+
+
+func _ready() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	for _index in range(SHAPES):
+		_meshes.append(_make_mesh(random))
+	for _index in range(POOL):
+		_chunks.append(_make_chunk())
+	set_physics_process(false)
+
+
+func warm_up(place: Vector3) -> void:
+	_launch(place, 0.004, null, Color.GRAY, Vector3.ZERO, 0.3)
+
+
+## Breaks the space of a mesh into pieces that fly away from the blow.
+func scatter(
+	source: MeshInstance3D, material: Material, color: Color, size: float, point: Vector3, sweep: Vector3
+) -> void:
+	var count := clampi(roundi(4.0 + size * 3.5), FEWEST, MOST)
+	var bounds := source.get_aabb()
+	for _index in range(count):
+		var inside := Vector3(randfn(0.0, 0.45), randfn(0.0, 0.45), randfn(0.0, 0.45)).limit_length(0.8)
+		var place := source.global_transform * (bounds.get_center() + bounds.size * 0.5 * inside)
+		var away := (place - point).normalized()
+		var push := away * randf_range(1.0, 2.6) + sweep * randf_range(0.8, 2.4)
+		push += Vector3.UP * randf_range(1.8, 3.6)
+		var piece := size * randf_range(0.2, 0.42)
+		_launch(place, piece, material, color, push * (0.7 + size * 0.22), REST_TIME + randf() * 1.2)
+
+
+func _launch(
+	place: Vector3, size: float, material: Material, color: Color, push: Vector3, seconds: float
+) -> void:
+	var chunk := _chunks[_next]
+	_next = (_next + 1) % _chunks.size()
+	chunk.size = size
+	chunk.left = seconds + FADE_TIME
+	chunk.mesh.mesh = _meshes[randi() % _meshes.size()]
+	chunk.mesh.scale = Vector3.ONE * size
+	if material != null:
+		chunk.mesh.material_override = material
+	else:
+		var plain := StandardMaterial3D.new()
+		plain.albedo_color = color
+		chunk.mesh.material_override = plain
+	chunk.box.size = Vector3.ONE * size * 0.68
+	var body := chunk.body
+	body.process_mode = Node.PROCESS_MODE_INHERIT
+	body.visible = true
+	body.freeze = false
+	var turned := Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, 0.0))
+	body.global_transform = Transform3D(turned, place)
+	body.linear_velocity = push
+	body.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+	set_physics_process(true)
+
+
+func _physics_process(delta: float) -> void:
+	var is_any_left := false
+	for chunk in _chunks:
+		if chunk.left <= 0.0:
+			continue
+		chunk.left -= delta
+		if chunk.left <= 0.0:
+			_put_away(chunk)
+			continue
+		is_any_left = true
+		if chunk.left < FADE_TIME:
+			chunk.body.freeze = true
+			chunk.mesh.scale = Vector3.ONE * maxf(chunk.size * chunk.left / FADE_TIME, 0.001)
+	set_physics_process(is_any_left)
+
+
+func _put_away(chunk: Chunk) -> void:
+	chunk.left = 0.0
+	chunk.mesh.material_override = null
+	chunk.body.visible = false
+	chunk.body.freeze = true
+	# A disabled body leaves the physics world.
+	chunk.body.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _make_chunk() -> Chunk:
+	var chunk := Chunk.new()
+	chunk.box = BoxShape3D.new()
+	chunk.mesh = MeshInstance3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = chunk.box
+	chunk.body = RigidBody3D.new()
+	chunk.body.top_level = true
+	# Nothing finds the pieces: they fall on the world, but no foot or camera meets them.
+	chunk.body.collision_layer = 0
+	chunk.body.collision_mask = WORLD_MASK
+	chunk.body.mass = 4.0
+	chunk.body.angular_damp = 0.8
+	chunk.body.gravity_scale = 1.35
+	chunk.body.add_child(shape)
+	chunk.body.add_child(chunk.mesh)
+	add_child(chunk.body)
+	_put_away(chunk)
+	return chunk
+
+
+## A lump about one metre across with flat sides: the hull of a few points on a ball.
+static func _make_mesh(random: RandomNumberGenerator) -> ArrayMesh:
+	var points := PackedVector3Array()
+	for index in range(11):
+		var height := 1.0 - 2.0 * (index + 0.5) / 11.0
+		var turn := index * 2.4 + random.randf_range(-0.4, 0.4)
+		var ring := sqrt(1.0 - height * height)
+		var way := Vector3(cos(turn) * ring, height, sin(turn) * ring)
+		points.append(way * random.randf_range(0.36, 0.56) * Vector3(1.1, 0.85, 0.95))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for a in range(points.size()):
+		for b in range(a + 1, points.size()):
+			for c in range(b + 1, points.size()):
+				_add_side(tool, points, a, b, c, random)
+	return tool.commit()
+
+
+## Three points make a side of the hull when every other point lies behind them.
+static func _add_side(
+	tool: SurfaceTool, points: PackedVector3Array, a: int, b: int, c: int, random: RandomNumberGenerator
+) -> void:
+	var normal := (points[b] - points[a]).cross(points[c] - points[a]).normalized()
+	if normal.dot(points[a]) < 0.0:
+		normal = -normal
+	for index in range(points.size()):
+		if index != a and index != b and index != c and normal.dot(points[index] - points[a]) > 0.0001:
+			return
+	var is_turned := (points[b] - points[a]).cross(points[c] - points[a]).dot(normal) > 0.0
+	# The stone's painted shader reads its tone from UV2; each side gets its own.
+	var tone := random.randf_range(0.35, 0.95)
+	for index: int in ([a, c, b] if is_turned else [a, b, c]):
+		tool.set_normal(normal)
+		tool.set_color(Color.WHITE)
+		tool.set_uv(Vector2(points[index].x + points[index].z, points[index].y))
+		tool.set_uv2(Vector2(tone, 0.0))
+		tool.add_vertex(points[index])

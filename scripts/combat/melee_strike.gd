@@ -7,8 +7,14 @@ signal landed(hit: CombatHit, result: Damageable.Result)
 signal cut_began(cut: int)
 ## The blade shook the ground; power is 0 to 1.
 signal slammed(point: Vector3, power: float)
+## The blade met a breakable stone; `sweep` is the way it moved.
+signal stone_struck(stone: Node3D, point: Vector3, normal: Vector3, sweep: Vector3, damage: float)
 
 const TARGET_MASK := 4
+const WORLD_MASK := 1
+## A cut also sweeps low stones: this wide around the ground below the blade's end.
+const LOW_SWEEP := 0.5
+const STONE_STOP := 0.04
 ## Blade positions checked in each physics tick.
 const SUBSTEPS := 4
 const FRAME_RATE := AttackData.FRAME_RATE
@@ -262,6 +268,7 @@ func _slam() -> void:
 			continue
 		_already_cut.append(struck)
 		_strike(struck, damageable, cut, point, struck.global_position + Vector3.UP)
+	_strike_stones(_sphere, _query.transform, cut, Vector3.DOWN)
 
 
 func _fallen() -> float:
@@ -306,6 +313,44 @@ func _cut_through(inner: Vector3, tip: Vector3, cut: int) -> void:
 			continue
 		_already_cut.append(struck)
 		_strike(struck, damageable, cut, inner, tip)
+	var sweep := (tip - _last_tip).normalized() if _last_tip.is_finite() else _direction
+	_strike_stones(_shape, _query.transform, cut, sweep)
+	var low := Vector3(tip.x, _body.global_position.y + LOW_SWEEP * 0.6, tip.z)
+	if tip.y - low.y < 1.6:
+		_sphere.radius = LOW_SWEEP
+		_strike_stones(_sphere, Transform3D(Basis.IDENTITY, low), cut, sweep)
+
+
+## Stones stand in the world's own layer, among the ground and the trees.
+func _strike_stones(shape: Shape3D, place: Transform3D, cut: int, sweep: Vector3) -> void:
+	_query.shape = shape
+	_query.transform = place
+	_query.collision_mask = WORLD_MASK
+	var space := _body.get_world_3d().direct_space_state
+	var found := space.intersect_shape(_query, 16)
+	_query.shape = _shape
+	_query.collision_mask = TARGET_MASK
+	for one in found:
+		var stone := one["collider"] as Node3D
+		if stone in _already_cut or not StoneBreaker.is_stone(stone):
+			continue
+		_already_cut.append(stone)
+		var chest := _body.global_position + Vector3.UP
+		var point := place.origin
+		var normal := (chest - point).normalized()
+		# The face towards the player is where the blow is seen.
+		for end: Vector3 in [place.origin, stone.global_position]:
+			var ray := PhysicsRayQueryParameters3D.create(
+				chest, chest + (end - chest) * 1.3, WORLD_MASK, [_body.get_rid()]
+			)
+			var met := space.intersect_ray(ray)
+			if not met.is_empty() and met["collider"] == stone:
+				point = met["position"]
+				normal = met["normal"]
+				break
+		var damage := attack.damage[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
+		_stop_left = maxf(_stop_left, STONE_STOP)
+		stone_struck.emit(stone, point, normal, sweep, damage)
 
 
 func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, tip: Vector3) -> void:

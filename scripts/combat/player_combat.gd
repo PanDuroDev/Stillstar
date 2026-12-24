@@ -107,6 +107,8 @@ func _ready() -> void:
 	_effects.setup(body, strike, camera_rig, _skeleton)
 	strike.landed.connect(_on_landed)
 	gunplay.landed.connect(_on_landed)
+	strike.stone_struck.connect(_on_stone_struck)
+	gunplay.struck_world.connect(_on_world_shot)
 	gunplay.fired.connect(_on_fired)
 	gunplay.reloaded.connect(func() -> void: _play(&"reload_seat"))
 	damageable.guard = _guard
@@ -146,6 +148,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		for index in range(weapons.size()):
 			if event.is_action_pressed("weapon_%d" % (index + 1)):
 				equip(-1 if weapons[index] == weapon else index)
+
+
+## A button let go in the pause menu is never seen here, so a pause lets go of everything.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_is_trigger_held = false
+		_is_second_held = false
+		_command = &""
 
 
 ## Remembers a command until the current action lets it through.
@@ -528,6 +538,25 @@ func _on_landed(hit: CombatHit, result: Damageable.Result) -> void:
 	else:
 		effects.impact(hit.point, -hit.sweep, weapon.trail_color, 0.5 if hit.is_weak_point else 0.3)
 		_play(&"hit_shot", hit.point, -6.0)
+
+
+func _on_stone_struck(
+	stone: Node3D, point: Vector3, normal: Vector3, sweep: Vector3, damage: float
+) -> void:
+	var result := StoneBreaker.of(self).strike(stone, point, normal, sweep, damage)
+	_effects.show_stone(point, sweep, damage, result == StoneBreaker.Result.SHATTERED)
+	CombatEffects.of(self).flash(CombatEffects.Shape.STAR, point, weapon.trail_color, 0.3, 1.1, 0.1)
+
+
+## Bullets chip stones and raise the ground's own dust.
+func _on_world_shot(found: Dictionary, along: Vector3, damage: float) -> void:
+	var struck := found["collider"] as Node3D
+	var point: Vector3 = found["position"]
+	var normal: Vector3 = found["normal"]
+	if StoneBreaker.is_stone(struck):
+		StoneBreaker.of(self).strike(struck, point, normal, along, damage)
+	elif struck.is_class("Terrain3D") or struck.is_in_group(GroundKind.CONCRETE_GROUP):
+		GroundDust.of(self).stir(struck, point, normal, normal, 0.4, 4)
 
 
 func _on_fired(from: Vector3, to: Vector3) -> void:

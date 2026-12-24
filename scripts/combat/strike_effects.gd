@@ -18,6 +18,8 @@ const FALL_WIDENING := 12.0
 const HIT_KICKS: Array[float] = [0.02, 0.035, 0.09]
 ## Landing slower than this, as after a jump on level ground, only dips the view.
 const HARD_LANDING := 9.0
+## Slower than this, as down a step, stirs no dust.
+const SOFT_LANDING := 3.0
 
 var _body: PlayerController
 var _strike: MeleeStrike
@@ -60,8 +62,8 @@ func _warm_up() -> void:
 	effects.ground_shock(place, Vector3.UP, size, 0.2)
 	effects.pillar(place, size, size, LIME, 0.2)
 	effects.light(place, LIME, 0.01, 0.1, 0.2)
-	effects.spray_dust(place, Vector3.UP, size, 1, size)
-	effects.spray_stones(place, Vector3.UP, size, 1, size)
+	GroundDust.of(self).warm_up(place)
+	StoneBreaker.of(self).warm_up(place)
 	effects.spray_sparks(place, Vector3.UP, size, 1, LIME, size)
 	effects.screen(0.001, 0.0, 0.2)
 	var line := PackedVector3Array()
@@ -117,15 +119,14 @@ func _add_arc(arc: SwingArc) -> void:
 ## The blade meets the ground: cracks, dust, stones, light, and for the greatest a pillar.
 func _show_slam(point: Vector3, power: float) -> void:
 	var effects := _effects()
-	var ground := effects.ground_below(point + Vector3.UP * 1.5, 5.0)
+	var ground := GroundKind.below(_body, point + Vector3.UP * 1.5, 5.0)
 	if ground.is_empty():
 		return
 	var middle: Vector3 = ground["position"]
 	var normal: Vector3 = ground["normal"]
 	var size := lerpf(2.6, 5.2, clampf(power, 0.0, 1.0))
 	effects.ground_shock(middle, normal, size, 0.55 + power * 0.35)
-	effects.spray_dust(middle, normal, size * 0.55, roundi(9 + power * 8))
-	effects.spray_stones(middle, normal, size, roundi(8 + power * 16))
+	GroundDust.of(self).stir(ground["collider"], middle, normal, normal, size * 0.55, roundi(9 + power * 10))
 	effects.spray_sparks(middle + normal * 0.3, normal, size * 1.4, roundi(12 + power * 20), LIME)
 	effects.light(middle + normal * 0.8, LIME, 3.0 + power * 5.0, size * 2.2, 0.28)
 	if power > 0.45:
@@ -160,6 +161,13 @@ func show_hit(hit: CombatHit, attack: AttackData, charge: float) -> void:
 		effects.screen(1.0, 0.85, 0.28)
 
 
+## A stone gives way under the blow: a push for every hit, and a tremor when it breaks.
+func show_stone(point: Vector3, sweep: Vector3, damage: float, has_shattered: bool) -> void:
+	_rig.motion.kick(sweep, 0.02 + clampf(damage / 100.0, 0.0, 1.0) * 0.05)
+	if has_shattered:
+		_rig.motion.shake_from(point, _body.global_position, 0.45)
+
+
 ## A gun pushes straight back. It never shakes the view, or nobody could hold an aim;
 ## the climb of the muzzle is add_recoil's part.
 func show_shot(direction: Vector3, weapon: WeaponData) -> void:
@@ -192,10 +200,13 @@ func _show_landing(speed: float) -> void:
 		return
 	_rig.motion.kick(Vector3.DOWN, clampf((speed - 3.0) * 0.012, 0.0, 0.2))
 	var hardness := clampf((speed - HARD_LANDING) / 14.0, 0.0, 1.0)
-	if hardness <= 0.0:
-		return
-	_rig.motion.shake(0.35 + hardness * 0.5)
-	_effects().spray_dust(_body.global_position, Vector3.UP, 0.6 + hardness, roundi(6 + hardness * 12))
+	if speed > SOFT_LANDING:
+		var cloud := 0.45 + clampf((speed - SOFT_LANDING) / 14.0, 0.0, 1.0)
+		GroundDust.of(self).stir_below(
+			_body.global_position + Vector3.UP * 0.4, Vector3.UP, cloud, roundi(3.0 + cloud * 9.0)
+		)
+	if hardness > 0.0:
+		_rig.motion.shake(0.35 + hardness * 0.5)
 
 
 func start_dash(direction: Vector3, color: Color, seconds: float) -> void:
@@ -211,9 +222,7 @@ func start_dash(direction: Vector3, color: Color, seconds: float) -> void:
 		var start := middle + side - direction * randf_range(0.6, 1.8)
 		var tone := Color.WHITE if randf() < 0.4 else (LIME if randf() < 0.5 else VIOLET)
 		effects.streak(start, start + direction * randf_range(2.2, 4.5), tone, 0.07, randf_range(0.18, 0.34))
-	var ground := effects.ground_below(middle, 1.6)
-	if not ground.is_empty():
-		effects.spray_dust(ground["position"], (Vector3.UP - direction).normalized(), 1.0, 10)
+	GroundDust.of(self).stir_below(middle, (Vector3.UP - direction).normalized(), 1.0, 10)
 	_rig.motion.punch(-7.0)
 	_rig.motion.kick(-direction, 0.07)
 	effects.screen(0.55, 0.0, 0.25)
@@ -267,7 +276,6 @@ func _show_sprint(delta: float) -> void:
 	_sprint_left = SPRINT_GAP
 	var effects := _effects()
 	var way := Vector3(_body.velocity.x, 0.0, _body.velocity.z).normalized()
-	effects.spray_dust(_body.global_position - way * 0.2, (Vector3.UP - way * 0.6).normalized(), 0.35, 3)
 	var side := way.cross(Vector3.UP) * randf_range(-0.8, 0.8)
 	var start := _body.global_position + side + Vector3.UP * randf_range(0.3, 1.6) - way * 0.4
 	effects.streak(start - way * 1.6, start, Color(1.0, 1.0, 1.0, 0.7), 0.035, 0.2)

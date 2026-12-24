@@ -6,6 +6,8 @@ extends Node
 
 signal fired(from: Vector3, to: Vector3)
 signal landed(hit: CombatHit, result: Damageable.Result)
+## A bullet ended on something that cannot be hurt; `found` is the ray's result.
+signal struck_world(found: Dictionary, along: Vector3, damage: float)
 signal reloaded
 signal magazine_changed(rounds: int, size: int)
 
@@ -323,6 +325,8 @@ func _hit(found: Dictionary, along: Vector3, is_burst: bool) -> void:
 	var struck := found["collider"] as Node3D
 	var damageable := Damageable.of(struck)
 	if damageable == null:
+		var force := weapon.ultimate_damage_multiplier if is_burst else 1.0
+		struck_world.emit(found, along, weapon.shot_damage * force)
 		return
 	var hit := CombatHit.new()
 	hit.source = _body
