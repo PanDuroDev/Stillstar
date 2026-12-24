@@ -61,6 +61,7 @@ func _run() -> void:
 			await _test_stuck()
 		if wanted.is_empty() or "spawning" in wanted:
 			await _test_camp()
+			await _test_camp_from_data()
 			await _test_budget()
 			await _test_reuse()
 			await _test_overlay()
@@ -72,6 +73,7 @@ func _run() -> void:
 			await _test_shield()
 			await _test_vanishing()
 			await _test_hop_and_patch()
+			await _test_weapon_parts()
 			await _test_masked_reuse()
 		await _tear_down()
 	if wanted.is_empty() or "world" in wanted:
@@ -143,6 +145,8 @@ func _build_arena() -> void:
 	_player = (load(PLAYER_SCENE) as PackedScene).instantiate() as PlayerController
 	root.add_child(_player)
 	_combat = _player.get_node(^"Combat") as PlayerCombat
+	# Each playable character has weapons of her own; the tests want them all.
+	_combat.weapons = (_player.get_node(^"Party") as Party).arsenal
 	_director = EnemyDirector.of(_player)
 	_director.random.seed = 5
 	await _wait(5)
@@ -819,10 +823,10 @@ func _test_camp() -> void:
 	await _wait(150)
 	_expect(behind.living() == 3, "a camp fills out of view: %d" % behind.living())
 	_expect(seen.living() == 0, "nothing appears in view")
-	for post in behind.parties[0].posts:
+	for post in behind.sites[0].posts:
 		_expect(post.enemy.global_position.distance_to(behind.global_position) < 6.5, "they stand in their camp")
 	# Respawning waits for its time.
-	var post := behind.parties[0].posts[0]
+	var post := behind.sites[0].posts[0]
 	post.enemy.damageable.take(_hit(SLASH, 1e6))
 	_expect(await _until(func() -> bool: return post.enemy == null, 200), "the fallen are taken away")
 	await _wait(120)
@@ -861,6 +865,30 @@ func _test_camp() -> void:
 	clock.free()
 
 
+## A list of places can fill a camp without a scene: a place, a facing, and points.
+func _test_camp_from_data() -> void:
+	await _reset()
+	var calm := {&"patrol_radius": 0.0, &"hearing": 0.0, &"sight_range": 2.0}
+	var lives := _camp([[_changed("brute", calm), 1], [_changed("grunt", calm), 2]])
+	var points := PackedVector3Array([Vector3(4, 0, 62), Vector3(-3, 2, 66)])
+	# The second point is on a floor above the ground, as in a building.
+	var storey := _box(Vector3(4, 0.4, 4), Vector3(-3, 1.8, 66))
+	var spawner := EnemySpawner.make(lives, Vector3(0, 0, 64), Vector3.RIGHT, points)
+	root.add_child(spawner)
+	_expect((-spawner.global_basis.z).dot(Vector3.RIGHT) > 0.99, "a camp faces the way it is given")
+	await _wait(150)
+	_expect(spawner.living() == 3, "a camp from data fills: %d" % spawner.living())
+	var posts := spawner.sites[0].posts
+	for index in range(2):
+		var enemy := posts[index].enemy
+		_expect(enemy != null and enemy.global_position.distance_to(points[index]) < 0.4, "member %d stands at its point" % index)
+	_expect(posts[0].enemy != null and posts[0].enemy.data == lives.groups[0].data, "the first group takes the first point")
+	_expect(posts[2].enemy != null and posts[2].enemy.global_position.distance_to(spawner.global_position) < lives.radius + 0.5, "the rest stand in the camp")
+	spawner.clear()
+	spawner.free()
+	storey.free()
+
+
 func _test_budget() -> void:
 	await _reset()
 	var data := _changed("brute", {&"sight_range": 3.0, &"hearing": 0.0})
@@ -876,9 +904,9 @@ func _test_budget() -> void:
 		camp.free()
 	var roaming := _spawner(_camp([[_changed("grunt", {&"sight_range": 3.0, &"hearing": 0.0, &"lose_range": 30.0}), 2]]), Vector3.ZERO)
 	roaming.mode = EnemySpawner.Mode.AREA
-	roaming.parties.clear()
+	roaming.sites.clear()
 	await _wait(400)
-	_expect(roaming.living() > 0 and roaming.parties.size() <= roaming.most_camps, "an area fills round the player: %d in %d camps" % [roaming.living(), roaming.parties.size()])
+	_expect(roaming.living() > 0 and roaming.sites.size() <= roaming.most_camps, "an area fills round the player: %d in %d camps" % [roaming.living(), roaming.sites.size()])
 	roaming.clear()
 	roaming.free()
 
@@ -1039,7 +1067,7 @@ func _ground_near(place: Vector3) -> Vector3:
 # --- The Masked -------------------------------------------------------------------
 
 const MASKED: Array[String] = [
-	"sovra", "vesk", "noct", "rook", "thorn", "cinder", "mirage", "wisp", "trooper", "trooper_rifle",
+	"sovra", "vesk", "noct", "rook", "thorn", "cinder", "mirage", "wisp", "trooper_blade", "trooper_glaive", "trooper_rifle",
 ]
 
 
@@ -1058,6 +1086,8 @@ func _with_only(name: String, id: StringName) -> EnemyData:
 			var ready := one.duplicate() as EnemyAttack
 			ready.health_below = 1.0
 			data.attacks = [ready] as Array[EnemyAttack]
+			if not ready.is_help() and ready.to_range <= data.role.keeps_away:
+				data.role = load(FOLDER + "/roles/melee.tres")
 	return data
 
 
@@ -1067,20 +1097,24 @@ func _test_clips() -> void:
 		var data := _masked(name)
 		var model := (load(data.model_path) as PackedScene).instantiate()
 		var clips := model.get_node(^"AnimationPlayer") as AnimationPlayer
-		for clip: StringName in [data.idle_clip, data.run_clip, CharacterEnemy.HURT_CLIP, CharacterEnemy.DEATH_CLIP, CharacterEnemy.OPEN_CLIP, CharacterEnemy.HOP_CLIP]:
+		EnemyWeapon.teach(clips)
+		for clip: StringName in [data.weapon.idle_clip, data.weapon.run_clip, CharacterEnemy.HURT_CLIP, CharacterEnemy.DEATH_CLIP, CharacterEnemy.OPEN_CLIP, CharacterEnemy.HOP_CLIP]:
 			_expect(clips.has_animation(clip), "%s has the clip %s" % [name, clip])
 		for attack in data.attacks:
-			_expect(clips.has_animation(attack.animation), "%s, %s has the clip %s" % [name, attack.id, attack.animation])
-			var length := clips.get_animation(attack.animation).length * CharacterEnemy.FRAME_RATE
-			_expect(attack.clip_end <= length + 0.5, "%s, %s ends inside its clip of %.0f frames" % [name, attack.id, length])
-		_expect((model.get_node(^"Skeleton3D") as Skeleton3D).find_bone(CharacterEnemy.HAND_BONE) >= 0, "%s has a hand for a weapon" % name)
+			var swing := data.swing_of(attack)
+			_expect(swing != null and clips.has_animation(swing.clip), "%s shows %s" % [name, attack.id])
+			var last := swing.start_frame
+			for step in range(61):
+				var frame := CharacterEnemy.frame_at(swing, attack.warning * step / 60.0, attack.warning, attack.is_help())
+				if frame < last - 0.01:
+					_expect(false, "%s, %s never runs back in its warning" % [name, attack.id])
+					break
+				last = frame
+			var blow := swing.hold_frame if attack.is_help() else swing.cuts[0].x
+			_expect(absf(last - blow) < 0.1, "%s, %s ends its warning at the blow: frame %.1f of %.1f" % [name, attack.id, last, blow])
+			if not attack.cuts.is_empty():
+				_expect(attack.cuts.size() == swing.cuts.size(), "%s, %s cuts as often as its clip" % [name, attack.id])
 		model.free()
-	var last := 0.0
-	for step in range(101):
-		var share := CharacterEnemy.wind_up_share(step / 100.0)
-		_expect(share >= last and share <= 1.0, "a warning never runs back: %.2f" % share)
-		last = share
-	_expect(is_equal_approx(last, 1.0), "and ends at the blow")
 
 
 ## Every one of them finds the player, strikes with each attack, and falls.
@@ -1109,12 +1143,12 @@ func _test_leader() -> void:
 	await _reset()
 	var squad: Array[Enemy] = []
 	for index in range(5):
-		squad.append(_add(_masked("trooper", {&"notice_time": 0.0}), Vector3(-6.0 + index * 3.0, 0.05, -6)))
+		squad.append(_add(_masked("trooper_blade", {&"notice_time": 0.0}), Vector3(-6.0 + index * 3.0, 0.05, -6)))
 	await _until(func() -> bool: return _director.fighting().size() == 5, 200)
 	_expect(_director.fighting().size() == 5, "a squad fights")
 	var most := await _most_attackers(squad, 400)
 	_expect(most <= EnemyDirector.POOL_SLOTS[0], "without a leader %d strike at once" % most)
-	var leader := _add(_with_only("sovra", &"decree"), Vector3(0, 0.05, -10))
+	var leader := _add(_with_only("sovra", &"command"), Vector3(0, 0.05, -10))
 	most = await _most_attackers(squad, 900)
 	_expect(most > EnemyDirector.POOL_SLOTS[0], "with their leader %d do" % most)
 	await _until(func() -> bool: return leader.is_engaged(), 100)
@@ -1175,13 +1209,13 @@ func _test_vanishing() -> void:
 
 func _test_hop_and_patch() -> void:
 	await _reset()
-	var wisp := _add(_with_only("wisp", &"flick"), Vector3(0, 0.05, -1.6))
+	var wisp := _add(_with_only("wisp", &"petals"), Vector3(0, 0.05, -1.6))
 	await _until(func() -> bool: return wisp.state == Enemy.State.RECOVERING, 400)
 	var place := wisp.global_position
 	await _wait(18)
 	_expect(wisp.global_position.z < place.z - 1.0, "she springs back: %.1f m" % (place.z - wisp.global_position.z))
 	await _reset()
-	var cinder := _add(_with_only("cinder", &"kindle"), Vector3(0, 0.05, -10))
+	var cinder := _add(_with_only("cinder", &"charge"), Vector3(0, 0.05, -10))
 	await _until(func() -> bool: return _director.patches() > 0, 400)
 	_expect(_director.patches() == 1, "fire stays on the ground")
 	cinder.damageable.take(_hit(SLASH, 1e5))
@@ -1201,6 +1235,40 @@ func _test_hop_and_patch() -> void:
 	_expect(_director.patches() == 0, "it burns out")
 
 
+## Parts of a weapon that a blow moves, and a clip that cuts twice.
+func _test_weapon_parts() -> void:
+	await _reset()
+	var mirage := _add(_with_only("mirage", &"orbit"), Vector3(0, 0.05, -9)) as CharacterEnemy
+	await _until(func() -> bool: return mirage.state == Enemy.State.WARNING, 400)
+	_expect(mirage._hands[0].visible, "the ring is in her hand")
+	await _until(func() -> bool: return mirage.state == Enemy.State.STRIKING, 400)
+	await _wait(3)
+	_expect(not mirage._hands[0].visible, "and leaves it when it flies")
+	await _until(func() -> bool: return mirage.state != Enemy.State.STRIKING and mirage.state != Enemy.State.RECOVERING, 400)
+	_expect(mirage._hands[0].visible, "and is there again after it")
+	await _reset()
+	var thorn := _add(_with_only("thorn", &"quill"), Vector3(0, 0.05, -14)) as CharacterEnemy
+	await _until(func() -> bool: return thorn.state == Enemy.State.WARNING, 400)
+	_expect(thorn._bolt != null and thorn._bolt.visible, "the bolt lies on the bow")
+	await _until(func() -> bool: return thorn.state == Enemy.State.RECOVERING, 400)
+	_expect(not thorn._bolt.visible, "and is gone after the shot")
+	await _reset()
+	var cinder := _add(_with_only("cinder", &"charge"), Vector3(0, 0.05, -10)) as CharacterEnemy
+	var before := cinder._drum_turn
+	await _until(func() -> bool: return cinder.state == Enemy.State.RECOVERING, 400)
+	_expect(cinder._drum != null and is_equal_approx(cinder._drum_turn - before, CharacterEnemy.DRUM_STEP), "the drum turns by one chamber")
+	await _reset()
+	var cuts: Array[int] = []
+	var noct := _add(_with_only("noct", &"flurry"), Vector3(0, 0.05, -1.2))
+	noct.cut_began.connect(func(_blow: EnemyAttack, count: int) -> void: cuts.append(count))
+	await _until(func() -> bool: return noct.state == Enemy.State.RECOVERING, 400)
+	_expect(cuts.size() == 2, "two blades cut twice: %d" % cuts.size())
+	var long := _with_only("noct", &"turn")
+	_expect(long.problems().is_empty(), "a blow as long as its blade is sound")
+	long.attacks[0].reach += 1.0
+	_expect(not long.problems().is_empty(), "a blow longer than its blade is refused")
+
+
 func _test_masked_reuse() -> void:
 	await _reset()
 	var data := _masked("vesk", {&"notice_time": 0.0})
@@ -1212,5 +1280,5 @@ func _test_masked_reuse() -> void:
 	var again := _director.fetch(data, 1, Vector3(0, 0.05, -30), Vector3.BACK, root) as CharacterEnemy
 	_expect(again == enemy, "the pool gives the same body")
 	_expect(again._clips.current_animation == "Idle" and again.state == Enemy.State.RESTING, "which stands again")
-	_expect(again._trail == null and again.damageable.health == again.damageable.maximum_health, "whole, and without the light of its last cut")
+	_expect(again._trails.is_empty() and again.damageable.health == again.damageable.maximum_health, "whole, and without the light of its last cut")
 	_director.give_back(again)

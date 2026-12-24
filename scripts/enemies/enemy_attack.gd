@@ -23,6 +23,9 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID, ORDER }
 @export_group("Time")
 @export_range(0.0, 10.0, 0.01) var warning: float = 0.8
 @export_range(0.01, 10.0, 0.01) var active: float = 0.15
+## Parts of the active time that strike, from and to, when it strikes more than once. Each
+## may hit again, or sends a projectile of its own. Empty is the whole active time.
+@export var cuts: PackedVector2Array
 @export_range(0.0, 10.0, 0.01) var recovery: float = 1.0
 ## The aim is fixed this long before the blow, so that a step aside works.
 @export_range(0.0, 5.0, 0.01) var aim_fixed: float = 0.2
@@ -55,7 +58,10 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID, ORDER }
 @export_range(0, 2) var impact: int = 1
 @export_range(0.0, 40.0, 0.5) var knockback: float = 6.0
 ## Metres per second that the enemy moves forward during the blow.
-@export_range(0.0, 40.0, 0.5) var lunge: float = 0.0
+@export_range(0.0, 40.0, 0.1) var lunge: float = 0.0
+## It begins to move this long before the blow, at once with its full speed, as the step of
+## a clip does. 0 gains speed only in the blow.
+@export_range(0.0, 2.0, 0.01) var step_time: float = 0.0
 ## Shakes the view of a player nearby, even one it misses.
 @export_range(0.0, 1.0, 0.05) var ground_shake: float = 0.0
 ## AID only: the share of their health that companions get back.
@@ -70,16 +76,13 @@ enum Shape { FAN, LINE, SPOT, SHOT, AID, ORDER }
 @export_group("Projectile")
 @export_range(1.0, 100.0, 0.5) var shot_speed: float = 16.0
 ## Shown on the projectile; empty shows a plain ball.
-@export_file("*.tscn") var shot_scene: String
+@export_file("*.tscn", "*.glb") var shot_scene: String
+## Turns per second, for a thrown weapon.
+@export_range(0.0, 20.0, 0.5) var shot_spin: float = 0.0
 
 @export_group("Look and sound")
-## The clip that a model plays; the rules of the fight never read it. In frames of the clip:
-## where it begins, where the blow lands, which is held to the end of the warning, and where
-## it may stop.
-@export var animation: StringName
-@export var clip_start: float = 0.0
-@export var clip_strike: float = 0.0
-@export var clip_end: float = 0.0
+## The blow of the enemy's weapon that shows this attack, by its id: its clip and frames.
+@export var swing: StringName
 ## Names in EnemyData.cues for the moments of this attack.
 @export var warning_cue: StringName = &"warning"
 @export var strike_cue: StringName
@@ -114,8 +117,20 @@ func is_help() -> bool:
 
 ## How far the lunge carries a body that gains speed at this rate.
 func lunge_length(acceleration: float) -> float:
+	if step_time > 0.0:
+		return lunge * (step_time + active)
 	var rise := minf(lunge / acceleration, active)
 	return acceleration * rise * rise * 0.5 + lunge * (active - rise)
+
+
+## Which cut strikes at a time since the blow began; -1 between two of them.
+func cut_at(time: float) -> int:
+	if cuts.is_empty():
+		return 0
+	for index in range(cuts.size()):
+		if time >= cuts[index].x - 0.001 and time <= cuts[index].y:
+			return index
+	return -1
 
 
 func problems(acceleration: float) -> PackedStringArray:
@@ -129,8 +144,11 @@ func problems(acceleration: float) -> PackedStringArray:
 		found.append("%s can be parried for %.2f s, longer than its warning of %.2f s" % [name, parry_time, warning])
 	if aim_fixed > warning:
 		found.append("%s fixes its aim %.2f s early, before its warning of %.2f s begins" % [name, aim_fixed, warning])
-	if not animation.is_empty() and not (clip_start < clip_strike and clip_strike < clip_end):
-		found.append("%s has clip frames out of order: %.0f, %.0f, %.0f" % [name, clip_start, clip_strike, clip_end])
+	if step_time > aim_fixed + 0.001:
+		found.append("%s steps %.2f s before the blow, but fixes its aim only %.2f s before" % [name, step_time, aim_fixed])
+	for cut in cuts:
+		if cut.y <= cut.x or cut.y > active + 0.01:
+			found.append("%s has a cut outside its active time of %.2f s: %.2f to %.2f" % [name, active, cut.x, cut.y])
 	if is_help():
 		if shape == Shape.AID and aid_share <= 0.0:
 			found.append("%s is an aid that mends nothing" % name)

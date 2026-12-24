@@ -35,7 +35,7 @@ func begin(by_enemy: Enemy, by_attack: EnemyAttack, place: Vector3) -> void:
 	_left = attack.lingers
 	# The blow itself comes first.
 	_bite_left = BITE_TIME
-	_paint.set_shader_parameter(&"color", enemy.data.color)
+	_paint.set_shader_parameter(&"color", enemy.data.color())
 	visible = true
 
 

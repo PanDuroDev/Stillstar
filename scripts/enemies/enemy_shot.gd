@@ -15,6 +15,7 @@ var _left: float = 0.0
 var _has_passed: bool = false
 var _look: Node3D
 var _look_scene: String = "none"
+var _paint := StandardMaterial3D.new()
 
 
 func begin(from_enemy: Enemy, by_attack: EnemyAttack, from: Vector3, along: Vector3) -> void:
@@ -52,6 +53,7 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 		CombatEffects.of(self).flash(CombatEffects.Shape.STAR, to, COLOR, 0.2, 0.9, 0.12)
 		return false
 	global_position = to
+	_look.rotate_object_local(Vector3.RIGHT, attack.shot_spin * TAU * delta)
 	_left -= step
 	return _left > 0.0
 
@@ -69,16 +71,35 @@ func _dress() -> void:
 		_look_scene = attack.shot_scene
 		_look = (load(_look_scene) as PackedScene).instantiate() as Node3D if not _look_scene.is_empty() else _ball()
 		add_child(_look)
-	_look.scale = Vector3.ONE * (attack.width if _look_scene.is_empty() else 1.0)
+		if _look_scene.ends_with(".glb"):
+			EnemyWeapon.dress(_look)
+			_centre()
+	if _look_scene.is_empty():
+		# A quick shot is drawn out, a slow one round.
+		_look.scale = Vector3(1.0, 1.0, maxf(attack.shot_speed / 5.0, 1.0)) * attack.width * 0.6
+		_paint.albedo_color = enemy.data.color()
+	elif attack.shot_spin > 0.0:
+		# A thrown ring lies flat and turns about its own middle.
+		_look.rotation = Vector3(0.0, 0.0, PI * 0.5)
 	if absf(_along.y) < 0.99:
 		look_at(global_position + _along)
+
+
+## A weapon's origin is its grip; in the air it turns about its middle.
+func _centre() -> void:
+	var weapon := _look
+	_look = Node3D.new()
+	add_child(_look)
+	weapon.reparent(_look, false)
+	var box := AABB()
+	for part: MeshInstance3D in weapon.find_children("*", "MeshInstance3D", true, false):
+		box = box.merge(part.mesh.get_aabb())
+	weapon.position = -box.get_center()
 
 
 func _ball() -> MeshInstance3D:
 	var ball := MeshInstance3D.new()
 	ball.mesh = SphereMesh.new()
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.albedo_color = COLOR
-	ball.material_override = paint
+	_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ball.material_override = _paint
 	return ball

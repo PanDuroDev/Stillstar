@@ -25,6 +25,9 @@ const PLACE_TRIES := 6
 ## AREA only: how far from this node it reaches, and how many camps may roam at once.
 @export_range(10.0, 1500.0, 1.0) var area_radius: float = 200.0
 @export_range(1, 8) var most_camps: int = 2
+## CAMP only: places of the members in the order of the groups, from this node. The first
+## belongs to the leader if her group is first. Members without one stand anywhere in the camp.
+@export var spawn_points := PackedVector3Array()
 ## Without it any weather will do.
 @export var weather_path: NodePath
 
@@ -34,20 +37,36 @@ class Post:
 	var group: EnemyGroup
 	var enemy: Enemy
 	var free_at: float = 0.0
+	## INF for a member without a place of its own.
+	var spot := Vector3.INF
 
 
 ## A camp in the world now. In AREA mode its place is new each time.
-class Party:
+class Site:
 	var place: Vector3
 	var posts: Array[Post] = []
 
 
-var parties: Array[Party] = []
+var sites: Array[Site] = []
 
 var _clock: float = 0.0
 var _until_plan: float = 0.0
 var _is_sound: bool = false
 var _kept: Array[Resource] = []
+
+
+## A camp from plain data, for places that are listed in a file. The place, the facing, and
+## the points are in the world. Add it to the tree to begin.
+static func make(lives: EnemyCamp, place: Vector3, facing := Vector3.FORWARD, points := PackedVector3Array()) -> EnemySpawner:
+	var spawner := EnemySpawner.new()
+	spawner.camp = lives
+	spawner.is_enabled = true
+	var ahead := Vector3(facing.x, 0.0, facing.z)
+	if ahead.length() > 0.01:
+		spawner.basis = Basis.looking_at(ahead)
+	spawner.position = place
+	spawner.spawn_points = spawner.transform.affine_inverse() * points
+	return spawner
 
 
 func _ready() -> void:
@@ -68,7 +87,7 @@ func _ready() -> void:
 		if not group.data.model_path.is_empty():
 			_kept.append(load(group.data.model_path))
 	if mode == Mode.CAMP:
-		parties.append(_new_party(global_position))
+		sites.append(_new_site(global_position))
 
 
 func _physics_process(delta: float) -> void:
@@ -88,66 +107,69 @@ func _physics_process(delta: float) -> void:
 func plan(director: EnemyDirector) -> void:
 	var here := director.player.global_position
 	_release_far(director, here)
-	if mode == Mode.AREA and here.distance_to(global_position) < area_radius and parties.size() < most_camps:
+	if mode == Mode.AREA and here.distance_to(global_position) < area_radius and sites.size() < most_camps:
 		var place := _find_area_place(director, here)
 		if place.is_finite():
-			parties.append(_new_party(place))
-	for party in parties:
-		if here.distance_to(party.place) > APPEAR_RANGE:
+			sites.append(_new_site(place))
+	for site in sites:
+		if here.distance_to(site.place) > APPEAR_RANGE:
 			continue
-		for post in party.posts:
-			if post.enemy == null and _clock >= post.free_at and _fill(director, party, post):
+		for post in site.posts:
+			if post.enemy == null and _clock >= post.free_at and _fill(director, site, post):
 				return
 
 
 func living() -> int:
 	var count := 0
-	for party in parties:
-		for post in party.posts:
+	for site in sites:
+		for post in site.posts:
 			count += 1 if post.enemy != null else 0
 	return count
 
 
 ## Takes everyone away at once.
 func clear() -> void:
-	for party in parties:
-		for post in party.posts:
+	for site in sites:
+		for post in site.posts:
 			_release(post)
 			post.free_at = 0.0
 
 
 func _exit_tree() -> void:
-	for party in parties:
-		for post in party.posts:
+	for site in sites:
+		for post in site.posts:
 			post.enemy = null
 
 
-func _new_party(place: Vector3) -> Party:
-	var party := Party.new()
-	party.place = place
+func _new_site(place: Vector3) -> Site:
+	var site := Site.new()
+	site.place = place
 	for group in camp.groups:
 		for _index in range(group.count):
 			var post := Post.new()
 			post.group = group
-			party.posts.append(post)
-	return party
+			if mode == Mode.CAMP and site.posts.size() < spawn_points.size():
+				post.spot = global_transform * spawn_points[site.posts.size()]
+			site.posts.append(post)
+	return site
 
 
-func _fill(director: EnemyDirector, party: Party, post: Post) -> bool:
+func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 	var data := post.group.data
 	if director.budget_used() + data.rank.budget_cost > EnemyDirector.BUDGET:
 		return false
-	if not _lives_here(data, party.place):
+	if not _lives_here(data, site.place):
 		return false
-	for _attempt in range(PLACE_TRIES):
-		var ground := ground_at(self, party.place + director.scatter(camp.radius), data.size.radius)
+	var has_spot := post.spot.is_finite()
+	for _attempt in range(1 if has_spot else PLACE_TRIES):
+		var ground := floor_at(self, post.spot) if has_spot else ground_at(self, site.place + director.scatter(camp.radius), data.size.radius)
 		if not ground.is_finite() or director.is_in_view(ground, data.size.height, UNSEEN_RANGE):
 			continue
-		if _is_taken(party, ground, data.size.radius):
+		if _is_taken(site, ground, data.size.radius):
 			continue
-		var outwards := ground - party.place
+		var outwards := ground - site.place
 		outwards.y = 0.0
-		var facing := outwards.normalized() if outwards.length() > 0.5 else Vector3.FORWARD
+		var facing := outwards.normalized() if outwards.length() > 0.5 else -global_basis.z
 		post.enemy = director.fetch(data, post.group.level, ground, facing, self)
 		if post.enemy == null:
 			return false
@@ -156,8 +178,8 @@ func _fill(director: EnemyDirector, party: Party, post: Post) -> bool:
 	return false
 
 
-func _is_taken(party: Party, place: Vector3, radius: float) -> bool:
-	for post in party.posts:
+func _is_taken(site: Site, place: Vector3, radius: float) -> bool:
+	for post in site.posts:
 		if post.enemy != null and post.enemy.global_position.distance_to(place) < radius + post.enemy.data.size.radius + 0.6:
 			return true
 	return false
@@ -181,23 +203,23 @@ func _release(post: Post) -> void:
 ## The far go, and so do the calm whose hour or weather is over, once nobody looks.
 func _release_far(director: EnemyDirector, here: Vector3) -> void:
 	var leave := LEAVE_RANGE if mode == Mode.CAMP else AREA_LEAVE
-	for party: Party in parties.duplicate():
-		var is_far := here.distance_to(party.place) > leave
+	for site: Site in sites.duplicate():
+		var is_far := here.distance_to(site.place) > leave
 		var is_empty := true
-		for post in party.posts:
+		for post in site.posts:
 			var enemy := post.enemy
 			if enemy == null:
 				continue
 			var is_calm := not enemy.is_engaged() and enemy.state != Enemy.State.DEAD
-			var is_over := is_far or not _lives_here(enemy.data, party.place)
+			var is_over := is_far or not _lives_here(enemy.data, site.place)
 			if is_calm and is_over and not director.is_in_view(enemy.global_position, enemy.data.size.height, UNSEEN_RANGE):
 				_release(post)
 			else:
 				is_empty = false
 		# A roaming camp that is far, or beaten, makes room for another one.
-		var is_beaten := party.posts.all(func(post: Post) -> bool: return post.enemy == null and post.free_at > 0.0)
-		if mode == Mode.AREA and is_empty and (is_far or (is_beaten and party.posts.all(func(post: Post) -> bool: return _clock >= post.free_at))):
-			parties.erase(party)
+		var is_beaten := site.posts.all(func(post: Post) -> bool: return post.enemy == null and post.free_at > 0.0)
+		if mode == Mode.AREA and is_empty and (is_far or (is_beaten and site.posts.all(func(post: Post) -> bool: return _clock >= post.free_at))):
+			sites.erase(site)
 
 
 func _find_area_place(director: EnemyDirector, here: Vector3) -> Vector3:
@@ -205,8 +227,8 @@ func _find_area_place(director: EnemyDirector, here: Vector3) -> Vector3:
 	var place := here + way * director.random.randf_range(AREA_RING.x, AREA_RING.y)
 	if place.distance_to(global_position) > area_radius:
 		return Vector3.INF
-	for party in parties:
-		if party.place.distance_to(place) < camp.radius * 2.0 + 20.0:
+	for site in sites:
+		if site.place.distance_to(place) < camp.radius * 2.0 + 20.0:
 			return Vector3.INF
 	var ground := ground_at(self, place, 0.5)
 	# In plain view it could not be filled.
@@ -234,6 +256,17 @@ static func habitat_at(tree: SceneTree, place: Vector3) -> int:
 	if AreaTracker.city_at(tree, place) != null:
 		return EnemyData.CITY
 	return 1 << ClimateField.strongest(ClimateField.shares(ClimateField.sample(place)))
+
+
+## The floor under a chosen point, which may be inside a building, or else the terrain: far
+## from the player the terrain has no body that a ray could meet.
+static func floor_at(from: Node3D, point: Vector3) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 1.5, point + Vector3.DOWN * 3.0, 1)
+	var found := from.get_world_3d().direct_space_state.intersect_ray(query)
+	if not found.is_empty():
+		return found["position"]
+	var height := EnemyDirector.of(from).terrain_height(point)
+	return Vector3(point.x, height, point.z) if is_finite(height) else Vector3.INF
 
 
 ## Open, dry, level ground at a place, or INF. Without a terrain the highest floor counts.

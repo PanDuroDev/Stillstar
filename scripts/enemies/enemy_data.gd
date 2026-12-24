@@ -82,14 +82,11 @@ const EVERYWHERE := 31
 @export_group("Model")
 ## For CharacterEnemy: a character with a Skeleton3D and an AnimationPlayer.
 @export_file("*.scn", "*.tscn") var model_path: String
-## Held in the right hand, on the bone "Weapon"; may stay empty.
-@export var weapon: PackedScene
-@export var idle_clip: StringName = &"Idle"
-@export var run_clip: StringName = &"Jog_Fwd"
+## What it fights with: the models, the stance, and the clip of every attack that names a
+## `swing` of it.
+@export var weapon: EnemyWeapon
 ## The face it makes in a fight: Angry, Smile, or Surprise.
 @export var expression: StringName = &"Angry"
-## The light of its cuts and tricks.
-@export var color: Color = Color(1.0, 0.24, 0.2)
 
 @export_group("Look and sound")
 ## Recordings of SoundBank for moments: notice, warning, daze, fall, and any cue of an attack.
@@ -102,6 +99,19 @@ const EVERYWHERE := 31
 
 func scale_for(kind: CombatHit.Kind) -> float:
 	return own_scales.get(kind, family.scale_for(kind))
+
+
+## The light of its cuts, tricks, and fire.
+func color() -> Color:
+	return weapon.trail_color if weapon != null else EnemyShot.COLOR
+
+
+func swing_of(attack: EnemyAttack) -> EnemyWeaponAttack:
+	if weapon != null and not attack.swing.is_empty():
+		for one in weapon.attacks:
+			if one.id == attack.swing:
+				return one
+	return null
 
 
 func lives_at(habitat: int, is_night: bool, weather: StringName) -> bool:
@@ -149,6 +159,9 @@ func problems() -> PackedStringArray:
 		found.append("lose_range (%.1f) is shorter than sight_range (%.1f), so it would turn back at once" % [lose_range, sight_range])
 	if leash < sight_range:
 		found.append("leash (%.1f) is shorter than sight_range (%.1f), so it would turn back at once" % [leash, sight_range])
+	if weapon != null:
+		for problem in weapon.problems():
+			found.append("weapon %s: %s" % [weapon.id, problem])
 	if not model_path.is_empty() and not ResourceLoader.exists(model_path):
 		found.append("model_path names no scene: '%s'" % model_path)
 	if attacks.is_empty():
@@ -162,10 +175,27 @@ func problems() -> PackedStringArray:
 		if ids.has(attack.id):
 			found.append("two attacks are named %s" % attack.id)
 		ids.append(attack.id)
-		if role != null and not attack.is_help() and attack.to_range <= role.keeps_away:
-			found.append("attack %s ends at %.1f m, but the role %s keeps %.1f m away" % [attack.id, attack.to_range, role.id, role.keeps_away])
+		if not attack.swing.is_empty():
+			found.append_array(_swing_problems(attack))
+	if role != null and not attacks.has(null) and attack_range() > 0.0 and attack_range() <= role.keeps_away:
+		found.append("its attacks end at %.1f m, but the role %s keeps %.1f m away" % [attack_range(), role.id, role.keeps_away])
 	if not attacks.is_empty() and not attacks.has(null) and attacks.all(func(attack: EnemyAttack) -> bool: return attack.health_below < 1.0):
 		found.append("every attack waits for lost health, so it cannot begin a fight")
+	return found
+
+
+func _swing_problems(attack: EnemyAttack) -> PackedStringArray:
+	var found := PackedStringArray()
+	var swing := swing_of(attack)
+	if swing == null:
+		found.append("attack %s names the swing %s, which its weapon does not have" % [attack.id, attack.swing])
+		return found
+	var is_near := attack.shape == EnemyAttack.Shape.FAN or attack.shape == EnemyAttack.Shape.LINE
+	if is_near and swing.is_contact and attack.reach > swing.reach + 0.01:
+		found.append("attack %s strikes %.2f m far, but its weapon goes only %.2f m" % [attack.id, attack.reach, swing.reach])
+	var wind_up := (swing.cuts[0].x - swing.start_frame) / EnemyWeaponAttack.FRAME_RATE
+	if attack.warning < wind_up - 0.001 and not attack.is_help():
+		found.append("attack %s warns for %.2f s, less than the %.2f s that its clip winds up" % [attack.id, attack.warning, wind_up])
 	return found
 
 

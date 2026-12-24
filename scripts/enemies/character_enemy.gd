@@ -4,28 +4,25 @@ extends Enemy
 ## blow of the clip lands when the blow of the attack does, and shows a weapon in the hand.
 ## Hair, coat, and clips cost more than the fight itself, so they rest where nobody looks.
 
-const HAND_BONE := "Weapon"
-const FRAME_RATE := AttackData.FRAME_RATE
+const FRAME_RATE := EnemyWeaponAttack.FRAME_RATE
 const HURT_CLIP := &"Hit"
 const DEATH_CLIP := &"Death"
 ## There is no clip for a dazed character yet, so it crouches.
 const OPEN_CLIP := &"Crouch_Idle"
 const HOP_CLIP := &"Dodge"
-## Of the way to the blow: how far the first part of the warning goes, and how far the slow
-## middle part. The rest is quick, so that the eye feels the blow coming.
-const RAISED := 0.7
-const HELD := 0.82
-const RAISE_TIME := 0.45
-const HOLD_TIME := 0.82
-## Cloth and hair move up to this distance; farther on the clips also skip frames.
-const CLOTH_RANGE := 16.0
+## The weapon is up after this share of the wait before the blow; then the pose is held.
+const RAISE_SHARE := 0.6
+## Cloth and hair move up to this distance, and only on the nearest few: one body's cost
+## about as much as twenty troopers. Farther on the clips also skip frames.
+const CLOTH_RANGE := 14.0
+const CLOTH_BODIES := 2
 const SMOOTH_RANGE := 24.0
 const FAR_STEP := 1.0 / 20.0
 const LOOK_INTERVAL := 0.25
 ## A walk to the side turns the body this much towards it.
 const SIDE_TURN := deg_to_rad(50.0)
-## The cutting part of a weapon, from the grip.
-const BLADE := Vector2(0.2, 1.1)
+const FLAME_GAP := 0.05
+const DRUM_STEP := deg_to_rad(60.0)
 
 static var _glow: StandardMaterial3D
 
@@ -35,8 +32,14 @@ var _clips: AnimationPlayer
 var _face: FaceLife
 var _cloth: Array[SkeletonModifier3D] = []
 var _meshes: Array[MeshInstance3D] = []
-var _hand := BoneAttachment3D.new()
-var _trail: SlashTrail
+## One for each hand that holds something, right first.
+var _hands: Array[BoneAttachment3D] = []
+var _trails: Array[SlashTrail] = []
+## Parts of a weapon that a shot moves: the bolt that leaves it, and the drum that turns.
+var _bolt: Node3D
+var _drum: Node3D
+var _drum_turn: float = 0.0
+var _flame_left: float = 0.0
 var _seen := VisibleOnScreenNotifier3D.new()
 var _is_near: bool = true
 var _look_left: float = 0.0
@@ -54,6 +57,8 @@ func _ready() -> void:
 	_wear()
 	_look_left = randf() * LOOK_INTERVAL
 	state_changed.connect(_show)
+	cut_began.connect(_on_cut)
+	landed.connect(_on_landed)
 
 
 func _wear() -> void:
@@ -68,10 +73,11 @@ func _wear() -> void:
 			_cloth.append(part)
 		elif part is MeshInstance3D:
 			_meshes.append(part)
-	_hand.bone_name = HAND_BONE
-	skeleton.add_child(_hand)
 	if data.weapon != null:
-		_hand.add_child(data.weapon.instantiate())
+		EnemyWeapon.teach(_clips)
+		_hands = data.weapon.hold(skeleton)
+		_bolt = _hands[0].find_child("bolt_*", true, false) as Node3D
+		_drum = _hands[0].find_child("drum_*", true, false) as Node3D
 	_seen.aabb = AABB(Vector3(-1.5, 0.0, -1.5), Vector3(3.0, 2.4, 3.0))
 	add_child(_seen)
 
@@ -81,7 +87,8 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	if _model == null:
 		return
 	_look.rotation.y = _heading()
-	_drop_trail()
+	_drop_trails()
+	_show_weapon()
 	_express(&"")
 	_clips.play(&"Idle")
 	# A row of soldiers must not breathe as one.
@@ -90,7 +97,14 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 
 func _exit_tree() -> void:
 	super()
-	_drop_trail()
+	_drop_trails()
+
+
+func muzzle() -> Vector3:
+	# Out of view the hands do not follow the clip.
+	if _hands.is_empty() or not data.weapon.is_gun() or not _seen.is_on_screen():
+		return super()
+	return _hands[0].global_transform * data.weapon.muzzle
 
 
 # --- Pictures ---------------------------------------------------------------------
@@ -113,6 +127,8 @@ func _process(delta: float) -> void:
 	match state:
 		State.WARNING:
 			_wind_up()
+		State.STRIKING when attack.is_help():
+			_wind_up()
 		State.STRIKING, State.DEAD:
 			_clips.speed_scale = 1.0
 		State.STAGGERED:
@@ -127,8 +143,12 @@ func _process(delta: float) -> void:
 		_:
 			_walk()
 	_clips.advance(_behind)
-	if _trail != null:
-		_draw_trail(_behind)
+	if not _trails.is_empty():
+		_draw_trails(_behind)
+	if state == State.STRIKING:
+		_breathe(_behind)
+	if _drum != null:
+		_drum.rotation.y = lerp_angle(_drum.rotation.y, _drum_turn, 1.0 - exp(-18.0 * _behind))
 	_behind = 0.0
 
 
@@ -136,13 +156,16 @@ func _process(delta: float) -> void:
 func _show(next: State) -> void:
 	if _model == null:
 		return
-	_drop_trail()
+	_drop_trails()
 	_behind = 0.0
+	if next != State.STRIKING and next != State.RECOVERING:
+		_show_weapon()
 	match next:
 		State.WARNING:
-			if not attack.animation.is_empty():
-				_clips.play(attack.animation, 0.12)
-				_clips.seek(attack.clip_start / FRAME_RATE)
+			var swing := data.swing_of(attack)
+			if swing != null:
+				_clips.play(swing.clip, 0.12)
+				_clips.seek(swing.start_frame / FRAME_RATE)
 		State.STRIKING:
 			_begin_blow()
 		State.STAGGERED:
@@ -157,32 +180,93 @@ func _show(next: State) -> void:
 			_express(&"")
 
 
-## The clip runs to its blow in three parts: up, a slow threat, and a quick end.
 func _wind_up() -> void:
-	if attack.animation.is_empty():
+	var swing := data.swing_of(attack)
+	if swing == null:
 		return
-	var share := clampf(state_time / maxf(attack.warning, 0.01), 0.0, 1.0)
-	var wanted := (attack.clip_start + (attack.clip_strike - attack.clip_start) * wind_up_share(share)) / FRAME_RATE
-	# The pace is set rather than the place, so that the blend from the last clip goes on.
-	_clips.speed_scale = clampf((wanted - _clips.current_animation_position) / _behind, 0.0, 8.0)
+	var time := state_time if state == State.WARNING else attack.warning
+	var wanted := frame_at(swing, time, attack.warning, attack.is_help()) / FRAME_RATE
+	# The blend from the last clip needs time to pass even while a pose is held, so the clip
+	# goes back by the step that it is about to take.
+	_clips.speed_scale = 1.0
+	_clips.seek(maxf(wanted - _behind, 0.0))
 
 
-## How far the clip is on its way to the blow, for a share of the warning.
-static func wind_up_share(share: float) -> float:
-	if share < RAISE_TIME:
-		return RAISED * sin(share / RAISE_TIME * PI * 0.5)
-	if share < HOLD_TIME:
-		return lerpf(RAISED, HELD, (share - RAISE_TIME) / (HOLD_TIME - RAISE_TIME))
-	return lerpf(HELD, 1.0, (share - HOLD_TIME) / (1.0 - HOLD_TIME))
+## The frame to show in a warning: up to the pose, wait there, and strike so that the first
+## cut begins exactly when the warning ends. An order stays in the pose.
+static func frame_at(swing: EnemyWeaponAttack, time: float, warning: float, is_order: bool = false) -> float:
+	var strike := swing.cuts[0].x + (time - warning) * FRAME_RATE
+	var room := warning - (swing.cuts[0].x - swing.hold_frame) / FRAME_RATE
+	var raise := maxf((swing.hold_frame - swing.start_frame) / FRAME_RATE, room * RAISE_SHARE)
+	var pose := lerpf(swing.start_frame, swing.hold_frame, sin(clampf(time / raise, 0.0, 1.0) * PI * 0.5)) if raise > 0.0 else swing.hold_frame
+	return pose if is_order else clampf(maxf(pose, strike), swing.start_frame, swing.end_frame)
 
 
 func _begin_blow() -> void:
-	if attack.animation.is_empty():
+	var swing := data.swing_of(attack)
+	if swing == null or attack.is_help():
 		return
-	_clips.seek(attack.clip_strike / FRAME_RATE)
-	if data.weapon != null and (attack.shape == EnemyAttack.Shape.FAN or attack.shape == EnemyAttack.Shape.LINE):
-		_trail = SlashTrail.new(data.color)
-		add_child(_trail)
+	_clips.seek(swing.cuts[0].x / FRAME_RATE)
+	_flame_left = 0.0
+	if not swing.is_contact or not _seen.is_on_screen():
+		return
+	var weapon := data.weapon
+	for index in range(_hands.size()):
+		if weapon.hands == EnemyWeapon.Hands.SHIELD and (index == 1) != swing.is_left:
+			continue
+		var trail := SlashTrail.new(data.color())
+		trail.set_meta(&"hand", index)
+		_trails.append(trail)
+		add_child(trail)
+
+
+func _on_cut(blow: EnemyAttack, _count: int) -> void:
+	var swing := data.swing_of(blow) if _model != null else null
+	if swing == null:
+		return
+	CombatEffects.of(self).play_sound(data.weapon.swing_sound if swing.is_contact else swing.strike_sound, muzzle())
+	if swing.empties_hand:
+		_hands[0].visible = false
+	if data.weapon.is_gun() and _seen.is_on_screen():
+		CombatEffects.of(self).muzzle(muzzle(), _aim, data.color(), 0.8)
+	if _bolt != null:
+		_bolt.visible = false
+	_drum_turn += DRUM_STEP
+
+
+func _on_landed(blow: EnemyAttack) -> void:
+	var swing := data.swing_of(blow) if _model != null else null
+	if swing != null and swing.is_contact:
+		CombatEffects.of(self).play_sound(swing.strike_sound, director.player.global_position + Vector3.UP)
+
+
+## A thrown weapon or a shot bolt is back in its place.
+func _show_weapon() -> void:
+	if not _hands.is_empty():
+		_hands[0].visible = true
+	if _bolt != null:
+		_bolt.visible = true
+
+
+## Fire and wind fill the place that they strike.
+func _breathe(delta: float) -> void:
+	var swing := data.swing_of(attack)
+	var is_blown := attack.shape == EnemyAttack.Shape.FAN or attack.shape == EnemyAttack.Shape.LINE
+	if swing == null or swing.is_contact or not is_blown:
+		return
+	_flame_left -= delta
+	if _flame_left > 0.0:
+		return
+	_flame_left = FLAME_GAP
+	var from := muzzle()
+	var side := randf_range(-0.5, 0.5)
+	var effects := CombatEffects.of(self)
+	if attack.shape == EnemyAttack.Shape.FAN:
+		var along := _aim.rotated(Vector3.UP, side * deg_to_rad(attack.angle))
+		effects.streak(from, from + along * attack.reach, data.color(), 0.9, 0.18)
+	else:
+		var beside := _aim.cross(Vector3.UP) * side * attack.width
+		effects.streak(from + beside, from + beside + _aim * attack.reach, data.color(), 0.5, 0.2)
 
 
 ## The rest of the clip belongs to the recovery, and a hop back has a clip of its own.
@@ -190,10 +274,8 @@ func _is_blow_over() -> bool:
 	if attack.hop_back > 0.0 and state_time < HOP_TIME * 2.0:
 		_play(HOP_CLIP, 0.08)
 		return false
-	return (
-		_clips.current_animation != attack.animation
-		or _clips.current_animation_position >= attack.clip_end / FRAME_RATE
-	)
+	var swing := data.swing_of(attack)
+	return swing == null or _clips.current_animation != swing.clip or _clips.current_animation_position >= swing.end_frame / FRAME_RATE
 
 
 func _walk() -> void:
@@ -202,9 +284,10 @@ func _walk() -> void:
 	var clip := PlayerAnimator.select_animation(speed, false, false)
 	var pace := PlayerAnimator.playback_speed(clip, speed)
 	if clip == &"Idle":
-		clip = data.idle_clip if is_engaged() or state == State.NOTICING else &"Idle"
-	elif clip == &"Jog_Fwd":
-		clip = data.run_clip
+		if data.weapon != null and (is_engaged() or state == State.NOTICING):
+			clip = data.weapon.idle_clip
+	elif clip == &"Jog_Fwd" and data.weapon != null:
+		clip = data.weapon.run_clip
 	_play(clip, 0.2)
 	var is_backwards := speed > PlayerAnimator.IDLE_LIMIT and ground.dot(Vector2(_aim.x, _aim.z)) < -0.2 * speed
 	_clips.speed_scale = -pace if is_backwards else pace
@@ -229,16 +312,19 @@ func _express(face: StringName) -> void:
 		_face.show_expression(face)
 
 
-func _draw_trail(delta: float) -> void:
-	var held := _hand.global_transform.orthonormalized()
-	_trail.add_blade(held * Vector3(0.0, BLADE.x, 0.0), held * Vector3(0.0, BLADE.y, 0.0))
-	_trail.advance(delta)
+func _draw_trails(delta: float) -> void:
+	for trail in _trails:
+		var held := _hands[trail.get_meta(&"hand")]
+		var model := held.get_child(0) as Node3D
+		trail.add_blade(model.global_transform * data.weapon.edge_from, model.global_transform * data.weapon.edge_to)
+		trail.advance(delta)
 
 
-func _drop_trail() -> void:
-	if is_instance_valid(_trail):
-		_trail.close()
-	_trail = null
+func _drop_trails() -> void:
+	for trail in _trails:
+		if is_instance_valid(trail):
+			trail.close()
+	_trails.clear()
 
 
 func _glow_when_hurt() -> void:
@@ -259,8 +345,20 @@ func _mind_distance() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var distance := camera.global_position.distance_to(global_position) if camera != null else 0.0
 	_is_near = distance < SMOOTH_RANGE
-	var moves := distance < CLOTH_RANGE and _seen.is_on_screen()
+	var moves := not _cloth.is_empty() and distance < CLOTH_RANGE and _seen.is_on_screen() and _nearer_bodies(camera, distance) < CLOTH_BODIES
 	for part in _cloth:
 		part.active = moves
 	if _face != null:
 		_face.set_process(moves)
+
+
+## How many others with cloth stand nearer to the camera.
+func _nearer_bodies(camera: Camera3D, distance: float) -> int:
+	if camera == null or director == null:
+		return 0
+	var count := 0
+	for other in director.enemies:
+		var body := other as CharacterEnemy
+		if body != null and body != self and not body._cloth.is_empty() and body.visible:
+			count += 1 if camera.global_position.distance_to(body.global_position) < distance else 0
+	return count

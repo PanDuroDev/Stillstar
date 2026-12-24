@@ -10,6 +10,10 @@ signal state_changed(state: State)
 signal struck(hit: CombatHit, amount: float, answer: Answer)
 signal attack_began(attack: EnemyAttack)
 signal attack_struck(attack: EnemyAttack)
+## One cut or one shot of an attack, counted from 0.
+signal cut_began(attack: EnemyAttack, cut: int)
+## A blow of its own body or weapon reached the player.
+signal landed(attack: EnemyAttack)
 ## A moment that wants a sound or an effect, by name: notice, warning, daze, fall, ...
 signal cued(moment: StringName, place: Vector3)
 ## The body has lain long enough and may be taken away.
@@ -38,7 +42,10 @@ const NOTICE_LIMIT := 4.0
 ## A shield covers this many degrees to each side.
 const SHIELD_ANGLE := 65.0
 const HOP_TIME := 0.25
+## A weapon lands on the player's body, which begins this far before its middle.
+const BODY_DEPTH := 0.2
 const VANISH_AGAIN := 2.0
+const VANISH_GAP := 1.3
 const FLEE_TIME := 6.0
 const PATROL_REST := Vector2(3.0, 7.0)
 ## Seconds without getting anywhere before it gives up, and before it is put home.
@@ -76,6 +83,7 @@ var _goal := Vector3.INF
 ## The last blow met its shield.
 var _was_shielded: bool = false
 var _has_struck: bool = false
+var _cut: int = -1
 var _has_begun: bool = false
 var _has_fled: bool = false
 var _stop_left: float = 0.0
@@ -156,6 +164,7 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_stray = Vector3.ZERO
 	_spot = place
 	_has_struck = false
+	_cut = -1
 	_has_begun = false
 	_has_fled = false
 	_stop_left = 0.0
@@ -258,6 +267,11 @@ func cue(moment: StringName) -> void:
 	cued.emit(moment, place)
 	if data.cues.has(moment):
 		CombatEffects.of(self).play_sound(data.cues[moment], place)
+
+
+## Where its projectiles leave.
+func muzzle() -> Vector3:
+	return Damageable.middle_of(self) + _aim * data.size.radius
 
 
 # --- Blows taken ------------------------------------------------------------------
@@ -553,16 +567,16 @@ func _fight(delta: float) -> Vector3:
 func _vanish(blow: EnemyAttack) -> bool:
 	var middle := director.player.global_position
 	for turn: float in [0.0, 40.0, -40.0, 80.0, -80.0]:
-		var place := mover.free_place(middle + _aim.rotated(Vector3.UP, deg_to_rad(turn)) * blow.reach * 0.75, middle)
+		var place := mover.free_place(middle + _aim.rotated(Vector3.UP, deg_to_rad(turn)) * maxf(blow.reach * 0.75, VANISH_GAP), middle)
 		if not place.is_finite():
 			continue
 		var effects := CombatEffects.of(self)
-		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color, 2.4, 0.3, 0.25)
+		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color(), 2.4, 0.3, 0.25)
 		global_position = place
 		velocity = Vector3.ZERO
 		mover.reset()
 		_turn_to(middle)
-		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color, 0.3, 2.4, 0.25)
+		effects.flash(CombatEffects.Shape.RING, Damageable.middle_of(self), data.color(), 0.3, 2.4, 0.25)
 		cue(&"vanish")
 		reset_physics_interpolation()
 		return true
@@ -626,7 +640,7 @@ func _choose(distance: float) -> EnemyAttack:
 func _warn() -> Vector3:
 	if not _has_begun:
 		_has_begun = true
-		_has_struck = false
+		_cut = -1
 		cue(attack.warning_cue)
 		attack_began.emit(attack)
 	if state_time >= attack.warning:
@@ -636,7 +650,7 @@ func _warn() -> Vector3:
 		_turn_to(director.player.global_position)
 		_spot = director.player.global_position
 	_warning.show_at(attack, state_time, _spot)
-	return Vector3.ZERO
+	return _aim * attack.lunge if state_time > attack.warning - attack.step_time else Vector3.ZERO
 
 
 func _strike() -> Vector3:
@@ -647,22 +661,37 @@ func _strike() -> Vector3:
 		attack_struck.emit(attack)
 		director.note_strike(self, attack)
 		match attack.shape:
-			EnemyAttack.Shape.SHOT:
-				director.shoot(self, attack)
 			EnemyAttack.Shape.AID:
 				director.mend_companions(self, attack)
 			EnemyAttack.Shape.ORDER:
 				director.order_companions(self, attack)
 			EnemyAttack.Shape.SPOT when attack.lingers > 0.0:
 				director.leave_patch(self, attack, _spot)
-	if not _has_struck and director.player != null:
-		if attack.covers(global_position, _aim, _spot, director.player.global_position):
+	var cut := attack.cut_at(state_time)
+	if cut > _cut:
+		_cut = cut
+		_has_struck = false
+		cut_began.emit(attack, cut)
+		if attack.shape == EnemyAttack.Shape.SHOT:
+			director.shoot(self, attack)
+	if cut >= 0 and not _has_struck and director.player != null:
+		if attack.covers(global_position, _aim, _spot, _nearest_of_player()):
 			_has_struck = true
-			land(attack, director.player.global_position + Vector3.UP, _aim)
+			if land(attack, director.player.global_position + Vector3.UP, _aim) == Damageable.Result.LANDED:
+				landed.emit(attack)
 	if state_time >= attack.active:
 		_ready_at[attack] = _clock + attack.recovery + attack.cooldown
 		_enter(State.RECOVERING)
 	return _aim * attack.lunge
+
+
+func _nearest_of_player() -> Vector3:
+	var middle := director.player.global_position
+	if data.swing_of(attack) == null or attack.shape == EnemyAttack.Shape.SPOT:
+		return middle
+	var gap := global_position - middle
+	gap.y = 0.0
+	return middle + gap.limit_length(BODY_DEPTH)
 
 
 ## A blow or a projectile of this enemy reaches the player.

@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
 [ext_resource type="Resource" path="res://resources/enemies/roles/skirmisher.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/placeholder_weapon.tscn" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/mirage_ring.tres" id="7_weapon"]
 
 [sub_resource type="Resource" id="BehindYou"]
 script = ExtResource("2_attack")
@@ -16,80 +16,79 @@ cooldown = 6
 from_range = 3
 to_range = 13
 warning = 0.85
-active = 0.2
+active = 0.57
+cuts = PackedVector2Array(0, 0.067, 0.483, 0.567)
 recovery = 0.9
+parry_time = 0.3
 vanishes = true
 hop_back = 9
-reach = 2.6
-angle = 120
-damage = 12
-knockback = 7
-lunge = 5
-animation = &"Sword_Combo"
-clip_start = 2.0
-clip_strike = 11.0
-clip_end = 32.0
+reach = 1.15
+angle = 170.0
+damage = 6.6
+knockback = 2
+lunge = 1.1
+step_time = 0.06
+swing = &"phase"
 
-[sub_resource type="Resource" id="HalfMoon"]
+[sub_resource type="Resource" id="Orbit"]
 script = ExtResource("2_attack")
-id = &"half_moon"
+id = &"orbit"
 weight = 3
 cooldown = 3
-from_range = 4
-to_range = 14
-warning = 0.8
-active = 0.1
-recovery = 0.8
-parry_time = 0
+from_range = 3.5
+to_range = 11.0
+warning = 0.9
+active = 0.02
+recovery = 1.2
+parry_time = 0.0
 shape = 3
-reach = 18
-width = 0.9
-damage = 9
+reach = 14.0
+width = 0.6
+damage = 11.0
 knockback = 5
-shot_speed = 17
-animation = &"Sword_Heavy"
-clip_start = 0.0
-clip_strike = 20.0
-clip_end = 46.0
+shot_speed = 15
+shot_scene = "res://assets/weapons/enemies/mirage_ring.glb"
+shot_spin = 3.0
+swing = &"orbit"
 
-[sub_resource type="Resource" id="Cut"]
+[sub_resource type="Resource" id="Phase"]
 script = ExtResource("2_attack")
-id = &"cut"
+id = &"phase"
 weight = 2
-to_range = 2
-warning = 0.55
-active = 0.2
+to_range = 1.6
+warning = 0.65
+active = 0.57
+cuts = PackedVector2Array(0, 0.067, 0.483, 0.567)
 recovery = 0.8
+parry_time = 0.3
 hop_back = 9
-reach = 2.5
-angle = 110
-damage = 9
-knockback = 5
-lunge = 5
-animation = &"Sword_Combo"
-clip_start = 33.0
-clip_strike = 39.0
-clip_end = 62.0
+reach = 1.15
+angle = 170.0
+damage = 6.6
+knockback = 2
+lunge = 1.1
+step_time = 0.06
+swing = &"phase"
 
-[sub_resource type="Resource" id="LateCut"]
+[sub_resource type="Resource" id="LatePhase"]
 script = ExtResource("2_attack")
-id = &"late_cut"
+id = &"late_phase"
 weight = 2
 cooldown = 3
-to_range = 2
-warning = 1.1
-active = 0.2
+to_range = 1.6
+warning = 1.15
+active = 0.57
+cuts = PackedVector2Array(0, 0.067, 0.483, 0.567)
 recovery = 0.9
+parry_time = 0.3
 hop_back = 9
-reach = 2.5
-angle = 110
-damage = 13
-knockback = 8
-lunge = 5
-animation = &"Sword_Combo"
-clip_start = 33.0
-clip_strike = 39.0
-clip_end = 62.0
+reach = 1.15
+angle = 170.0
+damage = 8.8
+knockback = 2
+lunge = 1.1
+step_time = 0.06
+swing = &"phase"
 
 [resource]
 script = ExtResource("1_script")
@@ -106,15 +105,12 @@ daze_limit = 45
 weak_above = 0.86
 walk_speed = 2.0
 run_speed = 6.2
-acceleration = 40
+acceleration = 60
 sight_range = 24
 call_range = 16
 lose_range = 40
 leash = 44
-attacks = Array[ExtResource("2_attack")]([SubResource("BehindYou"), SubResource("HalfMoon"), SubResource("Cut"), SubResource("LateCut")])
+attacks = Array[ExtResource("2_attack")]([SubResource("BehindYou"), SubResource("Orbit"), SubResource("Phase"), SubResource("LatePhase")])
 model_path = "res://assets/characters/mirage/mirage.scn"
 weapon = ExtResource("7_weapon")
-idle_clip = &"Sword_Idle"
-run_clip = &"Sword_Run"
-color = Color(0.35, 0.85, 1, 1)
 remains_time = 4.0

@@ -16,7 +16,7 @@ const GROUP := &"enemy_director"
 ## Turns in EnemyRole.Pool order. A crowd stays readable when few act at once.
 const POOL_SLOTS: Array[int] = [2, 1]
 ## The most that EnemyRank.budget_cost may add up to among spawned enemies near the player.
-const BUDGET := 24
+const BUDGET := 28
 ## Calm enemies farther away than this sleep, and wake a little nearer.
 const SLEEP_RANGE := 75.0
 const WAKE_RANGE := 65.0
@@ -293,7 +293,7 @@ func waiting_companions(enemy: Enemy, reach: float) -> Array[Enemy]:
 func order_companions(enemy: Enemy, attack: EnemyAttack) -> void:
 	for other in waiting_companions(enemy, attack.reach).slice(0, attack.order_count):
 		_sent.append(other)
-		CombatEffects.of(self).flash(CombatEffects.Shape.RING, Damageable.middle_of(other), enemy.data.color, 1.8, 0.5, 0.35)
+		CombatEffects.of(self).flash(CombatEffects.Shape.RING, Damageable.middle_of(other), enemy.data.color(), 1.8, 0.5, 0.35)
 		other.cue(&"ordered")
 
 
@@ -435,7 +435,7 @@ func pooled(data: EnemyData) -> int:
 
 
 func shoot(enemy: Enemy, attack: EnemyAttack) -> void:
-	var from := Damageable.middle_of(enemy) + enemy.aim() * enemy.data.size.radius
+	var from := enemy.muzzle()
 	var goal := Damageable.middle_of(player) if player != null else from + enemy.aim()
 	var along := enemy.aim()
 	# The aim was fixed on the level; the height still follows the player.

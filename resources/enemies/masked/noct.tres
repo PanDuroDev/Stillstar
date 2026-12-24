@@ -6,85 +6,82 @@
 [ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
 [ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/placeholder_weapon.tscn" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/noct_blades.tres" id="7_weapon"]
 
-[sub_resource type="Resource" id="Talon"]
+[sub_resource type="Resource" id="Flurry"]
 script = ExtResource("2_attack")
-id = &"talon"
+id = &"flurry"
 weight = 3
-to_range = 2.0
+to_range = 1.6
 warning = 0.55
-active = 0.2
-recovery = 0.45
-reach = 2.5
-angle = 110
-damage = 8
-knockback = 5
-lunge = 5
-animation = &"Sword_Combo"
-clip_start = 2.0
-clip_strike = 11.0
-clip_end = 32.0
+active = 0.6
+cuts = PackedVector2Array(0, 0.067, 0.533, 0.6)
+recovery = 0.6
+parry_time = 0.3
+reach = 1.0
+angle = 170.0
+damage = 6.1
+knockback = 2
+lunge = 1.5
+step_time = 0.03
+swing = &"flurry"
 
-[sub_resource type="Resource" id="Cross"]
+[sub_resource type="Resource" id="Turn"]
 script = ExtResource("2_attack")
-id = &"cross"
-weight = 3
-to_range = 2.0
-warning = 0.45
-active = 0.25
-recovery = 0.8
-reach = 2.5
-angle = 110
-damage = 9
-knockback = 5
-lunge = 5
-animation = &"Sword_Combo"
-clip_start = 33.0
-clip_strike = 39.0
-clip_end = 62.0
+id = &"turn"
+weight = 2
+cooldown = 1
+to_range = 1.8
+warning = 0.75
+active = 0.08
+recovery = 0.9
+parry_time = 0.35
+reach = 1.15
+angle = 140.0
+damage = 12.1
+knockback = 7
+lunge = 4.4
+step_time = 0.2
+swing = &"turn"
 
-[sub_resource type="Resource" id="Lunge"]
+[sub_resource type="Resource" id="Pounce"]
 script = ExtResource("2_attack")
-id = &"lunge"
+id = &"pounce"
 weight = 3
 cooldown = 4
-from_range = 3
-to_range = 7.5
-warning = 0.7
-active = 0.5
+from_range = 1.5
+to_range = 3.6
+warning = 0.8
+active = 0.1
 recovery = 1.0
+parry_time = 0.35
 shape = 1
-reach = 2.4
-width = 1.2
-damage = 12
+reach = 1.2
+width = 1.4
+damage = 13.2
 knockback = 7
-lunge = 16
-animation = &"Sword_Dash"
-clip_start = 4.0
-clip_strike = 14.0
-clip_end = 50.0
+lunge = 13.2
+step_time = 0.1
+swing = &"pounce"
 
 [sub_resource type="Resource" id="Hush"]
 script = ExtResource("2_attack")
 id = &"hush"
 weight = 2
 cooldown = 11
-to_range = 8
+from_range = 0.1
+to_range = 6
 warning = 1.0
-active = 0.15
+active = 0.08
 recovery = 0.7
 parry_time = 0
 shape = 2
 reach = 2.4
-damage = 4
-knockback = 0
+angle = 140.0
+damage = 3.8
 lingers = 4
 linger_damage = 2.5
-animation = &"Sword_Heavy"
-clip_start = 0.0
-clip_strike = 20.0
-clip_end = 50.0
+swing = &"turn"
 
 [resource]
 script = ExtResource("1_script")
@@ -110,10 +107,7 @@ notice_time = 0.4
 call_range = 16
 lose_range = 36
 leash = 44
-attacks = Array[ExtResource("2_attack")]([SubResource("Talon"), SubResource("Cross"), SubResource("Lunge"), SubResource("Hush")])
+attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Turn"), SubResource("Pounce"), SubResource("Hush")])
 model_path = "res://assets/characters/noct/noct.scn"
 weapon = ExtResource("7_weapon")
-idle_clip = &"Sword_Idle"
-run_clip = &"Sword_Run"
-color = Color(0.6, 0.25, 1, 1)
 remains_time = 4.0

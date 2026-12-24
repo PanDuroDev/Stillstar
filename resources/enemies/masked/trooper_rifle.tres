@@ -6,32 +6,31 @@
 [ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
 [ext_resource type="Resource" path="res://resources/enemies/roles/ranged.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/placeholder_weapon.tscn" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/trooper_rifle.tres" id="7_weapon"]
 
-[sub_resource type="Resource" id="Shot"]
+[sub_resource type="Resource" id="Burst"]
 script = ExtResource("2_attack")
-id = &"shot"
+id = &"burst"
 cooldown = 1.5
-to_range = 20
-warning = 0.95
-active = 0.1
-recovery = 1.3
-parry_time = 0
+to_range = 16.0
+warning = 0.9
+active = 0.22
+cuts = PackedVector2Array(0, 0.017, 0.1, 0.117, 0.2, 0.217)
+recovery = 1.4
+aim_fixed = 0.25
+parry_time = 0.0
 shape = 3
-reach = 30
+reach = 26.0
 width = 0.3
-damage = 8
-knockback = 4
+damage = 3.6
+knockback = 1
 shot_speed = 22
-animation = &"Rifle_Fire"
-clip_start = 28.0
-clip_strike = 30.0
-clip_end = 52.0
+swing = &"burst"
 
 [resource]
 script = ExtResource("1_script")
 id = &"trooper_rifle"
-display_name = "Trooper Rifle"
+display_name = "Trooper Rifleman"
 scene_path = "res://scenes/enemies/character_enemy.tscn"
 rank = ExtResource("3_rank")
 family = ExtResource("4_family")
@@ -43,14 +42,12 @@ daze_limit = 35
 weak_above = 0.86
 walk_speed = 1.7
 run_speed = 4.2
+acceleration = 24
 sight_range = 26
 call_range = 16
 lose_range = 38
 leash = 42
-attacks = Array[ExtResource("2_attack")]([SubResource("Shot")])
+attacks = Array[ExtResource("2_attack")]([SubResource("Burst")])
 model_path = "res://assets/characters/trooper/trooper.scn"
 weapon = ExtResource("7_weapon")
-idle_clip = &"Rifle_Idle"
-run_clip = &"Rifle_Run"
-color = Color(1, 0.2, 0.15, 1)
 remains_time = 4.0

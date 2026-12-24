@@ -155,6 +155,30 @@ jobs:
             exit 1
           fi
 
+      - name: Run enemy tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/enemy-tests.log"
+          "$GODOT_BIN" --headless --fixed-fps 60 --path . --script res://tests/godot/enemy_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Enemy tests reported an error."
+            exit 1
+          fi
+
+      - name: Run enemy weapon tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/enemy-weapon-tests.log"
+          "$GODOT_BIN" --headless --path . --script res://tests/godot/enemy_weapon_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Enemy weapon tests reported an error."
+            exit 1
+          fi
+
       - name: Run vegetation tests
         shell: bash
         run: |

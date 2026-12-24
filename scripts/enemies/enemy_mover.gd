@@ -104,6 +104,9 @@ func is_flying() -> bool:
 func _carry(push: Vector3, delta: float, scale: float) -> void:
 	var velocity := _enemy.velocity
 	var level := Vector3(velocity.x, 0.0, velocity.z).move_toward(push, _enemy.data.acceleration * delta)
+	# The step of a clip has its own speed from its first frame.
+	if _enemy.is_attacking() and _enemy.attack.step_time > 0.0 and push != Vector3.ZERO:
+		level = push
 	if hover > 0.0:
 		var climb := clampf((_floor_height + hover - _enemy.global_position.y) * 4.0, -FLIGHT_SPEED, FLIGHT_SPEED)
 		velocity = Vector3(level.x, move_toward(velocity.y, climb, 30.0 * delta), level.z)

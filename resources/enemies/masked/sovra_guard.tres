@@ -4,7 +4,9 @@
 [ext_resource type="Script" path="res://scripts/enemies/enemy_group.gd" id="2_group"]
 [ext_resource type="Resource" path="res://resources/enemies/masked/sovra.tres" id="3_sovra"]
 [ext_resource type="Resource" path="res://resources/enemies/masked/rook.tres" id="3_rook"]
-[ext_resource type="Resource" path="res://resources/enemies/masked/trooper.tres" id="3_trooper"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/thorn.tres" id="3_thorn"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_blade.tres" id="3_trooper_blade"]
+[ext_resource type="Resource" path="res://resources/enemies/masked/trooper_glaive.tres" id="3_trooper_glaive"]
 [ext_resource type="Resource" path="res://resources/enemies/masked/trooper_rifle.tres" id="3_trooper_rifle"]
 
 [sub_resource type="Resource" id="sovra"]
@@ -17,18 +19,28 @@ script = ExtResource("2_group")
 data = ExtResource("3_rook")
 count = 1
 
-[sub_resource type="Resource" id="trooper"]
+[sub_resource type="Resource" id="thorn"]
 script = ExtResource("2_group")
-data = ExtResource("3_trooper")
-count = 6
+data = ExtResource("3_thorn")
+count = 1
+
+[sub_resource type="Resource" id="trooper_blade"]
+script = ExtResource("2_group")
+data = ExtResource("3_trooper_blade")
+count = 5
+
+[sub_resource type="Resource" id="trooper_glaive"]
+script = ExtResource("2_group")
+data = ExtResource("3_trooper_glaive")
+count = 2
 
 [sub_resource type="Resource" id="trooper_rifle"]
 script = ExtResource("2_group")
 data = ExtResource("3_trooper_rifle")
-count = 2
+count = 3
 
 [resource]
 script = ExtResource("1_script")
 id = &"sovra_guard"
-groups = Array[ExtResource("2_group")]([SubResource("sovra"), SubResource("rook"), SubResource("trooper"), SubResource("trooper_rifle")])
-radius = 10.0
+groups = Array[ExtResource("2_group")]([SubResource("sovra"), SubResource("rook"), SubResource("thorn"), SubResource("trooper_blade"), SubResource("trooper_glaive"), SubResource("trooper_rifle")])
+radius = 12.0
