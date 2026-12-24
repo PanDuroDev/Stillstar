@@ -25,6 +25,8 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudCompass` | Top | While walking or looking around, not in a fight |
 | `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, right edge, below the character, screen edges | When something happens |
 
+On an enemy's bar `HudTargets` also shows a stone for an elite, a crown and a wider bar for a leader, and a spike that fills during a warning: gold can be parried, red only dodged. An arrow points to a warning outside the view.
+
 While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, characters, compass, and hints leave at once, because a scope brings its own picture.
 
 The first design of the lower corners, with plates and all skills, is kept on the branch `ui-hud-plates`.

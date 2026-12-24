@@ -52,6 +52,7 @@ func _run() -> void:
 			await _test_slow_down()
 			await _test_projectiles()
 			await _test_classes_in_a_fight()
+			await _test_hound()
 			await _test_mending()
 			await _test_phases_and_weak_points()
 			await _test_news()
@@ -682,6 +683,18 @@ func _test_classes_in_a_fight() -> void:
 	_expect(brute.state == Enemy.State.RECOVERING, "but not twice in a row")
 	brute.damageable.add_daze(1000.0)
 	_expect(brute.state == Enemy.State.OPEN, "a full daze bar always works")
+
+
+## The enemy that was added by the ten steps of docs/enemies.md, with no code of its own.
+func _test_hound() -> void:
+	await _reset()
+	var hound := _add(_changed("hound", {&"notice_time": 0.0}), Vector3(0, 0.05, -7))
+	var began: Array[StringName] = []
+	hound.attack_began.connect(func(blow: EnemyAttack) -> void: began.append(blow.id))
+	await _until(func() -> bool:
+		_combat.damageable.restore()
+		return &"bite" in began and &"leap" in began, 1800)
+	_expect(&"bite" in began and &"leap" in began, "a new enemy uses all its attacks: %s" % [began])
 
 
 func _test_mending() -> void:

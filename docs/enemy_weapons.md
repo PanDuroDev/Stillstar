@@ -1,6 +1,6 @@
 # Enemy weapons
 
-Eleven weapons for enemies: one for each of the eight masked fighters and three for the common trooper. Each is a file in resources/enemies/weapons/ of the type EnemyWeapon. The game does not use them yet; nothing here depends on the enemy system.
+Eleven weapons for enemies: one for each of the eight masked fighters and three for the common trooper. Each is a file in resources/enemies/weapons/ of the type EnemyWeapon. The enemies of [enemies.md](enemies.md) carry them; nothing here depends on the enemy system.
 
 ## The weapons
 
@@ -20,7 +20,7 @@ Reach is measured from the middle of the body at the blow, without the step that
 | trooper_blade | Fang | Trooper | melee | The close weapon: a broad blade with a bite out of its back. | 1.1 to 1.3 m |
 | trooper_glaive | Bill | Trooper | heavy | A hooked blade on a long shaft, to hold a line. | thrust 1.95 m, sweep 2.4 m |
 
-The roles agree with the enemy system's own files for these fighters, which are still being written.
+[enemies.md](enemies.md) describes the fighters and how they use these weapons.
 
 ## How they look
 

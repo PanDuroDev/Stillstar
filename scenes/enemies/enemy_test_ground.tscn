@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/masked/trooper_glaive.tres" id="d_trooper_glaive"]
 [ext_resource type="Resource" path="res://resources/enemies/masked/trooper_rifle.tres" id="d_trooper_rifle"]
 [ext_resource type="Resource" path="res://resources/enemies/placeholders/grunt.tres" id="d_grunt"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/hound.tres" id="d_hound"]
 [ext_resource type="Resource" path="res://resources/enemies/placeholders/shooter.tres" id="d_shooter"]
 [ext_resource type="Resource" path="res://resources/enemies/placeholders/brute.tres" id="d_brute"]
 [ext_resource type="Resource" path="res://resources/enemies/placeholders/mender.tres" id="d_mender"]
@@ -83,7 +84,7 @@ size = Vector3(2, 5, 2)
 [node name="EnemyTestGround" type="Node3D"]
 script = ExtResource("1_ground")
 row_length = 11
-rows = Array[ExtResource("3_data")]([ExtResource("d_sovra"), ExtResource("d_vesk"), ExtResource("d_noct"), ExtResource("d_rook"), ExtResource("d_thorn"), ExtResource("d_cinder"), ExtResource("d_mirage"), ExtResource("d_wisp"), ExtResource("d_trooper"), ExtResource("d_trooper_glaive"), ExtResource("d_trooper_rifle"), ExtResource("d_grunt"), ExtResource("d_shooter"), ExtResource("d_brute"), ExtResource("d_mender"), ExtResource("d_flyer"), ExtResource("d_warden")])
+rows = Array[ExtResource("3_data")]([ExtResource("d_sovra"), ExtResource("d_vesk"), ExtResource("d_noct"), ExtResource("d_rook"), ExtResource("d_thorn"), ExtResource("d_cinder"), ExtResource("d_mirage"), ExtResource("d_wisp"), ExtResource("d_trooper"), ExtResource("d_trooper_glaive"), ExtResource("d_trooper_rifle"), ExtResource("d_grunt"), ExtResource("d_hound"), ExtResource("d_shooter"), ExtResource("d_brute"), ExtResource("d_mender"), ExtResource("d_flyer"), ExtResource("d_warden")])
 fights = Array[ExtResource("4_camp")]([ExtResource("c_trooper_squad"), ExtResource("c_vesk_squad"), ExtResource("c_sovra_guard")])
 
 [node name="Air" type="WorldEnvironment" parent="."]
