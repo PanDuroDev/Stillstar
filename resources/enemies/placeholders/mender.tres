@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/common.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/human.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/support.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+
+[sub_resource type="Resource" id="Mend"]
+script = ExtResource("2_attack")
+id = &"mend"
+weight = 5.0
+cooldown = 8.0
+to_range = 30.0
+shape = 4
+reach = 14.0
+warning = 1.2
+active = 0.1
+recovery = 1.0
+parry_time = 0.0
+aid_share = 0.25
+
+[sub_resource type="Resource" id="Spark"]
+script = ExtResource("2_attack")
+id = &"spark"
+cooldown = 3.0
+from_range = 5.0
+to_range = 15.0
+shape = 3
+reach = 20.0
+width = 0.3
+warning = 1.0
+active = 0.1
+recovery = 0.8
+parry_time = 0.0
+damage = 5.0
+knockback = 2.0
+shot_speed = 13.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"placeholder_mender"
+display_name = "Mender"
+scene_path = "res://scenes/enemies/placeholder_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+health = 90.0
+sight_range = 20.0
+attacks = Array[ExtResource("2_attack")]([SubResource("Mend"), SubResource("Spark")])

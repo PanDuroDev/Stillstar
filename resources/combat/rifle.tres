@@ -8,6 +8,7 @@ script = ExtResource("1_weapon")
 id = &"rifle"
 display_name = "Pulse Rail"
 model = ExtResource("2_model")
+damage_kind = 2
 trail_color = Color(0.72, 1, 0.1, 1)
 idle_clip = &"Rifle_Idle"
 run_clip = &"Rifle_Run"

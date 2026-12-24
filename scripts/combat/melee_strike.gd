@@ -382,6 +382,7 @@ func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, t
 	var hit := CombatHit.new()
 	hit.source = _body
 	hit.is_melee = true
+	hit.kind = weapon.damage_kind
 	hit.damage = attack.damage[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
 	hit.daze = attack.daze[cut] * _damage_scale * lerpf(1.0, CHARGED_DAMAGE, charge)
 	if attack.fall_frame >= 0.0:

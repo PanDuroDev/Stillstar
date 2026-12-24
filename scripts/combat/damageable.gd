@@ -11,6 +11,8 @@ signal daze_ended
 signal died
 
 const DAZED_DAMAGE_MULTIPLIER := 1.5
+## The height of the player and of the first machine, on which the points to aim at rest.
+const USUAL_HEIGHT := 1.75
 
 @export_range(1.0, 100000.0, 1.0) var maximum_health: float = 100.0
 ## Zero means it cannot be dazed.
@@ -24,6 +26,9 @@ var daze: float = 0.0
 var dazed_left: float = 0.0
 ## May turn a hit away: receives the CombatHit and returns true to block it.
 var guard: Callable
+## How much of each CombatHit.Kind gets through, both as damage and as daze.
+var kind_scales := PackedFloat32Array([1.0, 1.0, 1.0])
+var body_height: float = USUAL_HEIGHT
 
 var _daze_rest: float = 0.0
 
@@ -31,6 +36,12 @@ var _daze_rest: float = 0.0
 static func of(body: Object) -> Damageable:
 	var node := body as Node
 	return node.get_node_or_null(^"Damageable") as Damageable if node != null else null
+
+
+## The middle of a body, where shots and eyes are aimed.
+static func middle_of(body: Node3D) -> Vector3:
+	var life := of(body)
+	return body.global_position + Vector3.UP * (life.body_height / USUAL_HEIGHT if life != null else 1.0)
 
 
 func _ready() -> void:
@@ -50,7 +61,7 @@ func take(hit: CombatHit) -> Result:
 		return Result.IGNORED
 	if guard.is_valid() and guard.call(hit):
 		return Result.BLOCKED
-	var amount := hit.damage * (DAZED_DAMAGE_MULTIPLIER if is_dazed() else 1.0)
+	var amount := hit.damage * kind_scales[hit.kind] * (DAZED_DAMAGE_MULTIPLIER if is_dazed() else 1.0)
 	health = maxf(health - amount, 0.0)
 	damaged.emit(hit, amount)
 	if not is_alive():
@@ -58,7 +69,7 @@ func take(hit: CombatHit) -> Result:
 		dazed_left = 0.0
 		died.emit()
 	else:
-		add_daze(hit.daze)
+		add_daze(hit.daze * kind_scales[hit.kind])
 	return Result.LANDED
 
 
@@ -81,6 +92,7 @@ func restore() -> void:
 	health = maximum_health
 	daze = 0.0
 	dazed_left = 0.0
+	_daze_rest = 0.0
 
 
 func advance(delta: float) -> void:

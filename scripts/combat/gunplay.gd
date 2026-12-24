@@ -234,9 +234,10 @@ func _nearly_hit(origin: Vector3, direction: Vector3) -> Vector3:
 		var life := Damageable.of(candidate)
 		if life == null or not life.is_alive():
 			continue
-		var low := candidate.global_position + Vector3.UP * 0.4
+		var tall := life.body_height / Damageable.USUAL_HEIGHT
+		var low := candidate.global_position + Vector3.UP * 0.4 * tall
 		var ends := Geometry3D.get_closest_points_between_segments(
-			origin, origin + direction * weapon.shot_range, low, low + Vector3.UP * 0.95
+			origin, origin + direction * weapon.shot_range, low, low + Vector3.UP * 0.95 * tall
 		)
 		var gap := ends[0].distance_to(ends[1]) - 0.4
 		if gap < origin.distance_to(ends[0]) * tan(deg_to_rad(MAGNET_ANGLE)):
@@ -248,7 +249,7 @@ func _nearly_hit(origin: Vector3, direction: Vector3) -> Vector3:
 
 
 func _middle(node: Node3D) -> Vector3:
-	return node.global_position + Vector3.UP * 1.0
+	return Damageable.middle_of(node)
 
 
 func _trace(from: Vector3, to: Vector3) -> Dictionary:
@@ -330,6 +331,7 @@ func _hit(found: Dictionary, along: Vector3, is_burst: bool) -> void:
 		return
 	var hit := CombatHit.new()
 	hit.source = _body
+	hit.kind = weapon.damage_kind
 	hit.point = found["position"]
 	hit.sweep = along
 	hit.knockback = along * 0.15

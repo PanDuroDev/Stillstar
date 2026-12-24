@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/combat/training_sentinel.gd" id="1_sentinel"]
 [ext_resource type="Script" path="res://scripts/combat/damageable.gd" id="2_damageable"]
+[ext_resource type="Resource" path="res://resources/enemies/training_sentinel.tres" id="3_data"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 0.45
@@ -11,6 +12,7 @@ height = 1.75
 collision_layer = 4
 collision_mask = 5
 script = ExtResource("1_sentinel")
+data = ExtResource("3_data")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.875, 0)
@@ -18,7 +20,5 @@ shape = SubResource("Body")
 
 [node name="Damageable" type="Node" parent="."]
 script = ExtResource("2_damageable")
-maximum_health = 900.0
-daze_limit = 100.0
 
 [node name="Look" type="Node3D" parent="."]

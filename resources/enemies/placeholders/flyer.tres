@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/common.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/spirit.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/flying.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/small.tres" id="6_size"]
+
+[sub_resource type="Resource" id="Dive"]
+script = ExtResource("2_attack")
+id = &"dive"
+cooldown = 1.0
+to_range = 2.6
+reach = 2.0
+height = 1.6
+warning = 0.75
+active = 0.25
+recovery = 0.9
+damage = 7.0
+lunge = 9.0
+
+[resource]
+script = ExtResource("1_script")
+id = &"placeholder_flyer"
+display_name = "Flyer"
+scene_path = "res://scenes/enemies/placeholder_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+health = 70.0
+daze_limit = 40.0
+run_speed = 5.5
+patrol_radius = 8.0
+attacks = Array[ExtResource("2_attack")]([SubResource("Dive")])
