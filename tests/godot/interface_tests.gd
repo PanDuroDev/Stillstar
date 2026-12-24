@@ -95,7 +95,7 @@ func _test_settings_file() -> void:
 	var odd := {
 		&"look_scale": 1.7, &"stick_scale": 0.7, &"is_look_inverted": true, &"shake": 0.25, &"flashes": 0.35, &"volume": 0.6,
 		&"world_volume": 0.5, &"air_volume": 0.4, &"interface_volume": 0.3, &"display": 1, &"has_vsync": false,
-		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1, &"text_speed": 2, &"has_remarks": false,
+		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1, &"text_speed": 2, &"has_remarks": false, &"has_opening": false,
 	}
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:
@@ -178,7 +178,7 @@ func _test_pages() -> void:
 	_expect(_menu._view != null and _menu._view.current and _menu._view.is_portrait, "the character stands beside the page")
 	var head := _menu._view.unproject_position(_player.global_position + Vector3.UP * 1.5)
 	_expect(head.x > _menu._pause.edge() + 150.0 and head.x < _menu._pause.size.x - 60.0, "she is clear of the ink")
-	for target: StringName in [&"controls", &"settings", &"quit"]:
+	for target: StringName in [&"tasks", &"controls", &"settings", &"quit"]:
 		_menu._page.chosen.emit(target)
 		_expect(_menu._page == _menu._pages[target], "%s opens" % target)
 		_expect(_menu._pages.values().filter(func(page: MenuPage) -> bool: return page.visible).size() == 1, "one page is shown")
@@ -203,12 +203,11 @@ func _test_focus() -> void:
 	for _step in range(_menu._pause._entries.size() + 1):
 		names.append(_focus().name)
 		_tap("ui_down")
-	_expect(names == (["Resume", "Map", "Controls", "Settings", "Quit", "Resume"] as Array[String]), "down goes round the list")
+	_expect(names == (["Resume", "Map", "Tasks", "Controls", "Settings", "Quit", "Resume"] as Array[String]), "down goes round the list")
 	_tap("ui_up")
 	_expect(_focus().name == "Resume", "up goes back")
-	_tap("ui_down")
-	_tap("ui_down")
-	_tap("ui_down")
+	for _step in range(4):
+		_tap("ui_down")
 	_tap("ui_accept")
 	await _frames(2)
 	_expect(_menu._page == _menu._options, "accept opens the chosen page")
@@ -314,7 +313,7 @@ func _test_devices() -> void:
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_DPAD_DOWN
 	press.pressed = true
-	for _step in range(2):
+	for _step in range(3):
 		Input.parse_input_event(press.duplicate())
 		Input.flush_buffered_events()
 	_expect(InputGlyph.is_gamepad, "a gamepad button changes the hints")
@@ -358,6 +357,8 @@ func _test_devices() -> void:
 
 
 func _test_title() -> void:
+	# film_tests.gd starts with the opening film.
+	_menu.settings.has_opening = false
 	_menu.open_title()
 	await _frames(20)
 	_expect(_menu._page == _menu._title and paused, "the title stops the world")

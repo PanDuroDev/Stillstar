@@ -1,0 +1,24 @@
+{
+	"about": "At night among glowing mushrooms. Noct loosens the mask for one breath; her face is never shown or described.",
+	"cast": ["heroine", "noct"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "noct", "line": "01", "face": "Calm", "shot": "low"},
+			{"who": "heroine", "line": "02", "face": "Calm"},
+			{"who": "noct", "line": "03", "face": "Calm"},
+			{"who": "heroine", "line": "04", "face": "Smile", "look": "down"},
+			{"who": "noct", "line": "05", "face": "Calm", "look": "down"},
+			{"who": "noct", "line": "06", "face": "Calm", "shot": "close", "look": "away", "pause": 0.8},
+			{"who": "noct", "line": "07", "face": "Sad", "shot": "close", "look": "down", "pause": 0.7},
+			{"who": "heroine", "line": "08", "face": "Sad", "shot": "close", "pause": 0.8},
+			{"who": "noct", "line": "09", "face": "Calm", "clip": "Nod", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "10", "face": "Calm", "clip": "Palm_Up", "shot": "close"},
+			{"who": "noct", "line": "11", "face": "Calm", "clip": "Tilt"},
+			{"who": "noct", "line": "12", "face": "Surprise", "shot": "close", "look": "up", "pause": 3.0},
+			{"who": "heroine", "line": "13", "face": "Smile", "shot": "two"},
+			{"who": "noct", "line": "14", "face": "Calm", "shot": "close", "pause": 1.2},
+			{"end": true}
+		]
+	}
+}

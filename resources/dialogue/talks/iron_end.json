@@ -1,0 +1,23 @@
+{
+	"about": "At the Fallen Star Blade. Grass grows on it, and nobody has told anybody.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Surprise", "look": "up"},
+			{"who": "heroine", "line": "02", "face": "Calm", "shot": "close", "look": "down"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Tilt"},
+			{"who": "heroine", "line": "04", "face": "Calm", "clip": "Palm_Up", "shot": "close", "look": "down", "pause": 1.0},
+			{"who": "maren", "line": "05", "face": "Smile"},
+			{"who": "heroine", "line": "06", "face": "Smile"},
+			{"who": "maren", "line": "07", "face": "Calm", "shot": "close", "look": "up", "pause": 0.8},
+			{"who": "heroine", "line": "08", "face": "Calm", "look": "down"},
+			{"who": "maren", "line": "09", "face": "Surprise", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "10", "face": "Calm"},
+			{"who": "maren", "line": "11", "face": "Calm", "clip": "Open"},
+			{"who": "heroine", "line": "12", "face": "Calm", "clip": "Nod", "shot": "close", "look": "away", "pause": 0.7},
+			{"who": "maren", "line": "13", "face": "Smile", "clip": "Fist", "shot": "two"},
+			{"end": true}
+		]
+	}
+}

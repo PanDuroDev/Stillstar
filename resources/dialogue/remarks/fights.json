@@ -13,5 +13,6 @@
 	"begin_city": {"on": "fight_begun", "when": {"area": "city"}, "say": ["maren"]},
 	"won": {"on": "fight_won", "say": ["heroine", "maren"]},
 	"won_two": {"on": "fight_won", "say": ["maren"]},
-	"won_three": {"on": "fight_won", "when": {"health_below": 0.5}, "say": ["maren"]}
+	"won_three": {"on": "fight_won", "when": {"health_below": 0.5}, "say": ["maren"]},
+	"won_troopers": {"on": "fight_won", "when": {"fallen": "trooper_blade"}, "say": ["maren", "heroine"]}
 }

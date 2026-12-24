@@ -1,0 +1,24 @@
+{
+	"about": "At the lighthouse. Maren begins the road that her parents took.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Calm", "clip": "Point", "look": "away"},
+			{"who": "heroine", "line": "02", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Talk_One"},
+			{"who": "heroine", "line": "04", "face": "Calm"},
+			{"who": "maren", "line": "05", "face": "Smile"},
+			{"who": "heroine", "line": "06", "face": "Sad", "shot": "close", "pause": 0.8},
+			{"who": "maren", "line": "07", "face": "Calm", "clip": "Shrug", "shot": "close", "look": "away", "pause": 0.5},
+			{"who": "heroine", "line": "08", "face": "Calm"},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Sweep"},
+			{"who": "heroine", "line": "10", "face": "Calm", "clip": "Nod"},
+			{"who": "maren", "line": "11", "face": "Calm", "look": "away"},
+			{"who": "heroine", "line": "12", "face": "Calm", "shot": "close", "pause": 0.4},
+			{"who": "maren", "line": "13", "face": "Calm", "clip": "Shake"},
+			{"who": "heroine", "line": "14", "face": "Calm", "clip": "Nod", "shot": "two"},
+			{"end": true}
+		]
+	}
+}

@@ -1,0 +1,20 @@
+{
+	"about": "In green land by day, about the great tree. The heroine is wary of it and does not say why.",
+	"cast": ["heroine", "maren"],
+	"when": {"area": "meadow", "hours": [6, 18]},
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Smile", "clip": "Sweep", "shot": "wide", "look": "away"},
+			{"who": "heroine", "line": "02", "face": "Calm"},
+			{"who": "maren", "line": "03", "face": "Joy", "clip": "Talk_Two"},
+			{"who": "heroine", "line": "04", "face": "Angry", "clip": "Shake", "shot": "close"},
+			{"who": "maren", "line": "05", "face": "Surprise", "clip": "Tilt"},
+			{"who": "heroine", "line": "06", "face": "Calm", "shot": "close", "look": "away", "pause": 0.5},
+			{"who": "maren", "line": "07", "face": "Calm", "stand": "Stand_Folded"},
+			{"who": "heroine", "line": "08", "face": "Sad", "shot": "close", "look": "down"},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Shrug", "stand": "Plain"},
+			{"who": "heroine", "line": "10", "face": "Smile", "clip": "Palm_Up", "shot": "close"},
+			{"end": true}
+		]
+	}
+}

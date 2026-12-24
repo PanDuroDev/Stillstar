@@ -1,0 +1,11 @@
+{
+	"about": "Bells that nobody rang when everybody left.",
+	"kind": "side",
+	"after": ["first_road"],
+	"closes_with": "open_road",
+	"begin": {"talk": "bells_begin", "at": "bell_tower_672_720"},
+	"steps": [
+		{"kind": "go", "at": ["bell_tower_-464_872", "bell_tower_-1664_608", "bell_tower_-1456_-384"], "count": 2, "goal": "01"},
+		{"kind": "talk", "talk": "bells_end", "goal": "02"}
+	]
+}

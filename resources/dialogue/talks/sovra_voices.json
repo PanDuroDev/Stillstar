@@ -1,0 +1,38 @@
+{
+	"about": "At the Moon Gate near the house. Sovra is beaten, and she has brought the crown herself.",
+	"cast": ["heroine", "sovra"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "heroine", "line": "01", "face": "Surprise", "shot": "shoulder"},
+			{"who": "sovra", "line": "02", "face": "Calm", "stand": "Stand_Folded", "shot": "low"},
+			{"who": "heroine", "line": "03", "face": "Calm", "shot": "close"},
+			{"who": "sovra", "line": "04", "face": "Calm", "stand": "Plain", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "05", "face": "Calm", "shot": "close"},
+			{"who": "sovra", "line": "06", "face": "Sad", "look": "away"},
+			{"who": "sovra", "line": "07", "face": "Sad", "shot": "close", "pause": 1.0},
+			{"who": "heroine", "choose": [{"line": "start_a", "to": "alive"}, {"line": "start_b", "to": "who"}]}
+		],
+		"alive": [
+			{"who": "heroine", "line": "08", "face": "Calm", "shot": "close", "look": "up"},
+			{"who": "sovra", "line": "09", "face": "Sad", "shot": "close", "pause": 0.8},
+			{"go": "last"}
+		],
+		"who": [
+			{"who": "heroine", "line": "10", "face": "Calm", "clip": "Tilt", "shot": "close"},
+			{"who": "sovra", "line": "11", "face": "Sad", "shot": "close"},
+			{"who": "heroine", "line": "12", "face": "Calm", "shot": "close", "look": "up"},
+			{"go": "last"}
+		],
+		"last": [
+			{"who": "sovra", "line": "13", "face": "Sad", "shot": "close", "look": "down", "pause": 1.2},
+			{"who": "heroine", "line": "14", "face": "Calm", "clip": "Think"},
+			{"who": "sovra", "line": "15", "face": "Calm", "clip": "Palm_Up", "shot": "close", "pause": 0.6},
+			{"who": "heroine", "line": "16", "face": "Calm", "shot": "shoulder"},
+			{"who": "sovra", "line": "17", "face": "Calm", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "18", "face": "Calm", "look": "down", "pause": 0.6},
+			{"who": "sovra", "line": "19", "face": "Smile", "shot": "low", "pause": 0.5},
+			{"end": true}
+		]
+	}
+}

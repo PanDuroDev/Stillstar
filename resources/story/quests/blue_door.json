@@ -1,0 +1,10 @@
+{
+	"about": "In Sector 07, a door that Vela knows better than she says.",
+	"kind": "side",
+	"after": ["first_road"],
+	"closes_with": "open_road",
+	"begin": {"talk": "blue_door", "at": "city_88_1072", "spot": [12, 0, -175], "reach": 12},
+	"steps": [
+		{"kind": "talk", "talk": "blue_door_found", "at": "city_88_1072", "spot": [16, 0, -95.5], "reach": 6, "goal": "01"}
+	]
+}

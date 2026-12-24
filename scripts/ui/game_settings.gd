@@ -14,7 +14,7 @@ const GROUPS: Dictionary[StringName, Array] = {
 	&"play": [&"look_scale", &"stick_scale", &"is_look_inverted", &"shake", &"flashes"],
 	&"sound": [&"volume", &"world_volume", &"air_volume", &"interface_volume"],
 	&"picture": [&"display", &"has_vsync", &"shadows", &"render_scale", &"smoothing"],
-	&"interface": [&"interface_size", &"minimap", &"does_hud_fade", &"has_hints", &"text_speed", &"has_remarks"],
+	&"interface": [&"interface_size", &"minimap", &"does_hud_fade", &"has_hints", &"text_speed", &"has_remarks", &"has_opening"],
 }
 ## The lowest and the highest value of each number.
 const LIMITS: Dictionary[StringName, Vector2] = {
@@ -71,6 +71,8 @@ var has_hints: bool = true
 var text_speed: int = DialoguePage.Speed.NORMAL
 ## The characters say a few words while the game goes on.
 var has_remarks: bool = true
+## The next start shows the opening film. It turns itself off once the film was shown.
+var has_opening: bool = true
 
 var _stick_speed: float = 0.0
 var _stick_up: Array[InputEvent] = []

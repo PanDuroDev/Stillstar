@@ -1019,8 +1019,8 @@ func _test_world() -> void:
 	_director = EnemyDirector.of(_player)
 	_director.random.seed = 3
 	(world.get_node(^"Actors/Wildlife") as Node).process_mode = Node.PROCESS_MODE_DISABLED
-	_expect(world.find_children("*", "EnemySpawner", true, false).is_empty(), "the world has no spawner that is switched on")
-	_expect(_director.enemies.size() == 3, "only the three sentinels stand in it")
+	(world.get_node(^"Actors/WorldCamps") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	_expect(_director.enemies.size() == 3, "only the three sentinels stand near the house")
 	_expect(EnemySpawner.habitat_at(self, Vector3(90, 0, 1042)) == EnemyData.CITY, "a city is a home of its own")
 	_expect(EnemySpawner.habitat_at(self, Vector3(100, 0, 140)) == EnemyData.TEMPERATE, "the meadow is temperate")
 	_player.set_physics_process(false)

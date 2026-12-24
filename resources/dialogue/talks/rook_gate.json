@@ -1,0 +1,38 @@
+{
+	"about": "Rook stands at the red gates that have no doors. Comes after act 3, so Vela may say more.",
+	"cast": ["heroine", "rook"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "rook", "line": "01", "face": "Calm", "clip": "Nod", "shot": "low"},
+			{"who": "heroine", "line": "02", "face": "Calm", "clip": "Tilt"},
+			{"who": "rook", "line": "03", "face": "Calm", "shot": "low"},
+			{"who": "heroine", "line": "04", "face": "Smile", "look": "up"},
+			{"who": "rook", "line": "05", "face": "Calm", "look": "away", "pause": 0.5},
+			{"who": "rook", "line": "06", "face": "Sad", "shot": "close", "look": "down", "pause": 0.8},
+			{"who": "heroine", "choose": [
+				{"line": "start_a", "to": "right"},
+				{"line": "start_b", "to": "last"}
+			]}
+		],
+		"right": [
+			{"who": "heroine", "line": "07", "face": "Calm", "shot": "close"},
+			{"who": "rook", "line": "08", "face": "Calm", "clip": "Shake", "shot": "low"},
+			{"go": "last_part"}
+		],
+		"last": [
+			{"who": "heroine", "line": "09", "face": "Calm", "clip": "Tilt", "shot": "close"},
+			{"who": "rook", "line": "10", "face": "Calm", "shot": "close", "pause": 0.5},
+			{"go": "last_part"}
+		],
+		"last_part": [
+			{"who": "rook", "line": "11", "face": "Sad", "shot": "close", "pause": 0.7},
+			{"who": "heroine", "line": "12", "face": "Calm", "clip": "Shake", "shot": "close", "pause": 1.0},
+			{"who": "rook", "line": "13", "face": "Surprise", "shot": "low", "pause": 1.0},
+			{"who": "heroine", "line": "14", "face": "Calm"},
+			{"who": "rook", "line": "15", "face": "Calm", "clip": "Tilt", "shot": "low"},
+			{"who": "heroine", "line": "16", "face": "Smile", "shot": "close", "pause": 0.6},
+			{"end": true}
+		]
+	}
+}

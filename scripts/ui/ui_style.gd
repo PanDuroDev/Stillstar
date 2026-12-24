@@ -4,7 +4,7 @@ class_name UiStyle
 ## lime trim, like the trims of the heroine's coat.
 ##
 ## Colours have one meaning each: lime is yours to use now, violet is energy on its way, gold
-## is an opening in the enemy, red is danger, and white is everything that is simply read.
+## is an opening in the enemy or in the story, red is danger, and white is everything that is simply read.
 ## Everything is drawn in code from the engine's own font.
 
 const INK := Color(0.045, 0.045, 0.06)

@@ -1,0 +1,11 @@
+{
+	"about": "Wisp hides, and somebody has to seek.",
+	"kind": "side",
+	"after": ["mask_wisp"],
+	"closes_with": "let_them_walk",
+	"steps": [
+		{"kind": "go", "at": "moon_gate_-1264_1072", "goal": "01"},
+		{"kind": "go", "at": "stone_ring_-1056_1248", "goal": "02"},
+		{"kind": "talk", "talk": "wisp_caught", "at": "sea_gate_-936_1640", "spot": [4, 0, -32], "guest": "wisp", "goal": "03"}
+	]
+}

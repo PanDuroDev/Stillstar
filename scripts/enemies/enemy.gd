@@ -150,7 +150,8 @@ func _settle() -> void:
 ## Begins a new life at a place. Nothing of an earlier one stays.
 func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_home = place
-	global_position = place + Vector3.UP * data.role.hover_height
+	# The look turns with the aim. A spawner that is turned must not turn it once more.
+	global_transform = Transform3D(Basis.IDENTITY, place + Vector3.UP * data.role.hover_height)
 	velocity = Vector3.ZERO
 	_aim = facing
 	damageable.maximum_health = EnemyScaling.health(data, level)

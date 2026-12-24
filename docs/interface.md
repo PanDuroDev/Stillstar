@@ -6,7 +6,7 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 |---|---|
 | Lime | Ready, chosen, yours to use now |
 | Violet | Energy on its way |
-| Gold | An opening in the enemy: daze and parry |
+| Gold | An opening: in the enemy, daze and parry, or in the story, the way of a task |
 | Red | Danger |
 | White | Plain reading |
 
@@ -27,6 +27,9 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudMinimap` | Upper right | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
 | `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
 | `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
+| `HudQuest` | Beside the small map, or in its corner | While walking or looking around, and for a moment when the goal is new: the followed task and what to do next; [quests.md](quests.md) |
+| `HudQuestGuide` | At the goal of the followed task, and at a talk that waits nearby | Outside a fight |
+| `QuestBanner` | Below the name of an area | A task opens or ends |
 | `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, upper right, below the character, screen edges | When something happens |
 
 On an enemy's bar `HudTargets` also shows a stone for an elite, a crown and a wider bar for a leader, and a spike that fills during a warning: gold can be parried, red only dodged. An arrow points to a warning outside the view.

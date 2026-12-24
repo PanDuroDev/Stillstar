@@ -1,0 +1,9 @@
+{
+	"about": "Noct wants to breathe at night without the mask, and does not want to do it alone.",
+	"kind": "side",
+	"after": ["mask_noct"],
+	"closes_with": "let_them_walk",
+	"steps": [
+		{"kind": "talk", "talk": "noct_air", "at": "glow_caps_64_288", "guest": "noct", "hours": [19.5, 5.0], "goal": "01"}
+	]
+}

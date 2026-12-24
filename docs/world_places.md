@@ -31,13 +31,10 @@ A landmark also has model, the shape that stands there, such as windmill or ship
 | setting | String | forest, green, desert, snow, or coast |
 | strength | int | How many enemies the site is made for |
 | suits | PackedStringArray | Files of resources/enemies/masked that would suit it |
-| points | PackedVector3Array | Where enemies may stand, the leader first; some are on tower floors and in huts |
+| points | PackedVector3Array | Where enemies may stand, the leader first, in camps and forts at the gate; some are on tower floors and in huts |
 | gate | Vector3 | From the middle to the main entrance, one metre long |
 
-No camp has enemies yet. To fill one:
-
-    var enemy_camp: EnemyCamp = load("res://resources/enemies/masked/%s.tres" % camp["suits"][0])
-    parent.add_child(EnemySpawner.make(enemy_camp, camp["point"], camp["gate"], camp["points"]))
+resources/world/camp_enemies.json says who lives in each camp; see [enemies.md](enemies.md). Its rows use the ids of this list, so check it after the places were built again.
 
 ## Kinds
 

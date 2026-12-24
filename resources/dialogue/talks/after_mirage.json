@@ -1,0 +1,19 @@
+{
+	"about": "Mirage is beaten. She was two sisters, and she still puts out two beds.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Surprise", "clip": "Open"},
+			{"who": "heroine", "line": "02", "face": "Calm", "clip": "Point"},
+			{"who": "maren", "line": "03", "face": "Calm", "look": "down", "pause": 0.4},
+			{"who": "heroine", "line": "04", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "05", "face": "Sad", "clip": "Think", "shot": "close"},
+			{"who": "heroine", "line": "06", "face": "Calm"},
+			{"who": "maren", "line": "07", "face": "Sad", "clip": "Talk_Long"},
+			{"who": "heroine", "line": "08", "face": "Sad", "shot": "close", "look": "away", "pause": 0.8},
+			{"who": "maren", "line": "09", "face": "Smile", "clip": "Shrug"},
+			{"end": true}
+		]
+	}
+}

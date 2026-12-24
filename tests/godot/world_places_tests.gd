@@ -32,6 +32,8 @@ func _run() -> void:
 	current_scene = _world
 	for _frame in range(30):
 		await physics_frame
+	# The walks through the camps need them empty; world_camps_tests.gd looks at who lives there.
+	_world.get_node(^"Actors/WorldCamps").process_mode = Node.PROCESS_MODE_DISABLED
 	_player = _world.get_node(^"Actors/Player") as PlayerController
 	_data = GroundKind.find_terrain(self).get("data")
 	_test_spread()

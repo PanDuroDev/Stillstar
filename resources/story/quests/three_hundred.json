@@ -1,0 +1,10 @@
+{
+	"about": "Rook, who opened a gate once, stands at one that is always open.",
+	"kind": "side",
+	"after": ["mask_rook", "crown"],
+	"closes_with": "let_them_walk",
+	"steps": [
+		{"kind": "talk", "talk": "rook_gate", "at": "gate_row_-136_-1088", "guest": "rook", "goal": "01"},
+		{"kind": "talk", "talk": "rook_after", "goal": "02"}
+	]
+}

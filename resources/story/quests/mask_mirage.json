@@ -1,0 +1,11 @@
+{
+	"about": "Act 2. Mirage, and whom she lost.",
+	"kind": "main",
+	"act": 2,
+	"after": ["first_road"],
+	"steps": [
+		{"kind": "go", "at": "camp_544_1160", "reach": 90, "goal": "01"},
+		{"kind": "beat", "who": ["mirage"], "goal": "02"},
+		{"kind": "talk", "talk": "after_mirage", "goal": "03", "at": "camp_544_1160", "reach": 45}
+	]
+}

@@ -1,0 +1,38 @@
+{
+	"about": "At the gate in the sea. Wisp was playing tag, and nobody ever caught her.",
+	"cast": ["heroine", "wisp"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "wisp", "line": "01", "face": "Joy", "clip": "Wave"},
+			{"who": "heroine", "line": "02", "face": "Calm", "look": "down"},
+			{"who": "wisp", "line": "03", "face": "Smile", "clip": "Laugh"},
+			{"who": "heroine", "line": "04", "face": "Smile", "clip": "Point"},
+			{"who": "wisp", "line": "05", "face": "Smile", "clip": "Shake", "shot": "close"},
+			{"who": "heroine", "line": "06", "face": "Calm"},
+			{"who": "wisp", "line": "07", "face": "Smile", "clip": "Talk_Two"},
+			{"who": "wisp", "line": "08", "face": "Sad", "shot": "close", "look": "away", "pause": 1.0},
+			{"who": "heroine", "choose": [
+				{"line": "start_a", "to": "touch"},
+				{"line": "start_b", "to": "stay"}
+			]}
+		],
+		"touch": [
+			{"who": "heroine", "line": "09", "face": "Calm", "clip": "Palm_Up", "shot": "close", "pause": 0.8},
+			{"who": "wisp", "line": "10", "face": "Sad", "clip": "Shake", "shot": "close", "pause": 0.7},
+			{"go": "last"}
+		],
+		"stay": [
+			{"who": "heroine", "line": "11", "face": "Calm", "shot": "close", "pause": 0.8},
+			{"who": "wisp", "line": "12", "face": "Surprise", "clip": "Tilt", "shot": "close", "pause": 0.6},
+			{"go": "last"}
+		],
+		"last": [
+			{"who": "heroine", "line": "13", "face": "Calm"},
+			{"who": "wisp", "line": "14", "face": "Calm", "look": "down", "pause": 0.5},
+			{"who": "heroine", "line": "15", "face": "Calm", "clip": "Nod", "shot": "close"},
+			{"who": "wisp", "line": "16", "face": "Smile", "shot": "close", "pause": 1.0},
+			{"end": true}
+		]
+	}
+}

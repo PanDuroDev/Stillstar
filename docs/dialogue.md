@@ -2,7 +2,7 @@
 
 Two people stand in front of each other and talk, and the characters say a few words while the game goes on. The first is a talk, the second a remark. Everything that is said is a file in `resources/dialogue`; no words are in the code.
 
-All texts are first drafts and easy to replace. The heroine has no name yet: her label is `name.heroine` in `text/en.json`, the only place that holds it.
+All texts are first drafts and easy to replace. The heroine is called Vela. Her id stays `heroine`, and `name.heroine` in `text/en.json` is the only place that holds her name.
 
 ## Add a conversation
 

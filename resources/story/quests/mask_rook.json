@@ -1,0 +1,11 @@
+{
+	"about": "Act 2. Rook, and whom she lost.",
+	"kind": "main",
+	"act": 2,
+	"after": ["first_road"],
+	"steps": [
+		{"kind": "go", "at": "camp_-176_-1344", "reach": 90, "goal": "01"},
+		{"kind": "beat", "who": ["rook"], "goal": "02"},
+		{"kind": "talk", "talk": "after_rook", "goal": "03", "at": "camp_-176_-1344", "reach": 45}
+	]
+}

@@ -1,0 +1,78 @@
+{
+	"about": "Act 4. On the first open road the Tree takes hold of Maren. It is gentle, and that is the worst of it.",
+	"music": "",
+	"shots": [
+		{
+			"about": "The first free road.", "place": "gate_row_-704_664", "from": [-12.5, 1.8, -4], "to": [-12.5, 1.8, -8], "look": [-0.98, 2, -6.93], "look_to": [-1.68, 2, -11.88], "fov": 46, "hour": 17.0, "seconds": 8, "enter": "black", "fade_in": 1.4,
+			"cast": [
+				{"who": "maren", "at": [-0.28, 0, -1.98], "to": [-1.82, 0, -12.87], "facing": -172.0, "clip": "Walk"},
+				{"who": "heroine", "at": [1.14, 0, 2.36], "to": [-0.33, 0, -8.03], "facing": -172.0, "clip": "Walk"}
+			],
+			"lines": [
+				{"who": "maren", "line": "01", "at": 1.2, "face": "Calm"},
+				{"who": "maren", "line": "02", "at": 4.4, "face": "Calm"}
+			]
+		},
+		{
+			"about": "Maren, and the first petals. They do not fall.", "place": "gate_row_-704_664", "subject": "maren", "from": [-3.1, 1.35, -16.93], "to": [-2.96, 1.35, -16.65], "look": [-2.04, 1.36, -14.45], "fov": 36, "hour": 17.0, "seconds": 7,
+			"cast": [
+				{"who": "maren", "at": [-2.04, 0, -14.45], "facing": -172.0, "gaze": [-0.54, 4, -18.1]},
+				{"who": "heroine", "at": [-0.33, 0, -8.03], "facing": -172.0, "watches": "maren"}
+			],
+			"lights": [
+				{"from": [-1.96, 0.1, -13.86], "to": [-1.96, 9, -13.86], "count": 50, "spread": [16, 0.4, 16], "start": 0, "seconds": 9, "size": 0.09, "tone": "ffb4d6"}
+			],
+			"lines": [
+				{"who": "maren", "line": "03", "at": 0.8, "face": "Smile"},
+				{"who": "maren", "line": "04", "at": 3.8, "face": "Surprise"}
+			]
+		},
+		{
+			"about": "Her shoes leave the road.", "place": "gate_row_-704_664", "from": [-4.18, 0.35, -15.97], "to": [-4.06, 0.42, -15.88], "look": [-2.04, 0.3, -14.45], "look_to": [-2.04, 0.75, -14.45], "fov": 40, "hour": 17.0, "seconds": 5,
+			"cast": [
+				{"who": "maren", "at": [-2.04, 0, -14.45], "to": [-2.04, 0.75, -14.45], "flies": true, "facing": -172.0}
+			],
+			"lights": [
+				{"from": [-1.96, 0.1, -13.86], "to": [-1.96, 9, -13.86], "count": 60, "spread": [16, 0.4, 16], "start": 0, "seconds": 9, "size": 0.08, "tone": "ffb4d6"}
+			]
+		},
+		{
+			"about": "Vela has seen this before.", "place": "gate_row_-704_664", "subject": "heroine", "from": [-1.3, 1.38, -9.91], "to": [-1.17, 1.38, -9.73], "look": [-0.33, 1.4, -8.03], "fov": 32, "hour": 17.0, "seconds": 3.4,
+			"cast": [
+				{"who": "heroine", "at": [-0.33, 0, -8.03], "facing": -172.0, "gaze": [-2.04, 3.0, -14.45]}
+			],
+			"lights": [
+				{"from": [-1.26, 0.1, -8.91], "to": [-1.26, 9, -8.91], "count": 40, "spread": [16, 0.4, 16], "start": 0, "seconds": 9, "size": 0.07, "tone": "ffb4d6"}
+			],
+			"lines": [
+				{"who": "heroine", "line": "05", "at": 0.6, "face": "Surprise"}
+			]
+		},
+		{
+			"about": "Up, slowly, towards the Tree. Vela runs.", "place": "gate_row_-704_664", "from": [-12.5, 1.2, -9], "to": [-12, 1.3, -11], "look": [-1.68, 2.2, -11.88], "look_to": [-1.96, 3.4, -13.86], "fov": 50, "hour": 17.0, "seconds": 5,
+			"cast": [
+				{"who": "maren", "at": [-2.04, 1.0, -14.45], "to": [-2.04, 3.4, -14.45], "flies": true, "facing": -172.0},
+				{"who": "heroine", "at": [-0.61, 0, -6.48], "to": [-1.66, 0, -13.9], "facing": -172.0, "clip": "Sprint", "watches": "maren"}
+			],
+			"lights": [
+				{"from": [-1.96, 0.1, -13.86], "to": [-1.96, 16, -13.86], "count": 140, "spread": [16, 0.4, 16], "start": 0, "seconds": 9, "size": 0.2, "tone": "ffb4d6"}
+			],
+			"lines": [
+				{"who": "heroine", "line": "06", "at": 1.2, "face": "Angry"}
+			]
+		},
+		{
+			"about": "She holds her, and the road has her again.", "place": "gate_row_-704_664", "from": [-4.98, 1.0, -18.08], "to": [-4.73, 1.2, -17.71], "look": [-1.83, 1.9, -14.38], "look_to": [-1.83, 1.2, -14.38], "fov": 42, "hour": 17.0, "seconds": 7, "enter": "black", "fade_in": 0.8, "fade_out": 1.6,
+			"cast": [
+				{"who": "maren", "at": [-2.09, 0.8, -14.75], "to": [-2.09, 0, -14.75], "flies": true, "facing": 8.0, "watches": "heroine"},
+				{"who": "heroine", "at": [-1.72, 0, -13.94], "facing": -172.0, "watches": "maren"}
+			],
+			"lights": [
+				{"from": [-1.96, 0.1, -13.86], "to": [-1.96, 9, -13.86], "count": 40, "spread": [16, 0.4, 16], "start": 0, "seconds": 9, "size": 0.09, "tone": "ffb4d6"}
+			],
+			"lines": [
+				{"who": "heroine", "line": "07", "at": 1.4, "face": "Sad"}
+			]
+		}
+	]
+}

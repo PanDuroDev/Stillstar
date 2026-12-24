@@ -1,0 +1,30 @@
+{
+	"about": "Directly after the film lift. The Tree has reached for Maren, and Vela tells her the truth.",
+	"cast": ["heroine", "maren"],
+	"called": true,
+	"parts": {
+		"start": [
+			{"who": "maren", "line": "01", "face": "Surprise", "shot": "two", "look": "down"},
+			{"who": "heroine", "line": "02", "face": "Calm", "shot": "close"},
+			{"who": "maren", "line": "03", "face": "Calm", "clip": "Shake", "shot": "close"},
+			{"who": "heroine", "line": "04", "face": "Sad", "look": "away", "pause": 0.6},
+			{"who": "maren", "line": "05", "face": "Surprise", "shot": "close", "pause": 0.8},
+			{"who": "heroine", "line": "06", "face": "Sad", "look": "up"},
+			{"who": "heroine", "line": "07", "face": "Calm", "shot": "close", "pause": 0.4},
+			{"who": "maren", "line": "08", "face": "Calm", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "09", "face": "Sad", "look": "down"},
+			{"who": "maren", "line": "10", "face": "Calm", "clip": "Shrug", "pause": 0.7},
+			{"who": "maren", "line": "11", "face": "Sad", "shot": "close", "look": "away", "pause": 1.2},
+			{"who": "heroine", "line": "12", "face": "Sad", "shot": "close"},
+			{"who": "maren", "line": "13", "face": "Angry", "shot": "close", "pause": 0.5},
+			{"who": "heroine", "line": "14", "face": "Sad", "look": "down"},
+			{"who": "maren", "line": "15", "face": "Angry", "shot": "close", "pause": 0.8},
+			{"who": "heroine", "line": "16", "face": "Sad", "shot": "close", "pause": 0.6},
+			{"who": "maren", "line": "17", "face": "Sad", "clip": "Shake", "look": "away"},
+			{"who": "heroine", "line": "18", "face": "Sad", "shot": "close", "pause": 0.6},
+			{"who": "maren", "line": "19", "face": "Calm", "look": "down", "pause": 0.8},
+			{"who": "maren", "line": "20", "face": "Sad", "shot": "wide", "pause": 0.5},
+			{"end": true}
+		]
+	}
+}

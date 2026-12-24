@@ -1,0 +1,119 @@
+{
+	"about": "What everybody believes, told by Maren, while the pictures already show more.",
+	"music": "res://assets/audio/music/film_opening.wav",
+	"shots": [
+		{
+			"about": "A star falls behind the mountains.", "place": "house_150_160", "from": [60, 20, -30], "to": [52, 17, -26], "look": [-526, 95, 150], "look_to": [-526, 100, 150], "fov": 52, "hour": 22.5, "seconds": 11.5, "enter": "black", "fade_in": 3.0, "sounds": {"thunder": 10.4},
+			"lines": [
+				{"who": "maren", "line": "01", "at": 1.6, "face": "Calm"},
+				{"who": "maren", "line": "02", "at": 5.6, "face": "Calm"}
+			],
+			"lights": [
+				{"from": [-732, 350, -225], "to": [-670, 80, 320], "size": 30, "tone": "dff4ff", "start": 7.6, "seconds": 3.7, "tail": true}
+			]
+		},
+		{
+			"about": "The city, empty.", "place": "city_88_1072", "from": [0, 1.7, -64], "to": [0, 1.7, -54], "look": [0, 16, 0], "fov": 55, "hour": 6.6, "seconds": 6.5, "enter": "white", "fade_in": 2.2,
+			"lines": [
+				{"who": "maren", "line": "03", "at": 1.6, "face": "Calm"}
+			]
+		},
+		{
+			"about": "Its streets from above. Small lights rise from them, and nobody mentions it.", "place": "city_88_1072", "from": [-70, 38, -120], "to": [-40, 34, -128], "look": [0, 10, 0], "fov": 48, "hour": 7.0, "seconds": 6,
+			"lines": [
+				{"who": "maren", "line": "04", "at": 0.6, "face": "Calm"}
+			],
+			"lights": [
+				{"from": [0, 12, 20], "to": [0, 95, 20], "count": 26, "spread": [150, 8, 150], "start": 0, "seconds": 13, "size": 2.8, "tone": "fff0c0"}
+			]
+		},
+		{
+			"about": "Sovra before her gate, from below.", "place": "leader_1536_-1000", "from": [46.22, 1.05, -72.06], "to": [45.54, 1.15, -71.54], "look": [43.33, 1.35, -69.62], "look_to": [43.33, 1.42, -69.62], "fov": 44, "hour": 18.4, "seconds": 7, "enter": "black", "fade_in": 0.8, "subject": "sovra",
+			"cast": [
+				{"who": "sovra", "at": [43.46, 0, -69.54], "facing": 148.0},
+				{"who": "rook", "at": [44.39, 0, -61.11], "facing": 148.0, "armed": true},
+				{"who": "thorn", "at": [43.2, 0, -62.51], "facing": 148.0, "armed": true},
+				{"who": "vesk", "at": [42.0, 0, -63.9], "facing": 148.0, "armed": true},
+				{"who": "noct", "at": [40.81, 0, -65.3], "facing": 148.0, "armed": true},
+				{"who": "mirage", "at": [39.03, 0, -65.76], "facing": 148.0, "armed": true},
+				{"who": "cinder", "at": [37.26, 0, -66.22], "facing": 148.0, "armed": true},
+				{"who": "wisp", "at": [35.48, 0, -66.68], "facing": 148.0, "armed": true}
+			],
+			"lines": [
+				{"who": "maren", "line": "05", "at": 0.8, "face": "Calm"},
+				{"who": "sovra", "line": "06", "at": 4, "face": "Calm"}
+			]
+		},
+		{
+			"about": "Seven masks.", "place": "leader_1536_-1000", "from": [48.15, 1.25, -64.96], "to": [37.29, 1.25, -71.74], "look": [44.52, 1.15, -61.8], "look_to": [36.04, 1.15, -67.1], "fov": 40, "hour": 18.6, "seconds": 7, "subject": "noct",
+			"cast": [
+				{"who": "rook", "at": [44.39, 0, -61.11], "facing": 148.0, "armed": true},
+				{"who": "thorn", "at": [43.2, 0, -62.51], "facing": 148.0, "armed": true},
+				{"who": "vesk", "at": [42.0, 0, -63.9], "facing": 148.0, "armed": true},
+				{"who": "noct", "at": [40.81, 0, -65.3], "facing": 148.0, "armed": true},
+				{"who": "mirage", "at": [39.03, 0, -65.76], "facing": 148.0, "armed": true},
+				{"who": "cinder", "at": [37.26, 0, -66.22], "facing": 148.0, "armed": true},
+				{"who": "wisp", "at": [35.48, 0, -66.68], "facing": 148.0, "armed": true}
+			],
+			"lines": [
+				{"who": "maren", "line": "07", "at": 0.8, "face": "Calm"}
+			]
+		},
+		{
+			"about": "The World Tree in the morning.", "place": "world_tree_-376_368", "from": [74, 5.5, -31], "to": [128, 20, -26], "look": [0, 40, 0], "look_to": [0, 66, 0], "fov": 64, "hour": 7.4, "seconds": 7, "enter": "black", "fade_in": 1.4,
+			"lines": [
+				{"who": "maren", "line": "08", "at": 1.4, "face": "Calm"}
+			]
+		},
+		{
+			"about": "The islands at night.", "place": "sky_island_664_272", "from": [-139, 58, -79], "to": [-128, 72, -73], "look": [0, 134, 0], "look_to": [0, 140, 0], "fov": 50, "fov_to": 46, "hour": 22.8, "seconds": 5, "enter": "black", "fade_in": 1.6
+		},
+		{
+			"about": "A lamp on the rim of an island, and far below it the house. Nobody says a word about it.", "place": "sky_island_664_272", "from": [-25.9, 144.9, -5.9], "to": [-27.4, 144.5, -6.6], "look": [-318.7, 19, -69.4], "fov": 50, "fov_to": 46, "hour": 22.8, "seconds": 5
+		},
+		{
+			"about": "From the islands down to the house.", "place": "house_150_160", "from": [-22, 1.5, -15.5], "to": [-19.5, 1.5, -13.6], "look": [50, 34, 13], "fov": 42, "hour": 20.6, "seconds": 8, "enter": "black", "fade_in": 1.4, "subject": "heroine", "look_to": [-4, 2.4, -2.4],
+			"cast": [
+				{"who": "heroine", "at": [-11.6, 0, -11.4], "facing": 62, "gaze": [40, 20, 20]},
+				{"who": "maren", "at": [-8.9, 0, -8.6], "facing": -115, "watches": "heroine"}
+			],
+			"lines": [
+				{"who": "maren", "line": "09", "at": 1.4, "face": "Smile", "clip": "Shrug"},
+				{"who": "heroine", "line": "10", "at": 4.2, "face": "Calm"}
+			]
+		},
+		{
+			"about": "Vela looks up.", "place": "house_150_160", "from": [-10.5, 1.32, -10.0], "to": [-10.7, 1.34, -10.0], "look": [-12, 1.38, -10], "fov": 30, "hour": 20.8, "seconds": 8, "subject": "heroine",
+			"cast": [
+				{"who": "heroine", "at": [-12, 0, -10], "facing": 62, "gaze": [40, 20, 20]},
+				{"who": "maren", "at": [-8.9, 0, -8.6], "facing": -115, "watches": "heroine"}
+			],
+			"lines": [
+				{"who": "maren", "line": "11", "at": 0.5, "face": "Calm"},
+				{"who": "heroine", "line": "12", "at": 3.4, "face": "Sad"}
+			]
+		},
+		{
+			"about": "Maren.", "place": "house_150_160", "from": [-11.0, 1.5, -9.9], "to": [-10.8, 1.5, -9.8], "look": [-8.9, 1.32, -8.6], "fov": 34, "hour": 20.8, "seconds": 5, "subject": "maren",
+			"cast": [
+				{"who": "heroine", "at": [-12.3, 0, -10.3], "facing": 60, "watches": "maren"},
+				{"who": "maren", "at": [-8.9, 0, -8.6], "facing": -115, "watches": "heroine"}
+			],
+			"lines": [
+				{"who": "maren", "line": "13", "at": 0.4, "face": "Smile", "clip": "Nod"},
+				{"who": "heroine", "line": "14", "at": 3.6, "face": "Calm"},
+				{"who": "maren", "line": "15", "at": 5.6, "face": "Smile"}
+			]
+		},
+		{
+			"about": "Two people, one lamp, and far above them the other one.", "place": "house_150_160", "from": [-25, 1.6, -17], "to": [-29, 2.6, -20], "look": [10, 9, 5], "look_to": [18, 19, 6], "fov": 54, "hour": 21.4, "seconds": 6, "fade_out": 2.2,
+			"cast": [
+				{"who": "heroine", "at": [-11.5, 0, -11.2], "to": [-9.4, 0, -9.4], "facing": 53, "clip": "Walk"},
+				{"who": "maren", "at": [-8.9, 0, -8.6], "to": [-7.4, 0, -6.2], "facing": 53, "clip": "Walk"}
+			]
+		},
+		{
+			"card": ["card_over", "card"], "seconds": 4, "fade_in": 0.8
+		}
+	]
+}

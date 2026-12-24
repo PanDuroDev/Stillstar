@@ -24,6 +24,9 @@ var _heading: float = 0.0
 var _here := Vector2.ZERO
 var _signs: Array[Array] = []
 var _goal: MapMark
+## Where the followed task goes on, or INF.
+var _quest_at := Vector2.INF
+var _talks: Array[Vector2] = []
 
 
 func _init() -> void:
@@ -72,6 +75,7 @@ func update(delta: float, wanted: float, heading: float) -> void:
 		facts.append_array([found[0], Vector2i((found[1] as Vector2).round()), found[3]])
 	if _goal != null:
 		facts.append(roundi(_here.distance_to(_goal.place())))
+	facts.append_array([Vector2i(_quest_at.round()) if _quest_at.is_finite() else Vector2i.ZERO, _talks.map(func(at: Vector2) -> Vector2i: return Vector2i(at.round()))])
 	refresh(delta, wanted, facts)
 
 
@@ -87,6 +91,17 @@ func _on_plate(place: Vector2) -> Vector2:
 func _gather() -> void:
 	_signs.clear()
 	_goal = atlas.target()
+	var story := StoryDirector.of(self)
+	_quest_at = Vector2.INF
+	_talks.clear()
+	if story != null:
+		var next := story.goal_of(story.record.followed)
+		if next.is_finite():
+			_quest_at = to_rim(_on_plate(MapLand.place_of(next)), RIM)
+		for point: Vector3 in story.signs():
+			var at := _on_plate(MapLand.place_of(point))
+			if holds(at, RIM):
+				_talks.append(at)
 	for mark in atlas.marks():
 		if mark != _goal and atlas.is_shown(mark) and SCALE >= MapMark.NEEDS_SCALE.get(mark.kind, 0.0) * 0.8:
 			var at := _on_plate(mark.place())
@@ -129,6 +144,10 @@ func _draw() -> void:
 	var half := PLATE.size * 0.5
 	var north := to_rim(half + Vector2.UP.rotated(-_turn()) * 400.0, 9.0)
 	UiStyle.write(self, north + Vector2(-UiStyle.text_width("N", 18) * 0.5, 6.0), "N", 18, UiStyle.PAPER, 7)
+	for at in _talks:
+		MapIcon.quest(self, at, 7.0)
+	if _quest_at.is_finite():
+		UiStyle.rimmed(self, diamond(_quest_at, 6.0), UiStyle.GOLD)
 	if _goal != null:
 		var at := to_rim(_on_plate(_goal.place()), RIM)
 		if _goal.is_pin():
