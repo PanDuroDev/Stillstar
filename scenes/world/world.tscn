@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/world/weather_sound.gd" id="17_weather_sound"]
 [ext_resource type="Script" path="res://scripts/world/weather_keys.gd" id="18_weather_keys"]
 [ext_resource type="Shader" path="res://resources/shaders/heat_haze.gdshader" id="19_heat_haze"]
+[ext_resource type="Script" path="res://scripts/map/world_atlas.gd" id="20_world_atlas"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -344,6 +345,11 @@ position = Vector3(113, 60, 97)
 [node name="Wildlife" type="Node3D" parent="Actors"]
 script = ExtResource("13_wildlife")
 spawn_point_path = NodePath("../PlayerSpawnPoint")
+
+[node name="WorldAtlas" type="Node" parent="."]
+script = ExtResource("20_world_atlas")
+player_path = NodePath("../Actors/Player")
+region_path = NodePath("../Regions/ValidationMeadow")
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 process_mode = 3

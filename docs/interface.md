@@ -22,12 +22,14 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudRack` | Above the weapon | While the player changes weapons, or stands unarmed near an enemy |
 | `HudParty` | Middle of the right edge | Always, with two or more characters: a picture of each, health when it is not full, and the button beside the next one |
 | `HudHints` | Lower left | Until an action has been used twice |
-| `HudCompass` | Top | While walking or looking around, not in a fight |
-| `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, right edge, below the character, screen edges | When something happens |
+| `HudMinimap` | Upper right | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
+| `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
+| `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
+| `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, upper right, below the character, screen edges | When something happens |
 
 On an enemy's bar `HudTargets` also shows a stone for an elite, a crown and a wider bar for a leader, and a spike that fills during a warning: gold can be parried, red only dodged. An arrow points to a warning outside the view.
 
-While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, characters, compass, and hints leave at once, because a scope brings its own picture.
+While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, characters, small map, compass, target, and hints leave at once, because a scope brings its own picture.
 
 The first design of the lower corners, with plates and all skills, is kept on the branch `ui-hud-plates`.
 
@@ -40,6 +42,8 @@ To add a page:
 1. Extend `ListPage` (a headline and a list), `WidePage` (tabs and a wide field), or `MenuPage`.
 2. Register it: `add_page(&"characters", CharacterPage.new())` in `GameMenu._ready()`.
 3. Open it from an entry: `["CHARACTERS", &"characters"]` in the list of another page.
+
+A page with steps of its own overrides `step_back()`. The map (`MapPage`) covers the screen, so the world behind it is not drawn; [world_map.md](world_map.md) has the rest.
 
 Focus, going back, the hints at the foot, and the entrance come with the base class.
 
@@ -67,6 +71,7 @@ The 2D picture is drawn with 4x MSAA (`anti_aliasing/quality/msaa_2d`), because 
 
 ```
 godot --headless --path . --script res://tests/godot/interface_tests.gd
+godot --headless --path . --script res://tests/godot/map_tests.gd
 ```
 
-It opens every page, follows the focus, changes settings, switches devices, and checks that no parts overlap or leave the screen at six window sizes and three interface sizes. It never writes the player's own settings.
+The first opens every page, follows the focus, changes settings, switches devices, and checks that no parts overlap or leave the screen at six window sizes and three interface sizes. It never writes the player's own settings.

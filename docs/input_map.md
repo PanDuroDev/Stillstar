@@ -58,7 +58,10 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | pause_game | Escape / Start | Open or close the pause menu |
 | menu_previous, menu_next | Q, E / LB, RB | Previous and next tab of a menu page |
 | open_inventory | I | Reserved for a future inventory |
-| open_world_map | M | Reserved for a future world map |
+| open_world_map | M / View (Back) | Open or close the world map |
+| map_zoom_in, map_zoom_out | =, - or Page Up, Page Down / RT, LT | Zoom of the open map; the wheel and the D-pad do it too |
+
+On the open map the movement keys and the left stick move the land, `ui_accept` or the left mouse button chooses, `interact` or the right mouse button places a pin, `camera_reset` returns to the player, and `menu_previous` goes to the legend.
 
 ## Camera
 

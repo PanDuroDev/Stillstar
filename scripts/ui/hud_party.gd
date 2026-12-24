@@ -55,7 +55,7 @@ func _draw_member(index: int, lit: float) -> void:
 	var tone := Color(0.78, 0.78, 0.82).lerp(Color.WHITE, lit)
 	var portrait := party.portraits[index]
 	if portrait != null:
-		_draw_portrait(portrait, box, tone)
+		draw_portrait(self, portrait, box, tone)
 	else:
 		var letter := String(party.members[index].id).left(1).to_upper()
 		UiStyle.write(self, box.get_center() + Vector2(-UiStyle.text_width(letter, 28) * 0.5, 10.0), letter, 28, UiStyle.PAPER)
@@ -67,10 +67,10 @@ func _draw_member(index: int, lit: float) -> void:
 
 
 ## The picture is cut along the leaning edges of its tile.
-func _draw_portrait(portrait: Texture2D, box: Rect2, tone: Color) -> void:
+static func draw_portrait(canvas: CanvasItem, portrait: Texture2D, box: Rect2, tone: Color) -> void:
 	var points := UiStyle.corners(box)
 	var spots := PackedVector2Array()
 	for point in points:
-		var spot := (point - box.position) / TILE.x
-		spots.append(spot + Vector2(0.0, (1.0 - TILE.y / TILE.x) * 0.35))
-	draw_colored_polygon(points, tone, spots, portrait)
+		var spot := (point - box.position) / box.size.x
+		spots.append(spot + Vector2(0.0, (1.0 - box.size.y / box.size.x) * 0.35))
+	canvas.draw_colored_polygon(points, tone, spots, portrait)

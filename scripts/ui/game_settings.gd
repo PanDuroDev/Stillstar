@@ -14,7 +14,7 @@ const GROUPS: Dictionary[StringName, Array] = {
 	&"play": [&"look_scale", &"stick_scale", &"is_look_inverted", &"shake"],
 	&"sound": [&"volume", &"world_volume", &"air_volume", &"interface_volume"],
 	&"picture": [&"display", &"has_vsync", &"shadows", &"render_scale", &"smoothing"],
-	&"interface": [&"interface_size", &"does_hud_fade", &"has_hints"],
+	&"interface": [&"interface_size", &"minimap", &"does_hud_fade", &"has_hints"],
 }
 ## The lowest and the highest value of each number.
 const LIMITS: Dictionary[StringName, Vector2] = {
@@ -22,7 +22,7 @@ const LIMITS: Dictionary[StringName, Vector2] = {
 	&"volume": Vector2(0.0, 1.0), &"world_volume": Vector2(0.0, 1.0),
 	&"air_volume": Vector2(0.0, 1.0), &"interface_volume": Vector2(0.0, 1.0),
 	&"display": Vector2(0, 2), &"shadows": Vector2(0, 3), &"render_scale": Vector2(0.5, 1.0),
-	&"smoothing": Vector2(0, 3), &"interface_size": Vector2(0.8, 1.2),
+	&"smoothing": Vector2(0, 3), &"interface_size": Vector2(0.8, 1.2), &"minimap": Vector2(0, 2),
 }
 const BUSES: Dictionary[StringName, StringName] = {
 	&"volume": &"Master", &"world_volume": &"World", &"air_volume": &"Air", &"interface_volume": &"Interface",
@@ -59,6 +59,8 @@ var render_scale: float = 1.0
 var smoothing: int = Smoothing.MSAA_2X
 
 var interface_size: float = 1.0
+## Off, north at the top, or turning with the view, as in HudMinimap.Mode.
+var minimap: int = HudMinimap.Mode.TURNING
 var does_hud_fade: bool = true
 var has_hints: bool = true
 
@@ -133,6 +135,7 @@ func apply(window: Window, rig: ThirdPersonCameraRig, hud: CombatHud = null) -> 
 	if hud != null:
 		hud.does_fade = does_hud_fade
 		hud.has_hints = has_hints
+		hud.set_minimap(minimap as HudMinimap.Mode)
 	_apply_picture(window)
 
 
