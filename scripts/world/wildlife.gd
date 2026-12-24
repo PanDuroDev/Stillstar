@@ -41,7 +41,7 @@ const VOICES: Dictionary[StringName, Dictionary] = {
 	&"dog": {&"call": &"dog_bark", &"greet": &"dog_bark", &"happy": &"dog_happy", &"alarm": &"dog_alarm"},
 	&"duck": {&"call": &"duck_quack", &"take_off": &"wing_flutter", &"splash": &"small_splash"},
 	&"sparrow": {&"call": &"bird_chirp", &"take_off": &"wing_flutter"},
-	&"bluebird": {&"call": &"bird_chirp", &"take_off": &"wing_flutter"},
+	&"bluebird": {&"call": &"bird_song", &"take_off": &"wing_flutter"},
 	&"dove": {&"call": &"dove_coo", &"take_off": &"wing_flutter"},
 	&"gull": {&"call": &"gull_cry", &"take_off": &"wing_flutter"},
 	&"koi": {&"splash": &"small_splash"}, &"darter": {&"splash": &"small_splash"},

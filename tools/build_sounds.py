@@ -637,17 +637,6 @@ def gust_sand(r):
     return mix((1.0, 0, _gust(1800, 12000, r.uniform(2.2, 3.4), r)), (0.3, 0.4, grains(1.9, 420, 4000, 11000, r, 0.0015, lambda g: g.normal(0.42, 0.18))))
 
 
-def hawk(r):
-    t = np.linspace(0, 1, int(r.uniform(0.9, 1.25) * RATE))
-    return _voice(np.interp(t, (0, 0.12, 0.4, 1), (2300, 3250, 2950, 2050)) * (1 + 0.012 * np.sin(TAU * 38 * t)), (1, 0.5, 0.2), 0.25, r)
-
-
-def insect(r):
-    t = span(r.uniform(1.4, 2.2))
-    pulses = np.clip(np.sin(TAU * 34 * t), 0, 1) ** 2 * np.sin(np.pi * t / t[-1]) ** 0.7
-    return band(len(t), 5200, 7000, r, slope=5) * pulses
-
-
 def gull(r):
     def note(index):
         t = np.linspace(0, 1, int((0.42 - 0.05 * index) * RATE))
@@ -738,17 +727,19 @@ LOUDNESS = {
     "step_sand": (step_sand, 6, -35, STEP, 0.05), "step_grass": (step_grass, 6, -35, STEP, 0.05),
     "splash_in": (splash_in, 3, -21, WATER, 0.05), "splash_out": (splash_out, 3, -28, WATER, 0.05),
     "swim": (swim, 5, -30, WATER, 0.05), "step_water": (step_water, 6, -31, WATER, 0.05),
+    # Only the land itself: every animal is heard from its own place.
     # Heard from 14 to 45 metres away, so they arrive 6 to 16 dB lower. A list takes turns.
-    "call_meadow": ([bird_song, bird_whistle, bird_trill, gust_leaves], 8, -30, DRY, 0.05),
+    "call_meadow": (gust_leaves, 6, -30, DRY, 0.05),
     "call_snow": ([gust_snow, ice_crack], 6, -28, DRY, 0.05),
-    "call_desert": ([gust_sand, insect, gust_sand, hawk], 8, -29, DRY, 0.05),
-    "call_coast": ([gull, wave_wash], 8, -28, DRY, 0.05),
+    "call_desert": (gust_sand, 6, -29, DRY, 0.05),
+    "call_coast": (wave_wash, 6, -28, DRY, 0.05),
     "call_city": ([metal_groan, loose_panel, far_rubble, spark], 8, -29, DRY, 0.05),
     "cat_meow": (cat_meow, 6, -27, DRY, 0.05), "cat_greet": (cat_greet, 4, -28, DRY, 0.05),
     "cat_purr": (cat_purr, 2, -34, DRY, 0.05), "cat_alarm": (cat_alarm, 3, -26, DRY, 0.05),
     "dog_bark": (dog_bark, 5, -25, DRY, 0.05), "dog_happy": (dog_happy, 3, -30, DRY, 0.05),
     "dog_alarm": (dog_alarm, 3, -27, DRY, 0.05), "duck_quack": (duck_quack, 5, -28, DRY, 0.05),
-    "dove_coo": (dove_coo, 4, -30, DRY, 0.05), "bird_chirp": (bird_chirp, 6, -31, DRY, 0.05),
+    "dove_coo": (dove_coo, 4, -30, DRY, 0.05), "bird_chirp": ([bird_chirp, bird_chirp, bird_trill], 6, -31, DRY, 0.05),
+    "bird_song": ([bird_song, bird_whistle], 6, -31, DRY, 0.05),
     "gull_cry": (gull, 4, -29, DRY, 0.05), "wing_flutter": (wing_flutter, 4, -29, DRY, 0.05),
     "small_splash": (small_splash, 5, -30, WATER, 0.05),
     "tail_city": (tail_city, 3, -33, DRY, 0.05), "tail_open": (tail_open, 4, -39, DRY, 0.05),
@@ -778,17 +769,12 @@ def _wind(count, rng, parts, periods, floor=0.2):
     return out
 
 
-# The loops hold only what never stops. Birds, gusts, and creaks are calls that the game places
+# The loops hold only what never stops. Gusts, breaking waves, and creaks are calls that the game places
 # around the player, so that the air does not repeat itself.
 
 
 def air_meadow(count, r):
-    out = _wind(count, r, ((150, 700, 0.2), (900, 3200, 0.3), (3200, 9500, 0.42)), (1, 2, 3, 5), 0.25)
-    t = np.arange(count) / LOOP_RATE
-    for side in range(2):  # Crickets, far off in the grass.
-        chirps = np.clip(np.sin(TAU * (30 + side) * t), 0, 1) ** 2 * (np.sin(TAU * (1.5 + 0.25 * side) * t) > 0.1)
-        out[side] += 0.05 * band(count, 4300, 4900, r, LOOP_RATE, 6) * chirps * _slow(count, (2, 5, 7), r)
-    return out
+    return _wind(count, r, ((150, 700, 0.2), (900, 3200, 0.3), (3200, 9500, 0.42)), (1, 2, 3, 5), 0.25)
 
 
 def air_snow(count, r):

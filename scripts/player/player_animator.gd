@@ -16,8 +16,8 @@ const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 2.8, &"Sprint": 6.2, &"Crouch_F
 ## Where in each gait the left and the right foot land, as parts of the clip. Every weapon's run
 ## has the jog's legs.
 const LANDINGS := {
-	&"Walk": Vector2(0.963, 0.463), &"Jog_Fwd": Vector2(0.04, 0.545),
-	&"Sprint": Vector2(0.985, 0.52), &"Crouch_Fwd": Vector2(0.867, 0.475),
+	&"Walk": Vector2(0.04, 0.54), &"Jog_Fwd": Vector2(0.04, 0.54),
+	&"Sprint": Vector2(0.04, 0.54), &"Crouch_Fwd": Vector2(0.867, 0.475),
 }
 const WALK_LIMIT := 2.4
 const JOG_LIMIT := 5.8

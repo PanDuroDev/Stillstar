@@ -102,7 +102,7 @@ tools/build_sounds.py synthesizes every sound from noise and sine waves, then ru
 
 - A blow is a stack: a crack that says when, a body that says how heavy, and a low thump. A gun adds its mechanism and an energy discharge.
 - The files have no room in them. Early, dense reflections make a place sound closed. In the open, loud sounds only come back late, thin, and sparse, around 1 kHz: SoundBank plays tail_open or tail_city after them, and in a city the World bus adds two short echoes off the fronts of the street.
-- The air of an area is a loop of what never stops, and calls placed by chance 14 to 45 m around the player every 2 to 7 seconds: birds, gusts, ice, gulls, a hawk, groaning metal. Two areas cross over in 4 seconds at equal power.
+- The air of an area is a loop of what never stops, and calls placed by chance 14 to 45 m around the player every 2 to 7 seconds: gusts, cracking ice, breaking waves, groaning metal. Animals are never part of the air: each is heard from its own place (see [wildlife.md](wildlife.md)). Two areas cross over in 4 seconds at equal power.
 - Water is made of bubbles, whose pitch is 3.26 / radius in metres. Falling in, climbing out, wading, and swimming have their sounds, and WaterSound follows the nearest river, with one voice to each side of the ear, and the nearest waterfall.
 - The pitch of a swing is that of real air vortices, 0.2 x speed / thickness, so the thick greatsword sounds lower than the sword.
 - Sounds that repeat have 3 to 6 takes. SoundBank never plays the same take twice in a row, and shifts pitch by up to 4.5% and level by up to 1.2 dB.
