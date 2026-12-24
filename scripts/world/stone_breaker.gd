@@ -99,7 +99,7 @@ func strike(
 		return Result.SHATTERED
 	dust.burst_stone(kind, point, normal, wound.color, 0.2 + force * 0.5, roundi(2 + force * 6))
 	_add_crack(wound, point, force)
-	CombatEffects.of(self).play_sound(&"stone_chip", point, lerpf(-9.0, -1.0, force))
+	CombatEffects.of(self).play_sound(&"stone_chip", point, lerpf(-8.0, 0.0, force))
 	return Result.CHIPPED
 
 
@@ -191,4 +191,4 @@ func _shatter(
 	dust.throw_chips(middle, Vector3.UP, wound.color, cloud * 0.6, roundi(8 + cloud * 8))
 	dust.stir_below(middle + Vector3.UP * 0.2, Vector3.UP, cloud * 0.5, roundi(3 + cloud * 2), 6.0)
 	effects.flash(CombatEffects.Shape.STAR, point, Color.WHITE, 0.3, 0.8 + cloud * 0.5, 0.1)
-	effects.play_sound(&"stone_break", middle, clampf(-7.0 + cloud * 2.5, -7.0, 1.0))
+	effects.play_sound(&"stone_break", middle, clampf(-7.0 + cloud * 2.5, -7.0, 0.0))

@@ -71,7 +71,26 @@ To add a target, give a physics body on layer 3 a Damageable child and the group
 
 ## Sounds
 
-tools/build_combat_sounds.py synthesizes every sound from noise and sine waves. Replace a file in assets/audio/combat/ to change one.
+tools/build_sounds.py synthesizes every sound from noise and sine waves, then runs it through SoundCraft for tone, compression, and room:
+
+    python tools/build_sounds.py --soundcraft path/to/soundcraft-cli [name ...]
+
+- A blow is a stack: a crack that says when, a body that says how heavy, a low thump, and a tail that says where. A gun adds its mechanism and an energy discharge.
+- The pitch of a swing is that of real air vortices, 0.2 x speed / thickness, so the thick greatsword sounds lower than the sword.
+- Sounds that repeat have 3 to 6 takes. SoundBank never plays the same take twice in a row, and shifts pitch by up to 4.5% and level by up to 1.2 dB.
+- Files are levelled by loudness (the loudest 400 ms, ITU-R BS.1770), not by peak. LOUDNESS in the tool is the game's mix; the volumes in the scripts only follow force and gait.
+
+| Sounds | LUFS |
+| --- | ---: |
+| Ultimate, slam, a machine breaking | -14 |
+| Daze, heavy hit, parry, perfect dodge, breaking stone | -16 to -17 |
+| Light hit, hurt, pistol, warning | -19 to -20 |
+| Rifle, swings, dodge, bullet hits | -22 to -25 |
+| Drawing, reloading, menus | -26 to -32 |
+| Footsteps | -33 to -35 |
+| Air of an area | -37 to -40 |
+
+The buses are in default_bus_layout.tres. World has the echo, stronger between the buildings of a city, and a filter that dulls it under water. Air is ducked by World. Master ends in a limiter at -1 dB.
 
 ## Sources
 
@@ -96,3 +115,6 @@ The rules follow published descriptions of anime action games, not their code or
 ## Tests
 
     godot --headless --fixed-fps 60 --path . --script res://tests/godot/combat_tests.gd
+- Layers of a weapon's sound: https://violetrecording.com/how-to-design-weapon-sounds/ and https://splice.com/blog/design-weapon-sound-video-games/
+- Tones of a blade in the air: https://qmro.qmul.ac.uk/xmlui/bitstream/123456789/25915/1/Selfridge%20REAL-TIME%20PHYSICAL%202017%20Published.pdf
+- Loudness and true peak: https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I!!PDF-E.pdf

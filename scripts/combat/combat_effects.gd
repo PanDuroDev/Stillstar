@@ -8,20 +8,16 @@ enum Shape { DISC, STAR, RING, STREAK }
 
 const GROUP := &"combat_effects"
 const GLOW := preload("res://resources/shaders/combat_glow.gdshader")
-const SOUND_FOLDER := "res://assets/audio/combat/%s.wav"
 const PILLAR := preload("res://resources/shaders/energy_pillar.gdshader")
 const SHOCK := preload("res://resources/shaders/ground_shock.gdshader")
 const SCREEN := preload("res://resources/shaders/screen_impact.gdshader")
 ## The two-tone picture of the greatest blows lasts only this long.
 const IMPACT_TIME := 0.07
-const VOICES := 12
 const LIME := Color(0.72, 1.0, 0.1)
 const VIOLET := Color(0.55, 0.3, 1.0)
 
 var _materials: Dictionary[String, ShaderMaterial] = {}
-var _sounds: Dictionary[StringName, AudioStream] = {}
-var _voices: Array[AudioStreamPlayer3D] = []
-var _next_voice: int = 0
+var _sounds := SoundBank.new()
 var _quad := QuadMesh.new()
 var _screen: ColorRect
 var _screen_material: ShaderMaterial
@@ -47,12 +43,8 @@ static func of(node: Node) -> CombatEffects:
 
 func _ready() -> void:
 	top_level = true
-	for _index in range(VOICES):
-		var voice := AudioStreamPlayer3D.new()
-		voice.unit_size = 12.0
-		voice.max_distance = 90.0
-		add_child(voice)
-		_voices.append(voice)
+	_sounds.name = "Sounds"
+	add_child(_sounds)
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
@@ -187,18 +179,7 @@ func _spray(mesh: Mesh, point: Vector3, along: Vector3, count: int, seconds: flo
 
 
 func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> void:
-	if not _sounds.has(sound):
-		var path := SOUND_FOLDER % sound
-		_sounds[sound] = load(path) as AudioStream if ResourceLoader.exists(path) else null
-	if _sounds[sound] == null:
-		return
-	var voice := _voices[_next_voice]
-	_next_voice = (_next_voice + 1) % _voices.size()
-	voice.stream = _sounds[sound]
-	voice.global_position = point
-	voice.volume_db = volume_db
-	voice.pitch_scale = randf_range(0.94, 1.06)
-	voice.play()
+	_sounds.play(sound, point, volume_db)
 
 
 ## One flat shape that grows from one size to another while it fades.

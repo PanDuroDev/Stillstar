@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/world/area_air.gd" id="8_area_air"]
 [ext_resource type="Script" path="res://scripts/world/area_tracker.gd" id="9_area_tracker"]
 [ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="10_game_menu"]
+[ext_resource type="Script" path="res://scripts/world/area_sound.gd" id="11_area_sound"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -273,6 +274,11 @@ draw_pass_1 = SubResource("AshFlake")
 script = ExtResource("9_area_tracker")
 player_path = NodePath("../Actors/Player")
 sea_path = NodePath("../Regions/ValidationMeadow/EnvironmentEffectsRoot/Sea")
+
+[node name="AreaSound" type="Node" parent="."]
+script = ExtResource("11_area_sound")
+tracker_path = NodePath("../AreaTracker")
+underwater_view_path = NodePath("../UnderwaterView")
 
 [node name="WorldBounds" type="StaticBody3D" parent="."]
 

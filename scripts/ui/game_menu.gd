@@ -26,8 +26,8 @@ var _options: SettingsPage
 var _wipe := ScreenWipe.new()
 var _view: TitleView
 var _voice := AudioStreamPlayer.new()
-var _move_sound := preload("res://assets/audio/combat/ui_move.wav")
-var _accept_sound := preload("res://assets/audio/combat/ui_accept.wav")
+var _move_sound := SoundBank.load_takes(&"ui_move")
+var _accept_sound := SoundBank.load_takes(&"ui_accept")
 
 @onready var _player: PlayerController = get_node(player_path) as PlayerController
 @onready var _rig: ThirdPersonCameraRig = _player.get_node(^"CameraRig") as ThirdPersonCameraRig
@@ -49,6 +49,7 @@ func _ready() -> void:
 	for page: MenuPage in [_title, _pause, _controls, _options]:
 		add_child(page)
 	add_child(_wipe)
+	_voice.bus = &"Interface"
 	add_child(_voice)
 	_title.start_chosen.connect(_start)
 	_pause.resume_chosen.connect(resume)
@@ -195,5 +196,4 @@ func _on_focus_changed(_control: Control) -> void:
 
 func _play(sound: AudioStream) -> void:
 	_voice.stream = sound
-	_voice.volume_db = -8.0
 	_voice.play()

@@ -537,7 +537,7 @@ func _on_landed(hit: CombatHit, result: Damageable.Result) -> void:
 		_play(&"hit_heavy" if is_heavy else &"hit_light", hit.point)
 	else:
 		effects.impact(hit.point, -hit.sweep, weapon.trail_color, 0.5 if hit.is_weak_point else 0.3)
-		_play(&"hit_shot", hit.point, -6.0)
+		_play(&"hit_shot", hit.point)
 
 
 func _on_stone_struck(
@@ -564,7 +564,7 @@ func _on_fired(from: Vector3, to: Vector3) -> void:
 	effects.streak(from, to, weapon.trail_color, 0.05, 0.07)
 	effects.flash(CombatEffects.Shape.STAR, from, weapon.trail_color, 0.25, 0.75, 0.06)
 	effects.flash(CombatEffects.Shape.DISC, to, weapon.trail_color, 0.12, 0.35, 0.1)
-	_play(&"rifle_shot" if weapon.is_automatic else &"pistol_shot", from, -4.0)
+	_play(&"rifle_shot" if weapon.is_automatic else &"pistol_shot", from)
 	_effects.show_shot(from.direction_to(to), weapon)
 
 
