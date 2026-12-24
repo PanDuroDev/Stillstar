@@ -95,7 +95,6 @@ func advance(delta: float) -> void:
 	var ahead := Basis(Vector3.UP, atan2(_lead.x - _goal.x, _lead.z - _goal.z)) if _lead.distance_squared_to(_goal) > 0.01 else Basis.IDENTITY
 	var body: float = multimesh.mesh.get_meta(&"body_length")
 	var is_close := threat.distance_squared_to(_lead) < 200.0
-	var was_calm := _alarm <= 0.0
 	_alarm = maxf(_alarm - delta, 0.0)
 	for index in range(_spots.size()):
 		var spot := _spots[index]
@@ -110,6 +109,9 @@ func advance(delta: float) -> void:
 			var from_threat := spot - threat
 			var distance := from_threat.length()
 			if distance < ALARM_DISTANCE:
+				if _alarm <= 0.0:
+					# The first that starts is the one that is heard.
+					wildlife.speak(self, species, &"splash", func() -> Vector3: return _spots[index])
 				_alarm = 1.6
 				from_threat.y = 0.0
 				wish = from_threat.normalized() * 3.0
@@ -153,8 +155,6 @@ func advance(delta: float) -> void:
 		var facing := Basis.from_euler(Vector3(clampf(climb, -0.5, 0.5), _yaws[index], 0.0)).scaled_local(Vector3.ONE * _scales[index])
 		var pose := Color(_phases[index], strength, _bends[index], 0.45 if _speeds[index] < cruise else 0.0)
 		place(index, facing, next, _coats[index], pose)
-	if was_calm and _alarm > 0.0:
-		wildlife.sounded.emit(species, &"splash", _lead)
 	show_all()
 
 

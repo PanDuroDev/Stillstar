@@ -141,7 +141,7 @@ func _measure_trees(_from: Node3D, cell: Vector2i) -> void:
 
 
 ## Rocks and buildings: one question for the whole block, and only where something stands there
-## a ball is dropped on it every other metre.
+## a ball is dropped on it every other metre, one row per step.
 func _measure_block(from: Node3D, block: Vector2i) -> void:
 	var corner := _corner + block * BLOCK
 	var space := from.get_world_3d().direct_space_state
@@ -164,21 +164,28 @@ func _measure_block(from: Node3D, block: Vector2i) -> void:
 					is_new = true
 			else:
 				is_built = true
-	if not is_built:
-		return
+	if is_built:
+		for row in range(0, BLOCK, PROBE):
+			_steps.append(_measure_row.bind(corner + Vector2i(0, row)))
+
+
+func _measure_row(from: Node3D, corner: Vector2i) -> void:
+	var space := from.get_world_3d().direct_space_state
 	var ball := SphereShape3D.new()
 	ball.radius = PROBE * HALF_DIAGONAL + CLEARANCE
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = Habitat.WORLD_MASK
 	query.shape = ball
 	query.exclude = _known
 	query.motion = Vector3.DOWN * TALLEST
-	for z in range(corner.y, corner.y + BLOCK, PROBE):
-		for x in range(corner.x, corner.x + BLOCK, PROBE):
-			var ground := ground_at(x + PROBE * 0.5, z + PROBE * 0.5)
-			query.transform.origin = Vector3(x + PROBE * 0.5, ground + TALLEST, z + PROBE * 0.5)
-			var fall := space.cast_motion(query)
-			if fall[0] >= 1.0:
-				continue
-			var top := ground + TALLEST * (1.0 - fall[0])
-			for index: int in [0, 1, SIZE, SIZE + 1]:
-				index += (z - _corner.y) * SIZE + x - _corner.x
-				_tops[index] = maxf(_tops[index], top)
+	var z := corner.y
+	for x in range(corner.x, corner.x + BLOCK, PROBE):
+		var ground := ground_at(x + PROBE * 0.5, z + PROBE * 0.5)
+		query.transform.origin = Vector3(x + PROBE * 0.5, ground + TALLEST, z + PROBE * 0.5)
+		var fall := space.cast_motion(query)
+		if fall[0] >= 1.0:
+			continue
+		var top := ground + TALLEST * (1.0 - fall[0])
+		for index: int in [0, 1, SIZE, SIZE + 1]:
+			index += (z - _corner.y) * SIZE + x - _corner.x
+			_tops[index] = maxf(_tops[index], top)

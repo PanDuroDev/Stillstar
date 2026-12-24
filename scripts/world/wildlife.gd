@@ -22,7 +22,8 @@ const FLOCK_RING := Vector2(11.0, 40.0)
 const RAFT_RING := Vector2(14.0, 60.0)
 const PET_RING := Vector2(7.0, 28.0)
 const SCHOOL_END := 60.0
-const FLOCK_END := 105.0
+## Beyond this their calls are too faint to hear, and other birds may take their place.
+const FLOCK_END := 80.0
 const RAFT_END := 95.0
 const PET_END := 70.0
 ## Nearer than this, an animal only appears behind the camera's back.
@@ -72,6 +73,8 @@ var pets: Array[Pet] = []
 
 @export var spawn_point_path: NodePath
 
+## Sounds that are playing: the player, its stream, the animal, and where its mouth is.
+var _speaking: Array[Array] = []
 var _alarm_left: float = 0.0
 var _alarm_reach: float = 0.0
 var _until_plan: float = 0.6
@@ -98,10 +101,17 @@ static func _model(path: String) -> Resource:
 
 
 func _ready() -> void:
-	sounded.connect(_on_sounded)
 	random.randomize()
+	_open_sounds.call_deferred()
 	# Animals react to where the player is now, so they move after it.
 	process_priority = 5
+
+
+## The first sound of the world sets all of them up, which would hold the picture as a flock
+## takes off.
+func _open_sounds() -> void:
+	if is_inside_tree():
+		CombatEffects.of(self)
 
 
 func _exit_tree() -> void:
@@ -111,6 +121,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_sense(delta)
+	_carry_voices()
 	_until_plan -= delta
 	if _until_plan > 0.0 or player == null:
 		return
@@ -310,7 +321,8 @@ func _settle(species: StringName, home: Vector3) -> bool:
 	var flock := BirdFlock.new()
 	add_child(flock)
 	if not flock.start(species, home, self):
-		flock.queue_free()
+		# At once: it was never set up, so it must not run even for one frame.
+		flock.free()
 		return false
 	flocks.append(flock)
 	return true
@@ -377,10 +389,26 @@ func _add_pet() -> void:
 	pets.append(pet)
 
 
-func _on_sounded(species: StringName, sound: StringName, place: Vector3) -> void:
+## An animal is heard from where it is, and its voice goes with it while it sounds. `mouth`
+## tells where that is now.
+func speak(animal: Node3D, species: StringName, sound: StringName, mouth: Callable) -> void:
+	var place: Vector3 = mouth.call()
+	sounded.emit(species, sound, place)
 	var voice: StringName = VOICES.get(species, {}).get(sound, &"")
 	var now := Time.get_ticks_msec()
 	if voice.is_empty() or now - _last_voice.get(voice, -VOICE_GAP_MSEC) < VOICE_GAP_MSEC:
 		return
 	_last_voice[voice] = now
-	CombatEffects.of(self).play_sound(voice, place)
+	var speaker := CombatEffects.of(self).play_sound(voice, place)
+	if speaker != null:
+		_speaking.append([speaker, speaker.stream, animal, mouth])
+
+
+func _carry_voices() -> void:
+	for index in range(_speaking.size() - 1, -1, -1):
+		var speaker: AudioStreamPlayer3D = _speaking[index][0]
+		# The player may have gone on to another sound, or the animal may be gone.
+		if not speaker.playing or speaker.stream != _speaking[index][1] or not is_instance_valid(_speaking[index][2]):
+			_speaking.remove_at(index)
+		else:
+			speaker.global_position = (_speaking[index][3] as Callable).call()

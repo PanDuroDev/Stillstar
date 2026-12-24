@@ -152,7 +152,7 @@ func _think() -> void:
 				_friend_left = _random.randf_range(patience.x, patience.y)
 				mood = Mood.FOLLOW
 				_planned_for = Vector3.INF
-				wildlife.sounded.emit(species, &"greet", here)
+				wildlife.speak(self, species, &"greet", get_global_position)
 			elif gap < 0.6 and speed < 0.1:
 				_step_aside(threat)
 			elif mood == Mood.WANDER and _is_done():
@@ -195,7 +195,7 @@ func _flee(from: Vector3) -> void:
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.05 else Vector3.FORWARD
 	if mood != Mood.FLEE:
-		wildlife.sounded.emit(species, &"alarm", global_position)
+		wildlife.speak(self, species, &"alarm", get_global_position)
 	mood = Mood.FLEE
 	_mood_left = 4.0
 	for turn: float in [0.0, 0.7, -0.7, 1.3, -1.3]:
@@ -228,7 +228,7 @@ func _accompany(gap: float) -> void:
 			_friend_left -= 2.0
 	elif _is_done() and gap <= beside + 1.2 and _smile_left <= 0.0 and _random.randf() < 0.04:
 		_smile_left = _random.randf_range(1.2, 2.6)
-		wildlife.sounded.emit(species, &"happy", global_position)
+		wildlife.speak(self, species, &"happy", get_global_position)
 
 
 func _step_aside(from: Vector3) -> void:
@@ -354,4 +354,4 @@ func _express(delta: float) -> void:
 	if _until_call <= 0.0:
 		_until_call = _random.randf_range(9.0, 24.0)
 		if species != &"rabbit" and mood != Mood.FLEE:
-			wildlife.sounded.emit(species, &"call", here)
+			wildlife.speak(self, species, &"call", get_global_position)

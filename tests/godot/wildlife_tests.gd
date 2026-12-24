@@ -44,6 +44,7 @@ func _run() -> void:
 	await _test_ducks()
 	_test_birds()
 	_test_flight_round_trees()
+	_test_voices()
 	_test_pets_walk()
 	_test_pet_moods()
 	_test_habitat()
@@ -270,6 +271,48 @@ func _test_flight_round_trees() -> void:
 		_expect(not flock.is_flying(), "%s come down again near a wood" % species)
 		_wildlife.threat = FAR_AWAY
 		flock.free()
+
+
+## A call comes from the bird that calls, and stays with it in the air.
+func _test_voices() -> void:
+	var flock := BirdFlock.new()
+	_wildlife.add_child(flock)
+	_expect(flock.start(&"bluebird", _on_ground(MEADOW), _wildlife), "bluebirds find room in the meadow")
+	flock.set_process(false)
+	var calls: Array[Vector3] = []
+	var listen := func(_species: StringName, sound: StringName, place: Vector3) -> void:
+		if sound == &"call":
+			calls.append(place)
+	_wildlife.sounded.connect(listen)
+	for _step in range(60 * 30):
+		var before := calls.size()
+		flock.advance(STEP)
+		if calls.size() > before:
+			var gap := INF
+			for spot in flock._spots:
+				gap = minf(gap, spot.distance_to(calls[-1]))
+			_expect(gap < 0.1, "a call comes from one of the birds, %.2f m off" % gap)
+	_expect(calls.size() >= 3, "a flock is heard again and again, %d calls in 30 s" % calls.size())
+	_wildlife.threat = flock.center() + Vector3(1, 0, 0)
+	for _step in range(90):
+		flock.advance(STEP)
+	_wildlife._speaking.clear()
+	_wildlife._last_voice.clear()
+	OS.delay_msec(40)
+	flock._speak(&"call", 0)
+	_expect(_wildlife._speaking.size() == 1, "a call is played")
+	if not _wildlife._speaking.is_empty():
+		var speaker: AudioStreamPlayer3D = _wildlife._speaking[0][0]
+		var from := speaker.global_position
+		_expect(from.is_equal_approx(flock._spots[0]), "a call is played at the bird")
+		for _step in range(20):
+			flock.advance(STEP)
+		_wildlife._carry_voices()
+		_expect(speaker.global_position.is_equal_approx(flock._spots[0]), "a voice goes with a flying bird")
+		_expect(speaker.global_position.distance_to(from) > 0.5, "the bird did fly on")
+	_wildlife.sounded.disconnect(listen)
+	_wildlife.threat = FAR_AWAY
+	flock.free()
 
 
 ## Songbirds from inland have filled their places before the player walks to the beach.

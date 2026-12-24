@@ -26,7 +26,7 @@ const LOOKS: PackedFloat32Array = [1.5, 3.0, 4.5, 6.5, 9.0, 12.0, 16.0]
 const TURNS: PackedFloat32Array = [0.0, 0.35, -0.35, 0.75, -0.75, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, PI]
 ## Steps of measuring per frame, on the ground and when the birds are already up.
 const CALM_STEPS := 1
-const HASTY_STEPS := 10
+const HASTY_STEPS := 6
 
 var landing: PackedVector3Array
 var skyline: Skyline
@@ -158,11 +158,11 @@ func advance(delta: float) -> void:
 func _watch(delta: float) -> void:
 	if not skyline.is_ready:
 		skyline.measure(wildlife, HASTY_STEPS if _is_up else CALM_STEPS)
+	_until_call -= delta
+	if _until_call <= 0.0:
+		_until_call = random.randf_range(2.5, 8.0)
+		_speak(&"call", random.randi() % _spots.size())
 	if not _is_up:
-		_until_call -= delta
-		if _until_call <= 0.0:
-			_until_call = random.randf_range(2.5, 8.0)
-			wildlife.sounded.emit(species, &"call", _spots[random.randi() % _spots.size()])
 		var shy: float = _kind["shy"] * wildlife.threat_loudness
 		if _middle.distance_to(wildlife.threat) < shy + float(_kind["spread"]) and _nearest_gap() < shy:
 			take_off()
@@ -192,10 +192,19 @@ func _watch(delta: float) -> void:
 
 
 func _nearest_gap() -> float:
-	var nearest := INF
-	for spot in _spots:
-		nearest = minf(nearest, spot.distance_squared_to(wildlife.threat))
-	return sqrt(nearest)
+	return _spots[_nearest_bird()].distance_to(wildlife.threat)
+
+
+func _nearest_bird() -> int:
+	var nearest := 0
+	for index in range(1, _spots.size()):
+		if _spots[index].distance_squared_to(wildlife.threat) < _spots[nearest].distance_squared_to(wildlife.threat):
+			nearest = index
+	return nearest
+
+
+func _speak(sound: StringName, index: int) -> void:
+	wildlife.speak(self, species, sound, func() -> Vector3: return _spots[index])
 
 
 ## The nearest birds jump first, and the start runs through the flock like a wave.
@@ -217,7 +226,7 @@ func take_off() -> void:
 		if _states[index] == State.GROUNDED:
 			_states[index] = State.WAITING
 			_timers[index] = _spots[index].distance_to(wildlife.threat) * 0.035 + random.randf() * 0.12
-	wildlife.sounded.emit(species, &"take_off", _middle)
+	_speak(&"take_off", _nearest_bird())
 
 
 ## Picks the circle that keeps lowest, among some on the side away from the danger, and flies
