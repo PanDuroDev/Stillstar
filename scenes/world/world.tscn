@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="10_game_menu"]
 [ext_resource type="Script" path="res://scripts/world/area_sound.gd" id="11_area_sound"]
 [ext_resource type="Script" path="res://scripts/world/water_sound.gd" id="12_water_sound"]
+[ext_resource type="Script" path="res://scripts/world/wildlife.gd" id="13_wildlife"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -323,6 +324,10 @@ position = Vector3(120, 60, 103)
 
 [node name="TrainingSentinelNorth" parent="Actors" instance=ExtResource("7_sentinel")]
 position = Vector3(113, 60, 97)
+
+[node name="Wildlife" type="Node3D" parent="Actors"]
+script = ExtResource("13_wildlife")
+spawn_point_path = NodePath("../PlayerSpawnPoint")
 
 [node name="GameMenu" type="CanvasLayer" parent="."]
 process_mode = 3
