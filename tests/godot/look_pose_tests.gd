@@ -43,10 +43,16 @@ func _run() -> void:
 			break
 	await _wait(30)
 	_skeleton.skeleton_updated.connect(_read_pose)
+	# First the head and the gun alone, on a body that stays as it is.
+	_player.turns_with_view = false
 	_test_limits()
 	await _test_head_follows()
 	await _test_full_circle()
 	await _test_gun_follows()
+	_player.turns_with_view = true
+	await _test_body_turns()
+	await _test_body_waits()
+	await _test_feet_hold()
 	print("Look pose tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
 
@@ -158,3 +164,89 @@ func _test_gun_follows() -> void:
 			_expect(absf(_barrel.y - _head.y) < 14.0, "raised, %s and the head agree: %s %s" % [weapon.id, _barrel, _head])
 		_press("secondary_action", false)
 		await _wait(90)
+
+
+## Degrees between the way the body faces and the view.
+func _gap() -> float:
+	return absf(LookPose.angles_between(_player.facing_direction(), _player.view_direction()).x)
+
+
+## However she stands, she turns round to where the player looks.
+func _test_body_turns() -> void:
+	for index in range(-1, _combat.weapons.size()):
+		_combat.equip(index)
+		var held: StringName = &"nothing" if index < 0 else _combat.weapons[index].id
+		await _wait(40)
+		for view: float in [180.0, -120.0, 90.0]:
+			await _look(view, 0.0, 90)
+			_expect(_gap() < 4.0, "with %s she turns %d degrees: %.1f left" % [held, view, _gap()])
+			_expect(_head.length() < 6.0, "and then her head is straight: %s" % _head)
+	_combat.equip(-1)
+	_press("crouch", true)
+	await _wait(30)
+	await _look(180.0, 0.0, 90)
+	_expect(_player.is_crouching() and _gap() < 4.0, "crouching she turns too: %.1f left" % _gap())
+	_press("crouch", false)
+	await _wait(30)
+	for index in range(_combat.weapons.size()):
+		if _combat.weapons[index].id == &"rifle":
+			_combat.equip(index)
+			await _wait(30)
+			_combat.gunplay._rounds[&"rifle"] = 3
+			_combat.gunplay.reload()
+			await _look(180.0, 0.0, 70)
+			_expect(_gap() < 4.0, "while she reloads as well: %.1f left" % _gap())
+			await _wait(120)
+	_combat.equip(-1)
+	await _wait(30)
+
+
+func _test_body_waits() -> void:
+	await _look(0.0, 0.0)
+	var before := _player.facing_direction()
+	await _look(60.0, 0.0)
+	_expect(before.angle_to(_player.facing_direction()) < 0.01, "a look aside turns only the head")
+	await _look(0.0, 0.0)
+	_press("move_backward", true)
+	await _wait(50)
+	_press("move_backward", false)
+	await _wait(60)
+	_expect(_gap() > 170.0, "who runs to the camera and stops still faces it: %.1f" % _gap())
+	_combat.camera_rig._yaw += 15.0
+	await _wait(90)
+	_expect(_gap() < 4.0, "until the player looks around: %.1f left" % _gap())
+	_player.turns_with_view = false
+	await _look(180.0, 0.0)
+	_expect(_gap() > 170.0, "a scene can keep her as she is")
+	_player.turns_with_view = true
+	await _wait(90)
+
+
+## In a turn one foot is always on the ground and does not slide, and both end in the stance.
+func _test_feet_hold() -> void:
+	await _look(0.0, 0.0, 90)
+	var steps := (_player.get_node(^"PlayerAnimator") as PlayerAnimator).turn_steps
+	var sides: Array[float] = []
+	steps.stepped.connect(func(side: float) -> void: sides.append(side))
+	var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var read := func() -> void:
+		for foot in range(2):
+			feet[foot] = _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(TurnSteps.LEGS[foot][2])).origin
+	_skeleton.skeleton_updated.connect(read)
+	await _wait(2)
+	var start: Array[Vector3] = feet.duplicate()
+	await _look(180.0, 0.0, 1)
+	var slid := 0.0
+	var highest := 0.0
+	for _frame in range(100):
+		var before: Array[Vector3] = feet.duplicate()
+		await _wait(1)
+		slid = maxf(slid, minf(before[0].distance_to(feet[0]), before[1].distance_to(feet[1])))
+		highest = maxf(highest, maxf(feet[0].y - start[0].y, feet[1].y - start[1].y))
+	_skeleton.skeleton_updated.disconnect(read)
+	_expect(slid < 0.012, "one foot always stands: %.3f m in a frame" % slid)
+	_expect(highest > 0.03, "the other is lifted: %.3f m" % highest)
+	_expect(sides.size() >= 4 and -1.0 in sides and 1.0 in sides, "both feet step: %s" % [sides])
+	_expect(not steps.is_turning(), "afterwards the legs are free again")
+	var width := start[0].distance_to(start[1])
+	_expect(absf(feet[0].distance_to(feet[1]) - width) < 0.02, "and she stands as before")
