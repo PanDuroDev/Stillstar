@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_open_air()
 	_test_buses()
 	await _test_bank()
+	await _test_interface()
 	_test_area_loops()
 	await _test_steps_in_the_world()
 	print("Sound tests: %d assertions, %d failures." % [_assertions, _failures])
@@ -216,6 +217,18 @@ func _test_bank() -> void:
 	bank.queue_free()
 	await process_frame
 	await _test_crowd()
+
+
+func _test_interface() -> void:
+	var voices := InterfaceSound.of(root)
+	_expect(InterfaceSound.of(root) == voices, "The interface must have one source of sound.")
+	_expect(voices.can_process() and voices.process_mode == Node.PROCESS_MODE_ALWAYS, "Menus must be heard while the world stands still.")
+	_expect(voices.play(&"pin_place"), "A pin must be heard.")
+	_expect(not voices.play(InterfaceSound.MOVE), "What an entry does must not be followed by the sound of moving.")
+	_expect(voices.play(&"target_set"), "Two different actions must both be heard.")
+	_expect(not voices.play(&"no_such_sound"), "An unknown sound must stay silent.")
+	voices.queue_free()
+	await process_frame
 
 
 ## A crowd fills its own voices and leaves those of the player and the warnings alone.
