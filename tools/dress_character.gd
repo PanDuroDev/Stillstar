@@ -1,6 +1,6 @@
 extends SceneTree
 ## Puts the outfit from tools/character_motion/outfit.py on the player character: replaces the
-## body mesh, adds the coat tail's bones, lets springs move them, and turns the hair white.
+## body mesh, adds the coat tail's bones and the cloth that moves them, and turns the hair white.
 ## Safe to run again.
 ##   godot --headless --path . --script res://tools/dress_character.gd -- --texture
 ##   godot --headless --path . --import
@@ -25,15 +25,7 @@ const HAIR_SHINE := Color(0.16, 0.15, 0.2)
 const HAIR_OUTLINE := Color(0.27, 0.24, 0.36)
 const CELL := 16
 const HEIGHT := 128
-const TAIL_STIFFNESS := 1.1
-const TAIL_DRAG := 0.35
-const TAIL_GRAVITY := 3.0
-const TAIL_RADIUS := 0.028
-## The source guards only the upper half of the thigh. Bone -> radius and length.
-const LEGS := {
-	"J_Bip_L_UpperLeg": Vector2(0.074, 0.36), "J_Bip_R_UpperLeg": Vector2(0.074, 0.36),
-	"J_Bip_L_LowerLeg": Vector2(0.06, 0.3), "J_Bip_R_LowerLeg": Vector2(0.06, 0.3),
-}
+const HIPS := CoatCloth.HIPS
 
 
 func _initialize() -> void:
@@ -113,13 +105,11 @@ func _dress(outfit: Dictionary) -> Error:
 		if bind_name.is_empty():
 			bind_name = skeleton.get_bone_name(skin.get_bind_bone(bind))
 		binds[String(bind_name)] = bind
-	for bone: Dictionary in outfit["bones"]:
-		_add_bone(skeleton, bone)
-	for bone: Dictionary in outfit["bones"]:
-		if not binds.has(bone["name"]):
-			binds[bone["name"]] = skin.get_bind_count()
-			var rest := skeleton.get_bone_global_rest(skeleton.find_bone(bone["name"]))
-			skin.add_named_bind(bone["name"], rest.affine_inverse())
+	var coat: Dictionary = outfit["coat"]
+	for index in range(int(coat["columns"]), coat["points"].size()):
+		@warning_ignore("integer_division")
+		var bone_name := CoatCloth.bone_name(index / int(coat["columns"]), index % int(coat["columns"]))
+		_add_bone(skeleton, bone_name, coat["points"][index])
 	# Weights may name a bone that the old body mesh did not use.
 	for surface: Dictionary in outfit["surfaces"].values():
 		for corner: Array in surface["weights"]:
@@ -144,7 +134,7 @@ func _dress(outfit: Dictionary) -> Error:
 	for part: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false):
 		_whiten_materials(part.mesh)
 	body.skin = skin
-	_add_springs(skeleton, outfit["bones"], root)
+	_add_cloth(skeleton, coat, root)
 
 	var packed := PackedScene.new()
 	var error := packed.pack(root)
@@ -154,14 +144,14 @@ func _dress(outfit: Dictionary) -> Error:
 	return error
 
 
-func _add_bone(skeleton: Skeleton3D, bone: Dictionary) -> void:
-	var index := skeleton.find_bone(bone["name"])
+func _add_bone(skeleton: Skeleton3D, bone_name: String, at: Array) -> void:
+	var index := skeleton.find_bone(bone_name)
 	if index < 0:
-		index = skeleton.add_bone(bone["name"])
-	var parent := skeleton.find_bone(bone["parent"])
+		index = skeleton.add_bone(bone_name)
+	var parent := skeleton.find_bone(HIPS)
 	skeleton.set_bone_parent(index, parent)
-	var at := Transform3D(Basis.IDENTITY, Vector3(bone["at"][0], bone["at"][1], bone["at"][2]))
-	skeleton.set_bone_rest(index, skeleton.get_bone_global_rest(parent).affine_inverse() * at)
+	var place := Transform3D(Basis.IDENTITY, Vector3(at[0], at[1], at[2]))
+	skeleton.set_bone_rest(index, skeleton.get_bone_global_rest(parent).affine_inverse() * place)
 	skeleton.reset_bone_pose(index)
 
 
@@ -234,34 +224,26 @@ func _whiten_materials(mesh: Mesh) -> void:
 			material.next_pass = outline
 
 
-func _add_springs(skeleton: Skeleton3D, bones: Array, root: Node) -> void:
-	var simulator := skeleton.get_node(^"SpringBones") as SpringBoneSimulator3D
-	for bone: String in LEGS:
-		var guard := simulator.get_node_or_null("Guard_" + bone) as SpringBoneCollisionCapsule3D
-		if guard == null:
-			guard = SpringBoneCollisionCapsule3D.new()
-			guard.name = "Guard_" + bone
-			simulator.add_child(guard)
-			guard.owner = root
-		guard.bone_name = bone
-		guard.radius = LEGS[bone].x
-		guard.height = LEGS[bone].y + 2.0 * guard.radius
-		guard.position_offset = Vector3.DOWN * LEGS[bone].y * 0.5
-	var chains := {}
-	for bone: Dictionary in bones:
-		chains.get_or_add(bone["chain"], []).append(bone["name"])
-	for chain: Array in chains.values():
-		var index := -1
-		for setting in range(simulator.setting_count):
-			if simulator.get_root_bone_name(setting) == chain[0]:
-				index = setting
-		if index < 0:
-			index = simulator.setting_count
-			simulator.setting_count += 1
-		simulator.set_root_bone_name(index, chain[0])
-		simulator.set_end_bone_name(index, chain[-1])
-		simulator.set_radius(index, TAIL_RADIUS)
-		simulator.set_stiffness(index, TAIL_STIFFNESS)
-		simulator.set_drag(index, TAIL_DRAG)
-		simulator.set_gravity(index, TAIL_GRAVITY)
-		simulator.set_enable_all_child_collisions(index, true)
+func _add_cloth(skeleton: Skeleton3D, coat: Dictionary, root: Node) -> void:
+	var cloth := skeleton.get_node_or_null(^"CoatCloth") as CoatCloth
+	if cloth == null:
+		cloth = CoatCloth.new()
+		cloth.name = "CoatCloth"
+		skeleton.add_child(cloth)
+		cloth.owner = root
+	var hips := skeleton.get_bone_global_rest(skeleton.find_bone(HIPS)).affine_inverse()
+	cloth.columns = int(coat["columns"])
+	var points := PackedVector3Array()
+	for point: Array in coat["points"]:
+		points.append(hips * Vector3(point[0], point[1], point[2]))
+	cloth.rest_points = points
+	var guard_bones := PackedStringArray()
+	var guards := PackedVector4Array()
+	for side: String in ["L", "R"]:
+		for guard: Array in coat["guards"][side]:
+			var bone := skeleton.get_bone_global_rest(skeleton.find_bone(guard[0])).affine_inverse()
+			var at := bone * Vector3(guard[1], guard[2], guard[3])
+			guard_bones.append(guard[0])
+			guards.append(Vector4(at.x, at.y, at.z, guard[4]))
+	cloth.guard_bones = guard_bones
+	cloth.guards = guards

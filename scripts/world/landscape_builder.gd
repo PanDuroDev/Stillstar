@@ -71,6 +71,12 @@ const GORGE_REACH := 130.0
 const WATERFALL_MINIMUM_DROP := 4.0
 ## Falling water lands this far beyond the foot of its cliff.
 const WATERFALL_REACH := 2.0
+const WATERFALL_ROWS := 36
+## The curtain ends this far under the pool, out of sight below its foam.
+const WATERFALL_SINK := 0.6
+## Speed of the water at the lip, and a softened gravity that suits its size.
+const LIP_SPEED := 3.0
+const FALL_GRAVITY := 5.0
 ## Valley carving from coarse to fine: cell size in metres, and steps.
 const VALLEY_PASSES: Array[Vector2i] = [Vector2i(16, 110), Vector2i(8, 10), Vector2i(4, 5)]
 ## Metres that the mountains rise per carving step.
@@ -104,6 +110,8 @@ var _starts: Array[PackedFloat32Array] = []
 ## RIVERS with smooth curves between the authored points.
 var _courses: Array[PackedVector3Array] = []
 var _course_bounds: Array[Rect2] = []
+var _falls := waterfall_feet()
+var _fall_directions := waterfall_directions()
 
 
 func _init(meadow_heights: Image) -> void:
@@ -494,7 +502,24 @@ func _with_lakes(height: float, x: float, z: float) -> float:
 func _with_rivers(height: float, x: float, z: float) -> float:
 	for river in range(RIVERS.size()):
 		height = _with_river(height, river, x, z)
+	for index in range(_falls.size()):
+		height = _with_basin(height, index, Vector2(x, z))
 	return height
+
+
+## Water digs a round basin where it lands, across the whole width of the fall.
+func _with_basin(height: float, index: int, point: Vector2) -> float:
+	var foot := _falls[index]
+	var from := point - Vector2(foot.x, foot.z)
+	if from.length_squared() > 900.0:
+		return height
+	var ahead := _fall_directions[index]
+	# The foot lies WATERFALL_REACH beyond the cliff.
+	var away := Vector2((from.dot(ahead) - 2.0) / 6.0, from.dot(ahead.orthogonal()) / 11.0).length()
+	away += _bumps.get_noise_2d(point.x * 4.0, point.y * 4.0) * 0.12
+	if away < 1.0:
+		return minf(height, foot.y - 0.1 - RIVER_DEPTH * (1.0 - away * away))
+	return minf(height, foot.y - 0.1 + (away - 1.0) * maxf(foot.w * 3.0, 20.0))
 
 
 func _with_river(height: float, river: int, x: float, z: float) -> float:
@@ -503,10 +528,12 @@ func _with_river(height: float, river: int, x: float, z: float) -> float:
 	var nearest := river_at(river, x, z)
 	if nearest.x > VALLEY_WIDTH + RIVER_HALF_WIDTH + POOL_EXTRA_WIDTH:
 		return height
-	var half_width := river_half_width(river, nearest.y)
+	# The shoreline wanders a little, always inside the water ribbon.
+	var half_width := river_half_width(river, nearest.y) - 0.9 + _bumps.get_noise_2d(x * 4.0, z * 4.0) * 1.3
 	# Where the river ends or begins inside a lake, the lake keeps its own shore and bed.
 	var mouth := _starts[river][-6]
-	var outlet := _starts[river][5] if _starts_in_lake(river) else -INF
+	# Far before the spring where there is no lake. Infinity would count as inside one below.
+	var outlet := _starts[river][5] if _starts_in_lake(river) else -1000.0
 	if nearest.x < half_width:
 		var across := nearest.x / half_width
 		var bed := river_level(river, nearest.y) - RIVER_DEPTH * pow(1.0 - across * across, 2.0) - 0.1
@@ -556,7 +583,7 @@ func river_half_width(river: int, along: float) -> float:
 		if is_waterfall(river, index):
 			var past := along - _starts[river][index]
 			if past > -1.0:
-				extra = maxf(extra, exp(-pow((past - 7.0) / 9.0, 2.0)))
+				extra = maxf(extra, exp(-pow(maxf(absf(past - 4.0) - 4.0, 0.0) / 8.0, 2.0)))
 	return RIVER_HALF_WIDTH + POOL_EXTRA_WIDTH * extra
 
 
@@ -605,69 +632,76 @@ func river_crossing(river: int, z: float) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, course[-1])
 
 
-## One river from its spring to its mouth, over every waterfall, as a single ribbon.
-## UV.x runs across and UV.y along the water in metres. COLOR.r is 0 on level water and 1 on
-## falling water; COLOR.g fades the ripple lines in once the river has left its lake.
+## One river from its spring to its mouth. Each reach is one ribbon that starts behind the
+## waterfall above it, runs to the next lip, and bends over it down into the pool below.
+## UV.x runs across and UV.y along the water in metres. UV2 is described at _add_ribbon.
+## COLOR.r is 0 on level water and 1 on falling water; COLOR.g fades the ripple lines in once
+## the river has left its lake.
 func build_river_mesh(river: int) -> ArrayMesh:
 	var course := _courses[river]
 	var starts := _starts[river]
 	var mesh := ArrayMesh.new()
-	var points: Array[Vector3] = []
-	var widths := PackedFloat32Array()
-	var colors := PackedColorArray()
-	# Starts and ends reach into the lake or spring.
-	var along := -10.0
+	var first := 0
 	for index in range(1, course.size() + 1):
 		var is_last := index == course.size()
 		if not is_last and not is_waterfall(river, index):
 			continue
+		var points: Array[Vector4] = []
+		var widths := PackedFloat32Array()
+		var colors := PackedColorArray()
+		var along := starts[first]
 		var end := starts[-1] if is_last else starts[index - 1]
+		if first == 0:
+			# The first reach begins inside its lake or spring.
+			along = -10.0
+		else:
+			# Still water closes the pool behind the curtain.
+			var upstream := (course[first - 1] - course[first]).slide(Vector3.UP).normalized()
+			for back: float in [6.0, 4.0, 2.0]:
+				var behind := course[first] + upstream * back
+				points.append(Vector4(behind.x, behind.y, behind.z, 0.0))
+				widths.append(river_half_width(river, along) + 1.6)
+				colors.append(Color(0.0, 1.0, 0.0))
 		var reach := maxi(ceili((end - along) / 1.5), 1)
 		for step in range(reach + (1 if is_last else 0)):
 			var here := lerpf(along, end, float(step) / reach)
-			points.append(_course_point(river, here))
+			var point := _course_point(river, here)
+			points.append(Vector4(point.x, point.y, point.z, 0.0 if is_last else (here - end) / LIP_SPEED))
 			# Banks hide the edges until the lip, where the water narrows to its channel.
 			var spare := 1.6 if is_last else lerpf(0.5, 1.6, smoothstep(1.0, 7.0, end - here))
 			widths.append(river_half_width(river, here) + spare)
-			# Streaks gather before the lip and linger below the foot.
+			# Streaks gather before the lip.
 			var gather := 0.0 if is_last else smoothstep(9.0, 0.0, end - here) * 0.5
-			var linger := 0.0 if along < 0.0 else smoothstep(5.0, 0.0, here - along)
-			colors.append(Color(maxf(gather, linger), smoothstep(60.0, 90.0, here), 0.0))
-		if is_last:
-			break
-		var fall := waterfall_path(course[index - 1], course[index])
-		for step in range(fall.size()):
-			var t := float(step) / (fall.size() - 1)
-			points.append(fall[step])
-			widths.append(RIVER_HALF_WIDTH + 0.5 + t)
-			colors.append(Color(lerpf(0.5, 1.0, smoothstep(0.0, 0.25, t)), 1.0, 0.0))
-		along = starts[index] + WATERFALL_REACH + 0.5
-		# Still water closes the pool behind the curtain.
-		var pool: Array[Vector3] = []
-		for back in [-5.0, -2.0, 1.0, WATERFALL_REACH + 0.5]:
-			pool.append(_course_point(river, starts[index] + maxf(back, 0.0)))
-			pool[-1].y = course[index].y - 0.03
-			pool[-1] += (course[index] - course[index - 1]).slide(Vector3.UP).normalized() * minf(back, 0.0)
-		var pool_colors := PackedColorArray()
-		pool_colors.resize(pool.size())
-		pool_colors.fill(Color(0.0, 1.0, 0.0))
-		var pool_widths := PackedFloat32Array()
-		pool_widths.resize(pool.size())
-		pool_widths.fill(river_half_width(river, starts[index] + 2.0) + 1.0)
-		_add_ribbon(mesh, pool, pool_widths, pool_colors)
-	_add_ribbon(mesh, points, widths, colors)
+			colors.append(Color(gather, smoothstep(60.0, 90.0, here), 0.0))
+		if not is_last:
+			var fall := waterfall_path(course[index - 1], course[index])
+			for step in range(fall.size()):
+				var t := minf(float(step) / WATERFALL_ROWS, 1.0)
+				points.append(fall[step])
+				widths.append(RIVER_HALF_WIDTH + 0.5 + t)
+				colors.append(Color(lerpf(0.5, 1.0, smoothstep(0.0, 0.25, t)), 1.0, 0.0))
+			first = index
+		_add_ribbon(mesh, points, widths, colors, -INF if is_last else course[index].y)
 	return mesh
 
 
-## The arc of falling water from the lip to just past the foot.
-static func waterfall_path(top: Vector3, foot: Vector3) -> Array[Vector3]:
-	const ROWS := 28
+## The arc of falling water from the lip to just under the pool, with the seconds since the
+## lip in w. Patterns drawn against that time stretch as the water gathers speed.
+static func waterfall_path(top: Vector3, foot: Vector3) -> Array[Vector4]:
 	var forward := (foot - top).slide(Vector3.UP)
 	forward += forward.normalized() * WATERFALL_REACH
-	var path: Array[Vector3] = []
-	for step in range(ROWS + 1):
-		var t := float(step) / ROWS
-		path.append(top + forward * t + Vector3.DOWN * (top.y - foot.y) * pow(t, 1.8))
+	var path: Array[Vector4] = []
+	var seconds := 0.0
+	var before := top
+	for step in range(WATERFALL_ROWS + 2):
+		var t := float(step) / WATERFALL_ROWS
+		var point := top + forward * t + Vector3.DOWN * (top.y - foot.y) * pow(t, 1.8)
+		if step > WATERFALL_ROWS:
+			point = before + Vector3.DOWN * WATERFALL_SINK
+		var speed := sqrt(LIP_SPEED * LIP_SPEED + FALL_GRAVITY * 2.0 * (top.y - (point.y + before.y) * 0.5))
+		seconds += point.distance_to(before) / speed
+		path.append(Vector4(point.x, point.y, point.z, seconds))
+		before = point
 	return path
 
 
@@ -680,8 +714,8 @@ func river_course(river: int) -> PackedVector4Array:
 	return course
 
 
-## The body of each waterfall behind the river ribbon: a solid core that gives it depth,
-## and an outer veil of strands, told apart by the vertex colour.
+## The solid body of each waterfall behind the river ribbon, which gives it depth. It dives
+## into the pool as a plume of bubbles. UV2 is described at _add_ribbon.
 func build_waterfall_mesh() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for course: Array in RIVERS:
@@ -693,15 +727,15 @@ func build_waterfall_mesh() -> ArrayMesh:
 			var downstream := (bottom - top).slide(Vector3.UP).normalized()
 			# The river ribbon alone bends over the lip; the body thickens once it is well below.
 			var points := waterfall_path(top, bottom).filter(
-				func(point: Vector3) -> bool: return point.y < top.y - 1.6
+				func(point: Vector4) -> bool: return point.y < top.y - 1.6
 			)
-			points.append(points[-1] + Vector3.DOWN * 3.5)
-			_add_column(mesh, points, downstream, 0.0)
-			_add_column(mesh, points, downstream, 1.0)
+			for sunk in range(3):
+				points.append(points[-1] + Vector4(0.0, -0.5, 0.0, 0.12))
+			_add_column(mesh, points, downstream, bottom.y)
 	return mesh
 
 
-func _add_column(mesh: ArrayMesh, points: Array[Vector3], downstream: Vector3, layer: float) -> void:
+func _add_column(mesh: ArrayMesh, points: Array[Vector4], downstream: Vector3, foot: float) -> void:
 	const SIDES := 24
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -710,27 +744,42 @@ func _add_column(mesh: ArrayMesh, points: Array[Vector3], downstream: Vector3, l
 	var travelled := 0.0
 	for row in range(points.size()):
 		if row > 0:
-			travelled += points[row].distance_to(points[row - 1])
+			travelled += _at(points[row]).distance_to(_at(points[row - 1]))
 		var t := float(row) / float(points.size() - 1)
-		var along := (points[mini(row + 1, points.size() - 1)] - points[maxi(row - 1, 0)]).normalized()
+		var along := (
+			_at(points[mini(row + 1, points.size() - 1)]) - _at(points[maxi(row - 1, 0)])
+		).normalized()
 		var outward := along.cross(side)
-		var half_width := RIVER_HALF_WIDTH + 0.3 + t + layer * 0.5 * t
-		var half_depth := 0.55 + t * 1.15 + layer * (0.1 + 0.7 * t)
+		var half_width := RIVER_HALF_WIDTH + 0.3 + t
+		var half_depth := 0.55 + t * 0.9
 		# The outer face lies just behind the ribbon, and starts well below the lip.
-		var inset := 0.3 + smoothstep(0.12, 0.0, t) * 0.7
-		var center := points[row] - outward * (0.55 + t * 1.15 + inset)
+		var inset := 0.35 + smoothstep(0.12, 0.0, t) * 0.7
+		var center := _at(points[row]) - outward * (half_depth + inset)
 		for column in range(SIDES + 1):
 			var angle := TAU * column / SIDES
 			# A squared-off oval, as wide water falls in a thick band.
 			var across := signf(cos(angle)) * pow(absf(cos(angle)), 0.6)
 			var out := signf(sin(angle)) * pow(absf(sin(angle)), 0.75)
-			tool.set_color(Color(layer, 0.0, 0.0))
 			tool.set_normal((side * across / half_width + outward * out / half_depth).normalized())
 			tool.set_uv(Vector2(float(column) / SIDES * half_width * 4.4, travelled))
-			tool.set_uv2(Vector2(float(column) / SIDES, t))
+			tool.set_uv2(Vector2(points[row].y - foot, points[row].w))
 			tool.add_vertex(center + side * across * half_width + outward * out * half_depth)
 	_add_grid_indices(tool, points.size(), SIDES)
 	tool.commit(mesh)
+
+
+static func _at(point: Vector4) -> Vector3:
+	return Vector3(point.x, point.y, point.z)
+
+
+## Level direction in which each waterfall leaves its foot, as x and z in waterfall_feet() order.
+static func waterfall_directions() -> PackedVector2Array:
+	var directions := PackedVector2Array()
+	for course: Array in RIVERS:
+		for index in range(1, course.size()):
+			if course[index - 1].y - course[index].y >= WATERFALL_MINIMUM_DROP:
+				directions.append((_flat(course[index]) - _flat(course[index - 1])).normalized())
+	return directions
 
 
 ## Foot of every waterfall, with its height in w.
@@ -747,24 +796,29 @@ static func waterfall_feet() -> Array[Vector4]:
 	return feet
 
 
+## Points carry seconds since the lip in w. UV2.x is the height above the pool below and UV2.y
+## those seconds.
 func _add_ribbon(
-	mesh: ArrayMesh, points: Array[Vector3], widths: PackedFloat32Array, colors: PackedColorArray
+	mesh: ArrayMesh, points: Array[Vector4], widths: PackedFloat32Array, colors: PackedColorArray,
+	foot: float
 ) -> void:
 	const COLUMNS := 16
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var travelled := 0.0
+	var side := Vector3.RIGHT
 	for row in range(points.size()):
 		if row > 0:
-			travelled += points[row].distance_to(points[row - 1])
-		var direction := points[mini(row + 1, points.size() - 1)] - points[maxi(row - 1, 0)]
-		var side := Vector3(-direction.z, 0.0, direction.x).normalized()
+			travelled += _at(points[row]).distance_to(_at(points[row - 1]))
+		var direction := _at(points[mini(row + 1, points.size() - 1)]) - _at(points[maxi(row - 1, 0)])
+		if direction.slide(Vector3.UP).length() > 0.05:
+			side = Vector3(-direction.z, 0.0, direction.x).normalized()
 		for column in range(COLUMNS + 1):
 			var across := float(column) / COLUMNS * 2.0 - 1.0
 			tool.set_color(colors[row])
 			tool.set_uv(Vector2(across * widths[row], travelled))
-			tool.set_uv2(Vector2(float(column) / COLUMNS, float(row) / float(points.size() - 1)))
-			tool.add_vertex(points[row] + side * across * widths[row])
+			tool.set_uv2(Vector2(minf(points[row].y - foot, 100.0), points[row].w))
+			tool.add_vertex(_at(points[row]) + side * across * widths[row])
 	_add_grid_indices(tool, points.size(), COLUMNS)
 	tool.generate_normals()
 	tool.commit(mesh)

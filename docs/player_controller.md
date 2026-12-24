@@ -141,7 +141,8 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - weapon_designs.py builds twelve original anime-style designs (four weapons in three styles) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
-- tools/character_motion/outfit.py sews the outfit in Blender from the measurements and bone weights of the original clothes. tools/dress_character.gd puts it on, adds the bones named Outfit_*, and guards the legs so the springs keep the coat outside them.
+- tools/character_motion/outfit.py sews the outfit in Blender from the measurements and bone weights of the original clothes. tools/dress_character.gd puts it on and adds the bones named Coat_*.
+- scripts/player/coat_cloth.gd moves those bones as cloth: points joined by threads of fixed length, pushed out of tapered capsules that follow the hips, thighs, and shins. It works in the character's own space and feels running and turning as wind and lag, so speed and teleports cannot tear it.
 
 tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
 

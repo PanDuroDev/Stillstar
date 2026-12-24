@@ -230,6 +230,9 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 			return "River %d reports the wrong water level." % river
 		if surface.level_at(middle + Vector3(40, 0, 0)) > -INF:
 			return "River %d must end at its banks." % river
+		var low_bank := _find_low_bank(surface, data)
+		if low_bank != Vector3.INF:
+			return "River %d must not hang over a low bank at %s." % [river, low_bank]
 		if not _is_unbroken(surface, course):
 			return "River %d must run over its waterfalls without a gap." % river
 		for lake in Landscape.LAKES:
@@ -257,29 +260,62 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 				return "The river bed must lie well below the water at %s." % here
 	if effects.find_children("Mist*", "GPUParticles3D", false, true).size() != falls:
 		return "Every waterfall needs mist."
-	# Each fall is a closed core and a veil, so it can be seen from every side.
+	# Each fall has a closed body behind its curtain, so it can be seen from every side.
 	var waterfalls := effects.get_node("Waterfalls") as MeshInstance3D
-	if waterfalls.mesh.get_surface_count() != falls * 2:
-		return "Every waterfall needs a core and a veil."
+	if waterfalls.mesh.get_surface_count() != falls:
+		return "Every waterfall needs a body behind its curtain."
 	return ""
 
 
-## The last surface of a river's mesh is one ribbon that passes every course point.
-func _is_unbroken(surface: WaterSurface, course: Array) -> bool:
+## A point on the edge of a river's ribbon where the ground lies under the water, or INF.
+## The last stretch opens into a lake or the sea.
+func _find_low_bank(surface: WaterSurface, data: Object) -> Vector3:
 	var arrays := surface.mesh.surface_get_arrays(surface.mesh.get_surface_count() - 1)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var along: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var across: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	var order: Array[int] = []
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var widest := {}
+	var length := 0.0
 	for index in range(vertices.size()):
-		if absf(across[index].x - 0.5) < 0.01:
-			order.append(index)
-	order.sort_custom(func(a: int, b: int) -> bool: return along[a].y < along[b].y)
+		widest[along[index].y] = maxf(widest.get(along[index].y, 0.0), absf(along[index].x))
+		length = maxf(length, along[index].y)
+	for index in range(vertices.size()):
+		var here := along[index]
+		if here.y < 8.0 or here.y > length - 140.0 or colors[index].r > 0.0:
+			continue
+		if absf(here.x) < widest[here.y] - 0.01:
+			continue
+		if float(data.call("get_height", vertices[index])) < vertices[index].y - 0.15:
+			return vertices[index]
+	return Vector3.INF
+
+
+## Each reach is one ribbon. Together they pass every course point, and every curtain ends
+## under the surface of the next reach.
+func _is_unbroken(surface: WaterSurface, course: Array) -> bool:
 	var middles := PackedVector3Array()
-	for index in order:
-		if not middles.is_empty() and vertices[index].distance_to(middles[-1]) > 4.0:
-			return false
-		middles.append(vertices[index])
+	for reach in range(surface.mesh.get_surface_count()):
+		var arrays := surface.mesh.surface_get_arrays(reach)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var along: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var order: Array[int] = []
+		for index in range(vertices.size()):
+			if absf(along[index].x) < 0.01:
+				order.append(index)
+		order.sort_custom(func(a: int, b: int) -> bool: return along[a].y < along[b].y)
+		var line := PackedVector3Array()
+		for index in order:
+			if not line.is_empty() and vertices[index].distance_to(line[-1]) > 4.0:
+				return false
+			line.append(vertices[index])
+		if not middles.is_empty():
+			var end := middles[-1]
+			var gap := INF
+			for point in line:
+				gap = minf(gap, Vector2(point.x - end.x, point.z - end.z).length())
+			if gap > 1.5 or end.y > line[0].y - 0.3 or end.y < line[0].y - 1.5:
+				return false
+		middles.append_array(line)
 	for point: Vector3 in course.slice(1):
 		var nearest := INF
 		for middle in middles:

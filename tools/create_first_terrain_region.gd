@@ -768,6 +768,7 @@ func _add_water(region_root: Node3D) -> void:
 	var still := ShaderMaterial.new()
 	still.shader = WATER_SHADER
 	still.set_shader_parameter("waterfalls", falls)
+	still.set_shader_parameter("waterfall_directions", _landscape.waterfall_directions())
 	still.set_shader_parameter("waterfall_count", falls.size())
 	var flowing := still.duplicate() as ShaderMaterial
 	flowing.set_shader_parameter("flows_along_uv", true)

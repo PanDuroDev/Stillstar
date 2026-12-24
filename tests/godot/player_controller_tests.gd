@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_jump_forgiveness_and_gravity_curve()
 	_test_swimming_rules()
 	_test_player_scene_contract()
+	await _test_coat_cloth()
 	await _test_world_composition_and_runtime_movement()
 
 	print(
@@ -402,6 +403,60 @@ func _test_player_scene_contract() -> void:
 	_expect(player.get_node_or_null("CameraRig/Camera3D") is Camera3D, "The render camera must live under the camera rig.")
 	_expect(player.get_node_or_null("CameraRig/Camera3D/PhantomCameraHost") != null, "Phantom Camera requires a host node under the camera.")
 	player.free()
+
+
+## The coat must swing, yet stay outside the legs and hold its size, long after it has settled.
+func _test_coat_cloth() -> void:
+	var character := (
+		load("res://assets/characters/anime_girl/anime_girl.scn") as PackedScene
+	).instantiate() as Node3D
+	root.add_child(character)
+	var skeleton := character.get_node(^"Skeleton3D") as Skeleton3D
+	var cloth := skeleton.get_node_or_null(^"CoatCloth") as CoatCloth
+	_expect(cloth != null, "The character must have a coat that moves as cloth.")
+	if cloth == null:
+		character.free()
+		return
+	var animations := character.get_node(^"AnimationPlayer") as AnimationPlayer
+	@warning_ignore("integer_division")
+	var hem_row := cloth.rest_points.size() / cloth.columns - 1
+	# The animated pose and the cloth exist together only in this signal.
+	var seen := {"closest": INF, "longest": 0.0, "low": INF, "high": -INF}
+	var measure := func() -> void:
+		for column in range(cloth.columns):
+			var before := skeleton.get_bone_global_pose(
+				skeleton.find_bone(CoatCloth.bone_name(1, column))
+			).origin
+			for row in range(2, hem_row + 1):
+				var at := skeleton.get_bone_global_pose(
+					skeleton.find_bone(CoatCloth.bone_name(row, column))
+				).origin
+				seen.longest = maxf(seen.longest, at.distance_to(before))
+				before = at
+				for side: String in ["L", "R"]:
+					var thigh := skeleton.get_bone_global_pose(
+						skeleton.find_bone("J_Bip_%s_UpperLeg" % side)
+					).origin
+					var knee := skeleton.get_bone_global_pose(
+						skeleton.find_bone("J_Bip_%s_LowerLeg" % side)
+					).origin
+					var nearest := Geometry3D.get_closest_point_to_segment(at, thigh.lerp(knee, 0.3), knee)
+					seen.closest = minf(seen.closest, nearest.distance_to(at))
+		var hem := skeleton.get_bone_global_pose(
+			skeleton.find_bone(CoatCloth.bone_name(hem_row, 0))
+		).origin
+		seen.low = minf(seen.low, hem.z)
+		seen.high = maxf(seen.high, hem.z)
+	for clip: StringName in [&"Idle", &"Sprint"]:
+		animations.play(clip)
+		await _wait_physics_frames(90)
+		skeleton.skeleton_updated.connect(measure)
+		await _wait_physics_frames(120)
+		skeleton.skeleton_updated.disconnect(measure)
+		_expect(seen.closest > 0.06, "%s must keep the coat outside the legs (%.3f m)." % [clip, seen.closest])
+		_expect(seen.longest < 0.16, "%s must not stretch the coat (%.3f m)." % [clip, seen.longest])
+	_expect(seen.high - seen.low > 0.02, "The hem must swing with the steps.")
+	character.free()
 
 
 func _test_world_composition_and_runtime_movement() -> void:

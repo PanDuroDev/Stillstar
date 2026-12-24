@@ -91,6 +91,7 @@ REQUIRED_PATHS = (
     ROOT / "tools/build_character_assets.gd",
     ROOT / "tools/character_motion/outfit.py",
     ROOT / "tools/dress_character.gd",
+    ROOT / "scripts/player/coat_cloth.gd",
     ROOT / "assets/characters/anime_girl/textures/Outfit.png",
     ROOT / "assets/characters/anime_girl/anime_girl.scn",
     ROOT / "assets/characters/anime_girl/LICENSE.txt",

@@ -23,6 +23,7 @@ uniform float flow_speed = 0.25;
 uniform float pattern_scale = 0.55;
 // Waterfall feet: world x, y, z, and drop height.
 uniform vec4 waterfalls[8];
+uniform vec2 waterfall_directions[8];
 uniform int waterfall_count = 0;
 
 // The swimmer's position at the surface, with the strength of the ripples in w.
@@ -32,8 +33,7 @@ varying vec3 v_world;
 
 void vertex() {
 	if (flows_along_uv) {
-		float lump = value_noise(vec2(UV.x * 0.6, UV.y * 0.22 - TIME * fall_speed * 0.22));
-		VERTEX += NORMAL * lump * 0.35 * smoothstep(0.6, 1.0, COLOR.r);
+		VERTEX += NORMAL * fall_lump(UV.x, UV2.y, TIME) * 0.35 * smoothstep(0.6, 1.0, COLOR.r);
 	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -44,9 +44,36 @@ vec3 world_behind(vec2 uv, mat4 inverse_projection, mat4 inverse_view) {
 	return (inverse_view * vec4(view_position.xyz / view_position.w, 1.0)).xyz;
 }
 
+// Foam where falls strike the water: a white boil, then broken waves that roll away from it.
+// It uses world positions, so rivers and lakes that overlap draw the same.
+float fall_foam(vec2 place, float level) {
+	float foam = 0.0;
+	for (int i = 0; i < waterfall_count; i++) {
+		vec2 from = place - waterfalls[i].xz;
+		float size = 1.0 + waterfalls[i].w * 0.025;
+		if (dot(from, from) > 900.0 || abs(level - waterfalls[i].y) > 0.6) {
+			continue;
+		}
+		vec2 ahead = waterfall_directions[i];
+		float along = dot(from, ahead);
+		float across = max(abs(dot(from, vec2(-ahead.y, ahead.x))) - 6.0, 0.0);
+		float away = length(vec2(across, max(along, -along * 0.6))) / size;
+		float ragged = value_noise(place * 0.9 - ahead * TIME * 1.3) * 0.65
+			+ value_noise(place * 2.3 - ahead * TIME * 2.1 + 31.0) * 0.35;
+		float boil = 1.0 - smoothstep(0.0, 0.25, away - 0.9 - ragged * 2.6);
+		// Waves thin out and break apart as they roll.
+		float wave = sin(away * 2.3 - TIME * 2.6 + ragged * 3.2);
+		float fading = smoothstep(1.0, 9.0, away);
+		float rolling = smoothstep(0.0, 0.12, wave - mix(0.25, 1.02, fading))
+			* smoothstep(0.0, 0.1, ragged - mix(0.22, 0.6, fading));
+		foam = max(foam, max(boil, rolling * 0.85));
+	}
+	return foam;
+}
+
 void fragment() {
-	// Streaks stay as wide as the fall where the river spreads into a pool.
-	float falling = flows_along_uv ? COLOR.r * (1.0 - smoothstep(7.2, 8.2, abs(UV.x))) : 0.0;
+	// Streaks stay as wide as the fall where the river narrows towards it.
+	float falling = flows_along_uv ? COLOR.r * (1.0 - smoothstep(7.8, 8.8, abs(UV.x))) : 0.0;
 	// Ripple lines fade out where a river and a lake meet, so no border shows.
 	float joined = flows_along_uv ? COLOR.g : 1.0 - smoothstep(0.5, 0.75, UV2.x);
 	float distance_to_camera = length(VERTEX);
@@ -83,6 +110,7 @@ void fragment() {
 		vec3 above = mix(texture(screen_texture, bent_uv).rgb, sky_color, 0.35);
 		water = mix(mix(deep_color, shallow_color, 0.45), above, window);
 		water = mix(water, foam_color, (1.0 - smoothstep(0.0, 0.12, border)) * near * 0.4);
+		water = mix(water, fall_foam_color, fall_foam(v_world.xz, v_world.y) * 0.75);
 	} else {
 		float depth = max(v_world.y - bed.y, 0.0);
 		float seen_distance = distance(bed, CAMERA_POSITION_WORLD);
@@ -122,21 +150,21 @@ void fragment() {
 		float shore = depth + wobble * 0.02 - (1.0 - smoothstep(0.0, 0.3, border)) * 0.04;
 		float foam = mix(1.0 - smoothstep(0.015, 0.03, depth), 1.0 - smoothstep(0.05, 0.08, shore), beach);
 		foam = max(foam, smoothstep(0.6, 0.8, ring - (1.0 - smoothstep(0.0, 0.25, border)) * 0.4) * 0.35);
-		float splash = cell_border(v_world.xz * 0.7, TIME * 2.0);
-		for (int i = 0; i < waterfall_count; i++) {
-			float reach = length(v_world - waterfalls[i].xyz) / (6.0 + waterfalls[i].w * 0.18);
-			foam = max(foam, 1.0 - smoothstep(0.0, 0.1, reach + splash * 1.1 - 1.05));
-		}
 		water = mix(water, foam_color, foam * 0.9);
+		// The same white as the foot of the fall, so the two run into each other.
+		water = mix(water, fall_foam_color, fall_foam(v_world.xz, v_world.y));
 		cover = smoothstep(0.0, 0.05, depth);
 	}
 
 	if (falling > 0.0) {
 		// The same surface tears into streaks as it nears the lip and falls as solid water.
-		float streaks = fall_streaks(UV, TIME);
+		float streaks = fall_streaks(UV.x, UV2.y, TIME);
 		float torn = smoothstep(0.95 - falling, 1.1 - falling, streaks);
-		water = mix(water, fall_color(streaks + 0.06), torn);
+		float broken = fall_breakup(UV2.x, streaks);
+		water = mix(water, mix(fall_color(streaks + 0.06), fall_foam_color, broken), torn);
 		cover = mix(cover, 1.0, smoothstep(0.5, 0.8, falling));
+		// Below the pool only wisps remain.
+		cover *= smoothstep(-0.5, -0.05, UV2.x);
 	}
 	ALBEDO = water;
 	ALPHA = cover;
