@@ -27,6 +27,7 @@ MEADOW, MEADOW_BLEND = 256, 110.0
 WATERFALL_DROP, WATERFALL_REACH = 4.0, 2.0
 RIVER_HALF, POOL_EXTRA, RIVER_DEPTH, BANK_HEIGHT, VALLEY = 6.0, 6.0, 2.2, 1.2, 45.0
 STRATA = 13.0
+CRATER = (-24.0, -22.0, 12.5, 4.2)  # From the middle of the Fallen District: x, z, radius, depth.
 # The last ground a walker can stand on ends below this cliff, 70 degrees steep.
 CLIFF_HEIGHT, CLIFF_WIDTH = 55.0, 20.0
 STEPS = 128.0  # Heights are kept to 1/128 m, which packs well and is finer than a footstep shows.
@@ -139,7 +140,16 @@ class Shape:
             kept = 0.0 if place["kind"] in ("city", "camp", "leader", "lighthouse", "windmill") else 0.12
             level = ground + (soft[at] - ground) * kept
             share = smooth(radius, radius + blend, away)
+            if place["title"] == "Sector 07":
+                # The broken road runs on to the east, out of the city.
+                wide = self._window(place["x"] + 90, place["z"], 150)
+                along = self.x[wide] - place["x"]
+                road = np.maximum(smooth(9, 45, np.abs(self.z[wide] - place["z"])), np.maximum(smooth(165, 200, along), smooth(0, -20, along)))
+                self.height[wide] = ground * (1 - road) + self.height[wide] * road
             self.height[at] = level * (1 - share) + self.height[at] * share
+            if place["title"] == "Fallen District":
+                out = np.hypot(self.x[at] - place["x"] - CRATER[0], self.z[at] - place["z"] - CRATER[1]) / CRATER[2]
+                self.height[at] += np.where(out < 1.6, -CRATER[3] * (1 - smooth(0, 0.95, out)) + 0.7 * np.exp(-(((out - 1.08) / 0.2) ** 2)), 0)
 
     def _cliffs(self):
         """The rim that ends the walkable land wherever the border runs over land."""
@@ -341,6 +351,7 @@ def main():
     for name in ("snow", "desert", "forest"):
         (getattr(shape, name) * 255).round().astype(np.uint8).tofile(CACHE / (name + ".u8"))
     walk.astype(np.uint8).tofile(CACHE / "walk.u8")
+    shape.border.astype(np.float32).tofile(CACHE / "border.f32")
     np.repeat(np.repeat(places.districts.of.astype(np.uint8), 8, 0), 8, 1).tofile(CACHE / "district.u8")
     land.height.astype(np.float32).tofile(CACHE / "far_height.f32")
     PLAN.parent.mkdir(parents=True, exist_ok=True)
