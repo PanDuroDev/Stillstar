@@ -172,6 +172,7 @@ REQUIRED_PATHS = (
     ROOT / "scripts/dialogue/dialogue_remarks.gd",
     ROOT / "tools/read_dialogue.gd",
     ROOT / "docs/quests.md",
+    ROOT / "docs/story.md",
     ROOT / "resources/story/quests/first_road.json",
     ROOT / "resources/story/films/lift.json",
     ROOT / "scripts/story/story_quest.gd",

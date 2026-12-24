@@ -1,6 +1,6 @@
 # Tasks
 
-The story is told in tasks: the main ones, act by act, and side tasks that wait at their places. Everything they need exists elsewhere already: talks in [dialogue.md](dialogue.md), films in [films.md](films.md), fights in [enemies.md](enemies.md), and places in [world_places.md](world_places.md). `StoryDirector`, the node `Story` in `world.tscn`, only leads from one to the next.
+[story.md](story.md) has the story itself. It is told in tasks: the main ones, act by act, and side tasks that wait at their places. Everything they need exists elsewhere already: talks in [dialogue.md](dialogue.md), films in [films.md](films.md), fights in [enemies.md](enemies.md), and places in [world_places.md](world_places.md). `StoryDirector`, the node `Story` in `world.tscn`, only leads from one to the next.
 
 | Main task | Act | Opens |
 | --- | --- | --- |
