@@ -366,6 +366,11 @@ def far_land(shape, land):
     return high.astype(np.float32)
 
 
+def write_plan(plan):
+    text = json.dumps(plan, separators=(",", ":"), default=float).replace('],"', '],\n"').replace("},{", "},\n{")
+    PLAN.write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else CACHE
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -397,7 +402,7 @@ def main():
     PLAN.parent.mkdir(parents=True, exist_ok=True)
     districts = [dict(x=round(float(s[0]), 1), z=round(float(s[1]), 1), **l) for s, l in zip(places.districts.spots, places.districts.looks)]
     plan = dict(size=SIZE, sea_level=SEA_LEVEL, lakes=water.lakes, frozen_lakes=water.frozen, rivers=water.rivers, border=[list(p) for p in pw.BORDER], places=places.list, districts=districts)
-    PLAN.write_text(json.dumps(plan, separators=(",", ":"), default=float).replace('],"', '],\n"').replace("},{", "},\n{") + "\n", encoding="utf-8", newline="\n")
+    write_plan(plan)
 
 
 if __name__ == "__main__":

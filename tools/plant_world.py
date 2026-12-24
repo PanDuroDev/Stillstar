@@ -32,6 +32,10 @@ SANDS = {"Red Rock": (230, 140, 92, 0.45), "Gold Dune": (246, 210, 134, 0.2), "R
 SNOWS = {"White Birch": (244, 248, 255, 0.0), "Blue Ice": (184, 218, 250, 0.4), "Starfrost": (220, 210, 250, 0.35)}
 
 
+# Where the path leaves the gate of the garden, from the middle of the house.
+HOME_GATE = np.array([-9.4, -10.1])
+STEEP_WAY = 1.0  # The player can climb 48 degrees. Paths keep away from ground steeper than 45, even in one spot.
+RAMP_FROM = 38.0  # Degrees from which the ground under a path is made gentler.
 DISTRICT_BEND = 110.0  # Metres by which the edge of a district leaves its straight line.
 
 
@@ -77,9 +81,7 @@ class Garden:
         east = self.x + DISTRICT_BEND * wk.fbm(self.x, self.z, 240.0, 3, SEED + 95)
         south = self.z + DISTRICT_BEND * wk.fbm(self.x, self.z, 240.0, 3, SEED + 96)
         self.district = self.at(self.district, east, south)
-        gz = (np.roll(self.height, -2, 0) - np.roll(self.height, 2, 0)) / 4
-        gx = (np.roll(self.height, -2, 1) - np.roll(self.height, 2, 1)) / 4
-        self.slope = np.degrees(np.arctan(np.hypot(gx, gz)))
+        self._slopes()
         self.rng = np.random.default_rng(SEED)
         self.built = np.full(self.height.shape, 1e9, np.float32)  # Metres to the edge of what is built.
         for place in self.plan["places"]:
@@ -139,25 +141,48 @@ class Garden:
         step = 8
         high = self.height[::step, ::step].astype(np.float64)
         gz, gx = np.gradient(high, step)
-        tilt = np.hypot(gx, gz)
+        fine = np.hypot(*np.gradient(self.height)).reshape(SIZE // step, step, SIZE // step, step)
+        tilt = np.maximum(np.hypot(gx, gz), fine.mean((1, 3)))
         wet = (self.water - self.height)[::step, ::step] > 0.1
-        cost = 1 + (tilt / 0.22) ** 2 + np.where(wet, 60, 0) + np.where(self.border[::step, ::step] < 10, 500, 0)
+        cost = 1 + (tilt / 0.22) ** 2 + np.where(fine.max((1, 3)) > STEEP_WAY, 3000, 0) + np.where(wet, 60, 0) + np.where(self.border[::step, ::step] < 10, 500, 0)
         ends = [p for p in self.plan["places"] if p["kind"] in ("house", "city", "camp", "leader", "world_tree", "tea_house", "windmill", "lantern_shrine", "gate_row", "lighthouse", "bell_tower")]
         spots = np.array([(p["x"], p["z"]) for p in ends])
+        # Camps have walls, so a way ends before their gate, which looks to where it comes from.
+        gates = spots.copy()
+        rows, columns = np.mgrid[0:cost.shape[0], 0:cost.shape[1]] * step - SIZE / 2
+        for place in ends:
+            if place["kind"] in ("camp", "leader", "house"):
+                cost += np.where(np.hypot(columns - place["x"], rows - place["z"]) < place["radius"] + 3, 200, 0)
+        assert ends[0]["kind"] == "house"
+        gates[0] = spots[0] + HOME_GATE
         joined, open_ends = [0], set(range(1, len(ends)))
         self.ways = []
         while open_ends:
             # The next place is the one nearest to any that has a path already.
             pairs = [(np.hypot(*(spots[a] - spots[b])), a, b) for a in open_ends for b in joined]
             _, a, b = min(pairs)
-            way = find_way(cost, *((spots[a][::-1] + SIZE / 2) / step).astype(int), *((spots[b][::-1] + SIZE / 2) / step).astype(int))
+            if ends[a]["kind"] in ("camp", "leader"):
+                ahead = (gates[b] - spots[a]) / np.hypot(*(gates[b] - spots[a]))
+                # The easiest ground around the camp decides, near the straight way.
+                turns = np.radians(np.arange(-60, 61, 15))
+                tries = [np.array([ahead[0] * np.cos(t) - ahead[1] * np.sin(t), ahead[0] * np.sin(t) + ahead[1] * np.cos(t)]) for t in turns]
+                reach = ends[a]["radius"] + 10
+                rough = [cost[tuple(((spots[a] + way * reach)[::-1] + SIZE / 2).astype(int) // step)] + abs(t) for way, t in zip(tries, turns)]
+                ends[a]["gate"] = [round(float(v), 4) for v in tries[int(np.argmin(rough))]]
+                gates[a] = spots[a] + np.array(ends[a]["gate"]) * reach
+            way = find_way(cost, *((gates[a][::-1] + SIZE / 2) / step).astype(int), *((gates[b][::-1] + SIZE / 2) / step).astype(int))
             joined.append(a)
             open_ends.discard(a)
             if way.shape[0] < 3:
                 continue
             line = np.column_stack([ndimage.gaussian_filter1d(way[:, k].astype(float), 2.2, mode="nearest") for k in (1, 0)]) * step - SIZE / 2
-            line[0], line[-1] = spots[a], spots[b]
+            line[0], line[-1] = gates[a], gates[b]
+            if ends[a]["kind"] in ("camp", "leader"):
+                line = np.vstack([spots[a] + (gates[a] - spots[a]) * 0.3, line])
             self.ways.append(line)
+        self._ramps()
+        # tools/build_places.gd turns the camps to their paths.
+        sl.write_plan(self.plan)
         for line in self.ways:
             half = SIZE // 2
             for first in range(0, len(line) - 1, 12):
@@ -167,6 +192,42 @@ class Garden:
                 course = np.column_stack([part[:, 0], np.zeros(len(part)), part[:, 1]])
                 away, _ = wk.nearest_on_course(self.x[at].astype(np.float64), self.z[at].astype(np.float64), course, np.zeros(len(part)), 8.0)
                 self.path[at] = np.maximum(self.path[at], smooth(2.6, 1.1, away + noise[at] * 0.9))
+
+    def _ramps(self):
+        """Where a path has to cross a step that is too steep to walk, it gets a ramp."""
+        half = SIZE // 2
+        for _ in range(3):
+            most = 0.0
+            for way in self.ways:
+                long = np.append(0, np.cumsum(np.hypot(*np.diff(way, axis=0).T)))
+                steps = np.arange(0, long[-1], 2.0)
+                line = np.column_stack([np.interp(steps, long, way[:, k]) for k in (0, 1)])
+                steep = self.at(self.slope, line[:, 0], line[:, 1])
+                if len(line) < 20 or steep.max() < RAMP_FROM:
+                    continue
+                level = ndimage.gaussian_filter1d(self.surface(line[:, 0], line[:, 1]).astype(float), 7.0, mode="nearest")
+                share = np.clip(ndimage.gaussian_filter1d(ndimage.maximum_filter1d((steep >= RAMP_FROM).astype(float), 21), 5.0), 0, 1)
+                for middle in np.flatnonzero(ndimage.maximum_filter1d((share > 0.01).astype(int), 3))[::12]:
+                    part = slice(max(middle - 16, 0), middle + 17)
+                    low, top = line[part].min(0) - 10, line[part].max(0) + 10
+                    at = (slice(int(max(low[1] + half, 0)), int(top[1] + half)), slice(int(max(low[0] + half, 0)), int(top[0] + half)))
+                    own = steps[part]
+                    course = np.column_stack([line[part][:, 0], np.zeros(len(own)), line[part][:, 1]])
+                    away, along = wk.nearest_on_course(self.x[at].astype(np.float64), self.z[at].astype(np.float64), course, own, 9.0)
+                    # Only the stretch around the middle, so that neighbouring parts do not cut twice.
+                    mine = (np.abs(along - steps[middle]) <= 12.0) & (away < 9.0)
+                    pull = np.where(mine, smooth(9.0, 3.5, away) * np.interp(along, steps, share), 0)
+                    change = (np.interp(along, steps, level) - self.height[at]) * pull
+                    self.height[at] += change.astype(np.float32)
+                    most = max(most, float(np.abs(change).max()))
+            self._slopes()
+            print("ramps, most metres moved", round(most, 1))
+        self.height.astype(np.float32).tofile(CACHE / "ground.f32")
+
+    def _slopes(self):
+        gz = (np.roll(self.height, -2, 0) - np.roll(self.height, 2, 0)) / 4
+        gx = (np.roll(self.height, -2, 1) - np.roll(self.height, 2, 1)) / 4
+        self.slope = np.degrees(np.arctan(np.hypot(gx, gz)))
 
     def maps(self):
         """Climate and look of every place, 8 m to a texel."""

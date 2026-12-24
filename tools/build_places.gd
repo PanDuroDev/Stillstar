@@ -172,6 +172,8 @@ func _build_place(source: Dictionary, place: Dictionary) -> void:
 	# Fronts look to where people arrive.
 	var ahead: Vector3 = place["landing"] - point if (place["landing"] as Vector3).is_finite() else Vector3(-point.x, 0.0, -point.z)
 	var turn := atan2(ahead.x, ahead.z)
+	if source.has("gate"):
+		turn = atan2(source["gate"][0], source["gate"][1])
 	match kind:
 		"city":
 			pass
@@ -244,6 +246,10 @@ func _build_camp(source: Dictionary, place: Dictionary, turn: float, number: int
 		points.append(at)
 	place["points"] = points
 	place["gate"] = Vector3(sin(turn), 0.0, cos(turn))
+	# One arrives where the path meets the gate.
+	var before := _ground(place["point"].x + sin(turn) * (float(place["radius"]) + 10.0), place["point"].z + cos(turn) * (float(place["radius"]) + 10.0))
+	if before.y > Landscape.SEA_LEVEL + 1.0 and not _is_wet(before):
+		place["landing"] = before
 
 
 func _build_home(place: Dictionary) -> void:

@@ -22,25 +22,27 @@ The generator prints the actual loaded region count, height range, and created t
 
 ## The larger world (2026-12-24)
 
-GeForce GTX 1660 SUPER, 1600 x 900, vsync off, 9 in the morning, clear. The old world of 2 km and the new one of 4 km were measured right after each other; milliseconds are medians.
+GeForce GTX 1660 SUPER, 1600 x 900, vsync off, 9 in the morning, clear. Two runs of each world: the old one of 2 km, and the new one of 4 km. Milliseconds are medians of a run. The second run of the new world was made later than the others, with no run of the old one beside it.
 
-| | Old | New |
+| | Old, runs 1 / 2 | New, runs 1 / 2 |
 |---|---:|---:|
-| Loading until the second frame | 13.7 s | 12.7 s |
-| Memory the engine counts | 888 MB | 659 MB |
-| Private memory of the process | 3,317 MB | 2,735 MB |
-| Video memory | 638 MB | 770 MB |
-| At the start | 10.0 ms | 11.6 ms |
-| Inside a forest | 15.0 ms | 11.1 ms, 15.4 ms at the World Tree |
-| River | 10.7 ms | 10.8 ms |
-| City | 5.8 ms | 6.3 ms |
-| Snow | 8.5 ms | 9.6 ms |
-| Desert | 6.6 ms | 7.6 ms |
-| From 90 m above a forest | 8.5 ms | 14.2 ms |
-| Camp of the largest size | | 12.4 ms |
-| Stronghold | | 6.3 ms |
+| Loading until the second frame | 13.7 / 13.9 s | 12.7 / 12.7 s |
+| Memory the engine counts | 888 / 891 MB | 659 / 654 MB |
+| Private memory of the process | 3,317 / 3,106 MB | 2,735 / 2,727 MB |
+| Video memory | 638 / 641 MB | 770 / 771 MB |
+| At the start | 10.0 / 10.0 ms | 11.6 / 13.1 ms |
+| Home | | 9.9 / 10.5 ms |
+| Inside a forest | 15.0 / 14.9 ms | 11.1 / 12.7 ms |
+| Blossom wood | | 15.4 / 16.8 ms |
+| River | 10.7 / 10.7 ms | 10.8 / 12.4 ms |
+| City | 5.8 / 5.8 ms | 6.3 / 7.5 ms |
+| Snow | 8.5 / 7.4 ms | 9.6 / 10.1 ms |
+| Desert | 6.6 / 6.1 ms | 7.6 / 8.7 ms |
+| From high above | 8.5 / 8.5 ms | 14.2 / 15.8 ms |
+| Camp of the largest size | | 12.4 / 13.9 ms |
+| Stronghold | | 6.3 / 7.8 ms |
 
-The slowest view stays as slow as before. High views cost more, because there is more to see.
+The new world is slower in most views, by 1 to 3 ms, and by 6 to 7 ms from high above, where there is more to see. Its slowest view, the blossom wood, just misses 60 frames per second in the second run. Loading and main memory went down; video memory went up by 130 MB.
 
 ## Player Prototype
 
