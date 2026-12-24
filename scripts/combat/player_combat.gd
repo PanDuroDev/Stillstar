@@ -641,7 +641,8 @@ func _on_hurt(hit: CombatHit, amount: float) -> void:
 	_play(&"hurt")
 	# Heavy swings are not shaken by a light blow.
 	var is_steady := action == Action.STRIKING and strike.attack.impact > 1 and hit.impact < 2
-	if not damageable.is_alive() or is_steady:
+	# Burning ground hurts without shaking anyone.
+	if not damageable.is_alive() or is_steady or hit.impact < 1:
 		return
 	gunplay.interrupt()
 	_stop_action()

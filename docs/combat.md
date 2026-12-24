@@ -19,6 +19,8 @@ Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 
 A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water and in developer flight.
 
+Enemies and their attacks are described in [enemies.md](enemies.md).
+
 ## How it is built
 
 | Part | Responsibility |

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemySize" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_size.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"small"
+display_name = "Small"
+radius = 0.3
+height = 1.0
+knockback_scale = 1.5
+break_impact = 1

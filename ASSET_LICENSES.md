@@ -68,6 +68,8 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - The display weapons and animation tools in tools/character_motion/. The animations they build are adapted from the two Quaternius libraries above.
 - The outfit designs in tools/character_motion/outfit.py, tools/characters/restyle_outfit.py, tools/characters/restyle_enemies.py, and tools/characters/restyle_trooper.py, with the masks and the helmet. The meshes they build derive from the player character above and stay under that license.
 - The five weapons in assets/weapons/, from tools/character_motion/weapon_designs.py.
+- The enemies' weapons in assets/weapons/enemies/, from tools/character_motion/enemy_weapons.py.
+- The enemies' clips in assets/animations/enemy_arms.res, from tools/character_motion/enemy_clips.py. They are adapted from the two Quaternius libraries (CC0) above.
 - Every sound in assets/audio/, synthesized by tools/build_sounds.py. SoundCraft (MIT or Apache-2.0) only processes them; none of its files are included.
 - The training machine, combat effects, and interface in scripts/combat/.
 - The world heightfield, control map, water, and plant placement from scripts/world/landscape_builder.gd and tools/create_first_terrain_region.gd.

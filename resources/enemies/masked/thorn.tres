@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/ranged.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/thorn_crossbow.tres" id="7_weapon"]
+
+[sub_resource type="Resource" id="Quill"]
+script = ExtResource("2_attack")
+id = &"quill"
+weight = 3
+cooldown = 1
+to_range = 24.0
+warning = 1.0
+active = 0.02
+recovery = 1.2
+aim_fixed = 0.28
+parry_time = 0.0
+shape = 3
+reach = 40.0
+width = 0.15
+damage = 14.0
+knockback = 7
+shot_speed = 34
+swing = &"quill"
+
+[sub_resource type="Resource" id="Flock"]
+script = ExtResource("2_attack")
+id = &"flock"
+weight = 2
+cooldown = 6
+to_range = 16.0
+warning = 1.2
+active = 0.22
+cuts = PackedVector2Array(0, 0.017, 0.1, 0.117, 0.2, 0.217)
+recovery = 1.4
+aim_fixed = 0.28
+parry_time = 0.0
+shape = 3
+reach = 26.0
+width = 0.15
+damage = 7.0
+knockback = 2
+shot_speed = 26
+swing = &"flock"
+
+[resource]
+script = ExtResource("1_script")
+id = &"thorn"
+display_name = "Thorn"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 1
+health = 85
+daze_limit = 45
+own_scales = Dictionary[int, float]({0: 1.3})
+weak_above = 0.84
+walk_speed = 1.8
+run_speed = 4.8
+acceleration = 24
+sight_range = 34
+sight_angle = 110
+call_range = 18
+lose_range = 46
+leash = 46
+attacks = Array[ExtResource("2_attack")]([SubResource("Quill"), SubResource("Flock")])
+model_path = "res://assets/characters/thorn/thorn.scn"
+weapon = ExtResource("7_weapon")
+remains_time = 4.0

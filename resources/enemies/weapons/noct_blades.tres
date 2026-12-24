@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="EnemyWeapon" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon_attack.gd" id="2_attack"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/noct_blades.glb" id="3_model"]
+
+[sub_resource type="Resource" id="Flurry"]
+script = ExtResource("2_attack")
+id = &"flurry"
+clip = &"arms/Twin_Combo"
+start_frame = 0.0
+hold_frame = 8.0
+end_frame = 64.0
+cuts = PackedVector2Array(10, 14, 42, 46)
+warning = 0.55
+parry_time = 0.3
+damage_scale = 0.55
+shape = 0
+reach = 1.0
+from_range = 0.0
+to_range = 1.6
+strike_sound = &"hit_light"
+angle = 170.0
+travel = 1.0
+
+[sub_resource type="Resource" id="Turn"]
+script = ExtResource("2_attack")
+id = &"turn"
+clip = &"arms/Twin_Combo"
+start_frame = 64.0
+hold_frame = 82.0
+end_frame = 140.0
+cuts = PackedVector2Array(94, 99)
+warning = 0.75
+parry_time = 0.35
+damage_scale = 1.1
+shape = 0
+reach = 1.15
+from_range = 0.0
+to_range = 1.8
+strike_sound = &"hit_heavy"
+angle = 140.0
+travel = 1.25
+
+[sub_resource type="Resource" id="Pounce"]
+script = ExtResource("2_attack")
+id = &"pounce"
+clip = &"arms/Twin_Dash"
+start_frame = 0.0
+hold_frame = 11.0
+end_frame = 70.0
+cuts = PackedVector2Array(17, 23)
+warning = 0.8
+parry_time = 0.35
+damage_scale = 1.2
+shape = 1
+reach = 1.2
+from_range = 1.5
+to_range = 3.6
+strike_sound = &"hit_heavy"
+width = 1.4
+travel = 2.65
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"noct_blades"
+display_name = "Hush"
+owner = &"noct"
+role = &"melee"
+model = ExtResource("3_model")
+hands = 2
+trail_color = Color(0.56, 0.31, 1, 1)
+idle_clip = &"arms/Twin_Idle"
+run_clip = &"arms/Twin_Run"
+reach = 0.58
+edge_from = Vector3(0, 0.15, 0.04)
+edge_to = Vector3(0, 0.5, 0.11)
+attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Turn"), SubResource("Pounce")])
+swing_sound = &"swing_light"

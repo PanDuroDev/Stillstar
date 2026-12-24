@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EnemyRole" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_role.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"skirmisher"
+display_name = "Skirmisher"
+wait_gap = 5.0

@@ -130,6 +130,10 @@ next_season={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":85)]
 }
+show_enemies={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194334)]
+}
 open_inventory={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":73)]

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyCamp" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_camp.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_group.gd" id="2_group"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/grunt.tres" id="3_grunt"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/shooter.tres" id="3_shooter"]
+[ext_resource type="Resource" path="res://resources/enemies/placeholders/mender.tres" id="3_mender"]
+
+[sub_resource type="Resource" id="Grunts"]
+script = ExtResource("2_group")
+data = ExtResource("3_grunt")
+count = 3
+
+[sub_resource type="Resource" id="Shooter"]
+script = ExtResource("2_group")
+data = ExtResource("3_shooter")
+count = 1
+
+[sub_resource type="Resource" id="Mender"]
+script = ExtResource("2_group")
+data = ExtResource("3_mender")
+count = 1
+
+[resource]
+script = ExtResource("1_script")
+id = &"mixed_camp"
+groups = Array[ExtResource("2_group")]([SubResource("Grunts"), SubResource("Shooter"), SubResource("Mender")])
+radius = 7.0

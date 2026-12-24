@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EnemyRole" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_role.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"flying"
+display_name = "Flying"
+hover_height = 1.8
+wait_gap = 3.0

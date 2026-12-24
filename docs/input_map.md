@@ -45,6 +45,12 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | next_weather | Y | Debug builds only: the next weather of the climate around the camera |
 | next_season | U | Debug builds only: run on to the middle of the next season |
 
+## Enemies
+
+| Action | Default binding | Intended use |
+|---|---|---|
+| show_enemies | F3 | Debug builds only: states, senses, turns, and budget of the enemies |
+
 ## Menus and World Navigation
 
 | Action | Default binding | Intended use |

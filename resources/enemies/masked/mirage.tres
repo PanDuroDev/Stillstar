@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/skirmisher.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/mirage_ring.tres" id="7_weapon"]
+
+[sub_resource type="Resource" id="BehindYou"]
+script = ExtResource("2_attack")
+id = &"behind_you"
+weight = 4
+cooldown = 6
+from_range = 3
+to_range = 13
+warning = 0.85
+active = 0.57
+cuts = PackedVector2Array(0, 0.067, 0.483, 0.567)
+recovery = 0.9
+parry_time = 0.3
+vanishes = true
+hop_back = 9
+reach = 1.15
+angle = 170.0
+damage = 6.6
+knockback = 2
+lunge = 1.1
+step_time = 0.06
+swing = &"phase"
+
+[sub_resource type="Resource" id="Orbit"]
+script = ExtResource("2_attack")
+id = &"orbit"
+weight = 3
+cooldown = 3
+from_range = 3.5
+to_range = 11.0
+warning = 0.9
+active = 0.02
+recovery = 1.2
+parry_time = 0.0
+shape = 3
+reach = 14.0
+width = 0.6
+damage = 11.0
+knockback = 5
+shot_speed = 15
+shot_scene = "res://assets/weapons/enemies/mirage_ring.glb"
+shot_spin = 3.0
+swing = &"orbit"
+
+[sub_resource type="Resource" id="Phase"]
+script = ExtResource("2_attack")
+id = &"phase"
+weight = 2
+to_range = 1.6
+warning = 0.65
+active = 0.57
+cuts = PackedVector2Array(0, 0.067, 0.483, 0.567)
+recovery = 0.8
+parry_time = 0.3
+hop_back = 9
+reach = 1.15
+angle = 170.0
+damage = 6.6
+knockback = 2
+lunge = 1.1
+step_time = 0.06
+swing = &"phase"
+
+[sub_resource type="Resource" id="LatePhase"]
+script = ExtResource("2_attack")
+id = &"late_phase"
+weight = 2
+cooldown = 3
+to_range = 1.6
+warning = 1.15
+active = 0.57
+cuts = PackedVector2Array(0, 0.067, 0.483, 0.567)
+recovery = 0.9
+parry_time = 0.3
+hop_back = 9
+reach = 1.15
+angle = 170.0
+damage = 8.8
+knockback = 2
+lunge = 1.1
+step_time = 0.06
+swing = &"phase"
+
+[resource]
+script = ExtResource("1_script")
+id = &"mirage"
+display_name = "Mirage"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 12
+health = 90
+daze_limit = 45
+weak_above = 0.86
+walk_speed = 2.0
+run_speed = 6.2
+acceleration = 60
+sight_range = 24
+call_range = 16
+lose_range = 40
+leash = 44
+attacks = Array[ExtResource("2_attack")]([SubResource("BehindYou"), SubResource("Orbit"), SubResource("Phase"), SubResource("LatePhase")])
+model_path = "res://assets/characters/mirage/mirage.scn"
+weapon = ExtResource("7_weapon")
+remains_time = 4.0

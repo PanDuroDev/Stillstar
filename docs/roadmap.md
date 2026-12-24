@@ -54,6 +54,8 @@
 
 - [x] Extend the world to 2 km × 2 km with snow, desert, forest, meadow, river, and sea areas.
 - [x] Build a half-ruined and a destroyed city of the future.
+- [x] Build the enemy system with a test ground; see [enemies.md](enemies.md).
+- [ ] Place enemy camps in the world.
 - [ ] Design the exploration loop and points of interest.
 - [ ] Add quests and progression.
 - [ ] Add NPCs and world interactions.

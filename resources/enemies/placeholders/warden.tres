@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/boss.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/machine.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/heavy.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/large.tres" id="6_size"]
+
+[sub_resource type="Resource" id="Cleave"]
+script = ExtResource("2_attack")
+id = &"cleave"
+weight = 3.0
+to_range = 3.0
+reach = 4.0
+angle = 160.0
+height = 2.4
+warning = 0.9
+active = 0.2
+recovery = 1.0
+damage = 16.0
+impact = 2
+knockback = 9.0
+ground_shake = 0.4
+
+[sub_resource type="Resource" id="Volley"]
+script = ExtResource("2_attack")
+id = &"volley"
+cooldown = 5.0
+from_range = 6.0
+to_range = 20.0
+shape = 3
+reach = 30.0
+width = 0.8
+warning = 1.0
+active = 0.1
+recovery = 0.7
+parry_time = 0.0
+damage = 12.0
+shot_speed = 20.0
+
+[sub_resource type="Resource" id="Quake"]
+script = ExtResource("2_attack")
+id = &"quake"
+weight = 4.0
+cooldown = 9.0
+to_range = 5.0
+health_below = 0.5
+reach = 6.5
+angle = 360.0
+height = 1.0
+warning = 1.5
+active = 0.15
+recovery = 2.0
+parry_time = 0.0
+is_unstoppable = true
+damage = 24.0
+impact = 2
+knockback = 12.0
+ground_shake = 0.8
+
+[resource]
+script = ExtResource("1_script")
+id = &"placeholder_warden"
+display_name = "Warden"
+scene_path = "res://scenes/enemies/placeholder_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+health = 300.0
+daze_limit = 100.0
+sight_range = 26.0
+walk_speed = 1.6
+run_speed = 3.8
+lose_range = 45.0
+leash = 45.0
+attacks = Array[ExtResource("2_attack")]([SubResource("Cleave"), SubResource("Volley"), SubResource("Quake")])

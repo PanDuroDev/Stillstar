@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/elite.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/vesk_scythe.tres" id="7_weapon"]
+
+[sub_resource type="Resource" id="Reap"]
+script = ExtResource("2_attack")
+id = &"reap"
+weight = 3
+to_range = 2.4
+warning = 0.8
+active = 0.12
+recovery = 0.8
+parry_time = 0.35
+reach = 1.85
+angle = 240.0
+damage = 12.0
+knockback = 7
+lunge = 3.3
+step_time = 0.18
+swing = &"reap"
+
+[sub_resource type="Resource" id="Drag"]
+script = ExtResource("2_attack")
+id = &"drag"
+weight = 2
+cooldown = 2
+to_range = 1.9
+warning = 0.9
+active = 0.08
+recovery = 0.9
+parry_time = 0.35
+reach = 1.5
+angle = 150.0
+damage = 13.2
+knockback = 4
+lunge = 2.3
+step_time = 0.11
+swing = &"drag"
+
+[sub_resource type="Resource" id="Gallows"]
+script = ExtResource("2_attack")
+id = &"gallows"
+weight = 2
+cooldown = 6
+to_range = 2.3
+warning = 1.15
+active = 0.13
+recovery = 1.3
+parry_time = 0.0
+shape = 1
+reach = 1.7
+width = 0.8
+damage = 19.2
+impact = 2
+knockback = 9
+lunge = 2.9
+step_time = 0.16
+ground_shake = 0.4
+swing = &"gallows"
+
+[sub_resource type="Resource" id="Frenzy"]
+script = ExtResource("2_attack")
+id = &"frenzy"
+weight = 5
+cooldown = 5
+to_range = 2.4
+health_below = 0.4
+warning = 0.55
+active = 0.12
+recovery = 0.6
+parry_time = 0.35
+is_unstoppable = true
+reach = 1.85
+angle = 240.0
+damage = 15.6
+impact = 2
+knockback = 8
+lunge = 3.3
+step_time = 0.18
+swing = &"reap"
+
+[resource]
+script = ExtResource("1_script")
+id = &"vesk"
+display_name = "Vesk"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 3
+health = 125
+daze_limit = 55
+own_scales = Dictionary[int, float]({1: 1.25})
+weak_above = 0.86
+walk_speed = 1.9
+run_speed = 5.6
+acceleration = 60
+sight_range = 22
+call_range = 16
+lose_range = 36
+leash = 44
+memory = 9
+attacks = Array[ExtResource("2_attack")]([SubResource("Reap"), SubResource("Drag"), SubResource("Gallows"), SubResource("Frenzy")])
+model_path = "res://assets/characters/vesk/vesk.scn"
+weapon = ExtResource("7_weapon")
+remains_time = 4.0

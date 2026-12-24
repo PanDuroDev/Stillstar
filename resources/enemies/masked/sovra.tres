@@ -1,0 +1,134 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/enemies/ranks/boss.tres" id="3_rank"]
+[ext_resource type="Resource" path="res://resources/enemies/families/masked.tres" id="4_family"]
+[ext_resource type="Resource" path="res://resources/enemies/roles/heavy.tres" id="5_role"]
+[ext_resource type="Resource" path="res://resources/enemies/sizes/armored.tres" id="6_size"]
+[ext_resource type="Resource" path="res://resources/enemies/weapons/sovra_greatblade.tres" id="7_weapon"]
+
+[sub_resource type="Resource" id="Decree"]
+script = ExtResource("2_attack")
+id = &"decree"
+weight = 3
+to_range = 2.4
+warning = 0.9
+active = 0.12
+recovery = 0.9
+parry_time = 0.35
+reach = 1.8
+angle = 220.0
+damage = 14.0
+impact = 2
+knockback = 8
+lunge = 3.3
+step_time = 0.18
+swing = &"decree"
+
+[sub_resource type="Resource" id="Verdict"]
+script = ExtResource("2_attack")
+id = &"verdict"
+weight = 2
+cooldown = 4
+to_range = 2.2
+warning = 1.2
+active = 0.13
+recovery = 1.3
+parry_time = 0.4
+shape = 1
+reach = 1.7
+width = 0.9
+damage = 23.8
+impact = 2
+knockback = 12
+lunge = 2.9
+step_time = 0.16
+ground_shake = 0.6
+swing = &"verdict"
+
+[sub_resource type="Resource" id="Judgement"]
+script = ExtResource("2_attack")
+id = &"judgement"
+weight = 3
+cooldown = 7
+from_range = 2.5
+to_range = 6.0
+warning = 1.4
+active = 0.08
+recovery = 1.4
+parry_time = 0.0
+shape = 2
+reach = 2.8
+damage = 21.0
+impact = 2
+knockback = 12
+ground_shake = 0.8
+swing = &"judgement"
+
+[sub_resource type="Resource" id="Command"]
+script = ExtResource("2_attack")
+id = &"command"
+weight = 6
+cooldown = 12
+from_range = 3
+to_range = 25
+warning = 1.0
+active = 0.3
+recovery = 0.7
+parry_time = 0
+shape = 5
+reach = 25
+damage = 0
+order_count = 2
+swing = &"verdict"
+
+[sub_resource type="Resource" id="Reckoning"]
+script = ExtResource("2_attack")
+id = &"reckoning"
+weight = 5
+cooldown = 10
+from_range = 0.1
+to_range = 2.8
+health_below = 0.5
+warning = 1.5
+active = 0.08
+recovery = 1.8
+parry_time = 0.0
+is_unstoppable = true
+reach = 2.8
+angle = 360
+damage = 26.6
+impact = 2
+knockback = 14
+ground_shake = 1.0
+swing = &"judgement"
+
+[resource]
+script = ExtResource("1_script")
+id = &"sovra"
+display_name = "Sovra"
+scene_path = "res://scenes/enemies/character_enemy.tscn"
+rank = ExtResource("3_rank")
+family = ExtResource("4_family")
+role = ExtResource("5_role")
+size = ExtResource("6_size")
+habitats = 31
+health = 280
+daze_limit = 90
+own_scales = Dictionary[int, float]({1: 1.15})
+weak_above = 0.86
+walk_speed = 1.5
+run_speed = 4.2
+acceleration = 40
+sight_range = 28
+sight_angle = 160
+call_range = 40
+lose_range = 45
+leash = 45
+memory = 10
+attacks = Array[ExtResource("2_attack")]([SubResource("Decree"), SubResource("Verdict"), SubResource("Judgement"), SubResource("Command"), SubResource("Reckoning")])
+leads_range = 30
+model_path = "res://assets/characters/sovra/sovra.scn"
+weapon = ExtResource("7_weapon")
+remains_time = 4.0
