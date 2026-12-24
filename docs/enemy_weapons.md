@@ -8,19 +8,19 @@ Reach is measured from the middle of the body at the blow, without the step that
 
 | File | Name | Owner | Suits | Idea | Reach |
 |---|---|---|---|---|---|
-| sovra_greatblade | Verdict | Sovra | melee, boss | A sceptre grown into a forked greatsword with a crown for a guard. Slow, wide, and heavy: she rules the ground around her. | 1.8 m, slam 2.8 m around |
+| sovra_greatblade | Verdict | Sovra | heavy, boss | A sceptre grown into a forked greatsword with a crown for a guard. Slow, wide, and heavy: she rules the ground around her. | 1.8 m, slam 2.8 m around |
 | vesk_scythe | Marrow Hook | Vesk | melee | A horned scythe. Wide reaping cuts, and an overhead hook that cannot be parried. | 1.5 to 1.85 m |
 | noct_blades | Hush | Noct | melee | Two talons with open slots. Quick short cuts from both sides and a long pounce. | 1.0 to 1.2 m, pounce 3.6 m |
 | rook_mace, rook_shield | Knell and Bulwark | Rook | heavy | A flanged bell of a mace behind a horned wall with a glowing slit. Go around him. | 1.2 m, shield 0.75 m |
 | thorn_crossbow | Quillwing | Thorn | ranged | A crossbow with raised wings. One long shot, or three quills at a time. | 40 m |
 | cinder_launcher | Kiln | Cinder | ranged | A furnace with a drum of six. Fire on a spot far away, a breath of flame near by. | spot 2.4 m around, breath 5 m |
-| mirage_ring | Half Moon | Mirage | melee | A ring, half black and half white. It cuts in the hand and flies when you step back. | 1.15 m, thrown 14 m |
-| wisp_fan | Ninetail | Wisp | support | Two fans of nine tails. Light cuts, and a gust that keeps you away from her friends. | 1.05 m, gust 7 m |
+| mirage_ring | Half Moon | Mirage | skirmisher | A ring, half black and half white. It cuts in the hand and flies when you step back. | 1.15 m, thrown 14 m |
+| wisp_fan | Ninetail | Wisp | skirmisher | Two fans of nine tails. Light cuts, a dart past you, and a gust from out of reach. | 1.05 m, dart 3.6 m, gust 7 m |
 | trooper_rifle | Rasp | Trooper | ranged | The standard rifle: a humped white shell with two mandibles. Bursts of three. | 26 m |
 | trooper_blade | Fang | Trooper | melee | The close weapon: a broad blade with a bite out of its back. | 1.1 to 1.3 m |
 | trooper_glaive | Bill | Trooper | heavy | A hooked blade on a long shaft, to hold a line. | thrust 1.95 m, sweep 2.4 m |
 
-The roles are suggestions, made before the enemy system named roles for these fighters.
+The roles agree with the enemy system's own files for these fighters, which are still being written.
 
 ## How they look
 

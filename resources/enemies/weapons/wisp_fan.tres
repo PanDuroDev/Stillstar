@@ -23,6 +23,25 @@ strike_sound = &"hit_light"
 angle = 170.0
 travel = 1.0
 
+[sub_resource type="Resource" id="Dart"]
+script = ExtResource("2_attack")
+id = &"dart"
+clip = &"arms/Twin_Dash"
+start_frame = 0.0
+hold_frame = 11.0
+end_frame = 70.0
+cuts = PackedVector2Array(17, 23)
+warning = 0.7
+parry_time = 0.35
+damage_scale = 0.9
+shape = 1
+reach = 1.2
+from_range = 1.5
+to_range = 3.6
+strike_sound = &"hit_light"
+width = 1.4
+travel = 2.65
+
 [sub_resource type="Resource" id="Gust"]
 script = ExtResource("2_attack")
 id = &"gust"
@@ -48,7 +67,7 @@ script = ExtResource("1_weapon")
 id = &"wisp_fan"
 display_name = "Ninetail"
 owner = &"wisp"
-role = &"support"
+role = &"skirmisher"
 model = ExtResource("3_model")
 hands = 2
 trail_color = Color(1, 0.38, 0.7, 1)
@@ -57,5 +76,5 @@ run_clip = &"arms/Twin_Run"
 reach = 0.57
 edge_from = Vector3(0, 0.29, -0.37)
 edge_to = Vector3(0, 0.32, 0.36)
-attacks = Array[ExtResource("2_attack")]([SubResource("Petals"), SubResource("Gust")])
+attacks = Array[ExtResource("2_attack")]([SubResource("Petals"), SubResource("Dart"), SubResource("Gust")])
 swing_sound = &"swing_light"

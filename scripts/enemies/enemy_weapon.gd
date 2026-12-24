@@ -22,7 +22,7 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 @export var display_name: String
 ## The character it is made for.
 @export var owner: StringName
-## The id of the role in a group that it suits: melee, heavy, ranged, or support.
+## The id of the role in a group that it suits: melee, heavy, skirmisher, or ranged.
 @export var role: StringName
 @export var model: PackedScene
 ## Only for SHIELD.
