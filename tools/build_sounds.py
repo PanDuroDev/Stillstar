@@ -696,9 +696,22 @@ def _resampled(x):
 
 
 def water_river(count, r):
+    """A stream is many places at once: a low rush, a wash that flickers as it tears over
+    stones, babble that comes in runs from a few spots, and small bright drops."""
     seconds = count / LOOP_RATE
-    out = _resampled(bubbles(seconds, 26000, 0.45, 6, r, loops=True))
-    return (np.tanh(out * 2.5) / 2.5 + 0.16 * band(count, 900, 8000, r, LOOP_RATE, 1) * _slow(count, (5, 9, 14), r, 0.6))[None]
+    out = 0.3 * band(count, 180, 800, r, LOOP_RATE, 1) * _slow(count, (5, 9, 14), r, 0.6)
+    for low, high, loud in ((700, 1500, 0.45), (1500, 3200, 0.7), (3200, 6500, 0.7), (6500, 12000, 0.42)):
+        flicker = np.interp(np.arange(count), np.linspace(0, count, int(seconds * 9) + 1),
+                            np.resize(r.uniform(0.35, 1.0, int(seconds * 9)), int(seconds * 9) + 1))
+        out += loud * band(count, low, high, r, LOOP_RATE, 1) * flicker * _slow(count, (3, 7, 11), r, 0.6)
+    for small, large, runs, each, loud in ((2.0, 7.0, 90, 26, 2.0), (0.9, 3.0, 130, 30, 1.9), (6.0, 13.0, 34, 9, 1.2)):
+        # A run is water that gurgles past one stone for a moment.
+        starts = r.uniform(0, 1, runs)
+        babble = bubbles(seconds, runs * each, small, large, r, loops=True,
+                         when=lambda g: (g.choice(starts) + abs(g.normal(0, 0.35)) / seconds) % 1.0)
+        out += loud * np.tanh(_resampled(babble) * 3) / 3
+    out += 0.5 * _resampled(bubbles(seconds, 1500, 0.35, 0.9, r, loops=True))
+    return out[None]
 
 
 def water_fall(count, r):

@@ -74,6 +74,8 @@ float fall_foam(vec2 place, float level) {
 void fragment() {
 	// Streaks stay as wide as the fall where the river narrows towards it.
 	float falling = flows_along_uv ? COLOR.r * (1.0 - smoothstep(7.8, 8.8, abs(UV.x))) : 0.0;
+	// Grows over the last metres of level water and is full at the lip.
+	float lip = smoothstep(0.0, 0.45, falling);
 	// Ripple lines fade out where a river and a lake meet, so no border shows.
 	float joined = flows_along_uv ? COLOR.g : 1.0 - smoothstep(0.5, 0.75, UV2.x);
 	float distance_to_camera = length(VERTEX);
@@ -83,7 +85,7 @@ void fragment() {
 	// Lines come and go in patches, like light on real ripples.
 	float patches = sin(surface.x * 0.13 + TIME * 0.2) * sin(surface.y * 0.17 - TIME * 0.15) * 0.5 + 0.5;
 	float near = 1.0 - smoothstep(50.0, 180.0, distance_to_camera);
-	float lines = (1.0 - smoothstep(0.0, 0.035, border)) * near * smoothstep(0.25, 0.8, patches) * joined;
+	float lines = (1.0 - smoothstep(0.0, 0.035, border)) * near * smoothstep(0.25, 0.8, patches) * joined * (1.0 - lip);
 	vec2 ripple = vec2(
 		sin(v_world.x * 2.3 + v_world.z * 1.1 + TIME * 1.6), cos(v_world.z * 2.7 - v_world.x * 0.8 + TIME * 1.3)
 	);
@@ -113,6 +115,11 @@ void fragment() {
 		water = mix(water, fall_foam_color, fall_foam(v_world.xz, v_world.y) * 0.75);
 	} else {
 		float depth = max(v_world.y - bed.y, 0.0);
+		// Past the lip there is no bed, only the valley far below, which is not deep water.
+		// Flat views look out over it from further upstream; no river bed lies deeper than this.
+		float open = flows_along_uv ? smoothstep(-9.0, -6.0, UV2.y) * step(UV2.y, -0.0001) : 0.0;
+		open *= smoothstep(2.6, 3.0, depth);
+		depth = mix(mix(depth, 2.0, open), min(depth, 1.1), lip);
 		float seen_distance = distance(bed, CAMERA_POSITION_WORLD);
 		// Water bends and scatters the view more the deeper it is, which also softens shadows
 		// on the bed. Samples on another object, such as a swimmer in front of the bed, are
@@ -138,8 +145,8 @@ void fragment() {
 		float deep = smoothstep(0.0, depth_range, depth);
 		behind += behind * caustics(bed, TIME) * near * smoothstep(0.1, 0.6, depth) * 0.45;
 		// Light scattered by the water itself lifts everything in it, shadows included.
-		vec3 body = mix(shallow_color, deep_color, deep);
-		water = mix(body, behind, clear * mix(0.9, 0.72, smoothstep(0.0, 1.5, depth)));
+		vec3 body = mix(mix(shallow_color, deep_color, deep), fall_water_color, lip * 0.45);
+		water = mix(body, behind, clear * mix(0.9, 0.72, smoothstep(0.0, 1.5, depth)) * (1.0 - max(lip * 0.9, open)));
 		water = mix(water, sky_color, pow(1.0 - facing, 4.0) * 0.6);
 		water = mix(water, foam_color, lines * mix(0.34, 0.14, deep));
 
@@ -157,12 +164,23 @@ void fragment() {
 	}
 
 	if (falling > 0.0) {
-		// The same surface tears into streaks as it nears the lip and falls as solid water.
+		// Level water draws out into a few long threads, foams where it bends over the lip, and
+		// takes on the colours of the fall little by little below it.
 		float streaks = fall_streaks(UV.x, UV2.y, TIME);
-		float torn = smoothstep(0.95 - falling, 1.1 - falling, streaks);
-		float broken = fall_breakup(UV2.x, streaks);
-		water = mix(water, mix(fall_color(streaks + 0.06), fall_foam_color, broken), torn);
-		cover = mix(cover, 1.0, smoothstep(0.5, 0.8, falling));
+		float sheet = smoothstep(0.46, 0.86, falling);
+		float threads = smoothstep(0.0, 0.1, streaks - mix(0.86, 0.62, smoothstep(0.1, 0.6, falling)));
+		float bend = smoothstep(0.75, 0.0, abs(UV2.y - 0.3));
+		float churn = value_noise(vec2(UV.x * 0.9, (UV2.y - TIME) * 2.2)) * 0.6
+			+ value_noise(vec2(UV.x * 2.6 + 19.0, (UV2.y - TIME) * 4.0)) * 0.4;
+		float crest = smoothstep(0.0, 0.1, churn - mix(1.0, 0.56, bend));
+		// Broken water along both banks hides where the ribbon leaves them.
+		float at_bank = smoothstep(0.1, 0.45, falling) * (1.0 - sheet);
+		float past_bank = abs(UV.x) - 6.7 + churn * 0.9;
+		float bank = smoothstep(0.0, 0.1, past_bank + 0.45) * at_bank;
+		water = mix(water, fall_color(streaks + 0.06), sheet);
+		water = mix(water, fall_foam_color, max(max(threads * smoothstep(0.04, 0.4, falling) * 0.85, crest * 0.9), bank));
+		water = mix(water, fall_foam_color, fall_breakup(UV2.x, streaks) * step(0.5, falling));
+		cover = mix(cover, 1.0, smoothstep(0.5, 0.8, falling)) * (1.0 - smoothstep(0.0, 0.1, past_bank) * at_bank);
 		// Below the pool only wisps remain.
 		cover *= smoothstep(-0.5, -0.05, UV2.x);
 	}

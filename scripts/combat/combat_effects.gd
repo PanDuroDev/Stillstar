@@ -5,9 +5,12 @@ extends Node3D
 ## Any fighter may use it through CombatEffects.of(node).
 
 enum Shape { DISC, STAR, RING, STREAK }
+## Drawn shapes with hard edges, for blows.
+enum Paint { BURST, CUT, RING }
 
 const GROUP := &"combat_effects"
 const GLOW := preload("res://resources/shaders/combat_glow.gdshader")
+const PAINT := preload("res://resources/shaders/painted_hit.gdshader")
 const PILLAR := preload("res://resources/shaders/energy_pillar.gdshader")
 const SHOCK := preload("res://resources/shaders/ground_shock.gdshader")
 const SCREEN := preload("res://resources/shaders/screen_impact.gdshader")
@@ -19,6 +22,8 @@ const VIOLET := Color(0.55, 0.3, 1.0)
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _sounds := SoundBank.new()
 var _quad := QuadMesh.new()
+var _splinter := _build_splinter()
+var _tile := PrismMesh.new()
 var _screen: ColorRect
 var _screen_material: ShaderMaterial
 var _screen_lines: float = 0.0
@@ -134,13 +139,10 @@ func light(point: Vector3, color: Color, energy: float, reach: float, seconds: f
 func spray_sparks(
 	point: Vector3, along: Vector3, speed: float, count: int, color: Color, mesh_scale: float = 1.0
 ) -> void:
-	var needle := BoxMesh.new()
-	needle.size = Vector3(0.025, 0.34, 0.025) * mesh_scale
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color.lightened(0.45)
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	needle.material = material
-	var spray := _spray(needle, point, along, count, 0.4)
+	var spray := _spray(_splinter, point, along, count, 0.4)
+	_tint(spray, color)
+	spray.scale_amount_min = mesh_scale * 0.6
+	spray.scale_amount_max = mesh_scale * 1.3
 	spray.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)
 	spray.spread = 60.0
 	spray.initial_velocity_min = speed * 0.7
@@ -163,12 +165,8 @@ func _spray(mesh: Mesh, point: Vector3, along: Vector3, count: int, seconds: flo
 	var shrink := Curve.new()
 	shrink.add_point(Vector2(0.0, 0.7))
 	shrink.add_point(Vector2(0.2, 1.0))
-	shrink.add_point(Vector2(1.0, 0.25))
+	shrink.add_point(Vector2(1.0, 0.0))
 	spray.scale_amount_curve = shrink
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color.WHITE)
-	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	spray.color_ramp = ramp
 	add_child(spray)
 	spray.global_position = point
 	# Emission begins as the node enters the tree, before its place and speed are set.
@@ -176,6 +174,96 @@ func _spray(mesh: Mesh, point: Vector3, along: Vector3, count: int, seconds: flo
 	get_tree().create_timer(seconds * 1.5).timeout.connect(spray.queue_free)
 	return spray
 
+
+## Three flat tones instead of one, like the drawn shapes.
+func _tint(spray: CPUParticles3D, color: Color) -> void:
+	var tones := Gradient.new()
+	tones.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	tones.offsets = PackedFloat32Array([0.0, 0.3, 0.8])
+	tones.colors = PackedColorArray([Color.WHITE, color, VIOLET])
+	spray.color_initial_ramp = tones
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	spray.material_override = material
+
+
+## A thin crystal, wide near its head and pointed at both ends.
+static func _build_splinter() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in range(4):
+		var from := Vector3(cos(TAU * index / 4), 0.0, sin(TAU * index / 4)) * 0.03 + Vector3.UP * 0.08
+		var to := Vector3(cos(TAU * (index + 1) / 4), 0.0, sin(TAU * (index + 1) / 4)) * 0.03 + Vector3.UP * 0.08
+		for corner: Vector3 in [Vector3.UP * 0.2, from, to, Vector3.DOWN * 0.24, to, from]:
+			tool.add_vertex(corner)
+	return tool.commit()
+
+
+## Slow small tiles, as weapons are made of.
+func scatter_tiles(point: Vector3, along: Vector3, count: int, color: Color) -> void:
+	_tile.size = Vector3(0.05, 0.05, 0.012)
+	var spray := _spray(_tile, point, along, count, 0.45)
+	_tint(spray, color)
+	spray.scale_amount_min = 0.5
+	spray.scale_amount_max = 1.3
+	spray.spread = 70.0
+	spray.initial_velocity_min = 0.4
+	spray.initial_velocity_max = 1.8
+	spray.damping_min = 1.0
+	spray.damping_max = 3.0
+	spray.gravity = Vector3.UP * 0.8
+	spray.angle_min = -180.0
+	spray.angle_max = 180.0
+
+
+## One drawn shape, `size` metres wide, which plays once. `turn` rolls it on the screen.
+func paint(kind: Paint, point: Vector3, color: Color, size: float, seconds: float, turn: float = 0.0) -> void:
+	var key := "paint%d%s" % [kind, color.to_html()]
+	if not _materials.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = PAINT
+		material.set_shader_parameter(&"shape", kind)
+		material.set_shader_parameter(&"color", color)
+		# Cuts lie over bursts, and bursts over rings.
+		material.render_priority = [2, 3, 1][kind]
+		_materials[key] = material
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = _quad
+	sheet.material_override = _materials[key]
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet)
+	sheet.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * maxf(size, 0.001)), point)
+	sheet.set_instance_shader_parameter(&"seed", randf() * 20.0)
+	sheet.set_instance_shader_parameter(&"turn", turn)
+	var tween := sheet.create_tween()
+	tween.tween_method(
+		func(value: float) -> void: sheet.set_instance_shader_parameter(&"progress", value), 0.0, 1.0, seconds
+	)
+	tween.tween_callback(sheet.queue_free)
+
+
+## A drawn cut that lies on the screen the way `along` runs in the world.
+func cut_mark(point: Vector3, along: Vector3, color: Color, size: float, seconds: float, tilt: float = 0.0) -> void:
+	paint(Paint.CUT, point, color, size, seconds, _turn_of(along) + tilt)
+
+
+func _turn_of(along: Vector3) -> float:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return 0.0
+	return atan2(along.dot(camera.global_basis.y), along.dot(camera.global_basis.x))
+
+
+## Fire at the mouth of a gun: a burst, a long flame along the shot, and a short one across.
+func muzzle(point: Vector3, along: Vector3, color: Color, size: float) -> void:
+	var way := along.normalized()
+	paint(Paint.BURST, point + way * size * 0.15, color, size, 0.09, randf() * TAU)
+	cut_mark(point + way * size * 0.45, way, color, size * 2.0, 0.1)
+	cut_mark(point, way, color, size * 1.3, 0.07, PI * 0.5)
+	spray_sparks(point, way, 3.0, 3, color, 0.45)
 
 
 func sounds() -> SoundBank:
@@ -226,16 +314,14 @@ func streak(from: Vector3, to: Vector3, color: Color, width: float, seconds: flo
 	tween.tween_callback(sheet.queue_free)
 
 
-## The burst of a blow: a star, a ring, and splinters thrown along the blow.
+## The burst of a blow: spikes, a cut along the blow, a torn ring, and splinters thrown on.
 func impact(point: Vector3, along: Vector3, color: Color, size: float) -> void:
-	flash(Shape.STAR, point, color.lightened(0.5), size * 0.5, size * 1.5, 0.12)
-	flash(Shape.RING, point, color, size * 0.3, size * 1.9, 0.22)
-	for index in range(6):
-		var scatter := Vector3(randf_range(-1, 1), randf_range(-0.6, 1), randf_range(-1, 1))
-		var way := (along.normalized() + scatter * 0.8).normalized()
-		var start := point + way * size * 0.25
-		var tone := color if index % 2 == 0 else VIOLET
-		streak(start, start + way * size * randf_range(0.7, 1.5), tone, 0.05 * size + 0.02, 0.18)
+	paint(Paint.BURST, point, color, size * 2.7, 0.22, randf() * TAU)
+	paint(Paint.RING, point, VIOLET, size * 3.0, 0.32, randf() * TAU)
+	if size > 0.5:
+		cut_mark(point, along, color, size * 5.0, 0.26)
+		light(point, color, 0.5 + size * 0.5, 2.0 + size * 1.5, 0.14)
+	spray_sparks(point, along, 2.0 + size * 3.0, roundi(4.0 + size * 9.0), color, 0.5 + size * 0.45)
 
 
 func number(point: Vector3, amount: float, color: Color, is_big: bool) -> void:

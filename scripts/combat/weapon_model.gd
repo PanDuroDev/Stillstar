@@ -1,13 +1,18 @@
 class_name WeaponModel
 extends Node3D
-## The visible weapon in the hand. It appears in a flash of light, and its magazine can
-## leave the gun, fall, and come back in the other hand.
+## The visible weapon in the hand. It forms tile by tile from the grip outwards and breaks up
+## again when it is put away. Its magazine can leave the gun, fall, and come back in the
+## other hand.
 
 const TOON := preload("res://resources/shaders/weapon_toon.gdshader")
-const OUTLINE := preload("res://resources/shaders/anime_outline.gdshader")
+const OUTLINE := preload("res://resources/shaders/weapon_outline.gdshader")
 ## Brightness by the material names in the model files.
 const GLOWS := {"Design_matte": 0.0, "Design_metal": 0.12, "Design_glow": 1.4}
-const APPEAR_TIME := 0.22
+const APPEAR_TIME := 0.26
+const LEAVE_TIME := 0.24
+const SHARD_GAP := 0.025
+## Tiles at the edge are missing up to this far behind it.
+const EDGE := 0.3
 
 static var _materials: Dictionary[String, ShaderMaterial] = {}
 
@@ -17,6 +22,10 @@ var _magazine: Node3D
 var _seat: Transform3D
 var _appear_left: float = APPEAR_TIME
 var _flash: float = 0.0
+var _leave_left: float = 0.0
+var _shard_left: float = 0.0
+## The far end of the weapon, measured from the grip.
+var _tip: Vector3
 
 
 func _init(weapon: WeaponData) -> void:
@@ -35,7 +44,9 @@ func _ready() -> void:
 		if part.name.begins_with("magazine"):
 			_magazine = part
 			_seat = part.transform
-	_apply_flash()
+	_tip = data.muzzle if data.is_gun() else Vector3(0.0, data.blade_end, 0.0)
+	_apply_look()
+	_greet.call_deferred()
 
 
 static func _material(role: String) -> ShaderMaterial:
@@ -46,8 +57,6 @@ static func _material(role: String) -> ShaderMaterial:
 		if role != "Design_glow":
 			var outline := ShaderMaterial.new()
 			outline.shader = OUTLINE
-			outline.set_shader_parameter(&"outline_color", Color(0.05, 0.03, 0.08))
-			outline.set_shader_parameter(&"width_per_metre", 0.0007)
 			material.next_pass = outline
 		_materials[role] = material
 	return _materials[role]
@@ -91,15 +100,72 @@ func magazine_seat() -> Transform3D:
 	return _seat
 
 
+func is_leaving() -> bool:
+	return _leave_left > 0.0
+
+
+## Lets go of the hand, stays where it is, and breaks up from the tip back to the grip.
+func leave() -> void:
+	seat_magazine()
+	_leave_left = LEAVE_TIME
+	reparent(CombatEffects.of(self))
+
+
+func _greet() -> void:
+	if is_inside_tree():
+		var effects := CombatEffects.of(self)
+		effects.paint(CombatEffects.Paint.RING, global_position, data.trail_color, 0.75, 0.24)
+
+
 func _process(delta: float) -> void:
-	_appear_left = maxf(_appear_left - delta, 0.0)
 	_flash = move_toward(_flash, 0.0, delta * 6.0)
-	_apply_flash()
+	if is_leaving():
+		_leave_left -= delta
+		if _leave_left <= 0.0:
+			queue_free()
+			return
+	elif _appear_left > 0.0:
+		_appear_left = maxf(_appear_left - delta, 0.0)
+		if _appear_left <= 0.0:
+			_gleam()
+	_shed(delta)
+	_apply_look()
 
 
-func _apply_flash() -> void:
-	var left := _appear_left / APPEAR_TIME
-	scale = Vector3.ONE * lerpf(1.0, 0.4, left * left)
-	var light := Color(data.trail_color.lightened(0.4), maxf(left, _flash))
+## 0 while nothing of the weapon exists, 1 when it is whole.
+func _wholeness() -> float:
+	if is_leaving():
+		return _leave_left / LEAVE_TIME
+	return 1.0 - _appear_left / APPEAR_TIME
+
+
+## Small tiles of light fly from the edge where the weapon forms or breaks up.
+func _shed(delta: float) -> void:
+	var whole := _wholeness()
+	_shard_left -= delta
+	if whole >= 1.0 or _shard_left > 0.0:
+		return
+	_shard_left = SHARD_GAP
+	var edge := global_transform * (_tip * whole)
+	var outwards := (global_basis * _tip).normalized()
+	var tone := data.trail_color if randf() < 0.65 else CombatEffects.VIOLET
+	var away := Vector3.UP if is_leaving() else -outwards
+	CombatEffects.of(self).scatter_tiles(edge, away, 3, tone)
+
+
+## The finished weapon catches the light once, at its tip.
+func _gleam() -> void:
+	var effects := CombatEffects.of(self)
+	var tip := global_transform * _tip
+	effects.flash(CombatEffects.Shape.STAR, tip, Color.WHITE, 0.15, 0.7, 0.16)
+	effects.cut_mark(global_position.lerp(tip, 0.55), tip - global_position, data.trail_color, _tip.length() * 1.5, 0.16)
+
+
+func _apply_look() -> void:
+	var whole := _wholeness()
+	var reach := (_tip.length() + EDGE) * whole if whole < 1.0 else 1e5
+	var grip := global_position if is_inside_tree() else Vector3.ZERO
+	var light := Color(data.trail_color.lightened(0.6), _flash)
 	for part in _parts:
 		part.set_instance_shader_parameter(&"flash", light)
+		part.set_instance_shader_parameter(&"formed", Vector4(grip.x, grip.y, grip.z, reach))

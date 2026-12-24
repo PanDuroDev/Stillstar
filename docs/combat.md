@@ -88,6 +88,12 @@ Three tools, and each means one thing. A shake says that something was struck, a
 
 To add a target, give a physics body on layer 3 a Damageable child and the group `combat_target`. To add a weapon, create a WeaponData resource and append it to the Combat node in player.tscn.
 
+## Drawn effects
+
+- painted_hit.gdshader draws a blow as a burst of spikes, a cut along the swing, and an open ring. Each has a hard edge and three flat tones, dark, colour, and white, and wears away instead of fading. Added light is lost over bright grass.
+- A struck machine turns violet for an instant, so the bright shapes stand out on its white body.
+- Weapons form tile by tile from the grip and catch the light once. The one that is put away lets go of the hand and breaks up. weapon_forming.gdshaderinc holds the edge that both share.
+
 ## Sounds
 
 tools/build_sounds.py synthesizes every sound from noise and sine waves, then runs it through SoundCraft for tone and compression:
@@ -97,7 +103,7 @@ tools/build_sounds.py synthesizes every sound from noise and sine waves, then ru
 - A blow is a stack: a crack that says when, a body that says how heavy, and a low thump. A gun adds its mechanism and an energy discharge.
 - The files have no room in them. Early, dense reflections make a place sound closed. In the open, loud sounds only come back late, thin, and sparse, around 1 kHz: SoundBank plays tail_open or tail_city after them, and in a city the World bus adds two short echoes off the fronts of the street.
 - The air of an area is a loop of what never stops, and calls placed by chance 14 to 45 m around the player every 2 to 7 seconds: birds, gusts, ice, gulls, a hawk, groaning metal. Two areas cross over in 4 seconds at equal power.
-- Water is made of bubbles, whose pitch is 3.26 / radius in metres. Falling in, climbing out, wading, and swimming have their sounds, and WaterSound follows the nearest river and waterfall.
+- Water is made of bubbles, whose pitch is 3.26 / radius in metres. Falling in, climbing out, wading, and swimming have their sounds, and WaterSound follows the nearest river, with one voice to each side of the ear, and the nearest waterfall.
 - The pitch of a swing is that of real air vortices, 0.2 x speed / thickness, so the thick greatsword sounds lower than the sword.
 - Sounds that repeat have 3 to 6 takes. SoundBank never plays the same take twice in a row, and shifts pitch by up to 4.5% and level by up to 1.2 dB.
 - Files are levelled by loudness (the loudest 400 ms, ITU-R BS.1770), not by peak. LOUDNESS in the tool is the game's mix; the volumes in the scripts only follow force and gait.

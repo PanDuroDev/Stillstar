@@ -6,6 +6,8 @@ extends CharacterBody3D
 
 enum State { RESTING, CHASING, WARNING, SLAMMING, RECOVERING, STAGGERED, OPEN, BROKEN }
 
+## Struck, the white body turns violet, so that the bright marks of the blow stand out on it.
+const HURT_TINT := Color(0.42, 0.2, 0.95)
 const TOON := preload("res://resources/shaders/weapon_toon.gdshader")
 const OUTLINE := preload("res://resources/shaders/anime_outline.gdshader")
 const PLAYER_GROUP := &"player"
@@ -342,7 +344,7 @@ func _process(delta: float) -> void:
 	glow.set_shader_parameter(&"tint", tone)
 	(_halo.material_override as ShaderMaterial).set_shader_parameter(&"tint", tone)
 	for part in _parts:
-		part.set_instance_shader_parameter(&"flash", Color(1.0, 1.0, 1.0, _flash * 0.5))
+		part.set_instance_shader_parameter(&"flash", HURT_TINT * Color(1.0, 1.0, 1.0, _flash * 0.75))
 	if state == State.WARNING:
 		_show_warning()
 

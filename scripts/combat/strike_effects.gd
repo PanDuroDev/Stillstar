@@ -6,8 +6,8 @@ extends Node
 const LIME := CombatEffects.LIME
 const VIOLET := CombatEffects.VIOLET
 ## Crescent size against the blade, by AttackData.power.
-const SWORD_SIZES: Array[float] = [0.0, 1.9, 3.1]
-const GREAT_SIZES: Array[float] = [0.0, 1.55, 2.35]
+const SWORD_SIZES: Array[float] = [1.35, 1.9, 3.1]
+const GREAT_SIZES: Array[float] = [1.15, 1.55, 2.35]
 const IMAGE_GAP := 0.05
 const GATHER_GAP := 0.09
 const SPRINT_GAP := 0.16
@@ -66,6 +66,9 @@ func _warm_up() -> void:
 	StoneBreaker.of(self).warm_up(place)
 	TreeFeller.of(self).warm_up(place)
 	effects.spray_sparks(place, Vector3.UP, size, 1, LIME, size)
+	effects.scatter_tiles(place, Vector3.UP, 1, LIME)
+	for kind: CombatEffects.Paint in CombatEffects.Paint.values():
+		effects.paint(kind, place, LIME, size, 0.2)
 	effects.screen(0.001, 0.0, 0.2)
 	var line := PackedVector3Array()
 	for step in range(5):
@@ -88,8 +91,6 @@ static func size_of(attack: AttackData, weapon: WeaponData, charge: float) -> fl
 
 func _show_cut(cut: int) -> void:
 	var attack := _strike.attack
-	if attack.power <= 0:
-		return
 	var path := _strike.cut_path(cut)
 	var grips: PackedVector3Array = path[0]
 	var tips: PackedVector3Array = path[1]
@@ -99,6 +100,8 @@ func _show_cut(cut: int) -> void:
 	var is_great := _strike.weapon.blade_end > 1.0
 	# The sword draws thin crossed crescents, the greatsword one heavy one with an echo.
 	_add_arc(SwingArc.new(grips, tips, size, LIME, VIOLET, seconds, fade, 0.0, 3))
+	if attack.power <= 0:
+		return
 	_add_arc(SwingArc.new(grips, tips, size * 1.18, VIOLET, VIOLET.darkened(0.3), seconds, fade * 0.8, 0.035, 1))
 	if attack.power > 1 or _strike.charge > 0.9:
 		var echo := size * (0.72 if is_great else 0.6)
@@ -153,9 +156,8 @@ func show_hit(hit: CombatHit, attack: AttackData, charge: float) -> void:
 	var side := hit.sweep.cross(Vector3.UP).normalized() if absf(hit.sweep.y) < 0.95 else Vector3.RIGHT
 	for tilt: float in ([0.0, 1.1] if attack.power > 1 else [0.0]):
 		var way := hit.sweep.rotated(side.cross(hit.sweep).normalized(), tilt).normalized()
-		effects.streak(hit.point - way * reach, hit.point + way * reach, Color.WHITE, 0.22, 0.2)
-		effects.streak(hit.point - way * reach * 1.2, hit.point + way * reach * 1.2, LIME, 0.5, 0.26)
-	effects.flash(CombatEffects.Shape.RING, hit.point, VIOLET, 0.6, 2.4 + attack.power * 1.3, 0.3)
+		effects.cut_mark(hit.point, way, LIME, reach * 3.0, 0.3)
+	effects.paint(CombatEffects.Paint.RING, hit.point, LIME, 3.4 + attack.power * 1.8, 0.38)
 	effects.spray_sparks(hit.point, hit.sweep, 3.0 + attack.power * 2.5, 10 + attack.power * 12, LIME)
 	effects.light(hit.point, LIME, 2.0 + attack.power * 1.5, 6.0, 0.18)
 	if attack.power > 1 or charge > 0.9:

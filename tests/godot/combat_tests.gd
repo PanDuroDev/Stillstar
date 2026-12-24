@@ -48,6 +48,8 @@ func _run() -> void:
 		await _test_daze_and_break()
 		await _test_fall_and_return()
 		await _test_sheathing()
+		await _test_weapon_change()
+		await _test_drawn_shapes_end()
 	_expect(_assertion_count > 0, "a known part was asked for")
 
 	print("Combat tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
@@ -644,3 +646,31 @@ func _test_sheathing() -> void:
 	await _tap("weapon_3")
 	_expect(_combat.weapon != null and _combat.weapon.id == &"pistol", "number keys draw weapons")
 	await _wait(5)
+
+
+## The old weapon lets go and breaks up while the new one forms, and nothing of it stays.
+func _test_weapon_change() -> void:
+	await _reset(3.0, 0)
+	await _wait(40)
+	var old := _combat._model
+	_combat.equip(1)
+	var new := _combat._model
+	_expect(old != null and old.is_leaving() and old != new, "the old weapon must break up, not vanish")
+	_expect(old.get_parent() != new.get_parent(), "the old weapon must let go of the hand")
+	_expect(new._wholeness() < 0.1, "the new weapon must start from the grip")
+	await _wait(40)
+	_expect(not is_instance_valid(old), "nothing of the old weapon may stay")
+	_expect(is_equal_approx(new._wholeness(), 1.0), "the new weapon must be whole soon")
+
+
+## Effects that never end would pile up in a long fight.
+func _test_drawn_shapes_end() -> void:
+	var effects := CombatEffects.of(_player)
+	await _wait(60)
+	var before := effects.get_child_count()
+	for _index in range(10):
+		effects.impact(Vector3.UP, Vector3.RIGHT, CombatEffects.LIME, 1.0)
+		effects.muzzle(Vector3.UP, Vector3.FORWARD, CombatEffects.LIME, 0.8)
+	_expect(effects.get_child_count() > before, "a blow must be drawn")
+	await _wait(60)
+	_expect(effects.get_child_count() <= before, "every drawn shape must end")

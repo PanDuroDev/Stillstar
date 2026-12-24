@@ -183,7 +183,7 @@ func equip(index: int) -> void:
 		return
 	gunplay.holster()
 	if _model != null:
-		_model.queue_free()
+		_model.leave()
 		_model = null
 	weapon = chosen
 	_combo_index = 0
@@ -537,7 +537,7 @@ func _on_landed(hit: CombatHit, result: Damageable.Result) -> void:
 		_effects.show_hit(hit, strike.attack, strike.charge)
 		_play(&"hit_heavy" if is_heavy else &"hit_light", hit.point)
 	else:
-		effects.impact(hit.point, -hit.sweep, weapon.trail_color, 0.5 if hit.is_weak_point else 0.3)
+		effects.impact(hit.point, -hit.sweep, weapon.trail_color, 0.8 if hit.is_weak_point else 0.48)
 		_play(&"hit_shot", hit.point)
 
 
@@ -572,8 +572,8 @@ func _on_world_shot(found: Dictionary, along: Vector3, damage: float) -> void:
 
 func _on_fired(from: Vector3, to: Vector3) -> void:
 	var effects := CombatEffects.of(self)
-	effects.streak(from, to, weapon.trail_color, 0.05, 0.07)
-	effects.flash(CombatEffects.Shape.STAR, from, weapon.trail_color, 0.25, 0.75, 0.06)
+	effects.streak(from, to, weapon.trail_color, 0.09, 0.08)
+	effects.muzzle(from, to - from, weapon.trail_color, 0.8 if weapon.is_automatic else 1.15)
 	effects.flash(CombatEffects.Shape.DISC, to, weapon.trail_color, 0.12, 0.35, 0.1)
 	_play(&"rifle_shot" if weapon.is_automatic else &"pistol_shot", from)
 	_effects.show_shot(from.direction_to(to), weapon)

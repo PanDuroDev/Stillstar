@@ -41,6 +41,8 @@ void fragment() {
 	float left = smoothstep(0.0, 0.1, streak + 0.42 - wear);
 	float heat = smoothstep(0.9, 0.98, UV.y) + smoothstep(0.07, 0.0, age) * 0.7;
 	vec3 paint = mix(accent.rgb, color.rgb, smoothstep(0.3, 0.72, UV.y + streak * 0.25 - 0.12));
+	// A dark inner line separates the crescent from bright ground.
+	paint = mix(accent.rgb * 0.45, paint, smoothstep(hollow + 0.02, hollow + 0.12, UV.y));
 	ALBEDO = mix(paint, vec3(1.0), clamp(heat, 0.0, 1.0)) * 1.35;
 	ALPHA = clamp(shape * left, 0.0, 1.0) * 0.95;
 }
