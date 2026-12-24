@@ -10,15 +10,37 @@ The first representative terrain sample is intentionally small and is a content/
 | Terrain extension | Terrain3D 1.1.0 stable |
 | Renderer setting | Forward+ (forward_plus) |
 | Project viewport | 1600 × 900 |
-| Terrain footprint | 2,048 m × 2,048 m (64 regions) |
+| Terrain footprint | 4,096 m × 4,096 m (256 regions), and far land without collision |
 | Terrain region size | 256 vertices |
 | Vertex spacing | 1 m |
 | Terrain texture layers | 6 painted 1K layers |
-| Vegetation test | 13 instanced meshes; 9,086 trees and about 577,000 total instances |
-| Structure/prop test | 556 rocks with exact colliders and 4 bridges |
+| Vegetation test | 13 instanced meshes; about 35,000 trees and 1.4 million instances, streamed around the camera |
+| Structure/prop test | 1,592 rocks, bridges, two cities, and 1,465 pieces of camps, house, and landmarks |
 | Terrain storage | One region data directory under resources/terrain/validation_meadow/data/ |
 
 The generator prints the actual loaded region count, height range, and created transform count. The headless region test independently checks persisted region data, elevation variation, three texture assets, and the loaded instancer count. Use the CI log as the recorded source for those values rather than copying estimates into this document.
+
+## The larger world (2026-12-24)
+
+GeForce GTX 1660 SUPER, 1600 x 900, vsync off, 9 in the morning, clear. The old world of 2 km and the new one of 4 km were measured right after each other; milliseconds are medians.
+
+| | Old | New |
+|---|---:|---:|
+| Loading until the second frame | 13.7 s | 12.7 s |
+| Memory the engine counts | 888 MB | 659 MB |
+| Private memory of the process | 3,317 MB | 2,735 MB |
+| Video memory | 638 MB | 770 MB |
+| At the start | 10.0 ms | 11.6 ms |
+| Inside a forest | 15.0 ms | 11.1 ms, 15.4 ms at the World Tree |
+| River | 10.7 ms | 10.8 ms |
+| City | 5.8 ms | 6.3 ms |
+| Snow | 8.5 ms | 9.6 ms |
+| Desert | 6.6 ms | 7.6 ms |
+| From 90 m above a forest | 8.5 ms | 14.2 ms |
+| Camp of the largest size | | 12.4 ms |
+| Stronghold | | 6.3 ms |
+
+The slowest view stays as slow as before. High views cost more, because there is more to see.
 
 ## Player Prototype
 

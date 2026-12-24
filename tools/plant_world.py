@@ -32,6 +32,9 @@ SANDS = {"Red Rock": (230, 140, 92, 0.45), "Gold Dune": (246, 210, 134, 0.2), "R
 SNOWS = {"White Birch": (244, 248, 255, 0.0), "Blue Ice": (184, 218, 250, 0.4), "Starfrost": (220, 210, 250, 0.35)}
 
 
+DISTRICT_BEND = 110.0  # Metres by which the edge of a district leaves its straight line.
+
+
 def read(name, kind=np.float32):
     return np.fromfile(CACHE / name, kind).reshape(SIZE, SIZE)
 
@@ -70,6 +73,10 @@ class Garden:
         self.border = read("border.f32")
         line = np.arange(SIZE, dtype=np.float32) - SIZE / 2
         self.x, self.z = np.meshgrid(line, line)
+        # Districts meet in straight lines on the plan. Here their edges wander.
+        east = self.x + DISTRICT_BEND * wk.fbm(self.x, self.z, 240.0, 3, SEED + 95)
+        south = self.z + DISTRICT_BEND * wk.fbm(self.x, self.z, 240.0, 3, SEED + 96)
+        self.district = self.at(self.district, east, south)
         gz = (np.roll(self.height, -2, 0) - np.roll(self.height, 2, 0)) / 4
         gx = (np.roll(self.height, -2, 1) - np.roll(self.height, 2, 1)) / 4
         self.slope = np.degrees(np.arctan(np.hypot(gx, gz)))
