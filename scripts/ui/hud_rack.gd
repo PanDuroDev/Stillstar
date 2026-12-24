@@ -44,6 +44,6 @@ func _draw_slot(index: int, box: Rect2, lit: float) -> void:
 	UiStyle.slab(self, box, UiStyle.SHADE.lerp(UiStyle.PAPER, lit))
 	var drop := 0.0 if InputGlyph.is_gamepad else 5.0
 	var length := WeaponShapes.length_within(data.id, LENGTH * WeaponShapes.size_of(data.id), box.size.y - 16.0)
-	WeaponShapes.draw(self, data.id, box.get_center() + Vector2(0.0, drop), length, UiStyle.PAPER.lerp(UiStyle.INK, lit), UiStyle.LIME.lerp(UiStyle.INK, lit))
+	WeaponShapes.draw(self, data.id, box.get_center() + Vector2(0.0, drop), length, UiStyle.PAPER.lerp(UiStyle.INK, lit), UiStyle.LIME.lerp(UiStyle.PAPER, lit))
 	if not InputGlyph.is_gamepad:
 		UiStyle.write(self, box.position + Vector2(box.size.y * UiStyle.SLANT + 4.0, 17.0), str(index + 1), 17, UiStyle.PAPER.lerp(UiStyle.INK, lit))

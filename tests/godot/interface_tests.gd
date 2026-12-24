@@ -133,7 +133,7 @@ func _test_quality() -> void:
 
 
 func _test_weapon_shapes() -> void:
-	for id: StringName in [&"sword", &"greatsword", &"pistol", &"rifle"]:
+	for id: StringName in [&"sword", &"greatsword", &"pistol", &"rifle", &"sniper"]:
 		_expect(id in WeaponShapes.SHAPES, "%s has a side view" % id)
 		for layer: Array in WeaponShapes.SHAPES[id].values():
 			for points: PackedVector2Array in layer:
