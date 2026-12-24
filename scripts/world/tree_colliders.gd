@@ -7,6 +7,7 @@ const CELL_SIZE := 64.0
 ## Cells this near to a walker, or to the camera, are built.
 const REACH := 200.0
 const PLAN_INTERVAL := 0.25
+const GROUP := &"tree_colliders"
 
 ## Trunk foot in x, y, z and the tree's scale in w.
 @export var trunks: PackedVector4Array
@@ -20,6 +21,7 @@ var _until_plan: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	for index in range(trunks.size()):
 		var cell := _cell_of(Vector3(trunks[index].x, 0.0, trunks[index].z))
 		if not _waiting.has(cell):
@@ -54,6 +56,20 @@ func build_around(place: Vector3, reach: float = REACH) -> void:
 		for x in range(low.x, high.x + 1):
 			if _waiting.has(Vector2i(x, z)):
 				_build(Vector2i(x, z))
+
+
+## Whether a trunk that has no body yet stands this near to a place.
+func hides_trunk(place: Vector3, room: float) -> bool:
+	var reach := Vector3(4.0, 0.0, 4.0)
+	var low := _cell_of(place - reach)
+	var high := _cell_of(place + reach)
+	for z in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			for index: int in _waiting.get(Vector2i(x, z), PackedInt32Array()):
+				var trunk := trunks[index]
+				if Vector2(trunk.x - place.x, trunk.z - place.z).length() < room + trunk_radius * trunk.w:
+					return true
+	return false
 
 
 func _build(cell: Vector2i) -> void:

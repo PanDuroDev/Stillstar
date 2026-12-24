@@ -386,7 +386,7 @@ func _test_water_and_bridge(
 		_expect(view.is_submerged() == (depth > 0.0), "Water must fill the view only below the surface.")
 	var weather := world.get_node("BiomeWeather")
 	for area in [
-		["Snowfall", Vector3(-211, 125, -1406)], ["Dust", Vector3(1434, 16, 1583)], ["", Vector3(60, 28, 1042)],
+		["Snowfall", Vector3(-211, 125, -1406)], ["Dust", Vector3(1376, 32, 1414)], ["", Vector3(112, 20, 128)],
 	]:
 		diver.global_position = area[1]
 		# One area fades out completely while the next fades in.
@@ -762,7 +762,8 @@ func _test_world_composition_and_runtime_movement() -> void:
 	camera_rig.set("_yaw", 0.0)
 	camera_rig.call("_apply_orbit_rotation")
 	_place_player_on_surface(player, terrain_data, SPAWN_X, SPAWN_Z)
-	await _wait_physics_frames(18)
+	# The camera has to catch up with the player first.
+	await _wait_physics_frames(120)
 	var camera := player.get_node("CameraRig/Camera3D") as Camera3D
 	var pivot := player.global_position + Vector3(0.0, 1.4, 0.0)
 	var unobstructed_length := pivot.distance_to(camera.global_position)
@@ -787,27 +788,27 @@ func _test_world_composition_and_runtime_movement() -> void:
 	)
 	obstruction.queue_free()
 	await process_frame
-	await _wait_physics_frames(12)
+	await _wait_physics_frames(45)
+	var restored_length := pivot.distance_to(camera.global_position)
 	_expect(
-		pivot.distance_to(camera.global_position) > obstructed_length + 0.5,
-		"Phantom Camera must restore camera distance after the obstruction is removed."
+		restored_length > unobstructed_length * 0.9,
+		"Phantom Camera must restore camera distance after the obstruction is removed: %.2f of %.2f m." % [restored_length, unobstructed_length]
 	)
 
 	await _test_fly_mode(player, terrain_data, camera_rig)
 
-	# The invisible world bounds must stop a swimmer at the edge of the sea.
+	# The current must carry a swimmer back before the invisible world bounds.
 	camera_rig.set("_yaw", 180.0)
 	camera_rig.call("_apply_orbit_rotation")
-	_place_player_on_surface(player, terrain_data, 0.0, 1015.0)
+	_place_player_on_surface(player, terrain_data, 300.0, 1960.0)
 	player.global_position.y = -7.0
 	await _wait_physics_frames(12)
 	Input.action_press("sprint")
 	Input.action_press("move_forward")
-	await _wait_physics_frames(150)
+	await _wait_physics_frames(600)
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	_expect(player.global_position.z > 1019.0, "Swimming south must reach the world edge.")
-	_expect(player.global_position.z < 1021.5, "The world bounds must keep the player inside the world.")
+	_expect(player.global_position.z < 2030.0, "The current must turn a swimmer back before the world bounds, not at %.0f." % player.global_position.z)
 	_expect(player.is_swimming(), "The player must stay afloat at the world edge.")
 
 	# Falling out of the world must return the player to the spawn point.

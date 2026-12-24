@@ -238,7 +238,8 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 		var middle: Vector3 = course[course.size() - 3]
 		if absf(surface.level_at(middle) - middle.y) > 0.2:
 			return "River %d reports the wrong water level." % river
-		if surface.level_at(middle + Vector3(40, 0, 0)) > -INF:
+		var across: Vector3 = (course[course.size() - 2] - course[course.size() - 4]).slide(Vector3.UP).normalized().cross(Vector3.UP)
+		if surface.level_at(middle + across * 40.0) > -INF:
 			return "River %d must end at its banks." % river
 		var low_bank := _find_low_bank(surface, data)
 		if low_bank != Vector3.INF:
@@ -266,7 +267,11 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 			if here.y > before.y:
 				return "Rivers must never run uphill."
 			falls += int(before.y - here.y >= Landscape.WATERFALL_MINIMUM_DROP)
-			var bed := float(data.call("get_height", Vector3(here.x, 0.0, here.z)))
+			var spot := here
+			# The pool of a fall is deepest a little before the rock face.
+			if before.y - here.y >= Landscape.WATERFALL_MINIMUM_DROP:
+				spot += (here - before).slide(Vector3.UP).normalized() * 2.0
+			var bed := float(data.call("get_height", Vector3(spot.x, 0.0, spot.z)))
 			if bed > here.y - 1.5:
 				return "The river bed must lie well below the water at %s." % here
 	if effects.find_children("Mist*", "GPUParticles3D", false, true).size() != falls:

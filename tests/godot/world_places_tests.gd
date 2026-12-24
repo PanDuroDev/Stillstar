@@ -91,9 +91,9 @@ func _test_spread() -> void:
 		var here := Vector3((cell.x - side / 2) * WALK_CELL, 0.0, (cell.y - side / 2) * WALK_CELL)
 		here.y = _height(here.x, here.z)
 		var nearest := INF
-		for place in _places.places:
-			var point: Vector3 = place["point"]
-			nearest = minf(nearest, maxf(Vector2(point.x - here.x, point.z - here.z).length() - float(place["radius"]), 0.0))
+		# The plan also has the lakes and falls, which the map reads from their own nodes.
+		for place: Dictionary in LandscapeBuilder.plan["places"]:
+			nearest = minf(nearest, maxf(Vector2(place["x"] - here.x, place["z"] - here.z).length() - float(place["radius"]), 0.0))
 		total += nearest
 		if nearest > farthest:
 			farthest = nearest
@@ -185,6 +185,7 @@ func _test_current() -> void:
 
 
 func _put(at: Vector3) -> void:
+	FastTravel._place(_player, at, at + Vector3.FORWARD * 10.0)
 	_player.velocity = Vector3.ZERO
 	_player.global_position = at
 	# Collision is built around the camera, which needs a moment to arrive.

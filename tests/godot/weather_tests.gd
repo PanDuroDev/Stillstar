@@ -3,7 +3,7 @@ extends SceneTree
 
 const SNOW := Vector3(-211, 0, -1406)
 const MEADOW := Vector3(112, 0, 128)
-const DESERT := Vector3(1434, 0, 1583)
+const DESERT := Vector3(1376, 0, 1414)
 const SEA := Vector3(722, 0, 1543)
 const WORLD_SCENE := "res://scenes/world/world.tscn"
 const SHADERS := "res://resources/shaders/"
@@ -124,10 +124,10 @@ func _test_light() -> void:
 func _test_climate_field() -> void:
 	# From the northern snow through the meadow, and from there east into the desert.
 	var line: Array[Vector3] = []
-	for step in range(200):
-		line.append(SNOW.lerp(MEADOW, step / 200.0))
-	for step in range(200):
-		line.append(MEADOW.lerp(DESERT, step / 200.0))
+	for leg: Array in [[SNOW, MEADOW], [MEADOW, DESERT]]:
+		var steps := ceili((leg[0] as Vector3).distance_to(leg[1]) / 4.0)
+		for step in range(steps):
+			line.append((leg[0] as Vector3).lerp(leg[1], step / float(steps)))
 	var before := ClimateField.temperature(line[0])
 	for place in line:
 		var now := ClimateField.temperature(place)
@@ -139,10 +139,14 @@ func _test_climate_field() -> void:
 	var meadow := ClimateField.temperature(MEADOW)
 	var desert := ClimateField.temperature(line[-1])
 	_expect(snow < ClimateField.FREEZING and snow < meadow - 0.2 and meadow < desert - 0.2, "it warms from snow to meadow to desert")
-	var edge := ClimateField.temperature(Vector3(100, 0, -420))
+	var edge := snow
+	for place in line:
+		edge = ClimateField.temperature(place)
+		if ClimateField.sample(place).r < 0.4:
+			break
 	_expect(edge > snow and edge < meadow, "the land beside the snow is colder than the meadow")
 	_expect(ClimateField.temperature(line[0] + Vector3.UP * 150.0) < snow, "heights are colder")
-	_expect(ClimateField.moisture(line[-1]) < ClimateField.moisture(line[200]), "the desert is drier than the meadow")
+	_expect(ClimateField.moisture(line[-1]) < ClimateField.moisture(MEADOW), "the desert is drier than the meadow")
 	_expect(ClimateField.moisture(Vector3(254, 0, 369)) > 0.7, "a lake is wet")
 	var ruled := {
 		MEADOW: ClimateField.Climate.TEMPERATE, SNOW: ClimateField.Climate.SNOW,
@@ -265,7 +269,7 @@ func _test_world() -> void:
 	camera.global_position = SNOW + Vector3.UP * 125.0
 	weather.settle(&"blizzard")
 	_expect(weather.snowfall > 0.9 and weather.whiteout() > 0.5, "a blizzard closes the view in the snowfields")
-	camera.global_position = DESERT + Vector3.UP * 16.0
+	camera.global_position = DESERT + Vector3.UP * 32.0
 	weather.settle(&"heat_haze")
 	clock.hour = 13.0
 	_expect(weather.heat() > 0.9, "the desert shimmers at noon")

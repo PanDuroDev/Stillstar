@@ -436,8 +436,9 @@ def main() -> int:
         return fail("The validation region is missing its external Terrain3D asset list.")
     if 'path="res://resources/terrain/validation_meadow/material.tres"' not in terrain_scene:
         return fail("The validation region is missing its external Terrain3D material.")
-    if not re.search(r"(?m)^collision_mode\s*=\s*3$", terrain_scene):
-        return fail("The validation region must use Terrain3D Full/Game collision mode.")
+    # Mode 1 is the default, which a scene does not store.
+    if re.search(r"(?m)^collision_mode\s*=\s*[^1\s]", terrain_scene):
+        return fail("The validation region must build its Terrain3D collision around the camera (mode 1).")
 
     terrain_data_directory = ROOT / "resources/terrain/validation_meadow/data"
     if not terrain_data_directory.is_dir() or not any(terrain_data_directory.iterdir()):
@@ -450,8 +451,8 @@ def main() -> int:
         return fail("The main world scene does not instance the player scene.")
     if 'name="Actors"' not in world_scene or 'name="PlayerSpawnPoint"' not in world_scene:
         return fail("The main world scene is missing the Actors container or spawn marker.")
-    if 'position = Vector3(112.64, 0, 128)' not in world_scene:
-        return fail("PlayerSpawnPoint must be centered in the designated near-flat meadow.")
+    if 'position = Vector3(131, 0, 146)' not in world_scene:
+        return fail("PlayerSpawnPoint must lie in the near-flat meadow beside the house.")
 
     region_template = (
         ROOT / "scenes/world/regions/region_template.tscn"
@@ -537,7 +538,7 @@ def main() -> int:
     print(f"Main scene: {main_scene}")
     print(f"Scenes checked: {len(scene_files)}")
     print(f"Input actions checked: {len(REQUIRED_INPUT_ACTIONS)}")
-    print("Terrain3D validation scene, persisted data, and Full/Game collision are present.")
+    print("Terrain3D validation scene, persisted data, and collision near the camera are present.")
     print("Player scene, controller, low-step helper, tuning resource, spawn marker, and camera rig are present.")
     print("Project text is English-only.")
     return 0

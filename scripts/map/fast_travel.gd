@@ -74,9 +74,14 @@ static func _try(player: PlayerController, point: Vector3, steepest: float) -> V
 			return Vector3.INF
 	var floor_hit := _floor_below(player, Vector3(point.x, ground, point.z))
 	# A roof, a bridge pillar, or a car is no place to land, but a street is.
-	if floor_hit.is_empty() or absf(floor_hit.position.y - ground) > 1.0 or floor_hit.normal.y < 0.8:
+	if not floor_hit.is_empty() and (absf(floor_hit.position.y - ground) > 1.0 or floor_hit.normal.y < 0.8):
 		return Vector3.INF
-	var spot: Vector3 = floor_hit.position
+	# The ground and the trunks far away have no bodies yet. There the terrain's own height
+	# counts, and move() waits until the ground is solid.
+	var spot: Vector3 = floor_hit.get("position", Vector3(point.x, ground, point.z))
+	var trees := player.get_tree().get_first_node_in_group(TreeColliders.GROUP) as TreeColliders
+	if trees != null and trees.hides_trunk(spot, ROOM_RADIUS):
+		return Vector3.INF
 	if WaterSurface.highest_level_at(player.get_tree(), spot) > spot.y - 0.1:
 		return Vector3.INF
 	var body := CapsuleShape3D.new()
@@ -103,14 +108,10 @@ static func move(player: PlayerController, spot: Vector3, towards: Vector3) -> b
 	var tree := player.get_tree()
 	player.set_physics_process(false)
 	_place(player, spot, towards)
-	var is_there := false
-	for _step in range(PATIENCE):
-		await tree.physics_frame
-		if not _floor_below(player, spot).is_empty():
-			is_there = true
-			break
+	var is_there := await _wait_for_ground(player, spot)
 	if not is_there:
 		_place(player, home, towards)
+		await _wait_for_ground(player, home)
 	player.set_physics_process(true)
 	for _step in range(PATIENCE):
 		await tree.physics_frame
@@ -118,6 +119,15 @@ static func move(player: PlayerController, spot: Vector3, towards: Vector3) -> b
 			break
 	await _rest_camera(player)
 	return is_there
+
+
+## The ground is built around the camera, a moment after she arrives. She hangs still until then.
+static func _wait_for_ground(player: PlayerController, spot: Vector3) -> bool:
+	for _step in range(PATIENCE):
+		await player.get_tree().physics_frame
+		if not _floor_below(player, spot).is_empty():
+			return true
+	return false
 
 
 ## The view swings round softly, so the wipe stays until it stands still behind her.

@@ -6,10 +6,10 @@ const WORLD_SCENE := "res://scenes/world/world.tscn"
 const STEP := 1.0 / 60.0
 const FAR_AWAY := Vector3(0, -1000, 0)
 const MEADOW := Vector3(100, 0, 140)
-const STREET := Vector3(60, 0, 1042)
+const STREET := Vector3(90, 0, 1042)
 const LAKE := Vector3(254, 7, 369)
 const SEA := Vector3(722, -6, 1543)
-const WOOD := Vector3(212, 0, 276)
+const WOOD := Vector3(360, 0, 162)
 const BEACH := Vector3(-91, 0, 1603)
 const RIVER := Vector3(994, 20, -74)
 
@@ -43,12 +43,16 @@ func _run() -> void:
 	await _test_fish(&"darter", RIVER)
 	await _test_fish(&"discus", SEA)
 	await _test_ducks()
+	await _go_to(MEADOW)
 	_test_birds()
+	await _go_to(WOOD)
 	_test_flight_round_trees()
+	await _go_to(MEADOW)
 	_test_voices()
-	_test_pets_walk()
+	await _test_pets_walk()
+	await _go_to(MEADOW)
 	_test_pet_moods()
-	_test_habitat()
+	await _test_habitat()
 	await _test_population()
 	await _test_gulls_have_a_place()
 	await _test_combat_scares()
@@ -61,6 +65,17 @@ func _expect(condition: bool, description: String) -> void:
 	if not condition:
 		_failure_count += 1
 		printerr("FAIL: " + description)
+
+
+## Brings the camera to a place, because only the ground and the trunks near it are solid.
+func _go_to(place: Vector3) -> void:
+	var here := place
+	here.y = maxf(Habitat.terrain_height(_terrain, place), LandscapeBuilder.SEA_LEVEL) + 0.1
+	await FastTravel.move(_player, here, here + Vector3.FORWARD * 10.0)
+	(_world.find_child("TreeColliders", true, false) as TreeColliders).build_around(here)
+	(_world.find_child("PlantStreamer", true, false) as PlantStreamer).fill(here)
+	await physics_frame
+	await physics_frame
 
 
 func _on_ground(place: Vector3) -> Vector3:
@@ -351,6 +366,7 @@ func _pet(species: StringName, coat: String, place: Vector3) -> Pet:
 ## Paws hold still while they carry weight, on grass and on pavement, at a walk and at a run.
 func _test_pets_walk() -> void:
 	for place: Vector3 in [MEADOW, STREET]:
+		await _go_to(place)
 		for species: StringName in Pet.KINDS:
 			for pace: String in ["walk", "run"]:
 				var pet := _pet(species, Pet.COATS[species][0], place)
@@ -412,7 +428,9 @@ func _test_pet_moods() -> void:
 
 
 func _test_habitat() -> void:
+	await _go_to(LAKE)
 	_expect(not _on_ground(LAKE).is_finite(), "nobody stands in a lake")
+	await _go_to(MEADOW)
 	_expect(_on_ground(MEADOW).is_finite(), "the meadow is open ground")
 	var trees := _world.find_child("TreeColliders", true, false) as TreeColliders
 	var trunk := trees.trunks[0]
@@ -422,10 +440,11 @@ func _test_habitat() -> void:
 			break
 	_expect(not _on_ground(Vector3(trunk.x, trunk.y, trunk.z)).is_finite(), "nobody stands in a trunk")
 	var props := _world.find_child("PropsRoot", true, false)
+	var rocks := props.get_children().filter(func(rock: Node3D) -> bool: return rock.global_position.distance_to(_player.global_position) < 200.0)
 	var refused := 0
-	for index in range(40):
-		refused += 0 if _on_ground((props.get_child(index) as Node3D).global_position).is_finite() else 1
-	_expect(refused >= 39, "nobody stands in a rock, refused %d of 40" % refused)
+	for rock: Node3D in rocks:
+		refused += 0 if _on_ground(rock.global_position).is_finite() else 1
+	_expect(rocks.size() >= 5 and refused >= rocks.size() - 1, "nobody stands in a rock, refused %d of %d" % [refused, rocks.size()])
 	_expect(_wildlife.suits(&"sparrow", MEADOW) and not _wildlife.suits(&"gull", MEADOW), "small birds have the meadow")
 	_expect(not _wildlife.suits(&"sparrow", STREET), "flocks leave the city alone")
 
@@ -435,8 +454,8 @@ func _test_population() -> void:
 	_wildlife.player = _player
 	for area: Array in [["meadow", MEADOW], ["lake", LAKE + Vector3(26, 0, 0)], ["city", STREET], ["coast", BEACH]]:
 		var place: Vector3 = area[1]
-		place.y = Habitat.terrain_height(_terrain, place) + 0.1
-		_player.global_position = place
+		await _go_to(place)
+		place = _player.global_position
 		_wildlife.threat = place
 		_wildlife._last_threat = place
 		_wildlife._first_looks = 100000
