@@ -84,6 +84,15 @@ class Builder:
         return made
 
 
+def with_magazine(gun, forward, size, slant, plate):
+    """The magazine is its own object, so a reload can take it out."""
+    b = Builder("magazine_" + gun.name)
+    b.box(*size, "gun", slant=slant)
+    b.box(*plate, "panel", cut=0.002)
+    b.finish(forward).parent = gun
+    return gun
+
+
 def sword():
     b = Builder("sword")
     b.rod([(-0.09, 0.012), (-0.085, 0.02), (-0.065, 0.02), (-0.06, 0.012)], "gold")
@@ -111,7 +120,7 @@ def spear():
     b.rod([(0.98, 0.016), (1.0, 0.023), (1.05, 0.02), (1.08, 0.012)], "gold")
     b.rod([(0.9, 0.024), (0.94, 0.034), (0.985, 0.015)], "cloth")
     b.blade([(1.06, -0.012, 0.012), (1.13, -0.042, 0.042), (1.2, -0.03, 0.03), (1.4, -0.001, 0.001)], 0.018)
-    return b.finish(0.25)
+    return b.finish(0.42)
 
 
 def pistol():
@@ -124,7 +133,8 @@ def pistol():
     b.box((-0.017, 0.017), (0.03, 0.09), (0.061, 0.067), "glow", cut=0.001)
     b.box((-0.003, 0.003), (0.13, 0.138), (0.08, 0.088), "gun", cut=0.001)
     b.box((-0.007, 0.007), (-0.044, -0.036), (0.08, 0.088), "gun", cut=0.001)
-    return b.finish(0.008)
+    return with_magazine(b.finish(0.008), 0.008, ((-0.0095, 0.0095), (-0.018, 0.014), (-0.076, 0.03)), -0.22,
+                         ((-0.0125, 0.0125), (-0.049, 0.002), (-0.084, -0.0755)))
 
 
 def rifle():
@@ -136,12 +146,12 @@ def rifle():
     b.box((-0.0225, 0.0225), (0.2, 0.38), (0.058, 0.066), "glow", cut=0.001)
     b.box((-0.009, 0.009), (0.42, 0.58), (0.056, 0.074), "gun")
     b.box((-0.013, 0.013), (0.57, 0.63), (0.051, 0.079), "gun")
-    b.box((-0.013, 0.013), (0.07, 0.125), (-0.09, 0.034), "gun", slant=0.18)
     b.box((-0.014, 0.014), (-0.2, -0.085), (0.045, 0.085), "gun")
     b.box((-0.018, 0.018), (-0.28, -0.17), (-0.02, 0.092), "panel", cut=0.01)
     b.box((-0.012, 0.012), (-0.02, 0.1), (0.098, 0.106), "gun", cut=0.002)
     b.box((-0.016, 0.016), (0.0, 0.07), (0.106, 0.142), "gun", cut=0.006)
-    return b.finish(0.008)
+    return with_magazine(b.finish(0.008), 0.008, ((-0.013, 0.013), (0.07, 0.125), (-0.09, 0.05)), 0.18,
+                         ((-0.0155, 0.0155), (0.09, 0.151), (-0.098, -0.089)))
 
 
 ALL = (sword, greatsword, spear, pistol, rifle)

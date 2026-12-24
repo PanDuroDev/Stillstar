@@ -220,7 +220,7 @@ def held(m, weapon):
     return mul(hand, np.broadcast_to(base, hand.shape)), m.places()["Hand.R"] + rotate(hand, GRIP)
 
 
-TIP = {"sword": 0.83, "greatsword": 1.25, "spear": 1.6}
+TIP = {"sword": 0.83, "greatsword": 1.25, "spear": 1.8}
 SECOND = {"greatsword": -0.17, "spear": 0.42}
 ARM_LENGTH = np.linalg.norm(REST["LowerArm.L"] - REST["UpperArm.L"]) + np.linalg.norm(REST["Hand.L"] - REST["LowerArm.L"])
 
@@ -285,7 +285,7 @@ def reach(m, side, grip, along, other, weight=1.0, gun=False, pole=None, shape=N
         found = trial.places()
         forearm = unit(found[names[2]] - found[names[1]])
     m.rot[names[0]], m.rot[names[1]] = trial.rot[names[0]], trial.rot[names[1]]
-    m.rot[names[2]] = slerp(before, hand, weight)
+    m.rot[names[2]] = morph(before, hand, weight)
     for finger in rig.FINGERS:
         for joint in (1, 2, 3):
             name = "%s%d.%s" % (finger, joint, side)
@@ -337,6 +337,56 @@ def both_on_pistol(m, weight=1.0):
     return support(m, "pistol", rotate(q, Y), rotate(q, Z), grip + rotate(q, np.array(rig.SECOND_GRIP["pistol"])), weight)
 
 
+def fetch(m, weapon, stops):
+    """The left hand leaves the gun, takes a fresh magazine from the hip, and seats it.
+
+    stops: (frame, place, distance). Places are "gun", the usual support; "well", the fist on the
+    magazine, `distance` short of its seat; "belt", the pouch on the left hip. The hand's own path
+    is blended, not the arm's joints, so it runs straight where a magazine has to slide.
+    """
+    n = len(m)
+    q, grip = held(m, weapon)
+    seat, slide = (np.array(v) for v in rig.MAGAZINE[weapon])
+    slide = slide / np.linalg.norm(slide)
+    places = m.places()
+    support_places = m.places()
+    palm = np.array((rig.PALM, -rig.PALM_DEPTH, 0.0))
+    # A fist around the magazine: thumb towards the gun, knuckles towards the muzzle.
+    fist = mul(q, np.broadcast_to(mul(frames(slide[None], Y[None]), inv(frames(Z[None], X[None])))[0], q.shape))
+    hips = m.rot["Hips"]
+    pouch_turn = mul(hips, np.broadcast_to(mul(frames(np.array((0.0, 0.75, 0.65))[None], np.array((-0.15, -0.65, 0.75))[None]), inv(frames(Z[None], X[None])))[0], q.shape))
+    pouch = places["Hips"] + rotate(hips, np.array((0.215, 0.03, 0.05)))
+    spots, turns, grips = [], [], []
+    for _, place, distance in stops:
+        if place == "gun":
+            spots.append(support_places["Hand.L"]), turns.append(m.rot["Hand.L"]), grips.append(0.0)
+        elif place == "well":
+            spots.append(grip + rotate(q, seat - slide * distance) - rotate(fist, palm)), turns.append(fist), grips.append(1.0)
+        else:
+            spots.append(pouch - rotate(pouch_turn, palm)), turns.append(pouch_turn), grips.append(1.0)
+    path, hand, closed = spots[0].copy(), turns[0].copy(), np.zeros(n)
+    for i in range(len(stops) - 1):
+        a, b = stops[i][0], stops[i + 1][0]
+        at = np.arange(n)
+        part = ease((at - a) / max(b - a, 1))
+        now = at >= a
+        path[now] = (spots[i] + (spots[i + 1] - spots[i]) * part[:, None])[now]
+        hand[now] = slerp(turns[i], turns[i + 1], part)[now]
+        closed[now] = (grips[i] + (grips[i + 1] - grips[i]) * part)[now]
+    away = soften((closed > 0.001).astype(float), 1)
+    done = m.copy()
+    pole = np.broadcast_to(np.array((0.8, -1.0, -0.35)), (n, 3))
+    limb(done, places, "UpperArm.L", "LowerArm.L", "Hand.L", path, pole)
+    before = m.rot["Hand.L"]
+    for bone in ("UpperArm.L", "LowerArm.L"):
+        done.rot[bone] = slerp(m.rot[bone], done.rot[bone], away)
+    done.rot["Hand.L"] = hand
+    for bone in below("Hand.L"):
+        if bone != "Hand.L":
+            done.rot[bone] = mul(hand, mul(inv(before), m.rot[bone]))
+    return hands.close(done, "L", "magazine", rotate(hand, Z), closed)
+
+
 def front_hand(shoulder, grip, along):
     """The front hand stays about a foot ahead; the shaft slides through it as it runs out of reach."""
     gap = shoulder - grip
@@ -381,7 +431,218 @@ def two_hands(m, weapon, allow=1.0, turned=None):
     return hands.close(m, "L", weapon, along, weight)
 
 
-def wield(m, weapon, grip, along, other, left=1.0, poles=(None, None)):
+def heading(v):
+    """Degrees around the body: 0 ahead, positive to the left."""
+    return np.degrees(np.arctan2(v[:, 0], v[:, 2]))
+
+
+def face(m, *keys):
+    """Turns the chest to given headings; the spine shares the turn and the head keeps its aim."""
+    turned = curve(len(m), *keys) - np.degrees(np.unwrap(np.radians(heading(rotate(m.rot["UpperChest"], Z)))))
+    return lean(twist(m, Y, turned), "Head", Y, -turned)
+
+
+def carry(m, first, second, amount, behind=None):
+    """Moves a weapon between two tracks of (grip, rotation) on an arc around the body.
+
+    Blending joints takes the shortest way, even through the back. Here the hand and the blade
+    travel around the front. `behind` is "R" when the first track ends behind the back, reached
+    from the right, so the way home is the way it came.
+    """
+    center = m.places()["UpperChest"]
+    amount = np.asarray(amount, float)
+    parts = []
+    for grip, q in (first, second):
+        away, along = grip - center, rotate(q, Y)
+        parts.append((heading(away), np.hypot(away[:, 0], away[:, 2]), away[:, 1], heading(along), np.degrees(np.arcsin(np.clip(along[:, 1], -1, 1)))))
+    if behind == "R":
+        for i in (0, 3):
+            parts[0][i][parts[0][i] > 60] -= 360
+    where, radius, height, course, rise = [a + (b - a) * amount for a, b in zip(*parts)]
+    radius = radius + 0.07 * np.sin(np.pi * amount)
+    place = center + np.stack((np.sin(np.radians(where)) * radius, height, np.cos(np.radians(where)) * radius), -1)
+    flat = np.cos(np.radians(rise))
+    along = np.stack((np.sin(np.radians(course)) * flat, np.sin(np.radians(rise)), np.cos(np.radians(course)) * flat), -1)
+    q = slerp(first[1], second[1], amount)
+    now = rotate(q, Y)
+    axis = np.cross(now, along)
+    half = np.arctan2(np.linalg.norm(axis, axis=-1), (now * along).sum(-1)) / 2
+    q = mul(np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * unit(axis)), -1), q)
+    return place, q
+
+
+# The clothed trunk in the T-pose, as an ellipse seen from above: half width, half depth, middle.
+TRUNK = (0.185, 0.155, 0.012)
+
+
+LEGS = (("UpperLeg", "LowerLeg", 0.108), ("LowerLeg", "Foot", 0.065))
+
+
+def solid(m, margin=0.0):
+    """A test of how deep points lie in the trunk or the legs; points end in (frames, 3).
+
+    margin: half the thickness of what is tested.
+    """
+    places = m.places()
+    trunk = []
+    for bone, low, high in (("Hips", 0.74, 0.96), ("Spine", 0.96, 1.073), ("Chest", 1.073, 1.181), ("UpperChest", 1.181, 1.27)):
+        axes = np.stack([rotate(m.rot[bone], axis) for axis in (X, Y, Z)], -1)
+        trunk.append((places[bone], axes, REST[bone], low, high))
+    legs = [(places["%s.%s" % (a, side)], places["%s.%s" % (b, side)], radius) for side in "LR" for a, b, radius in LEGS]
+
+    def depth(points):
+        worst = np.zeros(points.shape[:-1])
+        for place, axes, rest, low, high in trunk:
+            local = np.einsum("...fi,fij->...fj", points - place, axes) + rest
+            size = np.hypot(local[..., 0] / TRUNK[0], (local[..., 2] - TRUNK[2]) / TRUNK[1])
+            inside = np.where((local[..., 1] > low) & (local[..., 1] < high), (1 - size) * TRUNK[1] + margin, 0)
+            worst = np.maximum(worst, inside)
+        for a, b, radius in legs:
+            along = np.clip(((points - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(-1), 0, 1)
+            worst = np.maximum(worst, radius + margin - np.linalg.norm(points - a - (b - a) * along[..., None], axis=-1))
+        return worst
+
+    return depth
+
+
+def best_path(cost, change):
+    """The cheapest choice per frame: cost is (choices, frames), change (choices, choices)."""
+    total, back = cost[:, 0], []
+    for k in range(1, cost.shape[1]):
+        ways = total[:, None] + change
+        back.append(ways.argmin(0))
+        total = ways.min(0) + cost[:, k]
+    path = [total.argmin()]
+    for step in reversed(back):
+        path.append(step[path[-1]])
+    return path[::-1]
+
+
+def apart(choices):
+    """Distances between all choices."""
+    c = np.asarray(choices, np.float32)
+    square = (c * c).sum(-1)
+    return np.sqrt(np.maximum(square[:, None] + square - 2 * c @ c.T, 0))
+
+
+def around(values):
+    """The worst of each key and its neighbours, so smoothing between keys stays clear too."""
+    wide = np.pad(values, ((0, 0), (1, 1)), mode="edge")
+    return np.maximum(np.maximum(wide[:, :-2], wide[:, 2:]), values)
+
+
+def options(step, limit):
+    """Shifts on a grid, up to a distance."""
+    line = np.arange(-int(limit / step), int(limit / step) + 1) * step
+    grid = np.stack(np.meshgrid(line, line, line), -1).reshape(-1, 3)
+    return grid[np.linalg.norm(grid, axis=-1) <= limit + 1e-6]
+
+
+def clear_body(m, weapon, grip, q, ends):
+    """Shifts and tilts a weapon where a part of it, from ends[0] to ends[1], is in the body.
+
+    The change of all frames is chosen together: the path that stays clear and within the arm's
+    reach with the least change. Choosing frame by frame can pick opposite sides, and the blend
+    between them then runs through the body.
+    """
+    along, n = rotate(q, Y), len(m)
+    spots = np.arange(ends[0], ends[1] + 0.01, 0.06)
+    margin = {"spear": 0.012, "greatsword": 0.03}[weapon]
+    if solid(m, margin)(grip + along * spots[:, None, None]).max() < 0.008:
+        return grip, q, np.zeros(n)
+    keys = np.unique(np.append(np.arange(0, n, 3), n - 1))
+    body = m.at(keys.astype(float))
+    test, shoulder = solid(body, margin), body.places()["UpperArm.R"]
+    choices, costs = [], []
+    shifts = options(0.08, 0.24)
+    size = np.linalg.norm(shifts, axis=-1)
+    moved = grip[keys] + shifts[:, None]
+    far = np.linalg.norm(moved - shoulder, axis=-1) - ARM_LENGTH - 0.03
+    for yaw in (-36, -18, 0, 18, 36):
+        for lift in (-24, -12, 0, 12, 24):
+            line = tilt(along[keys], yaw, lift)[1]
+            deep = np.max([test(moved + line * at) for at in spots], axis=0)
+            turned = 0.004 * np.hypot(yaw, lift)
+            cost = 60 * np.maximum(around(deep) - 0.002, 0) + 30 * np.maximum(far, 0) + size[:, None] + turned
+            cost[:, [0, -1]] += 100 * (size[:, None] + turned)
+            choices.append(np.column_stack((shifts, np.full((len(shifts), 2), (yaw, lift)))))
+            costs.append(cost)
+    choices, costs = np.concatenate(choices), np.concatenate(costs).astype(np.float32)
+    # The path uses choices that are good somewhere; the rest only cost time.
+    keep = np.argsort((costs - costs.min(0)).min(-1) + 0.2 * (costs - costs.min(0)).mean(-1))[:1200]
+    choices, costs = choices[keep], costs[keep]
+    chosen = choices[best_path(costs, apart(choices * (4, 4, 4, 0.016, 0.016)))]
+    smooth = soften(np.stack([np.interp(np.arange(n), keys, chosen[:, i]) for i in range(5)], -1), 2)
+    turned = tilt(along, smooth[:, 3], smooth[:, 4])[0]
+    moved = np.linalg.norm(smooth[:, :3], axis=-1) + 0.004 * np.linalg.norm(smooth[:, 3:], axis=-1)
+    return grip + smooth[:, :3], mul(turned, q), moved
+
+
+def tilt(along, yaw, lift):
+    """A turn of a line around the vertical and then up; returns the rotation and the new line."""
+    yaw, lift = (np.broadcast_to(np.asarray(v, float), len(along)) for v in (yaw, lift))
+    level = np.cross(along, Y)
+    level = level / np.maximum(np.linalg.norm(level, axis=-1), 0.2)[:, None]
+    half = np.radians(lift) / 2
+    up = unit(np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * level), -1))
+    change = mul(turn(Y, yaw), up)
+    return change, rotate(change, along)
+
+
+def morph(a, b, amount):
+    """From one track of rotations to another, turning the same way round during each fade.
+
+    A plain slerp takes the shorter way in every frame. When the two poses are about half a turn
+    apart, the shorter way changes sides in the middle of a fade, and the bone flips.
+    """
+    amount = np.broadcast_to(np.asarray(amount, float), len(a))
+    gap = steady(mul(inv(a), b))
+    fading = (amount > 1e-4) & (amount < 1 - 1e-4)
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], fading, [0]))))
+    for start, stop in edges.reshape(-1, 2):
+        middle = start + np.argmin(np.abs(amount[start:stop] - 0.5))
+        if gap[middle, 0] < 0:
+            gap[start:stop] *= -1
+    size = np.linalg.norm(gap[:, 1:], axis=-1)
+    half = np.arctan2(size, gap[:, 0]) * amount
+    return mul(a, np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * gap[:, 1:] / np.maximum(size, 1e-6)[:, None]), -1))
+
+
+def keep_out(m, side, handle=None):
+    """Moves a free hand and its forearm out of the trunk and the legs.
+
+    handle: (rotation, grip) of a weapon; while the hand is on it, the hand stays there.
+    """
+    names = ["%s.%s" % (n, side) for n in ("UpperArm", "LowerArm", "Hand")]
+    places, n = m.places(), len(m)
+    wrist, elbow = places[names[2]], places[names[1]]
+    palm = rotate(m.rot[names[2]], X if side == "L" else -X)
+    spots = [(palm * 0.1, 0.012), (palm * 0.05, 0.02), (palm * 0.0, 0.028), ((elbow - wrist) * 0.4, 0.03)]
+    if max(solid(m, margin)(wrist + spot).max() for spot, margin in spots) < 0.008:
+        return m
+    keys = np.unique(np.append(np.arange(0, n, 3), n - 1))
+    body, shifts = m.at(keys.astype(float)), options(0.04, 0.2)
+    moved = wrist[keys] + shifts[:, None]
+    deep = np.max([solid(body, margin)(moved + spot[keys]) for spot, margin in spots], axis=0)
+    far = np.linalg.norm(moved - places[names[0]][keys], axis=-1) - ARM_LENGTH
+    cost = 60 * np.maximum(around(deep) - 0.002, 0) + 30 * np.maximum(far, 0) + np.linalg.norm(shifts, axis=-1)[:, None]
+    if handle:
+        q, grip = handle
+        gap = wrist + rotate(m.rot[names[2]], np.array((rig.PALM if side == "L" else -rig.PALM, -rig.PALM_DEPTH, 0.0))) - grip
+        along = rotate(q, Y)
+        holds = np.linalg.norm(gap - along * (gap * along).sum(-1, keepdims=True), axis=-1) < 0.02
+        wide = np.convolve(np.pad(holds, 4, mode="edge"), np.ones(9), mode="valid") > 0
+        cost[:, wide[keys]] += 100 * np.linalg.norm(shifts, axis=-1)[:, None]
+    chosen = shifts[best_path(cost, 4 * apart(shifts))]
+    shift = soften(np.stack([np.interp(np.arange(n), keys, chosen[:, i]) for i in range(3)], -1), 2)
+    kept = {b: m.rot[b] for b in below(names[2])}
+    m = m.copy()
+    limb(m, places, *names, wrist + shift)
+    m.rot.update(kept)
+    return m
+
+
+def wield(m, weapon, grip, along, other, left=1.0, poles=(None, None), slide=True):
     """Sets the weapon where we want it and brings both hands to it."""
     gun = weapon in rig.GUNS
     across = np.cross(along, other)
@@ -394,6 +655,8 @@ def wield(m, weapon, grip, along, other, left=1.0, poles=(None, None)):
     elif spear:
         places = m.places()
         offset = front_hand(places["UpperArm.L"], grip, along)
+        # In a guard the hands stay where they hold; only a thrust lets the shaft slide.
+        offset = offset if slide else np.full(len(m), np.median(offset))
         m = reach(m, "L", grip + along * offset[:, None], along, other, left, False, poles[0], inward=palms_up(m, "L"))
     else:
         m = reach(m, "L", target, along, other, left, gun, poles[0])

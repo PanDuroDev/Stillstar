@@ -14,7 +14,7 @@ KNUCKLE_V = -0.0074
 FLESH = (0.0143, 0.0118, 0.0100)  # Bone to skin on the palm side, joint by joint.
 TIPS = {"Index": 0.024, "Middle": 0.025, "Ring": 0.021, "Little": 0.019}
 LIMITS = (95, 110, 80)
-RADIUS = {"sword": 0.0142, "greatsword": 0.0152, "spear": 0.0135}
+RADIUS = {"sword": 0.0142, "greatsword": 0.0152, "spear": 0.0135, "magazine": 0.0165}
 INDEX = {True: (18, 50, 90), False: (4, 12, 20)}  # On the trigger, or resting along the frame.
 
 # Where the thumb's joints and tip aim, as (u, v, w).

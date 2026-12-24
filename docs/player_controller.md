@@ -136,10 +136,11 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - library.py reads both libraries onto the character's skeleton at 60 frames per second.
 - moves.py holds the editing tools: cut, retime, join, layer, plant the feet, and place hands on a weapon.
 - hands.py closes the fingers and thumb around whatever the hand holds, using lengths measured from the character's hand mesh.
+- moves.py also keeps weapons and free hands out of the trunk and legs, and returns a weapon to its guard on an arc in front of the body.
 - clips.py is the list of recipes, one per clip.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
 
 tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
 
-The attacks move the hips forward as root motion, which a future controller must consume. motion.json, written beside the output, lists each clip's impact frames.
+The attacks move the hips forward as root motion, which a future controller must consume. motion.json, written beside the output, lists each clip's impact frames. For reloads it also lists the frames when the magazine leaves the gun, is taken from the hip, and is seated; the pistol and rifle files keep the magazine as a separate object.

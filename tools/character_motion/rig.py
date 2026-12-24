@@ -33,8 +33,10 @@ PALM_DEPTH = 0.027
 GUN_GRIP = {"pistol": (-0.020, 0.032), "rifle": (-0.022, 0.030)}  # Back and front of the grip.
 SECOND_GRIP = {
     "greatsword": Vector((0, -0.17, 0)), "spear": Vector((0, 0.46, 0)),
-    "rifle": Vector((0, 0.235, 0.041)), "pistol": Vector((-0.019, 0.014, -0.018)),
+    "rifle": Vector((0, 0.21, 0.041)), "pistol": Vector((-0.019, 0.014, -0.018)),
 }
+# Where a fist holds a seated magazine, and which way it slides in, in the weapon's space.
+MAGAZINE = {"pistol": (Vector((0, -0.026, -0.098)), Vector((0, 0.22, 1))), "rifle": (Vector((0, 0.128, -0.066)), Vector((0, -0.18, 1)))}
 GUNS = ("pistol", "rifle")
 WEAPON_BONE = "Weapon"
 

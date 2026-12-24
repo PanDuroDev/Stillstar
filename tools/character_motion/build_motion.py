@@ -83,11 +83,13 @@ def export_weapons():
     for make in weapons.ALL:
         made = make()
         bpy.ops.object.select_all(action="DESELECT")
-        made.select_set(True)
+        for part in (made, *made.children):
+            part.select_set(True)
         bpy.ops.export_scene.gltf(
             filepath=os.path.join(OUTPUT, "weapon_%s.glb" % made.name), use_selection=True, export_animations=False,
         )
-        bpy.data.objects.remove(made)
+        for part in (*made.children, made):
+            bpy.data.objects.remove(part)
 
 
 def export(recipes):
@@ -108,7 +110,7 @@ def export(recipes):
     with open(os.path.join(OUTPUT, "motion.json"), "w", encoding="utf-8") as file:
         json.dump({clip["name"]: {
             "frames": len(clip["motion"]) - 1, "loop": clip["loop"], "weapon": clip["weapon"], "note": clip["note"],
-            "hits": clip.get("hits", []), "speed": clip.get("speed", 0),
+            "hits": clip.get("hits", []), "speed": clip.get("speed", 0), **({"magazine": clip["magazine"]} if "magazine" in clip else {}),
         } for clip in recipes}, file, indent="\t")
     print("Built %d animations" % len(recipes))
 

@@ -19,6 +19,9 @@ LOOSE = {"Hand.L": 2.5, "Hand.R": 2.5, "Index1.L": 4, "Index1.R": 4, "Middle1.L"
 
 
 def clip(name, motion, weapon="", loop=False, note="", hits=0, **extra):
+    if weapon and hits:
+        turned, grip = mv.held(motion, weapon)
+        motion = mv.keep_out(motion, "L", (extra.get("held", turned), grip))
     motion = mv.plant(motion)
     if weapon in mv.TIP and "held" not in extra:
         motion = mv.clear_ground(motion, weapon)
@@ -75,8 +78,11 @@ def shoulder_carry(lib):
     length = len(jog)
     places = jog.places()
     # The blade lies on the shoulder, so it follows the shoulder and not the hand.
-    rest = places["UpperArm.R"] * 0.7 + places["Neck"] * 0.3 + np.array((0, 0.05, 0.0))
-    along = np.broadcast_to(np.array((-0.16, 0.42, -0.9)) / np.linalg.norm((-0.16, 0.42, -0.9)), (length, 3))
+    # Shoulder, blade, and hand turn as one with the chest, so the blade keeps its distance from the neck.
+    sway = turn(Y, 0.3 * mv.heading(rotate(jog.rot["UpperChest"], Z)))
+    rest = places["UpperArm.R"] + rotate(sway, np.array((-0.075, 0.13, 0.0)))
+    along = np.broadcast_to(np.array((-0.3, 0.5, -0.82)) / np.linalg.norm((-0.3, 0.5, -0.82)), (length, 3))
+    along = rotate(sway, along)
     grip = rest - along * 0.27
     other = np.broadcast_to(np.array((0.0, 0.9, 0.42)), (length, 3))
     pole = np.broadcast_to(np.array((-0.5, -1.0, 0.1)), (length, 3))
@@ -121,6 +127,45 @@ def sword(lib):
     ]
 
 
+def recover(m, weapon, guard, start, end, into=0, behind=None, both=1.0):
+    """After a strike the weapon returns to its guard on an arc in front, and the hands follow it.
+
+    guard: (grip from the chest, rotation). into: frames that lead from the guard into the strike.
+    """
+    n = len(m)
+    m = mv.clear_ground(m, weapon)
+    q, grip = mv.held(m, weapon)
+    rest = (chest_frame(m) + guard[0], np.broadcast_to(guard[1], (n, 4)))
+    home = mv.curve(n, (0, 0), (start, 0), (end, 1), (n - 1, 1))
+    # The strike's last pose is the arc's start; what the source arm does later no longer matters.
+    def frozen(frame, later):
+        at = np.minimum(np.arange(n), frame) if later else np.maximum(np.arange(n), frame)
+        return chest_frame(m) + (grip - chest_frame(m))[at], q[at]
+    grip, q = mv.carry(m, frozen(start, True), rest, home, behind)
+    follow = mv.curve(n, (0, 0), (start, 0), (start + 5, 1), (n - 1, 1))
+    if into:
+        opening = mv.curve(n, (0, 1), (into, 0), (n - 1, 0))
+        grip, q = mv.carry(m, frozen(into, False), rest, opening)
+        follow = np.maximum(follow, mv.curve(n, (0, 1), (into - 4, 1), (into, 0), (n - 1, 0)))
+    q = mv.steady(q)
+    grip, q, moved = mv.clear_body(m, weapon, grip, q, {"spear": (-0.3, 0.6), "greatsword": (-0.28, 0.9)}[weapon])
+    follow = np.maximum(follow, np.clip(mv.soften(np.clip(moved / 0.004, 0, 1), 3) * 1.2, 0, 1))
+    up = mv.palms_up(m, "R") if weapon == "spear" else None
+    along, other = rotate(q, Y), rotate(q, Z)
+    free = mv.reach(m, "R", grip, along, other, follow, inward=up)
+    # On the way home the elbow settles down and out, whatever way it bent in the strike.
+    pole = np.broadcast_to(np.array((-0.8, -1.0, -0.2)), (n, 3))
+    posed = mv.reach(m, "R", grip, along, other, follow, pole=pole, inward=up)
+    calm = mv.curve(n, (0, 0), (start + 2, 0), (start + 16, 1), (n - 1, 1))
+    if into:
+        calm = np.maximum(calm, mv.curve(n, (0, 1), (into - 10, 1), (into, 0), (n - 1, 0)))
+    for bone in ("UpperArm.R", "LowerArm.R"):
+        free.rot[bone] = mv.morph(free.rot[bone], posed.rot[bone], calm)
+    m = mv.reach(free, "R", grip, along, other, follow, inward=up)
+    # Between the strikes and the guard the free hand waits outside the body, then takes the handle.
+    return mv.two_hands(mv.keep_out(m, "L"), weapon, both, q), q
+
+
 def chest_frame(m):
     """A reference point for aiming."""
     return m.places()["UpperChest"]
@@ -143,7 +188,11 @@ def greatsword(lib):
     guard = mv.two_hands(guard, "greatsword")
     opening = mv.cut(guard, 0, 8)
     combo = mv.join(mv.join(opening, mv.cut(heavy, 8, 112), 12), mv.hold(guard, 0, 34), 32)
+    q, grip = mv.held(guard, "greatsword")
+    ready = (grip[0] - chest_frame(guard)[0], q[:1])
+    combo, combo_held = recover(combo, "greatsword", ready, 112, 142, behind="R")
     slam = mv.join(mv.join(opening, mv.cut(heavy, 96, 222), 14), mv.hold(guard, 0, 40), 36)
+    slam, slam_held = recover(slam, "greatsword", ready, 134, 164)
     run, run_held = shoulder_carry(lib)
     strike = lib["Sword_Attack_RM"]
     # Splitting cut: the lunge's legs, the wood chop's back, and both hands on an overhead arc.
@@ -158,32 +207,34 @@ def greatsword(lib):
     split = mv.twist(split, X, mv.curve(n, (0, 0), (34, -14), (42, -16), (53, 24), (60, 20), (88, 20), (112, 0), (n - 1, 0)))
     split = mv.plant(mv.gaze(split, mv.curve(n, (0, 8), (42, -4), (53, 26), (88, 24), (n - 1, 8))))
     grip, along, other, poles = shaft_pose(split, [
-        (0, -0.08, -0.12, 0.27, 4, 48), (12, -0.07, -0.16, 0.27, 4, 40), (34, -0.05, 0.36, 0.06, 0, 138), (43, -0.05, 0.38, 0.03, 0, 146),
-        (48, -0.05, 0.22, 0.3, 0, 72), (53, -0.04, -0.2, 0.36, 0, -22), (60, -0.04, -0.24, 0.33, 0, -29), (86, -0.04, -0.23, 0.33, 0, -27),
-        (112, -0.07, -0.15, 0.28, 3, 40), (n - 1, -0.08, -0.12, 0.27, 4, 48)])
+        (0, 0.05, -0.08, 0.43, -34, 46), (12, 0.03, -0.12, 0.42, -28, 40), (34, -0.05, 0.36, 0.06, 0, 138), (41, -0.05, 0.38, 0.04, 0, 142),
+        (45, -0.05, 0.36, 0.2, 0, 112), (49, -0.07, 0.14, 0.4, 0, 52), (53, -0.1, -0.2, 0.37, -4, -22), (60, -0.11, -0.24, 0.35, -5, -29), (86, -0.11, -0.23, 0.35, -5, -27),
+        (112, 0.03, -0.12, 0.42, -28, 40), (n - 1, 0.05, -0.08, 0.43, -34, 46)])
     split, split_held = mv.wield(split, "greatsword", grip, along, other, 1.0, poles)
     return [
         clip("Great_Idle", guard, "greatsword", True, "Both hands, blade raised"),
         clip("Great_Run", run, "greatsword", True, "Blade over the shoulder", held=run_held, speed=SPEEDS["Jog_Fwd"]),
-        clip("Great_Combo", mv.two_hands(combo, "greatsword"), "greatsword", note="Wide turning sweeps", hits=3),
+        clip("Great_Combo", combo, "greatsword", note="Wide turning sweeps", hits=[28, 68, 107], held=combo_held),
         clip("Great_Heavy", split, "greatsword", note="Slow load, splitting cut", hits=[51], held=split_held),
-        clip("Great_Finisher", mv.two_hands(slam, "greatsword"), "greatsword", note="Turning leap and ground slam", hits=2),
+        clip("Great_Finisher", slam, "greatsword", note="Turning leap and ground slam", hits=[22, 68], held=slam_held),
     ]
 
 
-# Spear guard: the rear hand beside the hip, the shaft crossing in front of the belly.
-OPEN = -30.0
-GUARD = (0, -0.2, -0.2, 0.0, 9, 4)
+# Spear guard: side on, the rear hand outside the hip, so the butt always passes the body.
+SIDE_ON = -40.0
+GUARD = (0, -0.24, -0.19, -0.02, 7, 4)
 
 
 def spear(lib):
     made = []
     base = mv.gaze(mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3), 10)
-    # Side on, so the front shoulder leads and its arm clears the belly.
-    base = mv.lean(mv.twist(base, Y, OPEN), "Head", Y, -OPEN)
+    base = mv.face(base, (0, SIDE_ON), (150, SIDE_ON))
     grip, along, other, poles = shaft_pose(base, [GUARD])
-    m, held = mv.wield(base, "spear", grip, along, other, 1.0, poles)
+    # The breath moves the spear and both hands as one.
+    grip = grip + along * (0.014 * np.sin(np.arange(151) / 150 * 2 * np.pi))[:, None]
+    m, held = mv.wield(base, "spear", grip, along, other, 1.0, poles, slide=False)
     made.append(clip("Spear_Idle", m, "spear", True, "Side on, point forwards", held=held))
+    ready = (grip[0] - chest_frame(base)[0], held[:1])
     made.append(clip("Spear_Run", armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 14), "spear", True, "Carried at the hip", speed=SPEEDS["Jog_Fwd"]))
 
     cross = lib["Punch_Cross"]
@@ -192,9 +243,8 @@ def spear(lib):
     two = mv.retime(cross, (0, 0), (8, 5), (13, 7), (19, 16), (34, 24), (50, 56))
     thrusts = mv.gaze(mv.join(one, two, 8), 8)
     n = len(thrusts)
-    opened = mv.curve(n, (0, OPEN), (10, OPEN), (20, OPEN * 0.8), (28, OPEN * 0.8), (44, OPEN), (56, OPEN), (66, OPEN), (76, OPEN), (n - 1, OPEN))
-    thrusts = mv.lean(mv.twist(thrusts, Y, opened), "Head", Y, -opened)
-    ahead = mv.curve(n, (0, 0), (10, -0.05), (18, 0.2), (30, 0.2), (54, 0.15), (64, 0.5), (78, 0.5), (n - 1, 0.42))
+    thrusts = mv.face(thrusts, (0, SIDE_ON), (10, SIDE_ON - 8), (18, -26), (30, -26), (44, SIDE_ON), (56, SIDE_ON - 8), (64, -24), (76, -24), (n - 1, SIDE_ON))
+    ahead = mv.curve(n, (0, 0), (10, -0.05), (18, 0.24), (30, 0.24), (54, 0.17), (64, 0.55), (78, 0.55), (n - 1, 0.45))
     sink = mv.curve(n, (0, 0), (12, -0.03), (20, -0.13), (30, -0.12), (48, -0.03), (58, -0.05), (66, -0.18), (78, -0.17), (n - 1, -0.04))
     step = mv.curve(n, (0, 0), (10, 0), (19, 0.28), (54, 0.28), (65, 0.62), (n - 1, 0.62))
     back = mv.curve(n, (0, 0), (34, 0), (46, 0.2), (72, 0.2), (88, 0.42), (n - 1, 0.42))
@@ -205,37 +255,18 @@ def spear(lib):
     thrusts.feet["R"] = thrusts.feet["R"] + np.stack((np.zeros(n), lift(back), back), -1)
     thrusts = mv.plant(thrusts)
     grip, along, other, poles = shaft_pose(thrusts, [
-        GUARD, (10, -0.23, -0.21, -0.11, 9, 4), (14, -0.23, -0.2, -0.13, 8, 4), (21, -0.08, -0.12, 0.31, 0, 1), (30, -0.08, -0.13, 0.31, 0, 1),
-        (44, -0.21, -0.22, -0.06, 13, 4), (56, -0.23, -0.21, -0.13, 9, 4), (60, -0.23, -0.2, -0.15, 8, 4), (67, -0.08, -0.1, 0.29, 0, 2), (76, -0.08, -0.11, 0.28, 0, 2),
+        GUARD, (10, -0.25, -0.19, -0.12, 7, 4), (14, -0.25, -0.18, -0.14, 7, 4), (21, -0.17, -0.13, 0.19, 5, 1), (30, -0.17, -0.14, 0.19, 5, 1),
+        (44, -0.24, -0.19, -0.06, 7, 5), (56, -0.25, -0.19, -0.13, 7, 4), (60, -0.25, -0.18, -0.15, 7, 4), (67, -0.17, -0.12, 0.2, 5, 2), (76, -0.17, -0.13, 0.19, 5, 2),
         (n - 1,) + GUARD[1:]])
     m, held = mv.wield(thrusts, "spear", grip, along, other, 1.0, poles)
     closing = mv.join(mv.gaze(mv.cut(lib["Sword_Regular_Combo"], 4, 62), 6), mv.hold(made[0]["motion"], 0, 34), 32)
-    closing = mv.clear_ground(closing, "spear")
     whole = mv.join(m, closing, 16)
-    # From the guard into the sweep and back, the spear takes the shortest path and the right hand
-    # follows it. During the sweep the spear follows the hand.
-    path = mv.held(whole, "spear")[0]
-    path[:n] = held
-    goal, along, other, _ = shaft_pose(whole, [GUARD])
-    guard = mul(mv.frames(along, other), inv(mv.frames(Y[None], Z[None])))
-    count = len(whole)
-    rise, down, end = n + 15, n + 58, n + 86
-    path[n:rise] = mv.slerp(np.broadcast_to(path[n - 1], (15, 4)), np.broadcast_to(path[rise], (15, 4)), mv.ease(np.arange(1, 16) / 16))
-    path[down:] = mv.slerp(np.broadcast_to(path[down], (count - down, 4)), guard[down:], mv.ease(np.arange(count - down) / (end - down)))
-    path = mv.steady(path)
-    settle = mv.curve(count, (0, 0), (down, 0), (end, 1), (count - 1, 1))
-    follow = mv.curve(count, (0, 1), (rise - 6, 1), (rise, 0), (down, 0), (down + 8, 1), (count - 1, 1))
-    place = whole.places()["Hand.R"] + rotate(whole.rot["Hand.R"], mv.GRIP)
-    place = place + (goal - place) * settle[:, None]
-    # The thrusts already have both hands where they belong.
-    follow[:n] = 0
-    moved = mv.reach(whole, "R", place, rotate(path, Y), rotate(path, Z), follow, inward=mv.palms_up(whole, "R"))
-    whole = mv.join(mv.cut(m, 0), mv.cut(mv.two_hands(moved, "spear", 1.0, path), n), 3, False)
-    path = path[:len(whole)]
+    moved, path = recover(mv.cut(whole, n - 1), "spear", ready, 58, 88, into=18)
+    whole = mv.join(mv.cut(m, 0), moved, 3)
+    path = np.concatenate((held, path[1:]))
     tip = whole.places()["Hand.R"] + rotate(whole.rot["Hand.R"], mv.GRIP) + rotate(path, Y) * mv.TIP["spear"]
-    sweep = np.linalg.norm(np.diff(tip[rise:down], axis=0), axis=-1)
-    made.append(clip("Spear_Combo", whole, "spear", note="Two thrusts and a sweep", hits=[18, 64, rise + int(np.argmax(sweep))],
-                     held=path))
+    sweep = np.linalg.norm(np.diff(tip[n + 18:n + 58], axis=0), axis=-1)
+    made.append(clip("Spear_Combo", whole, "spear", note="Two thrusts and a sweep", hits=[18, 64, n + 18 + int(np.argmax(sweep))], held=path))
 
     strike = lib["Sword_Attack_RM"]
     lunge = mv.retime(strike, (0, 0), (22, 12), (32, 16), (42, 29), (72, 44), (110, len(strike) - 1))
@@ -244,31 +275,71 @@ def spear(lib):
     lunge = mv.mix(lunge, reachy, mv.UPPER, 1.0)
     lunge = mv.plant(mv.twist(lunge, X, mv.curve(n, (0, 0), (32, -6), (42, 5), (72, 4), (n - 1, 0))))
     lunge = mv.gaze(lunge, mv.curve(n, (0, 0), (32, 0), (42, 22), (72, 20), (n - 1, 0)))
+    lunge = mv.face(lunge, (0, SIDE_ON), (30, SIDE_ON - 10), (41, 48), (72, 46), (100, SIDE_ON), (n - 1, SIDE_ON))
     grip, along, other, poles = shaft_pose(lunge, [
-        GUARD, (22, -0.23, -0.2, -0.12, 9, 4), (32, -0.23, -0.2, -0.14, 9, 4), (42, -0.08, -0.02, 0.48, 0, 2),
-        (72, -0.08, -0.03, 0.47, 0, 1), (n - 1,) + GUARD[1:]])
-    m, held = mv.wield(lunge, "spear", grip, along, other, mv.curve(n, (0, 1), (36, 1), (41, 0), (74, 0), (90, 1), (n - 1, 1)), poles)
+        GUARD, (22, -0.25, -0.18, -0.13, 7, 4), (32, -0.25, -0.18, -0.15, 7, 4), (42, -0.17, 0.0, 0.46, 4, 1),
+        (72, -0.17, -0.01, 0.45, 4, 0), (96, -0.24, -0.19, -0.02, 7, 4), (n - 1,) + GUARD[1:]])
+    m, held = mv.wield(lunge, "spear", grip, along, other, mv.curve(n, (0, 1), (35, 1), (40, 0), (82, 0), (98, 1), (n - 1, 1)), poles)
     made.append(clip("Spear_Heavy", m, "spear", note="One-handed lunge", hits=[40], held=held))
-    made.append(clip("Spear_Finisher", mv.two_hands(mv.gaze(lead_in(lib["Sword_Idle"], lib["Sword_Regular_C"], 18), 6), "spear"), "spear", note="Leaping turn and sweep", hits=1))
+
+    leap = mv.join(mv.gaze(lead_in(made[0]["motion"], lib["Sword_Regular_C"], 18), 6), mv.hold(lib["Idle"], 0, 2), 1)
+    leap = mv.join(mv.cut(leap, 0, 76), mv.hold(made[0]["motion"], 0, 50), 36)
+    leap, held = recover(leap, "spear", ready, 66, 106, into=16)
+    made.append(clip("Spear_Finisher", leap, "spear", note="Leaping turn and sweep", hits=[43], held=held))
     return made
+
+
+def aim_at(m, keys):
+    """keys: (frame, x, y, z of the right hand's grip from the chest, yaw, pitch, roll)."""
+    length = len(m)
+    track = [mv.curve(length, *[(k[0], k[i]) for k in keys]) for i in range(1, 7)]
+    aim = mul(mul(turn(Y, track[3]), turn(X, -track[4])), turn(Z, track[5]))
+    return chest_frame(m) + np.stack(track[:3], -1), rotate(aim, Z), rotate(aim, Y)
+
+
+def watch(m, *keys):
+    """Drops the eyes to the hands and back."""
+    return mv.lean(m, "Head", X, mv.curve(len(m), *keys))
+
+
+def pistol_reload(ready):
+    """Pull the gun in, drop the empty magazine, fetch from the hip, seat, push out again."""
+    n = 121
+    m = watch(mv.cut(mv.join(ready, ready, 1), 0, n - 1), (0, 0), (18, 13), (70, 13), (90, 0), (n - 1, 0))
+    q, grip = mv.held(m, "pistol")
+    start = grip[0] - chest_frame(m)[0]
+    close = (-0.07, 0.03, 0.27)
+    spot, along, other = aim_at(m, [(0, *start, 0, 0, 0), (16, *close, 14, 24, -28), (60, *close, 14, 24, -28), (66, close[0], close[1] - 0.012, close[2], 14, 22, -28),
+                                    (71, close[0], close[1] + 0.014, close[2], 14, 26, -26), (78, *close, 12, 22, -22), (98, *start, 0, 0, 0), (n - 1, *start, 0, 0, 0)])
+    away = mv.curve(n, (0, 0), (10, 1), (90, 1), (100, 0), (n - 1, 0))
+    aimed = mul(mv.frames(along, other), inv(mv.frames(Y[None], Z[None])))
+    aimed = mv.slerp(q, aimed, away)
+    m = mv.reach(m, "R", grip + (spot - grip) * away[:, None], rotate(aimed, Y), rotate(aimed, Z), 1.0, True)
+    m = mv.both_on_pistol(m)
+    m = mv.fetch(m, "pistol", [(7, "gun", 0), (30, "belt", 0), (36, "belt", 0), (56, "well", 0.13), (60, "well", 0.12), (70, "well", 0), (75, "well", 0), (92, "gun", 0)])
+    return m, {"out": 14, "taken": 33, "seated": 70}
 
 
 def pistol(lib):
     idle, shot = lib["Pistol_Idle"], lib["Pistol_Shoot"]
-    load = mv.gaze(lib["Pistol_Reload"], 4)
     burst = mv.join(mv.join(mv.cut(shot, 0, 20), mv.cut(shot, 0, 20), 5), shot, 5)
-    run = mv.mix(mv.gaze(lib["Jog_Fwd"], 9, 0.6), mv.hold(idle, 0, len(lib["Jog_Fwd"])), mv.ARM["L"] + mv.ARM["R"], 1.0)
-    # Both arms follow the calm part of the chest so the sights stay up.
-    chest = run.rot["UpperChest"]
-    calm = mv.slerp(chest, np.broadcast_to(turn(X, 14.0), chest.shape), 0.85)
-    change = mul(calm, inv(chest))
-    for bone in mv.ARM["L"] + mv.ARM["R"]:
-        run.rot[bone] = mul(change, run.rot[bone])
+    # A real run: both arms swing. The gun hand swings less, with the muzzle ahead and low.
+    jog = mv.gaze(lib["Jog_Fwd"], 9, 0.5)
+    middle = mv.hold(jog, 0, len(jog))
+    for bone in mv.ARM["R"]:
+        level = jog.rot[bone][:-1]
+        level = level * np.where((level * level[:1]).sum(-1) < 0, -1, 1)[:, None]
+        middle.rot[bone] = np.broadcast_to(level.mean(0) / np.linalg.norm(level.mean(0)), jog.rot[bone].shape).copy()
+    run = jog.copy()
+    for bone in mv.ARM["R"]:
+        run.rot[bone] = mv.slerp(middle.rot[bone], jog.rot[bone], 0.65)
+    ready = mv.both_on_pistol(mv.gaze(idle, 6))
+    reload, magazine = pistol_reload(ready)
     return [
-        clip("Pistol_Idle", mv.both_on_pistol(mv.gaze(idle, 6)), "pistol", True, "Aimed, breathing"),
-        clip("Pistol_Run", mv.both_on_pistol(run), "pistol", True, "Runs with the sights up", speed=SPEEDS["Jog_Fwd"]),
+        clip("Pistol_Idle", ready, "pistol", True, "Aimed, breathing"),
+        clip("Pistol_Run", run, "pistol", True, "Runs with both arms swinging", speed=SPEEDS["Jog_Fwd"]),
         clip("Pistol_Fire", mv.both_on_pistol(mv.gaze(burst, 6)), "pistol", note="Three shots", hits=[3, 23, 43]),
-        clip("Pistol_Reload", mv.both_on_pistol(load, mv.curve(len(load), (0, 1), (5, 1), (14, 0), (76, 0), (88, 1), (len(load) - 1, 1))), "pistol", note="Magazine out and in"),
+        clip("Pistol_Reload", reload, "pistol", note="Drops the magazine, seats a fresh one", magazine=magazine),
     ]
 
 
@@ -282,7 +353,7 @@ def rifle_hold(m, keys, left=1.0):
 
 
 def rifle(lib):
-    aim, low = (-0.09, 0.11, 0.24, 0, 0, 0), (-0.13, -0.06, 0.17, 26, -30, 0)
+    aim, low = (-0.09, 0.11, 0.265, 0, 0, 0), (-0.13, -0.06, 0.17, 26, -30, 0)
     stance = mv.lean(mv.gaze(lib["Pistol_Idle"], 4), "Head", Z, -7.0)
     relaxed = mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3)
     made = []
@@ -303,7 +374,7 @@ def rifle(lib):
         after = np.arange(n) - s
         kick += np.where(after >= 0, np.exp(-np.maximum(after, 0) / 3.2) * np.minimum(after / 1.5, 1), 0)
     base = mv.twist(base, X, -kick * 2.4)
-    keys = [(0,) + low, (4, -0.13, -0.075, 0.17, 27, -32, 0), (18, -0.09, 0.12, 0.205, 0, 1.5, 0), (25,) + aim, (76,) + aim, (100,) + low, (n - 1,) + low]
+    keys = [(0,) + low, (4, -0.13, -0.075, 0.17, 27, -32, 0), (18, -0.09, 0.12, 0.25, 0, 1.5, 0), (25,) + aim, (76,) + aim, (100,) + low, (n - 1,) + low]
     length = len(base)
     track = [mv.curve(length, *[(k[0], k[i]) for k in keys]) for i in range(1, 7)]
     track[2] = track[2] - kick * 0.03
@@ -312,14 +383,15 @@ def rifle(lib):
     m, held = rifle_hold(base, dense)
     made.append(clip("Rifle_Fire", m, "rifle", note="Shoulder, six shots, lower", hits=shots, held=held))
 
-    # The left hand's fetch comes from the pistol reload, slowed for a longer magazine.
-    load = lib["Pistol_Reload"]
-    n = 131
-    base = mv.lean(mv.gaze(mv.retime(load, (0, 0), (n - 1, len(load) - 1)), 2), "Head", Z, -5.0)
-    away = mv.curve(n, (0, 1), (14, 1), (24, 0), (62, 0), (74, 1), (n - 1, 1))
-    m, held = rifle_hold(base, [(0,) + aim, (18, -0.11, 0.0, 0.18, 10, 20, -20), (60, -0.11, 0.0, 0.18, 10, 21, -20), (70, -0.11, 0.015, 0.18, 10, 24, -18),
-                                (76, -0.11, 0.0, 0.18, 9, 19, -16), (104,) + aim, (n - 1,) + aim], away)
-    made.append(clip("Rifle_Reload", m, "rifle", note="Magazine out and in", held=held))
+    # The stock stays by the shoulder and the magazine well turns up into view; only the left hand travels.
+    n = 141
+    base = watch(mv.overlay(mv.hold(stance, 0, n), stance, mv.UPPER, 1.0), (0, 0), (18, 14), (84, 14), (112, 0), (n - 1, 0))
+    near = (-0.1, 0.05, 0.25, 12, 14, -26)
+    m, held = rifle_hold(base, [(0,) + aim, (16,) + near, (28,) + near, (32, -0.1, 0.055, 0.25, 12, 15, -28), (74,) + near, (80, -0.1, 0.036, 0.25, 12, 11, -26),
+                                (86, -0.1, 0.066, 0.25, 12, 17, -25), (94,) + near, (118,) + aim, (n - 1,) + aim])
+    m = mv.fetch(m, "rifle", [(6, "gun", 0), (22, "well", 0), (26, "well", 0), (36, "well", 0.14), (52, "belt", 0), (58, "belt", 0), (72, "well", 0.14), (75, "well", 0.13),
+                              (84, "well", 0), (92, "well", 0), (110, "gun", 0)])
+    made.append(clip("Rifle_Reload", m, "rifle", note="Pulls the magazine, seats a fresh one", held=held, magazine={"out": 26, "dropped": 38, "taken": 55, "seated": 84}))
     return made
 
 
