@@ -1,6 +1,6 @@
 {
 	"camp_-224_432": {"title": "Longgrass Yard", "level": 1, "members": ["trooper_glaive", "", "trooper_blade", "trooper_blade", "", "trooper_rifle"]},
-	"camp_728_16": {"title": "Hollow Bough Camp", "level": 2, "members": ["trooper_glaive", "", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_rifle"]},
+	"camp_728_16": {"title": "Hollow Bough", "level": 2, "members": ["trooper_glaive", "", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_rifle"]},
 	"camp_-128_-440": {"title": "Millfield Camp", "level": 2, "members": ["noct", "trooper_glaive", "trooper_blade", "", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_rifle", "trooper_rifle"]},
 	"camp_-888_-120": {"title": "White Post", "level": 3, "members": ["trooper_glaive", "trooper_glaive", "trooper_blade", "trooper_blade", "", "trooper_rifle"]},
 	"camp_544_1160": {"title": "Sunscar Yard", "level": 3, "members": ["mirage", "trooper_glaive", "trooper_blade", "", "trooper_blade", "trooper_blade", "", "trooper_rifle", "trooper_rifle", "trooper_blade"]},
@@ -21,5 +21,5 @@
 	"camp_1528_-1616": {"title": "Icefall Watch", "level": 8, "members": ["trooper_glaive", "trooper_glaive", "", "trooper_rifle"]},
 	"camp_-1584_1648": {"title": "Gull Post", "level": 8, "members": ["trooper_blade", "trooper_glaive", "", "trooper_rifle"]},
 	"camp_-1728_-1536": {"title": "Tidewall", "level": 8, "members": ["trooper_glaive", "trooper_glaive", "trooper_blade", "trooper_blade", "", "trooper_rifle"]},
-	"leader_1536_-1000": {"title": "Sovra's Stronghold", "level": 9, "members": ["sovra", "trooper_glaive", "trooper_glaive", "trooper_glaive", "trooper_blade", "trooper_rifle", "trooper_glaive", "trooper_blade", "trooper_rifle", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_rifle"]}
+	"leader_1536_-1000": {"title": "Sovra's Hold", "level": 9, "members": ["sovra", "trooper_glaive", "trooper_glaive", "trooper_glaive", "trooper_blade", "trooper_rifle", "trooper_glaive", "trooper_blade", "trooper_rifle", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_blade", "trooper_rifle"]}
 }
