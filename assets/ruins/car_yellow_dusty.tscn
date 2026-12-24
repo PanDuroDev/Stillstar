@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_8aekh"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/car_yellow_mesh.res" id="2_hoyqk"]
+[ext_resource type="Shape3D" path="res://assets/ruins/car_yellow_shape.res" id="3_jii6c"]
+
+[node name="CarYellow" type="StaticBody3D" unique_id=759305087 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1190139081]
+material_override = ExtResource("1_8aekh")
+visibility_range_end = 240.0
+mesh = ExtResource("2_hoyqk")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=612492299]
+shape = ExtResource("3_jii6c")

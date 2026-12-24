@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_wjxrd"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/shop_noodles_mesh.res" id="2_v6nx4"]
+[ext_resource type="Shape3D" path="res://assets/ruins/shop_noodles_shape.res" id="3_ltg2s"]
+
+[node name="ShopNoodles" type="StaticBody3D" unique_id=5258498 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=340579008]
+material_override = ExtResource("1_wjxrd")
+mesh = ExtResource("2_v6nx4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1181665258]
+shape = ExtResource("3_ltg2s")

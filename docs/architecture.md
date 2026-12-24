@@ -44,7 +44,7 @@ validation_meadow is the initial Terrain3D authoring proof:
 - The sea, lakes, rivers, waterfalls, and mist under EnvironmentEffectsRoot. All of them are WaterSurface nodes, which the player can swim and dive in. The frozen lake is a solid StaticBody3D. Each river is one mesh from spring to mouth that bends over every waterfall; the Waterfalls mesh behind it only adds thickness.
 - The water shader refracts and blurs what lies under the surface, and rejects samples whose distance differs from the pixel's own, so nothing in the water gets a second image. The water_swimmer shader global, set by the player, places the rings around a swimmer.
 - UnderwaterView and BiomeWeather in the world scene follow the active camera: the first fills the screen with water below a surface, and the second adds snowfall, blowing sand, and matching haze.
-- Bridges and the TownSite marker under StructuresRoot. The ground within 135 m of the marker is level and free of trees and rocks.
+- Bridges and the two ruined cities under StructuresRoot. Each city is a scene in scenes/world/structures/, built by tools/build_ruined_cities.gd from scripts/world/ruined_city_plan.gd. The world generator reads the same plan to keep plants off the streets and out of the buildings. City roots are in the group ruined_city and carry their area_name and radius as metadata; everything in them is in the group concrete, and loose lumps are also in breakable_stone.
 - Solid rocks under PropsRoot, in groups that match their surroundings.
 
 Terrain map data, the asset list, the material, and source textures are stored under resources/terrain/validation_meadow/; see world_regions.md for the full authoring convention.

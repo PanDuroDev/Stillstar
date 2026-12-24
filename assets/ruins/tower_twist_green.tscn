@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_tyho8"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/tower_twist_mesh.res" id="2_cgorl"]
+[ext_resource type="Shape3D" path="res://assets/ruins/tower_twist_shape.res" id="3_2u72y"]
+
+[node name="TowerTwist" type="StaticBody3D" unique_id=462052139 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=720318351]
+material_override = ExtResource("1_tyho8")
+mesh = ExtResource("2_cgorl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=642001728]
+shape = ExtResource("3_2u72y")

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_1sryi"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/wreck_tower_b_mesh.res" id="2_fki8v"]
+[ext_resource type="Shape3D" path="res://assets/ruins/wreck_tower_b_shape.res" id="3_auj7e"]
+
+[node name="WreckTowerB" type="StaticBody3D" unique_id=450533386 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1661677568]
+material_override = ExtResource("1_1sryi")
+mesh = ExtResource("2_fki8v")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1151515593]
+shape = ExtResource("3_auj7e")

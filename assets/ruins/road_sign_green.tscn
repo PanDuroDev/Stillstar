@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_20o7x"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/road_sign_mesh.res" id="2_rc5s0"]
+[ext_resource type="Shape3D" path="res://assets/ruins/road_sign_shape.res" id="3_yedce"]
+
+[node name="RoadSign" type="StaticBody3D" unique_id=1472451059 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=888955339]
+material_override = ExtResource("1_20o7x")
+visibility_range_end = 170.0
+mesh = ExtResource("2_rc5s0")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1395642573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = ExtResource("3_yedce")

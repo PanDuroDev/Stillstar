@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_gccci"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/billboard_mesh.res" id="2_vi1if"]
+[ext_resource type="Shape3D" path="res://assets/ruins/billboard_shape.res" id="3_wc5a6"]
+
+[node name="Billboard" type="StaticBody3D" unique_id=292836063 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=436260472]
+material_override = ExtResource("1_gccci")
+mesh = ExtResource("2_vi1if")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1589887931]
+shape = ExtResource("3_wc5a6")

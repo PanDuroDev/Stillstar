@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_o7h40"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/kiosk_mesh.res" id="2_uqrhj"]
+[ext_resource type="Shape3D" path="res://assets/ruins/kiosk_shape.res" id="3_c7lm6"]
+
+[node name="Kiosk" type="StaticBody3D" unique_id=1994726164 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1614080564]
+material_override = ExtResource("1_o7h40")
+visibility_range_end = 160.0
+mesh = ExtResource("2_uqrhj")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=247522403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = ExtResource("3_c7lm6")

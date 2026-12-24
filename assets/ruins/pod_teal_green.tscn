@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_4rip5"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/pod_teal_mesh.res" id="2_e3dpd"]
+[ext_resource type="Shape3D" path="res://assets/ruins/pod_teal_shape.res" id="3_2dry2"]
+
+[node name="PodTeal" type="StaticBody3D" unique_id=1807516728 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1632645987]
+material_override = ExtResource("1_4rip5")
+mesh = ExtResource("2_e3dpd")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1580853922]
+shape = ExtResource("3_2dry2")

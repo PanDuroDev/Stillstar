@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_5gfcl"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/heap_small_mesh.res" id="2_dlulh"]
+[ext_resource type="Shape3D" path="res://assets/ruins/heap_small_shape.res" id="3_78r0i"]
+
+[node name="HeapSmall" type="StaticBody3D" unique_id=1291996574 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=235022451]
+material_override = ExtResource("1_5gfcl")
+visibility_range_end = 200.0
+mesh = ExtResource("2_dlulh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1429944353]
+shape = ExtResource("3_78r0i")

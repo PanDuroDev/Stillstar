@@ -19,7 +19,9 @@ The first validation region establishes a modest default tile of **256 m × 256 
 - Grid coordinate: (floor(world_x / 256), floor(world_z / 256)).
 - Logical region ownership uses half-open bounds: [min_x, max_x) × [min_z, max_z). This assigns a shared boundary to exactly one logical region and avoids duplicate placement. Terrain3D retains control of its own heightmap edge representation.
 
-The world extends the meadow with 63 more tiles in the same Terrain3D node, from grid coordinate (-4, -4) to (3, 3). Its areas, lakes, river courses, sea level, and town site are constants at the top of scripts/world/landscape_builder.gd: change them there, then regenerate the world.
+The world extends the meadow with 63 more tiles in the same Terrain3D node, from grid coordinate (-4, -4) to (3, 3). Its areas, lakes, river courses, sea level, and city sites are constants at the top of scripts/world/landscape_builder.gd: change them there, then regenerate the world.
+
+To change the cities, edit their models in tools/build_ruins.py or their layout in scripts/world/ruined_city_plan.gd, then run, in order: tools/build_ruins.py in Blender (add `-- name` to build only some models), a Godot import, tools/build_ruins_assets.gd, tools/build_ruined_cities.gd, and, if the layout changed, tools/create_first_terrain_region.gd.
 
 Future regions must use integer multiples of the same grid spacing and must align their origin and vertex spacing. Do not rotate terrain tiles to connect them.
 

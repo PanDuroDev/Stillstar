@@ -193,21 +193,14 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 	const SAND := 4
 	for area in [
 		["snowfield", Vector3(-100, 0, -640), SNOW], ["desert", Vector3(700, 0, 480), SAND],
-		["town site", Vector3(60, 0, 530), GRASS],
+		["land west of the city", Vector3(-160, 0, 530), GRASS],
 	]:
 		if int(data.call("get_control_base_id", area[1])) != area[2]:
 			return "The %s is painted with the wrong ground layer." % area[0]
 
-	for angle in range(0, 360, 15):
-		for distance in [0.0, 60.0, Landscape.TOWN_RADIUS]:
-			var offset := Vector2.from_angle(deg_to_rad(angle)) * float(distance)
-			var point := Landscape.TOWN_CENTER + offset
-			var height := float(data.call("get_height", Vector3(point.x, 0.0, point.y)))
-			if absf(height - Landscape.TOWN_HEIGHT) > 0.5:
-				return "The town site must stay level."
-	for prop: Node3D in region_root.get_node("PropsRoot").get_children():
-		if Vector2(prop.position.x, prop.position.z).distance_to(Landscape.TOWN_CENTER) < Landscape.TOWN_RADIUS:
-			return "The town site must stay free of rocks."
+	var city_problem := _check_cities(region_root, data)
+	if not city_problem.is_empty():
+		return city_problem
 
 	var effects := region_root.get_node("EnvironmentEffectsRoot")
 	for lake in Landscape.LAKES:
@@ -264,6 +257,57 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 	var waterfalls := effects.get_node("Waterfalls") as MeshInstance3D
 	if waterfalls.mesh.get_surface_count() != falls:
 		return "Every waterfall needs a body behind its curtain."
+	return ""
+
+
+## Both cities stand on level ground without rocks or trees in the way, and nothing floats.
+func _check_cities(region_root: Node3D, data: Object) -> String:
+	var trunks: PackedVector4Array = region_root.get_node("VegetationRoot/TreeColliders").trunks
+	for settings: Dictionary in RuinedCityPlan.CITIES:
+		var center: Vector2 = settings.center
+		var city := region_root.get_node_or_null(
+			"StructuresRoot/" + String(settings.name).to_pascal_case()
+		) as Node3D
+		if city == null or not city.is_in_group("ruined_city"):
+			return "%s is missing." % settings.name
+		if city.get_meta("area_name") != settings.name or float(city.get_meta("radius")) != float(settings.radius):
+			return "%s must tell its name and radius." % settings.name
+		for angle in range(0, 360, 15):
+			for share in [0.5, 0.8]:
+				var point := center + Vector2.from_angle(deg_to_rad(angle)) * float(settings.radius) * float(share)
+				if point.distance_to(Landscape.CRATER_CENTER) < Landscape.CRATER_RADIUS * 1.7:
+					continue
+				var height := float(data.call("get_height", Vector3(point.x, 0.0, point.y)))
+				if absf(height - Landscape.TOWN_HEIGHT) > 0.5:
+					return "The ground of %s must stay level at %s." % [settings.name, point]
+		for prop: Node3D in region_root.get_node("PropsRoot").get_children():
+			if Vector2(prop.position.x, prop.position.z).distance_to(center) < float(settings.radius):
+				return "%s must stay free of rocks." % settings.name
+		for trunk in trunks:
+			if Vector2(trunk.x, trunk.z).distance_to(center) < float(settings.radius):
+				return "%s must stay free of trees." % settings.name
+		var plan := RuinedCityPlan.new(settings)
+		var count := 0
+		for places: Array in plan.things.values():
+			count += places.size()
+		if city.get_child_count() != count:
+			return "%s no longer matches its plan. Run tools/build_ruined_cities.gd." % settings.name
+		for thing: Node3D in city.get_children():
+			if not thing.is_in_group("concrete"):
+				return "%s in %s must count as concrete." % [thing.name, settings.name]
+			var mesh := thing.get_node_or_null(^"Mesh") as MeshInstance3D
+			var solid := thing.get_node_or_null(^"CollisionShape3D") as CollisionShape3D
+			if mesh == null or mesh.mesh == null or solid == null or solid.shape == null:
+				return "%s in %s must be visible and solid." % [thing.name, settings.name]
+			var foot := thing.global_transform * mesh.mesh.get_aabb()
+			var ground := float(data.call("get_height", thing.global_position))
+			if foot.position.y > ground + 0.35:
+				return "%s in %s must not float." % [thing.name, settings.name]
+	var crater := float(data.call(
+		"get_height", Vector3(Landscape.CRATER_CENTER.x, 0.0, Landscape.CRATER_CENTER.y)
+	))
+	if crater > Landscape.TOWN_HEIGHT - 3.0:
+		return "The Fallen District must have its crater."
 	return ""
 
 

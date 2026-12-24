@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_dusty_material.tres" id="1_72xct"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/lamp_bent_mesh.res" id="2_oxt20"]
+[ext_resource type="Shape3D" path="res://assets/ruins/lamp_bent_shape.res" id="3_v7kkr"]
+
+[node name="LampBent" type="StaticBody3D" unique_id=1705543503 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1000483252]
+material_override = ExtResource("1_72xct")
+visibility_range_end = 260.0
+mesh = ExtResource("2_oxt20")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1540136481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = ExtResource("3_v7kkr")

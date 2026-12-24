@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_r58bn"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/wall_teal_mesh.res" id="2_pa35y"]
+[ext_resource type="Shape3D" path="res://assets/ruins/wall_teal_shape.res" id="3_7pmej"]
+
+[node name="WallTeal" type="StaticBody3D" unique_id=1145745147 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1014039135]
+material_override = ExtResource("1_r58bn")
+mesh = ExtResource("2_pa35y")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=176765566]
+shape = ExtResource("3_7pmej")

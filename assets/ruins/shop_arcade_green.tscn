@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_fi681"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/shop_arcade_mesh.res" id="2_i1d0f"]
+[ext_resource type="Shape3D" path="res://assets/ruins/shop_arcade_shape.res" id="3_s7l77"]
+
+[node name="ShopArcade" type="StaticBody3D" unique_id=232557403 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=142143887]
+material_override = ExtResource("1_fi681")
+mesh = ExtResource("2_i1d0f")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1467814043]
+shape = ExtResource("3_s7l77")

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/ruins/ruins_green_material.tres" id="1_pig3l"]
+[ext_resource type="ArrayMesh" path="res://assets/ruins/street_b_mesh.res" id="2_bwtqn"]
+[ext_resource type="Shape3D" path="res://assets/ruins/street_b_shape.res" id="3_4yimh"]
+
+[node name="StreetB" type="StaticBody3D" unique_id=961369706 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=176642660]
+material_override = ExtResource("1_pig3l")
+mesh = ExtResource("2_bwtqn")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=90827672]
+shape = ExtResource("3_4yimh")
