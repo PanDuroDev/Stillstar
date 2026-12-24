@@ -136,7 +136,15 @@ open_inventory={
 }
 open_world_map={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":77)]
+"events": [Object(InputEventKey,"physical_keycode":77), Object(InputEventJoypadButton,"device":-1,"button_index":4,"pressed":true)]
+}
+map_zoom_in={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":61), Object(InputEventKey,"physical_keycode":4194323), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
+}
+map_zoom_out={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":45), Object(InputEventKey,"physical_keycode":4194324), Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
 }
 camera_zoom_in={
 "deadzone": 0.2,

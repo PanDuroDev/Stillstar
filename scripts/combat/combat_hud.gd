@@ -27,6 +27,8 @@ var _combo := HudCombo.new()
 var _party := HudParty.new()
 var _notice := HudNotice.new()
 var _compass := HudCompass.new()
+var _minimap := HudMinimap.new()
+var _guide := HudGuide.new()
 var _hints := HudHints.new()
 var _banner := AreaBanner.new()
 var _tint := ColorRect.new()
@@ -69,7 +71,7 @@ func _ready() -> void:
 
 ## Every part, from the back to the front.
 func parts() -> Array[HudPart]:
-	return [_edges, _targets, _compass, _hints, _vitals, _weapons, _rack, _skills, _party, _combo, _notice]
+	return [_edges, _guide, _targets, _compass, _minimap, _hints, _vitals, _weapons, _rack, _skills, _party, _combo, _notice]
 
 
 ## A world without named areas has no tracker.
@@ -80,12 +82,28 @@ func _watch_area() -> void:
 	if tracker != null:
 		tracker.entered.connect(announce)
 		_compass.area = tracker.area
+		_minimap.area = tracker.area
+	var atlas := WorldAtlas.of(self)
+	if atlas != null:
+		atlas.found.connect(_on_found)
 
 
 func announce(area: String) -> void:
 	_banner.announce(area)
 	_compass.area = area
+	_minimap.area = area
 	_rest_left = REST_TIME
+
+
+## The map learned a place. Cities are announced when they are entered.
+func _on_found(mark: MapMark) -> void:
+	if mark.kind != &"city" and visible and not is_fighting():
+		_notice.say("FOUND: " + mark.title.to_upper(), UiStyle.PAPER)
+
+
+## Chooses between the small map and the compass strip, which would say the same twice.
+func set_minimap(mode: HudMinimap.Mode) -> void:
+	_minimap.mode = mode
 
 
 func _on_hurt(hit: CombatHit, _amount: float) -> void:
@@ -140,7 +158,7 @@ func _make_room_for_scope() -> void:
 	var is_scoped: bool = _combat.camera_rig.scope_blend() > 0.0
 	_targets.is_scoped = is_scoped
 	if is_scoped:
-		for part: HudPart in [_rack, _skills, _party, _compass, _hints]:
+		for part: HudPart in [_rack, _skills, _party, _compass, _minimap, _guide, _hints]:
 			part.hide_now()
 
 
@@ -154,7 +172,11 @@ func _update_compass(delta: float, is_kept: bool) -> void:
 		_rest_left = REST_TIME
 	_last_heading = heading
 	_rest_left = maxf(_rest_left - delta, 0.0)
-	var is_wanted: bool = (_rest_left > 0.0 or is_kept) and not is_fighting() and not _banner.visible
+	var is_watched := _rest_left > 0.0 or is_kept
+	_minimap.update(delta, _as_share(is_watched or is_fighting()), heading)
+	_guide.update(delta, 1.0)
+	_compass.goal = _guide._goal
+	var is_wanted: bool = is_watched and _minimap.is_off() and not is_fighting() and not _banner.visible
 	is_wanted = is_wanted and (_weather_keys == null or not _weather_keys.visible)
 	_compass.update(delta, _as_share(is_wanted), heading, _combat.body.global_position)
 

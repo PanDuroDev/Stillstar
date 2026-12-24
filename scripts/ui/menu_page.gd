@@ -122,6 +122,11 @@ func close(does_remember: bool) -> void:
 	visible = false
 
 
+## A page with steps of its own goes back by one and returns true.
+func step_back() -> bool:
+	return false
+
+
 ## Hints along the lower edge: pairs of actions and a word.
 func hints() -> Array[Array]:
 	return [[[&"ui_accept"], "Select"], [[&"ui_cancel"], "Back"]]

@@ -1,7 +1,8 @@
 class_name HudCompass
 extends HudPart
-## A strip at the top: the way the view looks, the cities, and the name of the area. It goes
-## away when the player stands still and during a fight.
+## A strip at the top for players who switch the small map off: the way the view looks, the
+## cities, the target, and the name of the area. It goes away when the player stands still
+## and during a fight.
 
 const EXTENT := Vector2(420.0, 74.0)
 ## Half of the strip shows this many degrees.
@@ -10,6 +11,7 @@ const LETTERS := {0: "N", 90: "E", 180: "S", 270: "W"}
 const NAMING_ANGLE := 9.0
 
 var area: String = ""
+var goal: MapMark
 
 var _heading: float = 0.0
 var _place := Vector3.ZERO
@@ -28,7 +30,7 @@ static func heading_of(way: Vector3) -> float:
 func update(delta: float, wanted: float, heading: float, place: Vector3) -> void:
 	_heading = heading
 	_place = place
-	refresh(delta, wanted, [roundi(heading * 5.0), area, roundi(place.x / 4.0), roundi(place.z / 4.0)])
+	refresh(delta, wanted, [roundi(heading * 5.0), area, roundi(place.x / 4.0), roundi(place.z / 4.0), goal, goal.tint if goal != null else 0])
 
 
 func _draw() -> void:
@@ -60,10 +62,31 @@ func _draw() -> void:
 		]), UiStyle.PAPER)
 		if absf(x - middle) < NAMING_ANGLE / HALF_VIEW * middle:
 			below = "%s   %d M" % [name.to_upper(), roundi(gap.length() / 10.0) * 10]
+	below = _draw_goal(below)
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(middle, 9.0), Vector2(middle - 6.0, -2.0), Vector2(middle + 6.0, -2.0)
 	]), UiStyle.LIME)
 	UiStyle.write(self, Vector2(middle - UiStyle.text_width(below, 20) * 0.5, 62.0), below, 20, UiStyle.PAPER, 8)
+
+
+## The target stays at the end of the strip while it lies outside.
+func _draw_goal(below: String) -> String:
+	if goal == null:
+		return below
+	var middle := EXTENT.x * 0.5
+	var gap := goal.point - _place
+	gap.y = 0.0
+	var x := _x_of(heading_of(gap))
+	var is_ahead := not is_nan(x)
+	if not is_ahead:
+		x = 16.0 if wrapf(heading_of(gap) - _heading, -180.0, 180.0) < 0.0 else EXTENT.x - 16.0
+	if goal.is_pin():
+		MapIcon.draw(self, goal, Vector2(x, 31.0), true, 0.0, 8.0)
+	else:
+		UiStyle.rimmed(self, HudMinimap.diamond(Vector2(x, 31.0), 7.0), UiStyle.LIME)
+	if is_ahead and absf(x - middle) < NAMING_ANGLE / HALF_VIEW * middle:
+		return "%s   %s" % [goal.title.to_upper(), MapIcon.distance_text(gap.length())]
+	return below
 
 
 ## Where an angle lies on the strip, or NAN outside it.
