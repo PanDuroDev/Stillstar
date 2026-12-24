@@ -141,9 +141,7 @@ func switch_to(index: int) -> void:
 	_rest_left = REST
 	var effects := CombatEffects.of(self)
 	var place := _combat.body.global_position
-	effects.ground_shock(place + Vector3.UP * 0.05, Vector3.UP, 1.3, 0.35)
-	effects.light(place + Vector3.UP, CombatEffects.LIME, 2.0, 4.0, 0.25)
-	effects.scatter_tiles(place + Vector3.UP, Vector3.UP, 10, CombatEffects.LIME)
+	BodyEffects.arrive(effects, place, EffectPalette.tone(&"sword"))
 	effects.play_sound(&"draw", place + Vector3.UP)
 	switched.emit(index)
 

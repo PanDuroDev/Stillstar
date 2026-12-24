@@ -99,13 +99,24 @@ func _hear_water(vertical_speed: float) -> void:
 	if is_wet and not _was_wet and -minf(vertical_speed, _fall_speed) > SPLASH_SPEED:
 		var fall := -minf(vertical_speed, _fall_speed)
 		CombatEffects.of(self).play_sound(&"splash_in", _body.global_position, clampf(fall - 9.0, -7.0, 4.0))
+		_splash(clampf(fall / 14.0, 0.2, 1.0))
 	elif is_swimming and not _was_swimming:
 		CombatEffects.of(self).play_sound(&"splash_in", _body.global_position, -10.0)
+		_splash(0.15)
 	elif _was_swimming and not is_swimming:
 		CombatEffects.of(self).play_sound(&"splash_out", _body.global_position)
+		_splash(0.3)
 	_was_wet = is_wet
 	_was_swimming = is_swimming
 	_fall_speed = vertical_speed
+
+
+func _splash(force: float) -> void:
+	var surface := _body.global_position
+	var level := WaterSurface.highest_level_at(get_tree(), surface)
+	if is_finite(level) and absf(level - surface.y) < 3.0:
+		surface.y = level
+		BodyEffects.splash(CombatEffects.of(self), surface, force)
 
 
 func _quiet_level() -> float:

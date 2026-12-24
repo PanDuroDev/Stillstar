@@ -4,28 +4,27 @@ extends Node3D
 ## player stands in it, and a dodge passes through unharmed. EnemyDirector runs and reuses it.
 
 const BITE_TIME := 0.5
-const RINGS := 3
+## Flames rise from it this often.
+const FLAME_GAP := 0.28
 
 var enemy: Enemy
 var attack: EnemyAttack
 
 var _left: float = 0.0
 var _bite_left: float = 0.0
-var _paint := ShaderMaterial.new()
-var _sheets: Array[MeshInstance3D] = []
+var _flame_left: float = 0.0
+var _seed: float = 0.0
+var _tone: EffectTone
+var _sheet := MeshInstance3D.new()
 
 
 func _init() -> void:
-	_paint.shader = CombatEffects.GLOW
-	_paint.set_shader_parameter(&"shape", CombatEffects.Shape.RING)
-	_paint.set_shader_parameter(&"billboard", false)
-	for _ring in range(RINGS):
-		var sheet := MeshInstance3D.new()
-		sheet.mesh = PlaneMesh.new()
-		sheet.material_override = _paint
-		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(sheet)
-		_sheets.append(sheet)
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE * 2.0
+	_sheet.mesh = box
+	_sheet.material_override = EffectStage.ground_material(EffectStage.Ground.PATCH)
+	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sheet)
 
 
 func begin(by_enemy: Enemy, by_attack: EnemyAttack, place: Vector3) -> void:
@@ -35,17 +34,27 @@ func begin(by_enemy: Enemy, by_attack: EnemyAttack, place: Vector3) -> void:
 	_left = attack.lingers
 	# The blow itself comes first.
 	_bite_left = BITE_TIME
-	_paint.set_shader_parameter(&"color", enemy.data.color())
+	_flame_left = FLAME_GAP
+	_seed = randf() * 20.0
+	_tone = enemy.data.tone()
+	_tone.give(_sheet)
+	var ground := GroundKind.below(self, place + Vector3.UP * 0.6, 3.0)
+	var normal: Vector3 = ground["normal"] if not ground.is_empty() else Vector3.UP
+	_sheet.global_transform = EffectStage.ground_place(place, normal, Vector3.FORWARD, attack.reach, 0.45 + attack.reach * 0.1)
+	_show()
 	visible = true
 
 
 func advance(delta: float, director: EnemyDirector) -> bool:
 	_left -= delta
 	_bite_left -= delta
-	for index in range(RINGS):
-		var share := fposmod(_left * 0.5 + float(index) / RINGS, 1.0)
-		_sheets[index].scale = Vector3.ONE * attack.reach * (1.0 - share * 0.75)
-		_sheets[index].set_instance_shader_parameter(&"fade", minf(_left, 1.0) * (0.9 - share * 0.6))
+	_flame_left -= delta
+	_show()
+	if _flame_left <= 0.0 and _left > 0.6:
+		_flame_left = FLAME_GAP
+		var turn := randf() * TAU
+		var place := Vector3(cos(turn), 0.0, sin(turn)) * sqrt(randf()) * attack.reach * 0.8
+		CombatEffects.of(self).stage.puffs(global_position + place, Vector3.UP, _tone, 3, 1.6, 0.26, 0.6, 0.25)
 	if _bite_left <= 0.0:
 		_bite_left += BITE_TIME
 		# No perfect dodge can be won from ground that bites all the time.
@@ -55,3 +64,8 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 			if absf(gap.y) < attack.height and Vector2(gap.x, gap.z).length() <= attack.reach:
 				enemy.singe(attack.linger_damage, director.player.global_position + Vector3.UP * 0.3)
 	return _left > 0.0
+
+
+func _show() -> void:
+	_sheet.set_instance_shader_parameter(&"play", Vector4(attack.lingers - _left, _seed, 0.0, 0.0))
+	_sheet.set_instance_shader_parameter(&"form", Vector4(clampf(_left / 0.8, 0.0, 1.0), 0.0, 0.0, 0.0))

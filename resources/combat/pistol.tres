@@ -9,7 +9,6 @@ id = &"pistol"
 display_name = "Pulse Box"
 model = ExtResource("2_model")
 damage_kind = 2
-trail_color = Color(0.72, 1, 0.1, 1)
 idle_clip = &"Pistol_Idle"
 run_clip = &"Pistol_Run"
 muzzle = Vector3(0, 0.23, 0.075)

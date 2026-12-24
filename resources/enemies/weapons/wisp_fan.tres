@@ -70,7 +70,6 @@ owner = &"wisp"
 role = &"skirmisher"
 model = ExtResource("3_model")
 hands = 2
-trail_color = Color(1, 0.38, 0.7, 1)
 idle_clip = &"arms/Twin_Idle"
 run_clip = &"arms/Twin_Run"
 reach = 0.57

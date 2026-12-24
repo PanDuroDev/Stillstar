@@ -293,7 +293,7 @@ func waiting_companions(enemy: Enemy, reach: float) -> Array[Enemy]:
 func order_companions(enemy: Enemy, attack: EnemyAttack) -> void:
 	for other in waiting_companions(enemy, attack.reach).slice(0, attack.order_count):
 		_sent.append(other)
-		CombatEffects.of(self).flash(CombatEffects.Shape.RING, Damageable.middle_of(other), enemy.data.color(), 1.8, 0.5, 0.35)
+		EnemyEffects.order(CombatEffects.of(self), Damageable.middle_of(enemy), Damageable.middle_of(other), enemy.data.tone())
 		other.cue(&"ordered")
 
 
@@ -304,6 +304,7 @@ func is_companion_hurt(enemy: Enemy, reach: float) -> bool:
 func mend_companions(enemy: Enemy, attack: EnemyAttack) -> void:
 	for other in _hurt_companions(enemy, attack.reach):
 		other.damageable.heal(other.damageable.maximum_health * attack.aid_share)
+		EnemyEffects.mend(CombatEffects.of(self), Damageable.middle_of(other))
 		other.cue(&"mended")
 
 

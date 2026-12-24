@@ -214,7 +214,7 @@ func _begin_blow() -> void:
 	for index in range(_hands.size()):
 		if weapon.hands == EnemyWeapon.Hands.SHIELD and (index == 1) != swing.is_left:
 			continue
-		var trail := SlashTrail.new(data.color())
+		var trail := SlashTrail.new(data.tone())
 		trail.set_meta(&"hand", index)
 		_trails.append(trail)
 		add_child(trail)
@@ -228,7 +228,7 @@ func _on_cut(blow: EnemyAttack, _count: int) -> void:
 	if swing.empties_hand:
 		_hands[0].visible = false
 	if data.weapon.is_gun() and _seen.is_on_screen():
-		CombatEffects.of(self).muzzle(muzzle(), _aim, data.color(), 0.8)
+		HitEffects.shot(CombatEffects.of(self), muzzle(), muzzle() + _aim * 1.5, data.tone(), 1)
 	if _bolt != null:
 		_bolt.visible = false
 	_drum_turn += DRUM_STEP
@@ -263,10 +263,10 @@ func _breathe(delta: float) -> void:
 	var effects := CombatEffects.of(self)
 	if attack.shape == EnemyAttack.Shape.FAN:
 		var along := _aim.rotated(Vector3.UP, side * deg_to_rad(attack.angle))
-		effects.streak(from, from + along * attack.reach, data.color(), 0.9, 0.18)
+		EnemyEffects.breath(effects, from, along, attack.reach, deg_to_rad(attack.angle * 0.12), data.tone())
 	else:
 		var beside := _aim.cross(Vector3.UP) * side * attack.width
-		effects.streak(from + beside, from + beside + _aim * attack.reach, data.color(), 0.5, 0.2)
+		EnemyEffects.gust(effects, from + beside, _aim, attack.reach, data.tone())
 
 
 ## The rest of the clip belongs to the recovery, and a hop back has a clip of its own.

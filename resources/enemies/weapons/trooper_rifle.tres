@@ -31,7 +31,6 @@ owner = &"trooper"
 role = &"ranged"
 model = ExtResource("3_model")
 hands = 1
-trail_color = Color(1, 0.21, 0.14, 1)
 idle_clip = &"Rifle_Idle"
 run_clip = &"Rifle_Run"
 reload_clip = &"Rifle_Reload"

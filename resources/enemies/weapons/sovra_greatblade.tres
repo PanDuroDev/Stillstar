@@ -69,7 +69,6 @@ owner = &"sovra"
 role = &"heavy"
 model = ExtResource("3_model")
 hands = 1
-trail_color = Color(1, 0.72, 0.2, 1)
 idle_clip = &"Great_Idle"
 run_clip = &"Great_Run"
 reach = 1.31

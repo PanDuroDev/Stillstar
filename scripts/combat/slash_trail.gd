@@ -6,7 +6,6 @@ const LIFETIME := 0.16
 const FADE_TIME := 0.14
 ## Points drawn between two blade positions, so a fast cut stays round.
 const SMOOTHING := 6
-const SHADER := preload("res://resources/shaders/slash_trail.gdshader")
 
 var _inner := PackedVector3Array()
 var _outer := PackedVector3Array()
@@ -14,17 +13,16 @@ var _born := PackedFloat32Array()
 var _clock: float = 0.0
 var _closing: float = 0.0
 var _is_closed: bool = false
+var _seed: float = randf() * 20.0
 
 
-func _init(color: Color) -> void:
+func _init(tone: EffectTone) -> void:
 	top_level = true
 	mesh = ImmediateMesh.new()
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 8.0
-	var material := ShaderMaterial.new()
-	material.shader = SHADER
-	material.set_shader_parameter(&"color", color)
-	material_override = material
+	material_override = EffectStage.trail_material()
+	tone.give(self)
 
 
 ## Both ends of the blade in world space, `age` seconds before now.
@@ -63,9 +61,7 @@ func _redraw() -> void:
 	sheet.clear_surfaces()
 	if _born.size() < 2:
 		return
-	(material_override as ShaderMaterial).set_shader_parameter(
-		&"strength", 1.0 - _closing / FADE_TIME
-	)
+	set_instance_shader_parameter(&"play", Vector4(1.0 - _closing / FADE_TIME, _seed, 0.0, 0.0))
 	sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for step in range((_born.size() - 1) * SMOOTHING + 1):
 		var at := float(step) / SMOOTHING

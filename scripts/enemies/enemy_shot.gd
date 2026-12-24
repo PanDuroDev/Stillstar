@@ -4,7 +4,6 @@ extends Node3D
 ## again. It ends on cover, on the player, or at the end of its reach.
 
 const WORLD_MASK := 1
-const COLOR := Color(1.0, 0.24, 0.2)
 
 ## Null once its shooter is gone; then it flies on without harm.
 var enemy: Enemy
@@ -15,7 +14,7 @@ var _left: float = 0.0
 var _has_passed: bool = false
 var _look: Node3D
 var _look_scene: String = "none"
-var _paint := StandardMaterial3D.new()
+var _tone: EffectTone
 
 
 func begin(from_enemy: Enemy, by_attack: EnemyAttack, from: Vector3, along: Vector3) -> void:
@@ -25,6 +24,7 @@ func begin(from_enemy: Enemy, by_attack: EnemyAttack, from: Vector3, along: Vect
 	_along = along
 	_left = attack.reach
 	_has_passed = false
+	_tone = enemy.data.tone()
 	_dress()
 	visible = true
 	reset_physics_interpolation()
@@ -50,7 +50,7 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 		if enemy.land(attack, to, _along) == Damageable.Result.LANDED:
 			return false
 	if not cover.is_empty():
-		CombatEffects.of(self).flash(CombatEffects.Shape.STAR, to, COLOR, 0.2, 0.9, 0.12)
+		EnemyEffects.shot_ended(CombatEffects.of(self), to, _along, _tone)
 		return false
 	global_position = to
 	_look.rotate_object_local(Vector3.RIGHT, attack.shot_spin * TAU * delta)
@@ -77,7 +77,7 @@ func _dress() -> void:
 	if _look_scene.is_empty():
 		# A quick shot is drawn out, a slow one round.
 		_look.scale = Vector3(1.0, 1.0, maxf(attack.shot_speed / 5.0, 1.0)) * attack.width * 0.6
-		_paint.albedo_color = enemy.data.color()
+		_tone.give(_look as MeshInstance3D)
 	elif attack.shot_spin > 0.0:
 		# A thrown ring lies flat and turns about its own middle.
 		_look.rotation = Vector3(0.0, 0.0, PI * 0.5)
@@ -100,6 +100,6 @@ func _centre() -> void:
 func _ball() -> MeshInstance3D:
 	var ball := MeshInstance3D.new()
 	ball.mesh = SphereMesh.new()
-	_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ball.material_override = _paint
+	ball.material_override = EffectStage.solid_material()
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return ball

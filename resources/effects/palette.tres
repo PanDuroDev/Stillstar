@@ -1,0 +1,193 @@
+[gd_resource type="Resource" script_class="EffectPalette" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/effect_palette.gd" id="1_palette"]
+[ext_resource type="Script" path="res://scripts/effects/effect_tone.gd" id="2_tone"]
+
+[sub_resource type="Resource" id="sword"]
+script = ExtResource("2_tone")
+base = Color(0.72, 1, 0.1, 1)
+core = Color(0.97, 1, 0.86, 1)
+edge = Color(0.55, 0.3, 1, 1)
+dark = Color(0.1, 0.05, 0.26, 1)
+
+[sub_resource type="Resource" id="greatsword"]
+script = ExtResource("2_tone")
+base = Color(0.45, 0.96, 0.26, 1)
+core = Color(0.93, 1, 0.86, 1)
+edge = Color(0, 0.55, 0.56, 1)
+dark = Color(0.01, 0.12, 0.17, 1)
+
+[sub_resource type="Resource" id="pistol"]
+script = ExtResource("2_tone")
+base = Color(0.34, 1, 0.66, 1)
+core = Color(0.93, 1, 0.95, 1)
+edge = Color(0.3, 0.42, 1, 1)
+dark = Color(0.04, 0.08, 0.28, 1)
+
+[sub_resource type="Resource" id="rifle"]
+script = ExtResource("2_tone")
+base = Color(0.78, 1, 0.28, 1)
+core = Color(0.98, 1, 0.88, 1)
+edge = Color(0.1, 0.62, 1, 1)
+dark = Color(0.03, 0.1, 0.26, 1)
+
+[sub_resource type="Resource" id="sniper"]
+script = ExtResource("2_tone")
+base = Color(0.62, 0.42, 1, 1)
+core = Color(0.93, 1, 0.8, 1)
+edge = Color(0.72, 1, 0.1, 1)
+dark = Color(0.09, 0.03, 0.26, 1)
+
+[sub_resource type="Resource" id="dash"]
+script = ExtResource("2_tone")
+base = Color(0.62, 0.42, 1, 1)
+core = Color(0.96, 0.94, 1, 1)
+edge = Color(0.3, 0.2, 0.75, 1)
+dark = Color(0.09, 0.04, 0.24, 1)
+
+[sub_resource type="Resource" id="parry"]
+script = ExtResource("2_tone")
+base = Color(1, 0.68, 0.05, 1)
+core = Color(1, 0.97, 0.8, 1)
+edge = Color(0.95, 0.42, 0, 1)
+dark = Color(0.26, 0.11, 0, 1)
+
+[sub_resource type="Resource" id="dodge"]
+script = ExtResource("2_tone")
+base = Color(0.96, 0.06, 0.1, 1)
+core = Color(1, 0.8, 0.78, 1)
+edge = Color(0.62, 0, 0.08, 1)
+dark = Color(0.2, 0, 0.03, 1)
+
+[sub_resource type="Resource" id="daze"]
+script = ExtResource("2_tone")
+base = Color(0.93, 0.95, 1, 1)
+core = Color(1, 1, 1, 1)
+edge = Color(0.62, 0.42, 1, 1)
+dark = Color(0.1, 0.05, 0.26, 1)
+
+[sub_resource type="Resource" id="fall"]
+script = ExtResource("2_tone")
+base = Color(0.62, 0.7, 0.86, 1)
+core = Color(0.96, 0.98, 1, 1)
+edge = Color(0.32, 0.3, 0.55, 1)
+dark = Color(0.07, 0.07, 0.14, 1)
+
+[sub_resource type="Resource" id="heal"]
+script = ExtResource("2_tone")
+base = Color(0.55, 0.98, 0.78, 1)
+core = Color(0.95, 1, 0.97, 1)
+edge = Color(0.2, 0.72, 0.66, 1)
+dark = Color(0.03, 0.18, 0.18, 1)
+
+[sub_resource type="Resource" id="water"]
+script = ExtResource("2_tone")
+base = Color(0.72, 0.9, 0.98, 1)
+core = Color(1, 1, 1, 1)
+edge = Color(0.36, 0.66, 0.86, 1)
+dark = Color(0.12, 0.3, 0.44, 1)
+
+[sub_resource type="Resource" id="plain"]
+script = ExtResource("2_tone")
+base = Color(0.86, 0.88, 0.93, 1)
+core = Color(1, 1, 1, 1)
+edge = Color(0.5, 0.52, 0.62, 1)
+dark = Color(0.09, 0.09, 0.14, 1)
+
+[sub_resource type="Resource" id="sovra"]
+script = ExtResource("2_tone")
+base = Color(0.27, 0.4, 1, 1)
+core = Color(0.95, 0.96, 1, 1)
+edge = Color(0.5, 0.16, 0.86, 1)
+dark = Color(0.04, 0.04, 0.22, 1)
+
+[sub_resource type="Resource" id="rook"]
+script = ExtResource("2_tone")
+base = Color(0.64, 0.75, 0.88, 1)
+core = Color(0.97, 0.99, 1, 1)
+edge = Color(0.28, 0.41, 0.62, 1)
+dark = Color(0.06, 0.09, 0.16, 1)
+
+[sub_resource type="Resource" id="vesk"]
+script = ExtResource("2_tone")
+base = Color(1, 0.18, 0.74, 1)
+core = Color(1, 0.92, 0.98, 1)
+edge = Color(0.52, 0.05, 0.62, 1)
+dark = Color(0.18, 0, 0.19, 1)
+
+[sub_resource type="Resource" id="noct"]
+script = ExtResource("2_tone")
+base = Color(0.56, 0.31, 1, 1)
+core = Color(0.94, 0.9, 1, 1)
+edge = Color(0.19, 0.12, 0.62, 1)
+dark = Color(0.06, 0.02, 0.2, 1)
+
+[sub_resource type="Resource" id="thorn"]
+script = ExtResource("2_tone")
+base = Color(0.82, 0.88, 0.8, 1)
+core = Color(0.99, 1, 0.97, 1)
+edge = Color(0.33, 0.52, 0.44, 1)
+dark = Color(0.06, 0.12, 0.1, 1)
+
+[sub_resource type="Resource" id="cinder"]
+script = ExtResource("2_tone")
+base = Color(0.1, 0.9, 0.7, 1)
+core = Color(0.9, 1, 0.95, 1)
+edge = Color(0.04, 0.42, 0.62, 1)
+dark = Color(0.02, 0.11, 0.16, 1)
+
+[sub_resource type="Resource" id="mirage"]
+script = ExtResource("2_tone")
+base = Color(0.18, 0.8, 1, 1)
+core = Color(0.94, 1, 1, 1)
+edge = Color(0.1, 0.28, 0.72, 1)
+dark = Color(0.02, 0.04, 0.13, 1)
+
+[sub_resource type="Resource" id="wisp"]
+script = ExtResource("2_tone")
+base = Color(1, 0.62, 0.86, 1)
+core = Color(1, 0.96, 0.99, 1)
+edge = Color(0.76, 0.36, 0.86, 1)
+dark = Color(0.26, 0.06, 0.28, 1)
+
+[sub_resource type="Resource" id="trooper"]
+script = ExtResource("2_tone")
+base = Color(0.86, 0.88, 0.93, 1)
+core = Color(1, 1, 1, 1)
+edge = Color(0.45, 0.48, 0.6, 1)
+dark = Color(0.09, 0.09, 0.14, 1)
+
+[sub_resource type="Resource" id="machine"]
+script = ExtResource("2_tone")
+base = Color(0.6, 0.82, 0.95, 1)
+core = Color(0.97, 1, 1, 1)
+edge = Color(0.3, 0.42, 0.72, 1)
+dark = Color(0.05, 0.08, 0.18, 1)
+
+[resource]
+script = ExtResource("1_palette")
+tones = Dictionary[StringName, ExtResource("2_tone")]({
+&"sword": SubResource("sword"),
+&"greatsword": SubResource("greatsword"),
+&"pistol": SubResource("pistol"),
+&"rifle": SubResource("rifle"),
+&"sniper": SubResource("sniper"),
+&"dash": SubResource("dash"),
+&"parry": SubResource("parry"),
+&"dodge": SubResource("dodge"),
+&"daze": SubResource("daze"),
+&"fall": SubResource("fall"),
+&"heal": SubResource("heal"),
+&"water": SubResource("water"),
+&"plain": SubResource("plain"),
+&"sovra": SubResource("sovra"),
+&"rook": SubResource("rook"),
+&"vesk": SubResource("vesk"),
+&"noct": SubResource("noct"),
+&"thorn": SubResource("thorn"),
+&"cinder": SubResource("cinder"),
+&"mirage": SubResource("mirage"),
+&"wisp": SubResource("wisp"),
+&"trooper": SubResource("trooper"),
+&"machine": SubResource("machine")
+})

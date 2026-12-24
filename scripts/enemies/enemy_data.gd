@@ -102,8 +102,8 @@ func scale_for(kind: CombatHit.Kind) -> float:
 
 
 ## The light of its cuts, tricks, and fire.
-func color() -> Color:
-	return weapon.trail_color if weapon != null else EnemyShot.COLOR
+func tone() -> EffectTone:
+	return EffectPalette.tone(weapon.owner if weapon != null else &"machine" if family != null and family.id == &"machine" else &"plain")
 
 
 func swing_of(attack: EnemyAttack) -> EnemyWeaponAttack:
