@@ -18,4 +18,7 @@ License settings of the original, which also apply to this version:
 Changes made by tools/build_character_assets.gd: converted to a Godot scene,
 facial morphs and normal maps removed, shirt hem widened, materials replaced,
 hair springs retuned, and CC0 animations by Quaternius added.
+Changes made by tools/dress_character.gd: shirt, shorts, and shoes replaced by an
+outfit from tools/character_motion/outfit.py whose shapes and bone weights start
+from them, hidden skin removed, coat bones added, and hair and brows turned white.
 The original is provided without warranty; see the license.

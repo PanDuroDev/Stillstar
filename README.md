@@ -14,7 +14,7 @@ The repository now contains the initial world-authoring foundation and a baselin
 - Terrain3D 1.1.0 stable as the primary terrain authoring dependency, supported by an in-house deterministic Procedural Terrain Generator editor add-on with explicit broad plain and semi-flat landform controls.
 - A 2 km × 2 km Terrain3D world around the original meadow: a snowy north with mountains, snowfall, and a frozen lake to walk on, an eastern desert with wind-shaped dunes, layered mesas, blowing sand, and an oasis, a western forest with a giant tree, green meadows, and a southern sea with beaches and an island.
 - Two rivers that run from the snow to the sea over waterfalls and through lakes, with ponds, wooden bridges, and stylized water with visible depth, an underwater view, and solid waterfalls, plus level open ground reserved for a future town (the TownSite marker).
-- A cel-shaded anime character with spring-bone hair (idle, walk, jog, sprint, crouch, jump, landing, and swimming) driven by a separate animator script.
+- A cel-shaded anime character with spring-bone hair and coat (idle, walk, jog, sprint, crouch, jump, landing, and swimming) driven by a separate animator script.
 - An anime look shared by the whole world: flat colour palettes, two-tone lighting, leaf-cluster trees, wind-animated foliage, and drifting painted clouds.
 - A replaceable CharacterBody3D player scene with typed walking, gravity, jumping, sprinting, crouching, and swimming behavior.
 - A separate third-person camera rig built on Phantom Camera 0.12.1.1 with spring collision, zoom, reset, pitch limits, and explicit mouse capture/release behavior.
@@ -88,6 +88,13 @@ Build the animations (needs the two animation libraries listed in docs/player_co
 Rebuilding the character leaves only its movement clips. Fit the animations last, and copy the result over assets/characters/anime_girl/anime_girl.scn:
 
     godot --headless --path . --script res://tools/fit_character_motion.gd -- output.scn
+
+The outfit and white hair come last, on the finished character:
+
+    blender --background --factory-startup --python tools/character_motion/outfit.py
+    godot --headless --path . --script res://tools/dress_character.gd -- --texture
+    godot --headless --path . --import
+    godot --headless --path . --script res://tools/dress_character.gd
 
 Regenerate the validation region afterwards.
 
