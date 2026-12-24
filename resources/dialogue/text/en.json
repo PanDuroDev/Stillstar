@@ -1,7 +1,8 @@
 {
 	"name": {
-		"heroine": "Heroine",
+		"heroine": "Vela",
 		"maren": "Maren",
+		"elin": "Elin",
 		"sovra": "Sovra",
 		"vesk": "Vesk",
 		"noct": "Noct",
@@ -190,6 +191,58 @@
 		"13": "Bad knees. I will stay standing.",
 		"14": "So be it. This is my verdict."
 	},
+	"first_morning": {
+		"01": "You are up, you are dressed, and you are staring at the road. That is never free.",
+		"02": "Nobody came down it this week.",
+		"03": "Nobody comes down it at all. Sovra closed it. Her soldiers are very proud of that.",
+		"04": "You can still see the wheel tracks under the grass.",
+		"05": "You want to open a road. Before breakfast.",
+		"06": "The nearest one. After breakfast.",
+		"07": "That is why I live with you. You take the left side, and I take the right?",
+		"08": "No. We stay together.",
+		"09": "You say that about fetching water, too. Fine. Together.",
+		"10": "My mother used to say a road is only a long way of saying come in.",
+		"11": "Then somebody should say it again.",
+		"12": "I will get the rifle. And the lamp stays on. Do not look at me like that, I know it is morning."
+	},
+	"blue_door": {
+		"01": "You slowed down again. Let me guess. A door.",
+		"02": "I was thinking about the blue one.",
+		"03": "It is on my list. Do not shoot. What about it?",
+		"04": "It sticks when it rains. You have to lift it a little.",
+		"05": "We never opened it.",
+		"06": "Old doors all do that.",
+		"07": "Funny. You said it the way I talk about the sea.",
+		"08": "It is a good blue. That is all.",
+		"09": "Then we go back one day and knock. Politely. I will even wipe my boots.",
+		"10": "One day. Not today."
+	},
+	"world_tree": {
+		"01": "Wherever we go, there it is. Nobody gets away from that tree.",
+		"02": "I know.",
+		"03": "I always wanted to climb it. One long rope, one big lunch.",
+		"04": "No.",
+		"05": "No to the rope, or no to the lunch?",
+		"06": "Its leaves all turn the same way. Toward the road.",
+		"07": "You sleep through thunder, you walk up to soldiers, and you do not trust a tree.",
+		"08": "Some things hold on too well.",
+		"09": "That is not an answer. I will let it pass, because I am so nice.",
+		"10": "You are. Now come and stand on this side of me."
+	},
+	"no_graves": {
+		"01": "Can I say something strange?",
+		"02": "You never ask first. It must be very strange.",
+		"03": "Those masked ones. They fight as if they were still waiting for somebody.",
+		"04": "Maybe they are.",
+		"05": "So is everybody I know. Somebody took a road and was gone. And I have never seen one grave.",
+		"06": "People were afraid. Graves take time.",
+		"07": "No grave, then. But no boot either, no hat, no bones. Nobody ever found anybody.",
+		"08": "You looked.",
+		"09": "For my parents, a whole winter. I was so glad not to find them that I never asked why.",
+		"10": "Stay close to me today.",
+		"11": "You say that when you are worried.",
+		"12": "Then I say it often."
+	},
 	"walking": {
 		"boots": "My boots have opinions about this road.",
 		"boots_2": "Tell them it is a meadow.",
@@ -253,7 +306,9 @@
 		"won": "It is over. Are you all right?",
 		"won_2": "Ask me when my ears stop ringing.",
 		"won_two": "And stay down. Please.",
-		"won_three": "That was too close. Sit for a moment."
+		"won_three": "That was too close. Sit for a moment.",
+		"won_troopers": "They fight as if something worse were on the road.",
+		"won_troopers_2": "Maybe nobody told them it is over."
 	},
 	"soldiers": {
 		"sovra_meet_heroine": "You were given an order. I will not repeat it.",
@@ -309,7 +364,7 @@
 		"mirage_meet_maren": "One of me is lying. One of me is also lying.",
 		"mirage_meet_maren_2": "I brought two bullets.",
 		"mirage_fall_heroine": "You found me. You found... the wrong one.",
-		"mirage_fall_heroine_2": "There was only ever one.",
+		"mirage_fall_heroine_2": "Then where is the other one?",
 		"mirage_fall_maren": "You found me. You found... the wrong one.",
 		"mirage_fall_maren_2": "I will take it.",
 		"wisp_meet_heroine": "Tag! You are it. Run!",
@@ -320,5 +375,40 @@
 		"wisp_fall_heroine_2": "Next time I will.",
 		"wisp_fall_maren": "No fair... you were not smiling.",
 		"wisp_fall_maren_2": "I was, a little."
+	},
+	"film_opening": {
+		"01": "Everybody tells it the same way.",
+		"02": "One night, twelve years ago, a star came down.",
+		"03": "After that, the roads went wrong. People left home and never arrived.",
+		"04": "Whole cities. Only the grass stayed.",
+		"05": "So Sovra closed the roads. All of them.",
+		"06": "Nobody walks. Nobody is lost.",
+		"07": "Seven masks stand behind her. Not one of them asks twice.",
+		"08": "And the great tree went on growing, as if nothing had happened.",
+		"09": "And that is the whole story.",
+		"10": "Is it?",
+		"11": "You are looking up again. What is up there?",
+		"12": "Nothing. Only a light.",
+		"13": "Then come inside. Tomorrow we open the first road.",
+		"14": "Leave the lamp on.",
+		"15": "I always do.",
+		"card_over": "CHAPTER ONE",
+		"card": "THE FIRST ROAD"
+	},
+	"film_ending": {
+		"01": "You can stop now.",
+		"02": "The air is clean. The grass knew it before we did.",
+		"03": "You kept them long enough. Let them walk.",
+		"04": "Vela. Look up.",
+		"05": "All of them. They are all coming down!",
+		"06": "I thought they were cursing me.",
+		"07": "They were only calling home.",
+		"08": "You are late.",
+		"09": "Elin.",
+		"10": "I left the lamp on.",
+		"11": "I know. I saw it every night.",
+		"12": "So. We are going to need more cups.",
+		"card_over": "THE ROADS ARE OPEN",
+		"card": "WELCOME HOME"
 	}
 }

@@ -9,7 +9,7 @@ extends Node3D
 enum Mode { CAMP, AREA }
 
 const PLAN_INTERVAL := 0.4
-## A camp is set up inside the first distance and taken away beyond the second.
+## A camp is set up inside the first distance from its edge and taken away beyond the second.
 const APPEAR_RANGE := 150.0
 const LEAVE_RANGE := 190.0
 ## Nearer than this nothing appears or vanishes in view. A person this far away is about ten
@@ -18,6 +18,8 @@ const UNSEEN_RANGE := 120.0
 const AREA_RING := Vector2(45.0, 80.0)
 const AREA_LEAVE := 120.0
 const PLACE_TRIES := 6
+## Members with a point of their own look outwards, but more to the front of the camp than that.
+const FRONT_WATCH := 1.5
 
 @export var is_enabled: bool = false
 @export var mode: Mode = Mode.CAMP
@@ -112,7 +114,7 @@ func plan(director: EnemyDirector) -> void:
 		if place.is_finite():
 			sites.append(_new_site(place))
 	for site in sites:
-		if here.distance_to(site.place) > APPEAR_RANGE:
+		if here.distance_to(site.place) > APPEAR_RANGE + camp.radius:
 			continue
 		for post in site.posts:
 			if post.enemy == null and _clock >= post.free_at and _fill(director, site, post):
@@ -170,6 +172,8 @@ func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 		var outwards := ground - site.place
 		outwards.y = 0.0
 		var facing := outwards.normalized() if outwards.length() > 0.5 else -global_basis.z
+		if has_spot:
+			facing = (facing - global_basis.z * FRONT_WATCH).normalized()
 		post.enemy = director.fetch(data, post.group.level, ground, facing, self)
 		if post.enemy == null:
 			return false
@@ -202,7 +206,7 @@ func _release(post: Post) -> void:
 
 ## The far go, and so do the calm whose hour or weather is over, once nobody looks.
 func _release_far(director: EnemyDirector, here: Vector3) -> void:
-	var leave := LEAVE_RANGE if mode == Mode.CAMP else AREA_LEAVE
+	var leave := LEAVE_RANGE + camp.radius if mode == Mode.CAMP else AREA_LEAVE
 	for site: Site in sites.duplicate():
 		var is_far := here.distance_to(site.place) > leave
 		var is_empty := true

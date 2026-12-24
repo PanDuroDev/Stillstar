@@ -23,7 +23,9 @@
 [ext_resource type="Script" path="res://scripts/world/world_edge.gd" id="21_world_edge"]
 [ext_resource type="PackedScene" path="res://scenes/world/far_land.tscn" id="22_far_land"]
 [ext_resource type="PackedScene" path="res://scenes/world/places.tscn" id="23_places"]
+[ext_resource type="Script" path="res://scripts/enemies/world_camps.gd" id="24_world_camps"]
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_director.gd" id="21_dialogue"]
+[ext_resource type="Script" path="res://scripts/story/film_theatre.gd" id="24_film"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("3_sky_clouds")
@@ -349,6 +351,9 @@ position = Vector3(113, 60, 97)
 script = ExtResource("13_wildlife")
 spawn_point_path = NodePath("../PlayerSpawnPoint")
 
+[node name="WorldCamps" type="Node3D" parent="Actors"]
+script = ExtResource("24_world_camps")
+
 [node name="WorldAtlas" type="Node" parent="."]
 script = ExtResource("20_world_atlas")
 player_path = NodePath("../Actors/Player")
@@ -374,3 +379,6 @@ script = ExtResource("10_game_menu")
 player_path = NodePath("../Actors/Player")
 hud_path = NodePath("../Actors/Player/CombatHud")
 area_tracker_path = NodePath("../AreaTracker")
+
+[node name="Films" type="Node" parent="."]
+script = ExtResource("24_film")

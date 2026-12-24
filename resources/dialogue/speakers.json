@@ -1,6 +1,7 @@
 {
-	"heroine": {"about": "She has no name yet. Her label is name.heroine in text/en.json, the only place that holds it.", "tone": "lime", "voice": 1.1},
+	"heroine": {"about": "Vela. Calm and dry, with few words, and she notices small things. Her id stays heroine.", "tone": "lime", "voice": 1.1},
 	"maren": {"about": "Quick, warm, and practical. She shoots, and she jokes when she worries.", "tone": "gold", "voice": 1.0},
+	"elin": {"about": "The heroine's little sister. Only her voice is heard, at the very end.", "tone": "white", "voice": 1.35},
 	"sovra": {"about": "She gives orders and never raises her voice.", "tone": "red", "voice": 0.72, "enemy": "res://resources/enemies/masked/sovra.tres"},
 	"vesk": {"about": "Fierce, and fiercer when hurt. Few words.", "tone": "red", "voice": 0.84, "enemy": "res://resources/enemies/masked/vesk.tres"},
 	"noct": {"about": "Hunts at night, speaks slowly through a breathing mask.", "tone": "violet", "voice": 0.66, "enemy": "res://resources/enemies/masked/noct.tres"},

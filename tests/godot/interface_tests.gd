@@ -95,7 +95,7 @@ func _test_settings_file() -> void:
 	var odd := {
 		&"look_scale": 1.7, &"stick_scale": 0.7, &"is_look_inverted": true, &"shake": 0.25, &"flashes": 0.35, &"volume": 0.6,
 		&"world_volume": 0.5, &"air_volume": 0.4, &"interface_volume": 0.3, &"display": 1, &"has_vsync": false,
-		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1, &"text_speed": 2, &"has_remarks": false,
+		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1, &"text_speed": 2, &"has_remarks": false, &"has_opening": false,
 	}
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:
@@ -358,6 +358,8 @@ func _test_devices() -> void:
 
 
 func _test_title() -> void:
+	# film_tests.gd starts with the opening film.
+	_menu.settings.has_opening = false
 	_menu.open_title()
 	await _frames(20)
 	_expect(_menu._page == _menu._title and paused, "the title stops the world")

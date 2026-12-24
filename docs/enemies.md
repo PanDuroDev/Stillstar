@@ -1,6 +1,6 @@
 # Enemies
 
-Files describe an enemy and shared code runs it. No enemy lives in the open world yet: spawners are off by default, and scenes/enemies/enemy_test_ground.tscn is the place to see them. F3 (show_enemies, debug builds) shows state, senses, turns, and budget.
+Files describe an enemy and shared code runs it. They live in the camps of the open world, and scenes/enemies/enemy_test_ground.tscn shows every kind side by side. F3 (show_enemies, debug builds) shows state, senses, turns, and budget.
 
 ## Parts
 
@@ -14,6 +14,7 @@ Files describe an enemy and shared code runs it. No enemy lives in the open worl
 | EnemySenses, EnemyMover | Sight and hearing; steering, falling, flying |
 | EnemyDirector | Turns, calls, sleep, the budget, and the pool |
 | EnemyCamp, EnemyGroup, EnemySpawner | Who lives together, and where and when they appear |
+| WorldCamps | Fills the camps of the open world from one table |
 | EnemyShot, EnemyPatch, EnemyWarning | A projectile, ground that goes on hurting, the sign and the place of a coming blow |
 | CharacterEnemy, PlaceholderEnemy | The looks: a character with a weapon, or plain shapes |
 
@@ -72,7 +73,29 @@ A camp in a scene is an EnemySpawner with an EnemyCamp. From a list of places:
 
 All places are in the world. Points are taken in the order of the groups, so a leader's group comes first; a point may be on a floor inside a building. Members without a point stand anywhere within the camp's radius. The spawner is switched on. Set weather_path before adding it if the enemies care about the weather.
 
-Enemies appear within 150 m, never in view nearer than 120 m, one at a time, only in their climate, hour, and weather, and within a budget of 28 in the whole world.
+Enemies appear within 150 m of the edge of the camp, never in view nearer than 120 m, one at a time, only in their climate, hour, and weather, and within a budget of 28 in the whole world.
+
+### In the open world
+
+Actors/WorldCamps in the world scene fills every camp. resources/world/camp_enemies.json says who lives where: for each place of [world_places.md](world_places.md) a level and its members in the order of the place's points, the leader first. An empty name leaves a point free. To change a camp, change its row and run tests/godot/world_camps_tests.gd.
+
+- Each elite and Sovra leads exactly one camp; all others hold only troopers:
+
+| Fighter | Camp | Level |
+|---|---|---|
+| Noct, at night | Millfield Camp | 2 |
+| Mirage | Sunscar Yard | 3 |
+| Vesk | Mossgate | 4 |
+| Thorn | Owl Post | 5 |
+| Wisp | Driftwood Camp | 5 |
+| Rook | Rime Yard | 5 |
+| Cinder | Kiln Post | 7 |
+| Sovra | Her stronghold | 9 |
+
+- The number is the camp's strength. Only Longgrass Yard, the first fight, has fewer: four of level 1.
+- Levels rise with the distance from the house, and the stronghold has the highest.
+- Riflemen stand on the towers and lancers at the gate.
+- The spawner of a camp is named after its place, such as Actors/WorldCamps/leader_1536_-1000.
 
 ## Movement
 
@@ -109,9 +132,11 @@ placeholders/hound.tres was made this way.
 7. Keep scene_path on placeholder_enemy.tscn for shapes. For a character use character_enemy.tscn, model_path, and weapon, and name a swing of that weapon in each attack. Give the weapon's owner a tone in resources/effects/palette.tres.
 8. Run the test part data and correct what it names: godot --headless --fixed-fps 60 --path . --script res://tests/godot/enemy_tests.gd -- data
 9. Add it to the rows or to a camp of the test ground, press F3, and fight it.
-10. Put it into an EnemyCamp, and add its file to tools/validate_project.py.
+10. Put it into an EnemyCamp or a row of resources/world/camp_enemies.json, and add its file to tools/validate_project.py.
 
 ## Known gaps
 
 - No clip yet for a dazed body (it crouches), an order (the pose of verdict), side steps, blocking with the shield, or catching the ring.
 - Enemies have no recordings of their own; they use the game's combat sounds.
+- Fast travel lands a few steps before a camp's gate. Those who would stand in view appear only once the player looks away, so the camp is half empty at first.
+- The fallen come back after their rank's time, Sovra and the elites too: the game does not remember who was beaten.

@@ -57,7 +57,7 @@
 - [x] Build the enemy system with a test ground; see [enemies.md](enemies.md).
 - [x] Rebuild the world at 4 km × 4 km, with mixed areas, a natural border, and land beyond it; see [world_generation.md](world_generation.md).
 - [x] Build camps, Sovra's stronghold, and the player's house; see [world_places.md](world_places.md).
-- [ ] Connect the enemies to the camps.
+- [x] Connect the enemies to the camps.
 - [ ] Design the exploration loop and points of interest.
 - [ ] Add quests and progression.
 - [ ] Add NPCs and world interactions.

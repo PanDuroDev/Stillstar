@@ -1,0 +1,101 @@
+{
+	"about": "The Tree lets go, and the lights come down.",
+	"music": "res://assets/audio/music/film_ending.wav",
+	"shots": [
+		{
+			"about": "Vela before the Tree.", "place": "world_tree_-376_368", "from": [62, 1.6, -24], "to": [60, 1.8, -23.2], "look": [40, 2.5, -15], "look_to": [38, 6.5, -14.6], "fov": 46, "hour": 21.2, "seconds": 10, "enter": "black", "fade_in": 2.4, "subject": "heroine",
+			"cast": [
+				{"who": "heroine", "at": [51, 0, -20], "facing": -68, "gaze": [0, 30, 0]}
+			],
+			"lines": [
+				{"who": "heroine", "line": "01", "at": 2.2, "face": "Calm"},
+				{"who": "heroine", "line": "02", "at": 6, "face": "Calm"}
+			]
+		},
+		{
+			"about": "Her face.", "place": "world_tree_-376_368", "from": [49.5, 1.36, -19.9], "to": [49.7, 1.36, -19.9], "look": [51, 1.42, -20], "fov": 28, "hour": 21.2, "seconds": 6, "subject": "heroine",
+			"cast": [
+				{"who": "heroine", "at": [51, 0, -20], "facing": -68, "gaze": [0, 24, 0]}
+			],
+			"lines": [
+				{"who": "heroine", "line": "03", "at": 1.2, "face": "Sad"}
+			]
+		},
+		{
+			"about": "The Tree goes to sleep; its light leaves it.", "place": "world_tree_-376_368", "from": [110, 16, -52], "to": [124, 24, -58], "look": [0, 46, 0], "look_to": [0, 66, 0], "fov": 56, "hour": 21.6, "seconds": 9,
+			"lights": [
+				{"from": [0, 64, 0], "to": [0, 150, 0], "count": 200, "spread": [60, 34, 60], "start": 1.2, "seconds": 14, "size": 3.4}
+			]
+		},
+		{
+			"about": "Lamps on the islands, more and more.", "place": "sky_island_664_272", "from": [-190, 72, -95], "to": [-165, 78, -84], "look": [-24, 100, 4], "fov": 44, "hour": 22.4, "seconds": 10, "enter": "black", "fade_in": 1.2,
+			"lights": [
+				{"from": [-48.2, 105, 14], "size": 5, "tone": "ffc766", "start": 0},
+				{"from": [0, 104, 0], "to": [0, 104, 0], "count": 60, "spread": [70, 12, 40], "start": 1.6, "seconds": 1, "size": 2.6},
+				{"from": [-20, 98, 0], "to": [-60, 20, -20], "count": 120, "spread": [120, 14, 90], "start": 4, "seconds": 16, "size": 2.6}
+			],
+			"lines": [
+				{"who": "maren", "line": "04", "at": 3, "face": "Surprise"},
+				{"who": "maren", "line": "05", "at": 6.4, "face": "Joy"}
+			]
+		},
+		{
+			"about": "Over the whole land.", "place": "house_150_160", "from": [60, 20, -30], "to": [50, 24, -28], "look": [-526, 95, 150], "look_to": [-526, 80, 150], "fov": 56, "hour": 22.6, "seconds": 9, "enter": "black", "fade_in": 1.2,
+			"lights": [
+				{"from": [-240, 120, 60], "to": [-240, 14, 60], "count": 320, "spread": [420, 70, 420], "start": 0, "seconds": 26, "size": 6}
+			]
+		},
+		{
+			"about": "Sovra, without her mask of anger.", "place": "leader_1536_-1000", "from": [-66.17, 1.3, 53.68], "to": [-65.59, 1.35, 53.45], "look": [-62.89, 1.4, 52.63], "fov": 32, "hour": 22.6, "seconds": 7.5, "enter": "black", "fade_in": 1, "subject": "sovra",
+			"cast": [
+				{"who": "sovra", "at": [-62.89, 0, 52.63], "facing": -50.1, "gaze": [-101.01, 34, 66.28]}
+			],
+			"lights": [
+				{"from": [-17.84, 50, 41.01], "to": [-17.84, 14, 41.01], "count": 60, "spread": [90, 30, 90], "start": 0, "seconds": 30, "size": 1.2}
+			],
+			"lines": [
+				{"who": "sovra", "line": "06", "at": 1.6, "face": "Calm"},
+				{"who": "sovra", "line": "07", "at": 4, "face": "Calm"}
+			]
+		},
+		{
+			"about": "The city has windows again.", "place": "city_88_1072", "from": [0, 1.7, -70], "to": [0, 1.7, -62], "look": [0, 12, 0], "fov": 52, "hour": 21.6, "seconds": 9, "enter": "black", "fade_in": 1.2, "subject": "heroine",
+			"cast": [
+				{"who": "heroine", "at": [-0.7, 0, -62], "to": [-0.7, 0, -50], "facing": 0, "clip": "Walk"},
+				{"who": "maren", "at": [0.8, 0, -62.4], "to": [0.8, 0, -50.4], "facing": 0, "clip": "Walk"}
+			],
+			"lights": [
+				{"from": [0, 30, 10], "to": [0, 7, 10], "count": 130, "spread": [80, 22, 110], "start": 0, "seconds": 22, "size": 1.9}
+			],
+			"lines": [
+				{"who": "elin", "line": "08", "at": 4.6, "face": "Calm"}
+			]
+		},
+		{
+			"about": "Vela.", "place": "city_88_1072", "from": [0.2, 1.4, -47.1], "to": [0.05, 1.4, -47.4], "look": [-0.7, 1.4, -49], "fov": 30, "hour": 21.6, "seconds": 9, "subject": "heroine",
+			"cast": [
+				{"who": "heroine", "at": [-0.7, 0, -49], "facing": 14, "gaze": [0.4, 1.2, -40]}
+			],
+			"lights": [
+				{"from": [-6, 10, -70], "to": [-6, 4, -70], "count": 40, "spread": [40, 12, 20], "start": 0, "seconds": 24, "size": 1.3}
+			],
+			"lines": [
+				{"who": "heroine", "line": "09", "at": 0.8, "face": "Surprise"},
+				{"who": "elin", "line": "10", "at": 3, "face": "Calm"},
+				{"who": "heroine", "line": "11", "at": 5.4, "face": "Joy"}
+			]
+		},
+		{
+			"about": "The house, lit.", "place": "house_150_160", "from": [-20, 1.7, -12.5], "to": [-27, 5, -17], "look": [-2, 2.4, -1], "look_to": [0, 8, 0], "fov": 44, "hour": 22.0, "seconds": 9, "enter": "black", "fade_in": 1.4, "fade_out": 2.4,
+			"lights": [
+				{"from": [20, 26, 20], "to": [20, 9, 20], "count": 90, "spread": [120, 20, 120], "start": 0, "seconds": 28, "size": 2.2}
+			],
+			"lines": [
+				{"who": "maren", "line": "12", "at": 2.4, "face": "Smile"}
+			]
+		},
+		{
+			"card": ["card_over", "card"], "seconds": 5, "fade_in": 1.2
+		}
+	]
+}

@@ -20,7 +20,8 @@ const SPEAKER_KEYS: Array[String] = ["about", "tone", "voice", "enemy", "common"
 const EVENTS: Array[StringName] = [&"fight", &"leave"]
 
 
-static func problems(book: DialogueBook) -> PackedStringArray:
+## The films take their words from the same book.
+static func problems(book: DialogueBook, films: Array[StringName] = []) -> PackedStringArray:
 	var found := book.problems.duplicate()
 	var words: Dictionary = book.texts.get(DialogueBook.FIRST_LANGUAGE, {})
 	if words.is_empty():
@@ -33,6 +34,8 @@ static func problems(book: DialogueBook) -> PackedStringArray:
 		_check_talk(book, talk, clips, words, found, used)
 	for remark in book.remarks:
 		_check_remark(book, remark, words, found, used)
+	for film in films:
+		_check_film(book, FilmReel.read(film), words, found, used)
 	for id: StringName in words:
 		if not used.has(id) and not id.begins_with("ui."):
 			found.append("%s: the text is never used" % id)
@@ -240,3 +243,25 @@ static func _is_known(book: DialogueBook, key: StringName, name: StringName) -> 
 			# Named soldiers are speakers, and the rest are kinds that their files name.
 			return book.speakers.has(name) or ResourceLoader.exists("res://resources/enemies/masked/%s.tres" % name)
 	return not name.is_empty()
+
+
+# --- Films ------------------------------------------------------------------------
+
+
+## The words and the people of a film; FilmReel itself knows about its places and pictures.
+static func _check_film(book: DialogueBook, film: FilmReel, words: Dictionary, found: PackedStringArray, used: Dictionary) -> void:
+	found.append_array(film.problems)
+	for id in film.texts():
+		_check_text(id, LONGEST_LINE, words, found, used)
+	for person in film.cast():
+		if not book.speakers.has(person):
+			found.append("film %s: there is nobody named %s" % [film.id, person])
+	var places := WorldPlaces.read()
+	for shot in film.shots:
+		if shot.card.is_empty() and places.find(shot.place).is_empty():
+			found.append("film %s: there is no place named %s" % [film.id, shot.place])
+		for line in shot.lines:
+			if not book.speakers.has(line.step.who):
+				found.append("%s: there is no speaker named %s" % [line.step.line, line.step.who])
+			if not line.step.face in FACES:
+				found.append("%s has an unknown face %s" % [line.step.line, line.step.face])

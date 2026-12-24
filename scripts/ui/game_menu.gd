@@ -6,6 +6,7 @@ extends CanvasLayer
 ## How long the world settles behind the first slab: the player finds the ground, and
 ## every effect shows itself once.
 const SETTLING_FRAMES := 24
+const OPENING := &"opening"
 const SMALLEST_WINDOW := Vector2i(1024, 576)
 ## A smaller push of a stick or the mouse does not change the hints.
 const STICK_TOUCH := 0.5
@@ -214,9 +215,22 @@ func _start() -> void:
 	await _wipe.close()
 	_leave_page(false)
 	_close_view()
-	_play_on()
-	await _wipe.open()
+	if settings.has_opening:
+		await _show_opening()
+	else:
+		_play_on()
+		await _wipe.open()
 	_hud.announce(_tracker.area)
+
+
+## The film covers the screen by itself, so the slabs only leave behind it.
+func _show_opening() -> void:
+	# Written down first: whoever closes the game in the middle has seen it, too.
+	settings.has_opening = false
+	_save_settings()
+	_wipe.open()
+	await FilmTheatre.of(self).play(OPENING)
+	_play_on()
 
 
 func open_pause() -> void:

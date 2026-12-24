@@ -14,7 +14,7 @@ func _initialize() -> void:
 		for remark in book.remarks:
 			var said := remark.lines.map(func(line: DialogueStep) -> String: return "%s: %s" % [book.name_of(line.who), book.text(line.line)])
 			print("  [%s %s] %s" % [remark.event, JSON.stringify(remark.when) if not remark.when.is_empty() else "", " / ".join(said)])
-	var problems := DialogueCheck.problems(book)
+	var problems := DialogueCheck.problems(book, FilmReel.names())
 	for problem in problems:
 		printerr("PROBLEM: " + problem)
 	print("%d talks, %d remarks, %d problems" % [book.talks.size(), book.remarks.size(), problems.size()])

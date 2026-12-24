@@ -63,7 +63,7 @@ func _wait(frames: int) -> void:
 
 func _test_files() -> void:
 	var book := DialogueBook.shared()
-	for problem in DialogueCheck.problems(book):
+	for problem in DialogueCheck.problems(book, FilmReel.names()):
 		_expect(false, problem)
 	_expect(book.talks.size() >= 8, "there are talks")
 	for speaker: StringName in [&"heroine", &"maren", &"sovra", &"vesk", &"noct", &"rook", &"thorn", &"cinder", &"mirage", &"wisp"]:
