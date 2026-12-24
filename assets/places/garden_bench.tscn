@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_hd2rj"]
+[ext_resource type="ArrayMesh" path="res://assets/places/garden_bench_mesh.res" id="2_k4i8f"]
+[ext_resource type="Shape3D" path="res://assets/places/garden_bench_shape.res" id="3_orhxd"]
+
+[node name="GardenBench" type="StaticBody3D" unique_id=806106153]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=941490344]
+material_override = ExtResource("1_hd2rj")
+visibility_range_end = 160.0
+mesh = ExtResource("2_k4i8f")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=855045077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = ExtResource("3_orhxd")

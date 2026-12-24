@@ -33,7 +33,6 @@ const UNSEEN := 32.0
 const START_RADIUS := 95.0
 const GULL_TRIES := 6
 const COAST_HEIGHT := 9.0
-const DESERT_WEST_EDGE := 540.0
 ## Birds do not live on the high mountains.
 const HIGHEST_HOME := 70.0
 const BLADE_ALARM := 22.0
@@ -245,7 +244,11 @@ func suits(species: StringName, place: Vector3) -> bool:
 		return false
 	var ground := GroundKind.of_terrain(get_tree(), place)
 	if species == &"gull":
-		return ground == GroundKind.Kind.SAND and place.x < DESERT_WEST_EDGE and place.y - LandscapeBuilder.SEA_LEVEL < COAST_HEIGHT
+		var climate := ClimateField.strongest(ClimateField.shares(ClimateField.sample(place)))
+		return (
+			ground == GroundKind.Kind.SAND and climate != ClimateField.Climate.DESERT
+			and place.y - LandscapeBuilder.SEA_LEVEL < COAST_HEIGHT
+		)
 	return ground == GroundKind.Kind.GRASS or ground == GroundKind.Kind.SOIL
 
 

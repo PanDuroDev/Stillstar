@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_hn6w3"]
+[ext_resource type="ArrayMesh" path="res://assets/places/pillars_a_mesh.res" id="2_gb852"]
+[ext_resource type="Shape3D" path="res://assets/places/pillars_a_shape.res" id="3_6mbla"]
+
+[node name="PillarsA" type="StaticBody3D" unique_id=1533111322 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=417588986]
+material_override = ExtResource("1_hn6w3")
+mesh = ExtResource("2_gb852")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=996189819]
+shape = ExtResource("3_6mbla")

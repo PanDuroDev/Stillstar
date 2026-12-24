@@ -22,7 +22,7 @@ const KEYS: Array[StringName] = [
 ]
 
 
-## Every area with a name of its own that is not known here is a ruined city.
+## From the kind of an area, as AreaTracker.kind gives it; its name may be anything.
 static func area_kind(area: String) -> StringName:
 	return &"" if area.is_empty() else AREAS.get(area, CITY)
 
@@ -76,7 +76,7 @@ static func gather(player: PlayerController) -> Dictionary:
 	var tree := player.get_tree()
 	var tracker := tree.get_first_node_in_group(AreaTracker.GROUP) as AreaTracker
 	if tracker != null:
-		facts[&"area"] = area_kind(tracker.area)
+		facts[&"area"] = area_kind(tracker.kind)
 	var clock := DayClock.of(player)
 	if clock != null:
 		facts[&"hours"] = clock.hour

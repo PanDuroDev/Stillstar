@@ -11,9 +11,13 @@ extends RefCounted
 enum Climate { TEMPERATE, SNOW, DESERT, COAST }
 
 const MAP_PATH := "res://resources/terrain/validation_meadow/climate_map.res"
+## Colours of the district around a place, with their strength in alpha: tree crowns, and
+## ground with its flowers. Only the shaders read them.
+const CROWNS_PATH := "res://resources/terrain/validation_meadow/crown_map.res"
+const FIELDS_PATH := "res://resources/terrain/validation_meadow/field_map.res"
 ## World-space corner and side length that the texture covers, in metres.
-const ORIGIN := -1024.0
-const SIZE := 2048.0
+const ORIGIN := -2048.0
+const SIZE := 4096.0
 ## Below this temperature, on a scale from 0 to 1, rain falls as snow.
 const FREEZING := 0.26
 

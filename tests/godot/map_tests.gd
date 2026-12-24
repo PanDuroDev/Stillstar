@@ -257,11 +257,15 @@ func _test_land() -> void:
 		var spot := Vector2i(random.randi_range(4, side - 5), random.randi_range(4, side - 5))
 		var place := land.world.position + (Vector2(spot) + Vector2.ONE * 0.5) * land.world.size.x / side
 		var drawn := heights.get_pixelv(spot).r
-		var near := INF
+		var lowest := INF
+		var highest := -INF
 		for step: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			near = minf(near, absf(float(data.call("get_height", Vector3(place.x + step.x, 0.0, place.y + step.y))) - drawn))
-		worst = maxf(worst, near)
-	_expect(worst < 1.5, "the picture has the heights of the land (%.2f m off)" % worst)
+			var height := float(data.call("get_height", Vector3(place.x + step.x, 0.0, place.y + step.y)))
+			lowest = minf(lowest, height)
+			highest = maxf(highest, height)
+		# On a cliff one texel covers many heights, and any of them is right.
+		worst = maxf(worst, maxf(lowest - drawn, drawn - highest))
+	_expect(worst < 0.5, "the picture has the heights of the land (%.2f m off)" % worst)
 	var edges := land.shores_and_streets.get_image()
 	edges.decompress()
 	side = edges.get_width()

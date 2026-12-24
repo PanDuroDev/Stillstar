@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_r8nph"]
+[ext_resource type="ArrayMesh" path="res://assets/places/lantern_shrine_a_mesh.res" id="2_o4s7o"]
+[ext_resource type="Shape3D" path="res://assets/places/lantern_shrine_a_shape.res" id="3_hh47m"]
+
+[node name="LanternShrineA" type="StaticBody3D" unique_id=1950595307 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1924022257]
+material_override = ExtResource("1_r8nph")
+mesh = ExtResource("2_o4s7o")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1035760918]
+shape = ExtResource("3_hh47m")

@@ -1,5 +1,6 @@
 shader_type spatial;
-// Painted look for the ruined cities, whose models come from tools/build_ruins.py.
+// Painted look for the ruined cities, camps, house, and landmarks, whose models come from
+// tools/build_ruins.py and tools/build_place_models.py.
 // COLOR is the paint in sRGB, UV.x the kind of surface, UV.y how near a break is, and
 // UV2.x a painted shade. One material covers every building, so that they draw together.
 render_mode specular_disabled;
@@ -23,6 +24,12 @@ const int GLOW = 4;
 const int METAL = 5;
 const int ASPHALT = 6;
 const int PAVING = 7;
+const int WOOD = 8;
+const int CLOTH = 9;
+const int TILE = 10;
+const int LEAF = 11;
+const int ROCK = 12;
+const int CRYSTAL = 13;
 
 varying vec3 v_model;
 varying vec3 v_model_normal;
@@ -34,6 +41,14 @@ varying flat float v_phase;
 varying vec3 v_state;
 
 void vertex() {
+	int kind = int(UV.x + 0.5);
+	if (kind == CLOTH || kind == LEAF) {
+		// Cloth and leaves move a little, all vertices of one place alike.
+		vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float wind = 0.35 + weather_now.z;
+		float beat = TIME * (kind == CLOTH ? 2.6 : 1.3) + at.x * 0.9 + at.z * 0.7 + at.y * 1.3;
+		VERTEX += vec3(0.4, 0.0, 1.0) * sin(beat) * (kind == CLOTH ? 0.07 : 0.05) * wind * smoothstep(0.7, 2.2, VERTEX.y);
+	}
 	v_model = VERTEX;
 	v_model_normal = NORMAL;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -166,6 +181,52 @@ void fragment() {
 		paint = mix(paint, paint * vec3(0.56, 0.56, 0.66), joint);
 	}
 
+	bool is_soft = kind == CLOTH || kind == LEAF || kind == CRYSTAL;
+	if (kind == WOOD) {
+		// Boards with their grain, each a little different.
+		bool lies = abs(v_model_normal.y) > 0.75;
+		vec2 at = lies ? v_model.xz : vec2(wall.y, wall.x);
+		float board = floor(at.y / 0.3);
+		float grain = texture(detail_texture, vec2(at.x * 0.09 + board * 0.37, at.y * 0.9)).r;
+		paint *= 0.86 + 0.26 * cell_point(vec2(board, 3.0)).x;
+		paint = mix(paint, paint * vec3(0.66, 0.58, 0.6), smoothstep(0.5, 0.62, grain) * 0.6);
+		float gap = abs(fract(at.y / 0.3) - 0.5) * 0.3;
+		paint = mix(paint, paint * vec3(0.5, 0.42, 0.46), smoothstep(0.132, 0.143, gap) * clamp(1.5 - fwidth(at.y) * 12.0, 0.0, 1.0));
+	} else if (kind == CLOTH) {
+		float fold = sin(wall.x * 5.0 + sin(wall.y * 1.1) * 1.4);
+		paint *= mix(vec3(0.82, 0.8, 0.9), vec3(1.05), smoothstep(-0.25, 0.1, fold));
+	} else if (kind == TILE) {
+		// Rows of round tiles, each row over the next one.
+		vec2 side = abs(v_model_normal.x) > abs(v_model_normal.z) ? v_model.zy : v_model.xy;
+		float row = side.y / 0.3;
+		float along = side.x / 0.42 + 0.5 * mod(floor(row), 2.0);
+		float chance = cell_point(vec2(floor(along), floor(row))).x;
+		float near = clamp(1.5 - fwidth(side.x) * 6.0, 0.0, 1.0);
+		paint *= mix(1.0, 0.8 + 0.36 * chance, near);
+		float lip = smoothstep(0.22, 0.05, fract(row) + 0.25 * pow(abs(fract(along) - 0.5) * 2.0, 2.0) - 0.05);
+		paint = mix(paint, paint * vec3(0.5, 0.48, 0.66), lip * near * step(0.1, v_world_normal.y));
+	} else if (kind == LEAF) {
+		// Masses of leaves: lit tufts over a deep shade.
+		float tuft = texture(detail_texture, wall * 0.42 + v_model.y * 0.11).r * 0.6 + detail * 0.4;
+		float lit = clamp(v_world_normal.y * 0.5 + 0.5, 0.0, 1.0);
+		paint *= mix(vec3(0.5, 0.56, 0.74), vec3(1.16, 1.12, 0.98), smoothstep(0.32, 0.36, tuft * 0.62 + lit * 0.42 - 0.14) * 0.55 + smoothstep(0.5, 0.54, tuft * 0.62 + lit * 0.42 - 0.1) * 0.45);
+		paint = mix(paint, vec3(0.55, 0.36, 0.13), v_state.z * 0.35);
+	} else if (kind == ROCK) {
+		// Layers of stone that wave a little, light and dark, as on the slopes of the land.
+		float high = v_model.y + (broad - 0.5) * 2.2 + (detail - 0.5) * 0.7;
+		float chance = cell_point(vec2(floor(high * 0.8), 7.0)).x;
+		float edge = smoothstep(0.0, 0.22, fract(high * 0.8));
+		float next = mix(cell_point(vec2(floor(high * 0.8) - 1.0, 7.0)).x, chance, edge);
+		paint *= mix(vec3(0.66, 0.66, 0.82), vec3(1.16, 1.1, 1.0), next);
+		paint *= mix(vec3(0.84, 0.84, 0.94), vec3(1.05), smoothstep(0.4, 0.6, detail));
+	} else if (kind == CRYSTAL) {
+		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+		float facet = clamp(dot(v_world_normal, normalize(vec3(0.5, 0.7, 0.3))) * 0.5 + 0.5, 0.0, 1.0);
+		paint = mix(paint * vec3(0.5, 0.5, 0.85), min(paint * 1.35 + 0.1, vec3(1.0)), facet);
+		paint = mix(paint, vec3(0.95, 0.99, 1.0), rim * 0.55);
+		live = v_paint * (0.10 + 0.5 * rim + 0.55 * weather_now.w * (0.5 + 0.5 * sin(TIME * 0.7 + v_model.y * 0.3)));
+	}
+
 	if (kind != GLOW && kind != GLASS) {
 		// Tones gather into flat steps, as in a gouache painting.
 		float tone = clamp(shade + (detail - 0.5) * 0.45, 0.0, 1.0);
@@ -174,12 +235,12 @@ void fragment() {
 		paint *= mix(shade_tint * 0.62, vec3(1.06), tone);
 		float up = smoothstep(0.55, 0.85, v_world_normal.y);
 		float dust = smoothstep(0.02, 0.1, dust_coverage + (broad - 0.5) * 1.3 + (detail - 0.5) * 0.5 - 0.1);
-		paint = mix(paint, dust_color * (0.7 + 0.4 * tone), dust * up * 0.6);
+		paint = mix(paint, dust_color * (0.7 + 0.4 * tone), is_soft ? 0.0 : dust * up * 0.6);
 		float moss = smoothstep(0.0, 0.05, moss_coverage + (broad - 0.5) * 1.6 + (detail - 0.5) * 0.9 - 0.28);
 		// Moss also creeps up the feet of walls.
 		float foot = upright * smoothstep(0.7, 0.0, v_model.y + (detail - 0.5) * 2.6) * 0.7;
 		vec3 moss_now = mix(moss_color, vec3(0.50, 0.38, 0.14), v_state.z * 0.8);
-		paint = mix(paint, moss_now * (0.62 + 0.5 * tone + (detail - 0.5) * 0.4), max(moss * up, kind == PANEL ? foot * step(0.02, moss_coverage) : 0.0));
+		paint = mix(paint, moss_now * (0.62 + 0.5 * tone + (detail - 0.5) * 0.4), is_soft ? 0.0 : max(moss * up, kind == PANEL ? foot * step(0.02, moss_coverage) : 0.0));
 	}
 	float up_face = smoothstep(0.55, 0.85, v_world_normal.y);
 	if (v_state.x > 0.01 && kind != GLOW) {

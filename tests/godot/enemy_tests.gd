@@ -1021,7 +1021,7 @@ func _test_world() -> void:
 	(world.get_node(^"Actors/Wildlife") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	_expect(world.find_children("*", "EnemySpawner", true, false).is_empty(), "the world has no spawner that is switched on")
 	_expect(_director.enemies.size() == 3, "only the three sentinels stand in it")
-	_expect(EnemySpawner.habitat_at(self, Vector3(62, 0, 500)) == EnemyData.CITY, "a city is a home of its own")
+	_expect(EnemySpawner.habitat_at(self, Vector3(90, 0, 1042)) == EnemyData.CITY, "a city is a home of its own")
 	_expect(EnemySpawner.habitat_at(self, Vector3(100, 0, 140)) == EnemyData.TEMPERATE, "the meadow is temperate")
 	_player.set_physics_process(false)
 	_combat.set_physics_process(false)
@@ -1030,10 +1030,15 @@ func _test_world() -> void:
 		&"sight_angle": 360.0, &"leash": 200.0, &"run_speed": 6.0,
 	})
 	var spots := {
-		"meadow": Vector3(100, 0, 140), "wood": Vector3(-598, 0, 292), "street": Vector3(62, 0, 500),
-		"hills": Vector3(-300, 0, -300), "lake shore": Vector3(-160, 0, -150), "river": Vector3(400, 0, -40),
+		"meadow": Vector3(100, 0, 140), "wood": Vector3(212, 0, 276), "street": Vector3(90, 0, 1042),
+		"hills": Vector3(60, 0, 334), "lake shore": Vector3(451, 0, 865), "river": Vector3(994, 0, -44),
 	}
 	for spot: String in spots:
+		# Only the ground near the camera is solid.
+		var above: Vector3 = spots[spot]
+		above.y = Habitat.terrain_height(GroundKind.find_terrain(self), above) + 0.1
+		FastTravel._place(_player, above, above + Vector3.FORWARD * 10.0)
+		await _wait(20)
 		var goal := _ground_near(spots[spot])
 		_player.global_position = goal
 		await _wait(3)

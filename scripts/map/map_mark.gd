@@ -11,7 +11,7 @@ const COLORS: Array[Color] = [
 ## Groups that the legend can hide, with the kinds in each.
 const GROUPS: Dictionary[StringName, Array] = {
 	&"cities": [&"city", &"beacon", &"tower", &"crater"],
-	&"summits": [&"summit", &"viewpoint"],
+	&"summits": [&"summit", &"viewpoint", &"landmark", &"world_tree", &"sky_island"],
 	&"water": [&"fall", &"lake", &"ice", &"mouth", &"island"],
 	&"ways": [&"house", &"start", &"bridge"],
 	&"enemies": [&"camp", &"leader", &"enemy"],
@@ -19,7 +19,7 @@ const GROUPS: Dictionary[StringName, Array] = {
 }
 ## Small places wait until the map is this close, in pixels for each metre.
 const NEEDS_SCALE: Dictionary[StringName, float] = {
-	&"beacon": 0.95, &"tower": 0.95, &"crater": 0.95, &"bridge": 0.6,
+	&"beacon": 0.95, &"tower": 0.95, &"crater": 0.95, &"bridge": 0.6, &"landmark": 0.3,
 }
 
 var id: String

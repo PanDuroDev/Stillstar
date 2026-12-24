@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_l1rok"]
+[ext_resource type="ArrayMesh" path="res://assets/places/fort_hall_mesh.res" id="2_6ohcs"]
+[ext_resource type="Shape3D" path="res://assets/places/fort_hall_shape.res" id="3_2rwc1"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_rhupg"]
+
+[node name="FortHall" type="StaticBody3D" unique_id=347077715 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1851438861]
+material_override = ExtResource("1_l1rok")
+mesh = ExtResource("2_6ohcs")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1091795986]
+shape = ExtResource("3_2rwc1")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=202861466]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 2)
+light_color = Color(1, 0.62, 0.34, 1)
+distance_fade_enabled = true
+distance_fade_begin = 110.0
+distance_fade_length = 20.0
+omni_range = 22.0
+script = ExtResource("4_rhupg")

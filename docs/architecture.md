@@ -39,10 +39,10 @@ The in-house World Region Builder creates scenes from this template and validate
 validation_meadow is the initial Terrain3D authoring proof:
 
 - A real Terrain3D 1.1.0 node under TerrainRoot.
-- 64 terrain regions of 256 × 256 vertices at 1 m vertex spacing, aligned to the project grid origin and covering -1024 m to 1023 m on X and Z. The original meadow is unchanged at 0 m to 255 m.
-- Generated height data. scripts/world/landscape_builder.gd shapes everything outside the meadow; the Procedural Terrain Generator still owns the meadow. Mountains grow from low ground: scripts/world/fluvial_erosion.gd balances uplift against river erosion with the stream power law (Cordonnier et al. 2016, "Large Scale Terrain Generation from Tectonic Uplift and Fluvial Erosion"), and a thermal pass then limits the steepest slopes.
+- 256 terrain regions of 256 × 256 vertices at 1 m vertex spacing, aligned to the project grid origin and covering -2048 m to 2047 m on X and Z. The original meadow keeps its shape at 0 m to 255 m.
+- Generated height data. tools/plan_world.py and tools/shape_land.py shape everything outside the meadow, and scripts/world/landscape_builder.gd reads their plan. See [world_generation.md](world_generation.md) for the steps and [world_places.md](world_places.md) for the places.
 - Six controlled texture layers: grass, soil, rock, snow, sand, and red rock.
-- Terrain3D-instanced trees, grass, ferns, shrubs, and flowers, with trunk colliders that scripts/world/tree_colliders.gd builds on load.
+- Terrain3D-instanced trees, grass, ferns, shrubs, and flowers, which PlantStreamer reads tile by tile around the camera, and trunk colliders that scripts/world/tree_colliders.gd builds nearby.
 - The sea, lakes, rivers, waterfalls, and mist under EnvironmentEffectsRoot. All of them are WaterSurface nodes, which the player can swim and dive in. The frozen lake is a solid StaticBody3D. Each river is one mesh from spring to mouth that bends over every waterfall; the Waterfalls mesh behind it only adds thickness.
 - The water shader refracts and blurs what lies under the surface, and rejects samples whose distance differs from the pixel's own, so nothing in the water gets a second image. The water_swimmer shader global, set by the player, places the rings around a swimmer.
 - UnderwaterView and BiomeWeather in the world scene follow the active camera: the first fills the screen with water below a surface, and the second runs the weather of each climate.

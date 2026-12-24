@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_rqcok"]
+[ext_resource type="ArrayMesh" path="res://assets/places/lighthouse_b_mesh.res" id="2_kkb63"]
+[ext_resource type="Shape3D" path="res://assets/places/lighthouse_b_shape.res" id="3_rhxdl"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_7jmtt"]
+
+[node name="LighthouseB" type="StaticBody3D" unique_id=1944225656 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1920712855]
+material_override = ExtResource("1_rqcok")
+mesh = ExtResource("2_kkb63")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1205641166]
+shape = ExtResource("3_rhxdl")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=1999182740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 21, 0)
+light_color = Color(1, 0.85, 0.6, 1)
+distance_fade_enabled = true
+distance_fade_begin = 200.0
+distance_fade_length = 20.0
+omni_range = 40.0
+script = ExtResource("4_7jmtt")

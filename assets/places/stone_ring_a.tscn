@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_anpf7"]
+[ext_resource type="ArrayMesh" path="res://assets/places/stone_ring_a_mesh.res" id="2_ebhh4"]
+[ext_resource type="Shape3D" path="res://assets/places/stone_ring_a_shape.res" id="3_w73a1"]
+
+[node name="StoneRingA" type="StaticBody3D" unique_id=518443494 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=981450665]
+material_override = ExtResource("1_anpf7")
+mesh = ExtResource("2_ebhh4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1188506112]
+shape = ExtResource("3_w73a1")

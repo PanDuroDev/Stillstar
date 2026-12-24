@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_k0bp8"]
+[ext_resource type="ArrayMesh" path="res://assets/places/flower_bed_a_mesh.res" id="2_0hi2p"]
+[ext_resource type="Shape3D" path="res://assets/places/flower_bed_a_shape.res" id="3_iurwo"]
+
+[node name="FlowerBedA" type="StaticBody3D" unique_id=2039763493 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=796079394]
+material_override = ExtResource("1_k0bp8")
+visibility_range_end = 200.0
+mesh = ExtResource("2_0hi2p")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=173230031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.175, 0)
+shape = ExtResource("3_iurwo")

@@ -4,7 +4,7 @@ extends Node
 ## water. The air makes way for blows and shots: the bus "Air" is ducked by the bus "World".
 
 const FOLDER := "res://assets/audio/ambience/%s.wav"
-## Area names of AreaTracker and their loops. Every other area is a ruined city.
+## Kinds of area of AreaTracker and their loops. Every other area is a ruined city.
 const LOOPS: Dictionary[String, StringName] = {
 	"Meadow": &"meadow", "Snowfields": &"snow", "Desert": &"desert", "Coast": &"coast",
 }
@@ -65,7 +65,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_current = loop_for(_tracker.area)
+	_current = loop_for(_tracker.kind)
 	for loop in _airs:
 		var air := _airs[loop]
 		var share := move_toward(_shares[loop], 1.0 if loop == _current else 0.0, delta / FADE_SECONDS)

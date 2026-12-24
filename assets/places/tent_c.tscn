@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_cxvk3"]
+[ext_resource type="ArrayMesh" path="res://assets/places/tent_c_mesh.res" id="2_8uqpk"]
+[ext_resource type="Shape3D" path="res://assets/places/tent_c_shape.res" id="3_208i0"]
+
+[node name="TentC" type="StaticBody3D" unique_id=1148026993]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=151548388]
+material_override = ExtResource("1_cxvk3")
+visibility_range_end = 420.0
+mesh = ExtResource("2_8uqpk")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=777216519]
+shape = ExtResource("3_208i0")

@@ -1,7 +1,7 @@
 {
 	"about": "Home, in the evening.",
 	"cast": ["heroine", "maren"],
-	"when": {"area": "meadow", "hours": [18, 23]},
+	"when": {"place": "home", "hours": [18, 23]},
 	"parts": {
 		"start": [
 			{"who": "maren", "line": "01", "face": "Smile", "clip": "Sweep", "look": "away"},

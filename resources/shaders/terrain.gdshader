@@ -10,6 +10,10 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 // Snowy land, desert, nearness of water, and nearness of the sea; see climate_field.gd.
 global uniform sampler2D climate_map : filter_linear, repeat_disable;
+// Colours of the district: crowns of trees, and ground with its flowers, linear, with their
+// strength in alpha. See tools/plant_world.py.
+global uniform sampler2D crown_map : filter_linear, repeat_disable;
+global uniform sampler2D field_map : filter_linear, repeat_disable;
 // Wet ground and fresh snow in the temperate land, the snowfields, the desert, and the coast.
 global uniform vec4 climate_wet;
 global uniform vec4 climate_fresh_snow;
@@ -21,8 +25,8 @@ global uniform vec4 weather_now;
 global uniform vec4 sky_tint;
 global uniform vec4 sky_mirror;
 
-const vec2 CLIMATE_ORIGIN = vec2(-1024.0);
-const float CLIMATE_SIZE = 2048.0;
+const vec2 CLIMATE_ORIGIN = vec2(-2048.0);
+const float CLIMATE_SIZE = 4096.0;
 
 struct Climate {
 	float dry;    // Thirst: grass turns to straw near the desert.
@@ -35,6 +39,12 @@ struct Climate {
 
 vec4 climate_field(vec2 place) {
 	return textureLod(climate_map, (place - CLIMATE_ORIGIN) / CLIMATE_SIZE, 0.0);
+}
+
+// A district's colour at a place, already linear.
+vec4 district_tint(sampler2D map, vec2 place) {
+	vec4 tint = textureLod(map, (place - CLIMATE_ORIGIN) / CLIMATE_SIZE, 0.0);
+	return vec4(tint.rgb * tint.rgb * (tint.rgb * 0.3 + 0.7), tint.a);
 }
 
 Climate climate_at(vec3 place) {
@@ -638,6 +648,10 @@ void fragment() {
 	float blotch = climate_blotch(v_vertex.xz * 0.23) * 0.65 + climate_blotch(v_vertex.xz * 0.031 + 4.0) * 0.35;
 	float tone = clamp(dot(paint, vec3(0.3, 0.6, 0.1)) * 3.2, 0.0, 1.4);
 	vec3 straw = mix(vec3(0.66, 0.46, 0.15), vec3(0.47, 0.42, 0.31), season_share.w);
+	// The district's own colour lies in soft drifts on grass, sand, and snow.
+	vec4 field = district_tint(field_map, v_vertex.xz);
+	float drift = field.a * mix(0.55, 1.0, blotch) * (kinds.x + (1.0 - kinds.x) * smoothstep(0.02, 0.3, max(here.desert, here.cold)));
+	paint = mix(paint, field.rgb * mix(0.55, 1.05, clamp(tone, 0.0, 1.0)), drift * 0.62);
 	float autumn = smoothstep(blotch * 0.5, blotch * 0.5 + 0.5, season_share.z);
 	float faded = max(max(here.dry * 0.9, autumn * 0.72), season_share.w * 0.68);
 	vec3 green = paint * mix(vec3(1.0), vec3(1.02, 1.08, 0.86), season_share.x) * mix(vec3(1.0), vec3(0.84, 0.95, 0.80), season_share.y);

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_1abd3"]
+[ext_resource type="ArrayMesh" path="res://assets/places/palisade_a_mesh.res" id="2_jwj2f"]
+[ext_resource type="Shape3D" path="res://assets/places/palisade_a_shape.res" id="3_8yvct"]
+
+[node name="PalisadeA" type="StaticBody3D" unique_id=485451528]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1598019888]
+material_override = ExtResource("1_1abd3")
+visibility_range_end = 420.0
+mesh = ExtResource("2_jwj2f")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=699639351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+shape = ExtResource("3_8yvct")

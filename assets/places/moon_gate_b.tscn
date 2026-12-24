@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_dqvga"]
+[ext_resource type="ArrayMesh" path="res://assets/places/moon_gate_b_mesh.res" id="2_rti3b"]
+[ext_resource type="Shape3D" path="res://assets/places/moon_gate_b_shape.res" id="3_8o3rx"]
+
+[node name="MoonGateB" type="StaticBody3D" unique_id=1273905624 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=394249742]
+material_override = ExtResource("1_dqvga")
+mesh = ExtResource("2_rti3b")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=99279830]
+shape = ExtResource("3_8o3rx")

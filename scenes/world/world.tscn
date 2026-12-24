@@ -20,6 +20,9 @@
 [ext_resource type="Script" path="res://scripts/world/weather_keys.gd" id="18_weather_keys"]
 [ext_resource type="Shader" path="res://resources/shaders/heat_haze.gdshader" id="19_heat_haze"]
 [ext_resource type="Script" path="res://scripts/map/world_atlas.gd" id="20_world_atlas"]
+[ext_resource type="Script" path="res://scripts/world/world_edge.gd" id="21_world_edge"]
+[ext_resource type="PackedScene" path="res://scenes/world/far_land.tscn" id="22_far_land"]
+[ext_resource type="PackedScene" path="res://scenes/world/places.tscn" id="23_places"]
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_director.gd" id="21_dialogue"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
@@ -42,16 +45,16 @@ glow_intensity = 0.35
 glow_bloom = 0.05
 fog_enabled = true
 fog_light_color = Color(0.62, 0.84, 0.97, 1)
-fog_density = 0.0009
+fog_density = 0.0006
 fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_saturation = 1.08
 
 [sub_resource type="BoxShape3D" id="BoundsWallX"]
-size = Vector3(2, 700, 2060)
+size = Vector3(2, 900, 4110)
 
 [sub_resource type="BoxShape3D" id="BoundsWallZ"]
-size = Vector3(2060, 700, 2)
+size = Vector3(4110, 900, 2)
 
 [sub_resource type="QuadMesh" id="ScreenQuad"]
 
@@ -293,7 +296,6 @@ draw_pass_1 = SubResource("AshFlake")
 [node name="AreaTracker" type="Node" parent="."]
 script = ExtResource("9_area_tracker")
 player_path = NodePath("../Actors/Player")
-sea_path = NodePath("../Regions/ValidationMeadow/EnvironmentEffectsRoot/Sea")
 
 [node name="AreaSound" type="Node" parent="."]
 script = ExtResource("11_area_sound")
@@ -307,19 +309,19 @@ waterfalls_path = NodePath("../Regions/ValidationMeadow/EnvironmentEffectsRoot")
 [node name="WorldBounds" type="StaticBody3D" parent="."]
 
 [node name="West" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(-1023, 200, 0)
+position = Vector3(-2047, 250, 0)
 shape = SubResource("BoundsWallX")
 
 [node name="East" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(1022, 200, 0)
+position = Vector3(2046, 250, 0)
 shape = SubResource("BoundsWallX")
 
 [node name="North" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(0, 200, -1023)
+position = Vector3(0, 250, -2047)
 shape = SubResource("BoundsWallZ")
 
 [node name="South" type="CollisionShape3D" parent="WorldBounds"]
-position = Vector3(0, 200, 1022)
+position = Vector3(0, 250, 2046)
 shape = SubResource("BoundsWallZ")
 
 [node name="Regions" type="Node3D" parent="."]
@@ -329,7 +331,7 @@ shape = SubResource("BoundsWallZ")
 [node name="Actors" type="Node3D" parent="."]
 
 [node name="PlayerSpawnPoint" type="Marker3D" parent="Actors"]
-position = Vector3(112.64, 0, 128)
+position = Vector3(131, 0, 146)
 
 [node name="Player" parent="Actors" instance=ExtResource("2_player")]
 
@@ -351,6 +353,15 @@ spawn_point_path = NodePath("../PlayerSpawnPoint")
 script = ExtResource("20_world_atlas")
 player_path = NodePath("../Actors/Player")
 region_path = NodePath("../Regions/ValidationMeadow")
+places_file = "res://resources/world/places.tres"
+
+[node name="FarLand" parent="." instance=ExtResource("22_far_land")]
+
+[node name="Places" parent="." instance=ExtResource("23_places")]
+
+[node name="WorldEdge" type="Node" parent="."]
+script = ExtResource("21_world_edge")
+player_path = NodePath("../Actors/Player")
 
 [node name="Dialogue" type="Node" parent="."]
 script = ExtResource("21_dialogue")

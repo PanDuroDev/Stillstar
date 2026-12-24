@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_17p82"]
+[ext_resource type="ArrayMesh" path="res://assets/places/barracks_mesh.res" id="2_3fv6m"]
+[ext_resource type="Shape3D" path="res://assets/places/barracks_shape.res" id="3_2iuqy"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_hukjr"]
+
+[node name="Barracks" type="StaticBody3D" unique_id=1227826820 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=321857325]
+material_override = ExtResource("1_17p82")
+mesh = ExtResource("2_3fv6m")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1750641131]
+shape = ExtResource("3_2iuqy")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=666419252]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+light_color = Color(1, 0.7, 0.4, 1)
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0
+omni_range = 9.0
+script = ExtResource("4_hukjr")

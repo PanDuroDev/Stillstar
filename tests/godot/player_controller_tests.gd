@@ -8,8 +8,8 @@ const MOVEMENT_CONFIG_PATH := "res://resources/player/default_player_movement.tr
 const PLAYER_SCENE_PATH := "res://scenes/player/player.tscn"
 const WORLD_SCENE_PATH := "res://scenes/world/world.tscn"
 const TERRAIN_EXTENSION_PATH := "res://addons/terrain_3d/terrain.gdextension"
-const SPAWN_X := 112.64
-const SPAWN_Z := 128.0
+const SPAWN_X := 131.0
+const SPAWN_Z := 146.0
 
 var _assertion_count := 0
 var _failure_count := 0
@@ -386,7 +386,7 @@ func _test_water_and_bridge(
 		_expect(view.is_submerged() == (depth > 0.0), "Water must fill the view only below the surface.")
 	var weather := world.get_node("BiomeWeather")
 	for area in [
-		["Snowfall", Vector3(-100, 60, -640)], ["Dust", Vector3(700, 30, 480)], ["", Vector3(60, 20, 530)],
+		["Snowfall", Vector3(-211, 125, -1406)], ["Dust", Vector3(1376, 32, 1414)], ["", Vector3(112, 20, 128)],
 	]:
 		diver.global_position = area[1]
 		# One area fades out completely while the next fades in.
@@ -548,8 +548,8 @@ func _test_world_composition_and_runtime_movement() -> void:
 		return
 
 	_expect(
-		int(terrain.get("collision_mode")) == 3,
-		"The validation region must generate Full/Game collision for every region at runtime."
+		int(terrain.get("collision_mode")) == 1,
+		"The ground must be solid around the camera; the whole world at once takes too much memory."
 	)
 	_expect(
 		absf(spawn_point.global_position.x - SPAWN_X) < 0.01
@@ -575,18 +575,18 @@ func _test_world_composition_and_runtime_movement() -> void:
 	_expect(semi_flat_slope_b <= 5.0, "The second semi-flat region must remain walkable (<=5 degrees).")
 
 	for boundary_point in [
-		Vector2(-1022.0, 128.0),
-		Vector2(1021.0, 128.0),
-		Vector2(128.0, -1022.0),
-		Vector2(128.0, 1021.0),
+		Vector2(-2046.0, 128.0),
+		Vector2(2045.0, 128.0),
+		Vector2(128.0, -2046.0),
+		Vector2(128.0, 2045.0),
 	]:
 		_expect(
 			is_finite(_surface_height(terrain_data, boundary_point.x, boundary_point.y)),
 			"The saved terrain surface must be queryable near every world boundary."
 		)
 	_expect(
-		not is_finite(_surface_height(terrain_data, -1026.0, 128.0))
-		and not is_finite(_surface_height(terrain_data, 1026.0, 128.0)),
+		not is_finite(_surface_height(terrain_data, -2050.0, 128.0))
+		and not is_finite(_surface_height(terrain_data, 2050.0, 128.0)),
 		"Terrain height queries outside the saved world must be rejected."
 	)
 
@@ -596,7 +596,7 @@ func _test_world_composition_and_runtime_movement() -> void:
 		"Player spawn elevation must use Terrain3DData.get_surface_height()."
 	)
 
-	# Confirm that the Terrain3D Full/Game mesh exists in the physics space.
+	# Confirm that the Terrain3D collision exists in the physics space.
 	var ray_start := Vector3(SPAWN_X, spawn_surface + 8.0, SPAWN_Z)
 	var ray_end := Vector3(SPAWN_X, spawn_surface - 8.0, SPAWN_Z)
 	var ray_query := PhysicsRayQueryParameters3D.create(ray_start, ray_end, 1, [player.get_rid()])
@@ -762,7 +762,8 @@ func _test_world_composition_and_runtime_movement() -> void:
 	camera_rig.set("_yaw", 0.0)
 	camera_rig.call("_apply_orbit_rotation")
 	_place_player_on_surface(player, terrain_data, SPAWN_X, SPAWN_Z)
-	await _wait_physics_frames(18)
+	# The camera has to catch up with the player first.
+	await _wait_physics_frames(120)
 	var camera := player.get_node("CameraRig/Camera3D") as Camera3D
 	var pivot := player.global_position + Vector3(0.0, 1.4, 0.0)
 	var unobstructed_length := pivot.distance_to(camera.global_position)
@@ -787,27 +788,27 @@ func _test_world_composition_and_runtime_movement() -> void:
 	)
 	obstruction.queue_free()
 	await process_frame
-	await _wait_physics_frames(12)
+	await _wait_physics_frames(45)
+	var restored_length := pivot.distance_to(camera.global_position)
 	_expect(
-		pivot.distance_to(camera.global_position) > obstructed_length + 0.5,
-		"Phantom Camera must restore camera distance after the obstruction is removed."
+		restored_length > unobstructed_length * 0.9,
+		"Phantom Camera must restore camera distance after the obstruction is removed: %.2f of %.2f m." % [restored_length, unobstructed_length]
 	)
 
 	await _test_fly_mode(player, terrain_data, camera_rig)
 
-	# The invisible world bounds must stop a swimmer at the edge of the sea.
+	# The current must carry a swimmer back before the invisible world bounds.
 	camera_rig.set("_yaw", 180.0)
 	camera_rig.call("_apply_orbit_rotation")
-	_place_player_on_surface(player, terrain_data, 0.0, 1015.0)
+	_place_player_on_surface(player, terrain_data, 300.0, 1960.0)
 	player.global_position.y = -7.0
 	await _wait_physics_frames(12)
 	Input.action_press("sprint")
 	Input.action_press("move_forward")
-	await _wait_physics_frames(150)
+	await _wait_physics_frames(600)
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
-	_expect(player.global_position.z > 1019.0, "Swimming south must reach the world edge.")
-	_expect(player.global_position.z < 1021.5, "The world bounds must keep the player inside the world.")
+	_expect(player.global_position.z < 2030.0, "The current must turn a swimmer back before the world bounds, not at %.0f." % player.global_position.z)
 	_expect(player.is_swimming(), "The player must stay afloat at the world edge.")
 
 	# Falling out of the world must return the player to the spawn point.

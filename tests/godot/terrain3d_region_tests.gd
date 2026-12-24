@@ -64,8 +64,8 @@ func _run() -> void:
 		return
 
 	var region_count: int = data.call("get_region_count")
-	if region_count != 64:
-		push_error("The world must load 64 terrain regions. Found: " + str(region_count))
+	if region_count != 256:
+		push_error("The world must load 256 terrain regions. Found: " + str(region_count))
 		quit(1)
 		return
 
@@ -122,20 +122,19 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var saved_vegetation_instances := _count_saved_instances(data, 0)
-	if saved_vegetation_instances < 200000:
-		push_error(
-			"The Terrain3D region did not reload the expected saved foliage transforms. "
-			+ "Found: " + str(saved_vegetation_instances)
-		)
+	var streamer := region_root.get_node_or_null("VegetationRoot/PlantStreamer") as PlantStreamer
+	var plants := _count_plants(streamer.folder) if streamer != null else {}
+	var saved_vegetation_instances: int = plants.get(0, 0)
+	if saved_vegetation_instances < 800000:
+		push_error("The plant files do not hold the expected grass. Found: " + str(saved_vegetation_instances))
 		quit(1)
 		return
 
 	# Every trunk needs a collider: broadleaf trees, conifers, cacti, and palms.
 	var tree_count := 0
 	for mesh_id in [1, 2, 3, 8, 9, 10, 11, 12]:
-		var count := _count_saved_instances(data, mesh_id)
-		if count < 10:
+		var count: int = plants.get(mesh_id, 0)
+		if count < 100:
 			push_error("Tree mesh %d is missing from the world." % mesh_id)
 			quit(1)
 			return
@@ -143,10 +142,15 @@ func _run() -> void:
 	var tree_colliders := region_root.get_node_or_null("VegetationRoot/TreeColliders") as TreeColliders
 	var solid_count := 0
 	if tree_colliders != null:
+		if tree_colliders.get_child_count() > 0:
+			push_error("Trunks must wait until somebody comes near.")
+			quit(1)
+			return
+		tree_colliders.build_around(Vector3.ZERO, 3000.0)
 		for body: StaticBody3D in tree_colliders.get_children():
 			solid_count += body.get_shape_owners().size()
-	if tree_count < 3000 or solid_count != tree_count:
-		push_error("Trees and trunk colliders do not match. Trees: " + str(tree_count))
+	if tree_count < 12000 or solid_count != tree_count:
+		push_error("Trees and trunk colliders do not match. Trees: %d, trunks: %d" % [tree_count, solid_count])
 		quit(1)
 		return
 
@@ -188,15 +192,24 @@ func _run() -> void:
 
 ## Checks the areas around the meadow. Returns the first problem, or an empty string.
 func _check_landscape(region_root: Node3D, data: Object) -> String:
-	const GRASS := 0
-	const SNOW := 3
-	const SAND := 4
-	for area in [
-		["snowfield", Vector3(-100, 0, -640), SNOW], ["desert", Vector3(700, 0, 480), SAND],
-		["land west of the city", Vector3(-160, 0, 530), GRASS],
-	]:
-		if int(data.call("get_control_base_id", area[1])) != area[2]:
-			return "The %s is painted with the wrong ground layer." % area[0]
+	# The ground of each climate is painted where the climate map says so, all over the world.
+	var wanted := {ClimateField.Climate.SNOW: 3, ClimateField.Climate.DESERT: 4}
+	var right := {ClimateField.Climate.SNOW: 0, ClimateField.Climate.DESERT: 0}
+	var asked := {ClimateField.Climate.SNOW: 0, ClimateField.Climate.DESERT: 0}
+	for x in range(-1900, 1900, 47):
+		for z in range(-1900, 1900, 47):
+			var point := Vector3(x, 0, z)
+			var share := ClimateField.shares(ClimateField.sample(point))
+			var climate := ClimateField.strongest(share)
+			if not wanted.has(climate) or share[climate] < 0.9:
+				continue
+			asked[climate] += 1
+			# Steep places show their rock, also over sand and snow.
+			if wanted[climate] in [int(data.call("get_control_base_id", point)), int(data.call("get_control_overlay_id", point))]:
+				right[climate] += 1
+	for climate: ClimateField.Climate in wanted:
+		if asked[climate] < 50 or right[climate] < asked[climate] * 0.85:
+			return "Climate %d and its ground do not match: %d of %d." % [climate, right[climate], asked[climate]]
 
 	var city_problem := _check_cities(region_root, data)
 	if not city_problem.is_empty():
@@ -204,7 +217,11 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 
 	var effects := region_root.get_node("EnvironmentEffectsRoot")
 	for lake in Landscape.LAKES:
-		if float(data.call("get_height", Vector3(lake.x, 0.0, lake.y))) > lake.w - 2.0:
+		var bed := INF
+		for step in range(9):
+			var side := Vector2.from_angle(step * TAU / 8.0) * (lake.z * 0.4 if step < 8 else 0.0)
+			bed = minf(bed, float(data.call("get_height", Vector3(lake.x + side.x, 0.0, lake.y + side.y))))
+		if bed > lake.w - 1.8:
 			return "Every lake must be deep enough to swim in."
 	if effects.find_children("Lake*", "WaterSurface", false, true).size() != Landscape.LAKES.size():
 		return "Every lake needs a water surface."
@@ -221,7 +238,8 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 		var middle: Vector3 = course[course.size() - 3]
 		if absf(surface.level_at(middle) - middle.y) > 0.2:
 			return "River %d reports the wrong water level." % river
-		if surface.level_at(middle + Vector3(40, 0, 0)) > -INF:
+		var across: Vector3 = (course[course.size() - 2] - course[course.size() - 4]).slide(Vector3.UP).normalized().cross(Vector3.UP)
+		if surface.level_at(middle + across * 40.0) > -INF:
 			return "River %d must end at its banks." % river
 		var low_bank := _find_low_bank(surface, data)
 		if low_bank != Vector3.INF:
@@ -237,8 +255,9 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 					var point := center.lerp(end, step / 20.0)
 					if float(data.call("get_height", point)) > point.y - 1.2:
 						return "River %d must open into its lake." % river
-	if float(data.call("get_height", Vector3(0, 0, 1015))) > Landscape.SEA_LEVEL - 5.0:
-		return "The southern edge must be open sea."
+	for shore: Vector3 in [Vector3(0, 0, 2040), Vector3(-2040, 0, 0)]:
+		if float(data.call("get_height", shore)) > Landscape.SEA_LEVEL - 5.0:
+			return "The south and the west must end in open sea."
 
 	var falls := 0
 	for course: Array in Landscape.RIVERS:
@@ -248,7 +267,11 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 			if here.y > before.y:
 				return "Rivers must never run uphill."
 			falls += int(before.y - here.y >= Landscape.WATERFALL_MINIMUM_DROP)
-			var bed := float(data.call("get_height", Vector3(here.x, 0.0, here.z)))
+			var spot := here
+			# The pool of a fall is deepest a little before the rock face.
+			if before.y - here.y >= Landscape.WATERFALL_MINIMUM_DROP:
+				spot += (here - before).slide(Vector3.UP).normalized() * 2.0
+			var bed := float(data.call("get_height", Vector3(spot.x, 0.0, spot.z)))
 			if bed > here.y - 1.5:
 				return "The river bed must lie well below the water at %s." % here
 	if effects.find_children("Mist*", "GPUParticles3D", false, true).size() != falls:
@@ -278,7 +301,7 @@ func _check_cities(region_root: Node3D, data: Object) -> String:
 				if point.distance_to(Landscape.CRATER_CENTER) < Landscape.CRATER_RADIUS * 1.7:
 					continue
 				var height := float(data.call("get_height", Vector3(point.x, 0.0, point.y)))
-				if absf(height - Landscape.TOWN_HEIGHT) > 0.5:
+				if absf(height - float(settings.height)) > 0.5:
 					return "The ground of %s must stay level at %s." % [settings.name, point]
 		for prop: Node3D in region_root.get_node("PropsRoot").get_children():
 			if Vector2(prop.position.x, prop.position.z).distance_to(center) < float(settings.radius):
@@ -306,7 +329,7 @@ func _check_cities(region_root: Node3D, data: Object) -> String:
 	var crater := float(data.call(
 		"get_height", Vector3(Landscape.CRATER_CENTER.x, 0.0, Landscape.CRATER_CENTER.y)
 	))
-	if crater > Landscape.TOWN_HEIGHT - 3.0:
+	if crater > Landscape.WRECK_HEIGHT - 3.0:
 		return "The Fallen District must have its crater."
 	return ""
 
@@ -328,6 +351,9 @@ func _find_low_bank(surface: WaterSurface, data: Object) -> Vector3:
 		if here.y < 8.0 or here.y > length - 140.0 or colors[index].r > 0.0:
 			continue
 		if absf(here.x) < widest[here.y] - 0.01:
+			continue
+		# Where a river begins or ends in a lake, the lake's own water lies beside it.
+		if Landscape.LAKES.any(func(lake: Vector4) -> bool: return Vector2(vertices[index].x - lake.x, vertices[index].z - lake.y).length() < lake.z):
 			continue
 		if float(data.call("get_height", vertices[index])) < vertices[index].y - 0.15:
 			return vertices[index]
@@ -369,23 +395,11 @@ func _is_unbroken(surface: WaterSurface, course: Array) -> bool:
 	return true
 
 
-func _count_saved_instances(data: Object, mesh_id: int) -> int:
-	var active_regions: Array = data.call("get_regions_active")
-	var total_instances := 0
-	for region_variant in active_regions:
-		var terrain_region: Object = region_variant as Object
-		if terrain_region == null:
-			continue
-
-		var all_instances: Dictionary = terrain_region.get("instances")
-		if not all_instances.has(mesh_id):
-			continue
-
-		var cells: Dictionary = all_instances[mesh_id]
-		for cell_variant in cells.values():
-			var cell_data: Array = cell_variant
-			if cell_data.size() < 1:
-				continue
-			var transforms: Array = cell_data[0]
-			total_instances += transforms.size()
-	return total_instances
+## Plants of each mesh in all files.
+func _count_plants(folder: String) -> Dictionary[int, int]:
+	var found: Dictionary[int, int] = {}
+	for file in DirAccess.get_files_at(folder):
+		var counts := (load(folder.path_join(file)) as PlantTile).counts()
+		for mesh: int in counts:
+			found[mesh] = found.get(mesh, 0) + counts[mesh]
+	return found

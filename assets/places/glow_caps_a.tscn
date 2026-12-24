@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_mvwxd"]
+[ext_resource type="ArrayMesh" path="res://assets/places/glow_caps_a_mesh.res" id="2_lhmsv"]
+[ext_resource type="Shape3D" path="res://assets/places/glow_caps_a_shape.res" id="3_r5f2u"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_l05f5"]
+
+[node name="GlowCapsA" type="StaticBody3D" unique_id=2073816809 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=49193122]
+material_override = ExtResource("1_mvwxd")
+mesh = ExtResource("2_lhmsv")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=649751487]
+shape = ExtResource("3_r5f2u")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=250642652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+light_color = Color(0.35, 0.9, 1, 1)
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 20.0
+omni_range = 18.0
+script = ExtResource("4_l05f5")

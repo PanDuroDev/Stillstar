@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_h1hs2"]
+[ext_resource type="ArrayMesh" path="res://assets/places/koi_banners_a_mesh.res" id="2_yd8hy"]
+[ext_resource type="Shape3D" path="res://assets/places/koi_banners_a_shape.res" id="3_7makt"]
+
+[node name="KoiBannersA" type="StaticBody3D" unique_id=699940066 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1657327927]
+material_override = ExtResource("1_h1hs2")
+mesh = ExtResource("2_yd8hy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1552613001]
+shape = ExtResource("3_7makt")

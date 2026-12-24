@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_388cl"]
+[ext_resource type="ArrayMesh" path="res://assets/places/weapon_rack_mesh.res" id="2_h8yv7"]
+[ext_resource type="Shape3D" path="res://assets/places/weapon_rack_shape.res" id="3_dscfd"]
+
+[node name="WeaponRack" type="StaticBody3D" unique_id=319593166]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1006082318]
+material_override = ExtResource("1_388cl")
+visibility_range_end = 170.0
+mesh = ExtResource("2_h8yv7")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=952424124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = ExtResource("3_dscfd")

@@ -1,6 +1,10 @@
 extends SceneTree
 ## Headless checks of the day, the seasons, the climate field, and the weather of each climate.
 
+const SNOW := Vector3(-211, 0, -1406)
+const MEADOW := Vector3(112, 0, 128)
+const DESERT := Vector3(1376, 0, 1414)
+const SEA := Vector3(722, 0, 1543)
 const WORLD_SCENE := "res://scenes/world/world.tscn"
 const SHADERS := "res://resources/shaders/"
 
@@ -120,10 +124,10 @@ func _test_light() -> void:
 func _test_climate_field() -> void:
 	# From the northern snow through the meadow, and from there east into the desert.
 	var line: Array[Vector3] = []
-	for step in range(200):
-		line.append(Vector3(100.0, 0.0, -700.0 + step * 4.0))
-	for step in range(200):
-		line.append(Vector3(100.0 + step * 4.0, 0.0, 96.0))
+	for leg: Array in [[SNOW, MEADOW], [MEADOW, DESERT]]:
+		var steps := ceili((leg[0] as Vector3).distance_to(leg[1]) / 4.0)
+		for step in range(steps):
+			line.append((leg[0] as Vector3).lerp(leg[1], step / float(steps)))
 	var before := ClimateField.temperature(line[0])
 	for place in line:
 		var now := ClimateField.temperature(place)
@@ -132,17 +136,21 @@ func _test_climate_field() -> void:
 		var share := ClimateField.shares(ClimateField.sample(place))
 		_expect(is_equal_approx(share.x + share.y + share.z + share.w, 1.0), "the shares add up")
 	var snow := ClimateField.temperature(line[0])
-	var meadow := ClimateField.temperature(Vector3(112, 0, 128))
+	var meadow := ClimateField.temperature(MEADOW)
 	var desert := ClimateField.temperature(line[-1])
 	_expect(snow < ClimateField.FREEZING and snow < meadow - 0.2 and meadow < desert - 0.2, "it warms from snow to meadow to desert")
-	var edge := ClimateField.temperature(Vector3(100, 0, -420))
+	var edge := snow
+	for place in line:
+		edge = ClimateField.temperature(place)
+		if ClimateField.sample(place).r < 0.4:
+			break
 	_expect(edge > snow and edge < meadow, "the land beside the snow is colder than the meadow")
 	_expect(ClimateField.temperature(line[0] + Vector3.UP * 150.0) < snow, "heights are colder")
-	_expect(ClimateField.moisture(line[-1]) < ClimateField.moisture(line[200]), "the desert is drier than the meadow")
-	_expect(ClimateField.moisture(Vector3(320, 0, -330)) > 0.7, "a lake is wet")
+	_expect(ClimateField.moisture(line[-1]) < ClimateField.moisture(MEADOW), "the desert is drier than the meadow")
+	_expect(ClimateField.moisture(Vector3(254, 0, 369)) > 0.7, "a lake is wet")
 	var ruled := {
-		Vector3(112, 0, 128): ClimateField.Climate.TEMPERATE, Vector3(-100, 0, -640): ClimateField.Climate.SNOW,
-		Vector3(700, 0, 480): ClimateField.Climate.DESERT, Vector3(0, 0, 900): ClimateField.Climate.COAST,
+		MEADOW: ClimateField.Climate.TEMPERATE, SNOW: ClimateField.Climate.SNOW,
+		DESERT: ClimateField.Climate.DESERT, SEA: ClimateField.Climate.COAST,
 	}
 	for place: Vector3 in ruled:
 		_expect(ClimateField.strongest(ClimateField.shares(ClimateField.sample(place))) == ruled[place], "%s has its climate" % place)
@@ -219,10 +227,10 @@ func _test_world() -> void:
 	_expect(sun.light_energy > 0.5, "a storm is not dark")
 	var ground: Vector3 = GroundKind.below(weather, camera.global_position, 60.0)["position"]
 	_expect(absf(rainfall.cover_at(camera.global_position) - ground.y) < 1.0, "the rain knows where the ground is")
-	camera.global_position = Vector3(320, 20, -330)
+	camera.global_position = Vector3(254, 15, 369)
 	for _frame in range(80):
 		await physics_frame
-	_expect(absf(rainfall.cover_at(camera.global_position) - 12.0) < 0.2, "the rain ends at the water of a lake")
+	_expect(absf(rainfall.cover_at(camera.global_position) - 7.149) < 0.2, "the rain ends at the water of a lake")
 	_expect(rainfall.water_share() > 0.9, "water all around is counted")
 
 	# A roof keeps the rain out.
@@ -258,10 +266,10 @@ func _test_world() -> void:
 	_expect(weather.snowfall > 0.3 and weather.rain < 0.05, "in winter the meadow's rain is snow")
 	_expect(weather._fresh_snow.x > 0.3, "and it stays on the ground")
 	clock.year = 1.0
-	camera.global_position = Vector3(-100, 60, -640)
+	camera.global_position = SNOW + Vector3.UP * 125.0
 	weather.settle(&"blizzard")
 	_expect(weather.snowfall > 0.9 and weather.whiteout() > 0.5, "a blizzard closes the view in the snowfields")
-	camera.global_position = Vector3(700, 30, 480)
+	camera.global_position = DESERT + Vector3.UP * 32.0
 	weather.settle(&"heat_haze")
 	clock.hour = 13.0
 	_expect(weather.heat() > 0.9, "the desert shimmers at noon")

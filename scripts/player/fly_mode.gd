@@ -7,7 +7,7 @@ extends Node
 @export_range(1.0, 400.0, 1.0) var fast_fly_speed: float = 120.0
 @export var controller_path: NodePath = ^".."
 @export var camera_rig_path: NodePath = ^"../CameraRig"
-@export_range(10.0, 5000.0, 1.0) var world_half_size: float = 1015.0
+@export_range(10.0, 5000.0, 1.0) var world_half_size: float = 2038.0
 @export_range(50.0, 2000.0, 10.0) var ceiling: float = 500.0
 
 var _is_flying: bool = false

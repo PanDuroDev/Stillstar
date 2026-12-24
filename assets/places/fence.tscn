@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_ly7i6"]
+[ext_resource type="ArrayMesh" path="res://assets/places/fence_mesh.res" id="2_v11n5"]
+[ext_resource type="Shape3D" path="res://assets/places/fence_shape.res" id="3_43c5h"]
+
+[node name="Fence" type="StaticBody3D" unique_id=751947694]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1125283610]
+material_override = ExtResource("1_ly7i6")
+visibility_range_end = 260.0
+mesh = ExtResource("2_v11n5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=644408634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = ExtResource("3_43c5h")

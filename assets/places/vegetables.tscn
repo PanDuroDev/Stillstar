@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_s85i7"]
+[ext_resource type="ArrayMesh" path="res://assets/places/vegetables_mesh.res" id="2_ooiwx"]
+[ext_resource type="Shape3D" path="res://assets/places/vegetables_shape.res" id="3_n3ikt"]
+
+[node name="Vegetables" type="StaticBody3D" unique_id=1735349765 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1212320295]
+material_override = ExtResource("1_s85i7")
+visibility_range_end = 200.0
+mesh = ExtResource("2_ooiwx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1554208135]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+shape = ExtResource("3_n3ikt")

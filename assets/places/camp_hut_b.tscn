@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_aqnlb"]
+[ext_resource type="ArrayMesh" path="res://assets/places/camp_hut_b_mesh.res" id="2_tmvko"]
+[ext_resource type="Shape3D" path="res://assets/places/camp_hut_b_shape.res" id="3_2usrd"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_oc8kg"]
+
+[node name="CampHutB" type="StaticBody3D" unique_id=1614634561]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=518153254]
+material_override = ExtResource("1_aqnlb")
+mesh = ExtResource("2_tmvko")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1827719144]
+shape = ExtResource("3_2usrd")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=216669088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+light_color = Color(1, 0.7, 0.4, 1)
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0
+omni_range = 7.0
+script = ExtResource("4_oc8kg")
