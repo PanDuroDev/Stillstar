@@ -10,6 +10,7 @@ Run them in this order. Blender is only needed when a model changes. The Python 
 |---|---|
 | Godot, tools/export_start_meadow.gd | The heights of the start meadow for the next step |
 | Python, tools/shape_land.py | Plans the world with tools/plan_world.py, shapes it at 1 m, and writes resources/world/land_plan.json |
+| Godot, tools/build_ruined_cities.gd | Both cities, and the ground they cover for the next step |
 | Python, tools/plant_world.py | Places paths and their ramps, paints the ground, and places rocks and plants |
 | Godot, tools/create_first_terrain_region.gd --replace-existing | Terrain, water, bridges, rocks, and plant files |
 | Godot, tools/build_climate_map.gd | climate_map, crown_map, and field_map |

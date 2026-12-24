@@ -57,6 +57,9 @@ def smooth_course(points):
     return np.array(out)
 
 
+CITY_GROUND = {"Sector 07": 165.0, "Fallen District": 112.0}  # Radius of the level ground under a city.
+
+
 class Shape:
     def __init__(self, land, water, places):
         self.land, self.water, self.places = land, water, places
@@ -145,13 +148,13 @@ class Shape:
             # Camps and landmarks keep a little of the lie of the land; cities are level.
             kept = 0.0 if place["kind"] in ("city", "camp", "leader", "lighthouse", "windmill") else 0.12
             level = ground + (soft[at] - ground) * kept
+            if place["title"] in CITY_GROUND:
+                # The outer streets need more level ground than the plan looked for.
+                radius = place["radius"] = CITY_GROUND[place["title"]]
+                at = self._window(place["x"], place["z"], radius + blend + 4)
+                away = np.hypot(self.x[at] - place["x"], self.z[at] - place["z"])
+                level = ground
             share = smooth(radius, radius + blend, away)
-            if place["title"] == "Sector 07":
-                # The broken road runs on to the east, out of the city.
-                wide = self._window(place["x"] + 90, place["z"], 150)
-                along = self.x[wide] - place["x"]
-                road = np.maximum(smooth(9, 45, np.abs(self.z[wide] - place["z"])), np.maximum(smooth(165, 200, along), smooth(0, -20, along)))
-                self.height[wide] = ground * (1 - road) + self.height[wide] * road
             self.height[at] = level * (1 - share) + self.height[at] * share
             if place["title"] == "Fallen District":
                 out = np.hypot(self.x[at] - place["x"] - CRATER[0], self.z[at] - place["z"] - CRATER[1]) / CRATER[2]

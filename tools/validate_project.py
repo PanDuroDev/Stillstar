@@ -98,6 +98,7 @@ REQUIRED_PATHS = (
     ROOT / "scripts/world/world_edge.gd",
     ROOT / "scripts/world/plant_streamer.gd",
     ROOT / "tests/godot/world_places_tests.gd",
+    ROOT / "tests/godot/city_tests.gd",
     ROOT / "docs/world_generation.md",
     ROOT / "docs/world_places.md",
     ROOT / "tools/build_ruins.py",

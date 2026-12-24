@@ -913,6 +913,67 @@ def plaza():
     return parts
 
 
+def torn(points, rng, by, step=0.9):
+    """The same outline with an edge that has broken away unevenly, never outwards."""
+    out = []
+    for (ax, ay), (bx, by_) in zip(points, points[1:] + points[:1]):
+        count = max(int(math.hypot(bx - ax, by_ - ay) / step), 1)
+        for i in range(count):
+            t = i / count
+            x, y = ax + (bx - ax) * t, ay + (by_ - ay) * t
+            far = math.hypot(x, y) or 1
+            pull = rng.uniform(0, by) if i % 2 else rng.uniform(0, by * 0.4)
+            out.append((x - x / far * pull, y - y / far * pull))
+    return out
+
+
+def lot(seed, bites):
+    """The worn ground of a building, 15 m wide: big slabs with torn edges, some of them gone."""
+    def build():
+        rng = random.Random(seed)
+        parts, size = [], 5.0
+        for row in range(3):
+            for column in range(3):
+                x, y = (column - 1) * size, (row - 1) * size
+                half = size / 2 - 0.05
+                corners = [(-half, -half), (half, -half), (half, half), (-half, half)]
+                loose = 1.1 if (row, column) != (1, 1) else 0.3
+                around = [(x + a, y + b) for a, b in torn(corners, rng, loose)]
+                parts.append(plate(around, -0.3, 0.05 + rng.uniform(-0.02, 0.02), "paving"))
+        cutters = [Blob((rng.uniform(-6.5, 6.5), rng.uniform(-6.5, 6.5), 0.2), rng.uniform(0.9, 1.9), seed * 5 + i, 0.5) for i in range(bites)]
+        parts = break_parts(parts, cutters)
+        for cutter in cutters:
+            for _ in range(3):
+                size = rng.uniform(0.2, 0.55)
+                parts.append(chunk(rng, (cutter.center.x + rng.uniform(-1, 1), cutter.center.y + rng.uniform(-1, 1), 0.02), (size, size, size * 0.45), "paving"))
+            bpy.data.objects.remove(cutter.obj)
+        return parts
+    return build
+
+
+def street_end():
+    """The last eight metres of a road. Towards +X it breaks into plates that sink into the ground."""
+    rng = random.Random(47)
+    parts = []
+    bottom, half = -0.6, ROAD / 2
+    edge = [(-4, -half), (0.6, -half), (1.7, -half * 0.55), (0.4, -half * 0.2), (2.5, half * 0.1), (1.2, half * 0.45), (1.9, half * 0.7), (0.2, half), (-4, half)]
+    parts.append(plate(edge, bottom, 0.05, "asphalt"))
+    for side, far in ((-1, 1.4), (1, -0.6)):
+        walk = [(-4, side * half), (far, side * half), (far - 0.9, side * (half + WALK * 0.5)), (far + 0.3, side * (half + WALK)), (-4, side * (half + WALK))]
+        parts.append(plate(walk if side > 0 else walk[::-1], bottom, 0.17, "paving"))
+    for index in range(15):
+        x = rng.uniform(1.6, 5.6)
+        y = rng.uniform(-1, 1) * (half + WALK) * (1.05 - x * 0.09)
+        size = rng.uniform(0.7, 1.7) * (1.15 - x * 0.1)
+        piece = plate(torn(outline(size * 1.6, size * 1.2, 3, 7), rng, 0.25, 9), -0.22, 0.0, "asphalt" if abs(y) < half else "paving")
+        tilt = Matrix.Translation((x, y, 0.05 - x * 0.012)) @ Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.13, 0.13), 4, "X")
+        parts.append(piece.moved(tilt))
+    for _ in range(9):
+        size = rng.uniform(0.2, 0.45)
+        parts.append(chunk(rng, (rng.uniform(0.8, 6.0), rng.uniform(-5, 5), 0.02), (size, size, size * 0.5), "asphalt"))
+    return parts
+
+
 def maglev(is_broken):
     """Sixteen metres of raised magnetic track along X, on one forked pier."""
     def build():
@@ -1448,6 +1509,9 @@ MODELS_TO_BUILD = {
     "street_a": street(41, 0),
     "street_b": street(42, 2),
     "street_c": street(43, 5),
+    "street_end": street_end,
+    "lot_a": lot(44, 3),
+    "lot_b": lot(45, 6),
     "crossing": crossing,
     "plaza": plaza,
     "lamp": street_lamp(False),

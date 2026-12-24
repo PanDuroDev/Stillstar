@@ -1,11 +1,14 @@
 extends SceneTree
 ## Puts the ruined cities together from their plan, one scene for each.
-## Run after tools/build_ruins_assets.gd:
+## Also writes the covered ground and the ends of the streets for tools/plant_world.py.
+## Run after tools/build_ruins_assets.gd and tools/shape_land.py:
 ## godot --headless --path . --script res://tools/build_ruined_cities.gd
 
 const Plan = preload("res://scripts/world/ruined_city_plan.gd")
 const ASSETS := "res://assets/ruins"
 const OUTPUT := "res://scenes/world/structures"
+const CACHE := "res://.asset_cache/world"
+const MAP_HALF := 220
 
 
 func _initialize() -> void:
@@ -45,5 +48,10 @@ func _build(city: Dictionary) -> bool:
 	if error != OK:
 		push_error("Could not save the city: " + error_string(error))
 		return false
+	var file := String(city.name).to_snake_case()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CACHE))
+	FileAccess.open(CACHE.path_join(file + ".u8"), FileAccess.WRITE).store_buffer(plan.cover_map(MAP_HALF))
+	var ends := plan.ends.map(func(end: Vector4) -> Array: return [end.x, end.y, end.z, end.w])
+	FileAccess.open(CACHE.path_join(file + ".json"), FileAccess.WRITE).store_string(JSON.stringify(ends))
 	print("Built ", city.name, " with ", total, " things")
 	return true

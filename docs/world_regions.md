@@ -21,7 +21,9 @@ The first validation region establishes a modest default tile of **256 m × 256 
 
 The world extends the meadow with 255 more tiles in the same Terrain3D node, from grid coordinate (-8, -8) to (7, 7). [world_generation.md](world_generation.md) explains how to change and rebuild it.
 
-To change the cities, edit their models in tools/build_ruins.py or their layout in scripts/world/ruined_city_plan.gd, then run, in order: tools/build_ruins.py in Blender (add `-- name` to build only some models), a Godot import, tools/build_ruins_assets.gd, tools/build_ruined_cities.gd, and, if the layout changed, tools/create_first_terrain_region.gd.
+To change the cities, edit their models in tools/build_ruins.py or their layout in scripts/world/ruined_city_plan.gd, then run, in order: tools/build_ruins.py in Blender (add `-- name` to build only some models), a Godot import, tools/build_ruins_assets.gd, tools/build_ruined_cities.gd, and, if the layout changed, tools/plant_world.py and tools/create_first_terrain_region.gd.
+
+The plan gives every thing the ground that its mesh covers and keeps a lane of 3.5 m free along each street; tests/godot/city_tests.gd checks both. Things that touch on purpose are listed in TOGETHER. Outer streets end in broken plates, and paths run into the nearest of these ends.
 
 Future regions must use integer multiples of the same grid spacing and must align their origin and vertex spacing. Do not rotate terrain tiles to connect them.
 
