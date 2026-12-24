@@ -3,10 +3,10 @@ extends HudPart
 ## The weapon in hand, left of the skills: its outline and the rounds in it, with no plate.
 ## The button for reloading comes only when the magazine runs low.
 
-const EXTENT := Vector2(300.0, HudSkills.EXTENT.y)
-const LENGTH := 150.0
-const HIGH := 46.0
-const LETTERS := 46
+const EXTENT := Vector2(240.0, HudSkills.EXTENT.y)
+const LENGTH := 108.0
+const HIGH := 34.0
+const LETTERS := 36
 const LOW_SHARE := 0.25
 
 var _shot: float = 0.0
@@ -37,7 +37,7 @@ func _draw() -> void:
 		right -= _draw_rounds(data, right, foot) + 18.0
 	var length := WeaponShapes.length_within(data.id, LENGTH * WeaponShapes.size_of(data.id), HIGH)
 	var middle := Vector2(right - length * 0.5, foot - HIGH * 0.5)
-	WeaponShapes.draw(self, data.id, middle, length, UiStyle.PAPER, UiStyle.LIME, 4.0)
+	WeaponShapes.draw(self, data.id, middle, length, UiStyle.PAPER, UiStyle.LIME, 3.5)
 	_draw_hint(&"next_weapon", middle.x)
 
 
@@ -54,9 +54,9 @@ func _draw_rounds(data: WeaponData, right: float, foot: float) -> float:
 	var is_reloading := combat.gunplay.is_reloading()
 	var tone := UiStyle.GRAY if is_reloading else UiStyle.RED if is_low else UiStyle.PAPER
 	var full := "/%d" % data.magazine_size
-	var tail := UiStyle.text_width(full, 20)
+	var tail := UiStyle.text_width(full, 17)
 	var wide := UiStyle.text_width(str(data.magazine_size), LETTERS)
-	UiStyle.write(self, Vector2(right - tail, foot - 6.0), full, 20, UiStyle.PAPER, 7)
+	UiStyle.write(self, Vector2(right - tail, foot - 6.0), full, 17, UiStyle.PAPER, 6)
 	var letters := LETTERS + roundi(_shot * 5.0)
 	var count := str(left)
 	UiStyle.write(self, Vector2(right - tail - 4.0 - UiStyle.text_width(count, letters), foot - 6.0), count, letters, tone, 10)

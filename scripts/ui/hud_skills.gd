@@ -3,12 +3,12 @@ extends HudPart
 ## The two skills that have to be waited for, in the lower right corner: the ultimate and
 ## the dodge. Attacks are always there, so they need no picture; HudHints teaches them.
 
-const GREAT := Vector2(78.0, 66.0)
-const HELPER := Vector2(54.0, 46.0)
+const GREAT := Vector2(62.0, 52.0)
+const HELPER := Vector2(44.0, 38.0)
 const GAP := 8.0
-const HINT := 24.0
-const HINT_GAP := 8.0
-const EXTENT := Vector2(130.0, GREAT.y + HINT_GAP + HINT)
+const HINT := 22.0
+const HINT_GAP := 6.0
+const EXTENT := Vector2(106.0, GREAT.y + HINT_GAP + HINT)
 
 
 func _init() -> void:

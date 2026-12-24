@@ -43,6 +43,7 @@
 - [ ] Complete the target desktop interactive movement/camera verification.
 - [x] Add a rigged, clothed, animated character.
 - [x] Replace the mannequin with an anime character that has a face and moving hair.
+- [x] Add Maren, a second playable character with her own weapons.
 - [x] Add swimming in lakes and the sea.
 - [x] Add combat with a sword, a greatsword, a pistol, a rifle, and a sniper, and training machines to fight.
 - [ ] Add animation and world interaction systems using the named Input Map actions.

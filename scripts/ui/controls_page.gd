@@ -19,6 +19,7 @@ const GROUPS: Array[Array] = [
 	["FIGHT", [
 		["Draw, put away", [&"weapon_1", &"weapon_2", &"weapon_3", &"weapon_4", &"weapon_5"]],
 		["Next weapon", [&"next_weapon"]],
+		["Next character", [Party.ACTION]],
 		["Light attack, fire", [&"primary_action"]],
 		["Heavy attack, aim", [&"secondary_action"]],
 		["Ultimate", [&"ultimate"]],
