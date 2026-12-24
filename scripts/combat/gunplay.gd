@@ -125,6 +125,17 @@ func is_reloading() -> bool:
 	return _reload_frame >= 0.0
 
 
+## How far a reload has come, 0 to 1; 0 without one.
+func reload_share() -> float:
+	if not is_reloading() or weapon == null:
+		return 0.0
+	return clampf(_reload_frame / maxf(weapon.magazine_seated, 1.0), 0.0, 1.0)
+
+
+func is_shooting() -> bool:
+	return _since_shot < 0.12
+
+
 func is_raised() -> bool:
 	return _raised_time > 0.0
 
@@ -341,16 +352,22 @@ func _shoot(aim: Vector3) -> void:
 	if not _trace(chest, muzzle).is_empty():
 		muzzle = chest
 		towards = chest.direction_to(aim)
+	# The muzzle is lower than the eye, so a rise in the ground could stop a shot whose target
+	# stands free in the scope. A scoped shot flies along the line of sight.
+	var origin := muzzle
+	if is_scoped() and not is_burst:
+		origin = _camera_rig.aim_ray()[0]
+		towards = origin.direction_to(aim)
 	var cone := 0.2 if is_burst else spread_for(weapon, is_aiming, added_spread)
-	var end := muzzle + scatter(towards, cone, randf(), randf()) * weapon.shot_range
+	var end := origin + scatter(towards, cone, randf(), randf()) * weapon.shot_range
 	var is_focused := focus >= 1.0
 	focus = 0.0
 	var passed: Array[RID] = []
 	for target_index in range(1 + (weapon.focus_pierce if is_focused else 0)):
-		var found := _trace(muzzle, end, passed)
+		var found := _trace(origin, end, passed)
 		if found.is_empty():
 			break
-		_hit(found, muzzle.direction_to(end), is_burst, is_focused)
+		_hit(found, origin.direction_to(end), is_burst, is_focused)
 		if Damageable.of(found["collider"]) == null or target_index == (weapon.focus_pierce if is_focused else 0):
 			end = found["position"]
 			break

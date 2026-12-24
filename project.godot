@@ -106,6 +106,14 @@ pause_game={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6,"pressed":true)]
 }
+menu_previous={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":81), Object(InputEventJoypadButton,"device":-1,"button_index":9,"pressed":true)]
+}
+menu_next={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventJoypadButton,"device":-1,"button_index":10,"pressed":true)]
+}
 skip_time={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":84)]
@@ -169,6 +177,7 @@ camera_look_down={
 
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
+anti_aliasing/quality/msaa_2d=2
 anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.55, 0.72, 0.82, 1)
 

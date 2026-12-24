@@ -37,6 +37,7 @@ func _run() -> void:
 		await _test_gun_ultimate(SNIPER)
 		await _test_scope()
 		await _test_focus()
+		await _test_scope_sees_over()
 		await _test_scope_leaves_nothing()
 		_test_breech()
 	if wanted.is_empty() or "rules" in wanted:
@@ -485,6 +486,30 @@ func _test_focus() -> void:
 	_expect(_lost() > 0.0 and _lost() < strong, "a hasty shot is weaker: %.0f" % _lost())
 	_expect(other.damageable.health == other.damageable.maximum_health, "and stops in the first target")
 	other.queue_free()
+	_press("secondary_action", false)
+	await _wait(30)
+
+
+## A rise that hides the target from the muzzle but not from the eye stops no shot.
+func _test_scope_sees_over() -> void:
+	await _reset(30.0, SNIPER)
+	var rig := _combat.camera_rig
+	_press("secondary_action", true)
+	await _wait(50)
+	rig._turn_crosshair_to(_sentinel.global_position + Vector3.UP * 0.9, 1.0)
+	await _wait(5)
+	var ray := rig.aim_ray()
+	var sight := ray[0] + ray[1] * 4.0
+	var muzzle := _combat.gunplay._model.muzzle_position()
+	var barrel := muzzle + muzzle.direction_to(_sentinel.global_position + Vector3.UP * 0.9) * (sight.distance_to(muzzle))
+	_expect(sight.y > barrel.y + 0.1, "the eye is above the muzzle")
+	var top := (sight.y + barrel.y) * 0.5
+	var rise := _box(Vector3(6, top, 0.2), Vector3(0, top * 0.5, sight.z))
+	await _wait(3)
+	await _tap("primary_action")
+	await _wait(3)
+	_expect(_lost() > 0.0, "a scoped shot follows the line of sight")
+	rise.free()
 	_press("secondary_action", false)
 	await _wait(30)
 

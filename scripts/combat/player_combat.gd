@@ -377,6 +377,16 @@ func _update_strike(delta: float) -> void:
 		camera_rig.motion.punch(3.0)
 
 
+## How many dodges are left before the rest, for the interface.
+func dodges_left() -> int:
+	return clampi(DODGES_IN_A_ROW - _dodge_count, 0, DODGES_IN_A_ROW) if body.is_on_floor() or not _has_air_dodged else 0
+
+
+## What is left of the rest that brings the dodges back, 1 to 0.
+func dodge_rest_share() -> float:
+	return _dodge_rest / DODGE_COOLDOWN if _dodge_count > 0 else 0.0
+
+
 ## Two in a row on the ground, and one more in each jump.
 func _can_dodge() -> bool:
 	if _dodge_count >= DODGES_IN_A_ROW or body.is_crouching():
