@@ -46,6 +46,9 @@ func _init(settings: GameSettings) -> void:
 	_choice(&"interface", &"does_hud_fade", "HIDE WHEN QUIET", "Health and weapons leave the screen while nothing happens.", ON_OFF)
 	_choice(&"interface", &"has_hints", "HINTS", "Shows the right button until you know it.", ON_OFF)
 
+	_choice(&"interface", &"text_speed", "TEXT SPEED", "How fast the words of a conversation appear.", ["SLOW", "NORMAL", "FAST", "AT ONCE"])
+	_choice(&"interface", &"has_remarks", "SMALL TALK", "The characters say a few words while you play.", ON_OFF)
+
 	for group in _groups:
 		var reset := MenuReset.new("RESTORE THIS PAGE", "Puts the settings of this page back.")
 		reset.changed.connect(_reset.bind(group))

@@ -1,0 +1,16 @@
+{
+	"about": "In the desert.",
+	"cast": ["heroine", "maren"],
+	"when": {"area": "desert"},
+	"parts": {
+		"start": [
+			{"who": "heroine", "line": "01", "face": "Calm", "clip": "Point", "shot": "wide", "look": "away"},
+			{"who": "maren", "line": "02", "face": "Angry", "stand": "Stand_Hip"},
+			{"who": "heroine", "line": "03", "face": "Smile", "clip": "Talk_One"},
+			{"who": "maren", "line": "04", "face": "Calm", "clip": "Tilt", "shot": "close"},
+			{"who": "heroine", "line": "05", "face": "Smile", "shot": "close", "pause": 0.4},
+			{"who": "maren", "line": "06", "face": "Joy", "clip": "Laugh"},
+			{"end": true}
+		]
+	}
+}
