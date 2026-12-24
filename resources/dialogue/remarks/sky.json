@@ -1,0 +1,15 @@
+{
+	"rain": {"on": "weather", "when": {"weather": ["rain", "heavy_rain"]}, "say": ["maren"]},
+	"rain_two": {"on": "weather", "when": {"weather": ["rain", "heavy_rain"]}, "say": ["heroine"]},
+	"storm": {"on": "weather", "when": {"weather": "heavy_rain"}, "say": ["maren"]},
+	"clear": {"on": "weather", "when": {"weather": "clear"}, "say": ["heroine"]},
+	"snowfall": {"on": "weather", "when": {"weather": "snowfall"}, "say": ["heroine"]},
+	"blizzard": {"on": "weather", "when": {"weather": "blizzard"}, "say": ["maren"]},
+	"dust": {"on": "weather", "when": {"weather": "dust"}, "say": ["heroine"]},
+	"heat": {"on": "weather", "when": {"weather": "heat_haze"}, "say": ["maren"]},
+	"sea": {"on": "weather", "when": {"weather": "sea_wind"}, "say": ["maren"]},
+	"night": {"on": "night", "say": ["heroine"]},
+	"night_two": {"on": "night", "say": ["maren"]},
+	"morning": {"on": "morning", "say": ["maren", "heroine"]},
+	"morning_two": {"on": "morning", "say": ["heroine"]}
+}

@@ -61,7 +61,9 @@ static func corners(rect: Rect2, slant: float = SLANT) -> PackedVector2Array:
 
 
 static func slab(canvas: CanvasItem, rect: Rect2, color: Color, slant: float = SLANT) -> void:
-	shape(canvas, corners(rect, slant), color)
+	# What has run empty has no shape to fill.
+	if rect.size.y > 0.1 and rect.size.x > rect.size.y * slant + 0.1:
+		shape(canvas, corners(rect, slant), color)
 
 
 ## A filled shape with smooth edges.

@@ -14,7 +14,7 @@ const GROUPS: Dictionary[StringName, Array] = {
 	&"play": [&"look_scale", &"stick_scale", &"is_look_inverted", &"shake"],
 	&"sound": [&"volume", &"world_volume", &"air_volume", &"interface_volume"],
 	&"picture": [&"display", &"has_vsync", &"shadows", &"render_scale", &"smoothing"],
-	&"interface": [&"interface_size", &"minimap", &"does_hud_fade", &"has_hints"],
+	&"interface": [&"interface_size", &"minimap", &"does_hud_fade", &"has_hints", &"text_speed", &"has_remarks"],
 }
 ## The lowest and the highest value of each number.
 const LIMITS: Dictionary[StringName, Vector2] = {
@@ -23,6 +23,7 @@ const LIMITS: Dictionary[StringName, Vector2] = {
 	&"air_volume": Vector2(0.0, 1.0), &"interface_volume": Vector2(0.0, 1.0),
 	&"display": Vector2(0, 2), &"shadows": Vector2(0, 3), &"render_scale": Vector2(0.5, 1.0),
 	&"smoothing": Vector2(0, 3), &"interface_size": Vector2(0.8, 1.2), &"minimap": Vector2(0, 2),
+	&"text_speed": Vector2(0, 3),
 }
 const BUSES: Dictionary[StringName, StringName] = {
 	&"volume": &"Master", &"world_volume": &"World", &"air_volume": &"Air", &"interface_volume": &"Interface",
@@ -63,6 +64,10 @@ var interface_size: float = 1.0
 var minimap: int = HudMinimap.Mode.TURNING
 var does_hud_fade: bool = true
 var has_hints: bool = true
+## How fast words appear in a conversation, as in DialoguePage.Speed.
+var text_speed: int = DialoguePage.Speed.NORMAL
+## The characters say a few words while the game goes on.
+var has_remarks: bool = true
 
 var _stick_speed: float = 0.0
 var _stick_up: Array[InputEvent] = []
@@ -136,6 +141,8 @@ func apply(window: Window, rig: ThirdPersonCameraRig, hud: CombatHud = null) -> 
 		hud.does_fade = does_hud_fade
 		hud.has_hints = has_hints
 		hud.set_minimap(minimap as HudMinimap.Mode)
+	DialoguePage.text_speed = text_speed
+	DialogueRemarks.is_on = has_remarks
 	_apply_picture(window)
 
 

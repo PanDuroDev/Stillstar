@@ -22,6 +22,8 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudRack` | Above the weapon | While the player changes weapons, or stands unarmed near an enemy |
 | `HudParty` | Middle of the right edge | Always, with two or more characters: a picture of each, health when it is not full, and the button beside the next one |
 | `HudHints` | Lower left | Until an action has been used twice |
+| `HudRemark` | Left, above the hints | Somebody says a few words; [dialogue.md](dialogue.md) |
+| `HudPrompt` | Below the character | A talk is offered |
 | `HudMinimap` | Upper right | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
 | `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
 | `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
@@ -35,7 +37,7 @@ The first design of the lower corners, with plates and all skills, is kept on th
 
 ## Menus
 
-`GameMenu` holds the pages by name, remembers the way back, pauses the game, and hands over the mouse. `MenuView` shows the character beside the page: it looks for a free place in front of her, turns her head to the camera (`MenuGaze`), and softens the far land. In water, in the air, or during an action it keeps the game's own view. `MenuBackdrop` blurs the world, but only below the ink.
+`GameMenu` holds the pages by name, remembers the way back, pauses the game, and hands over the mouse. `MenuView` shows the character beside the page: it looks for a free place in front of her, turns her head to the camera and, once the player touches an entry, to that entry (`MenuGaze`), and softens the far land. In water, in the air, or during an action it keeps the game's own view. `MenuBackdrop` blurs the world, but only below the ink.
 
 To add a page:
 

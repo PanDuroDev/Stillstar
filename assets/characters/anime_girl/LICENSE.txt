@@ -21,4 +21,6 @@ hair springs retuned, and CC0 animations by Quaternius added.
 Changes made by tools/dress_character.gd: shirt, shorts, and shoes replaced by an
 outfit from tools/character_motion/outfit.py whose shapes and bone weights start
 from them, hidden skin removed, coat bones added, and hair and brows turned white.
+Changes made by tools/build_face_shapes.gd: the face carries the expressions of the original again
+(calm, smile, angry, surprise, sad, joy, blink) and its five mouth shapes for speech.
 The original is provided without warranty; see the license.

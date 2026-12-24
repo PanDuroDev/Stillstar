@@ -48,6 +48,7 @@ func _run() -> void:
 	await _test_title()
 	await _test_new_page()
 	await _test_portrait()
+	await _test_gaze()
 	await _test_party()
 	await _test_sizes()
 	await _test_quiet()
@@ -94,7 +95,7 @@ func _test_settings_file() -> void:
 	var odd := {
 		&"look_scale": 1.7, &"stick_scale": 0.7, &"is_look_inverted": true, &"shake": 0.25, &"volume": 0.6,
 		&"world_volume": 0.5, &"air_volume": 0.4, &"interface_volume": 0.3, &"display": 1, &"has_vsync": false,
-		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1,
+		&"shadows": 1, &"render_scale": 0.75, &"smoothing": 3, &"interface_size": 1.1, &"does_hud_fade": false, &"has_hints": false, &"minimap": 1, &"text_speed": 2, &"has_remarks": false,
 	}
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:
@@ -403,6 +404,37 @@ func _test_portrait() -> void:
 	_menu.resume()
 	for _frame in range(200):
 		await physics_frame
+
+
+## She looks at the player until an entry is touched, and then at each entry in turn.
+func _test_gaze() -> void:
+	_menu.open_pause()
+	await _frames(40)
+	var view := _menu._view
+	_expect(view.is_portrait and not view.looks_at.is_finite(), "at first she looks into the camera")
+	_expect(view._gaze.point.distance_to(view.global_position) < 0.01, "and her head is turned to it")
+	var before := view._gaze._head_way
+	for _step in range(2):
+		await _tap("ui_down")
+		await _frames(40)
+		var entry := _focus().get_global_rect()
+		_expect(entry.has_point(view.looks_at), "she looks at the entry that is chosen")
+		_expect(before.angle_to(view._gaze._head_way) > deg_to_rad(1.5), "and her head follows")
+		before = view._gaze._head_way
+	_menu._on_chosen(&"settings")
+	await _frames(40)
+	_expect(_focus().get_global_rect().has_point(view.looks_at), "on the next page too")
+	_menu.resume()
+	await _frames(5)
+	_menu.open_pause()
+	await _frames(5)
+	_expect(not _menu._view.looks_at.is_finite(), "a new visit begins with the camera again")
+	var still := InputEventMouseMotion.new()
+	still.position = Vector2(root.size) - Vector2.ONE
+	_menu._input(still)
+	_expect(not _menu._is_touched, "a pointer beside the entries touches none")
+	_menu.resume()
+	await _frames(5)
 
 
 # --- Room -----------------------------------------------------------------------

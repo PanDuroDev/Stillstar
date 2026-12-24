@@ -1,8 +1,10 @@
 """Faces and paint of the characters on the same body: the head of the player character with other features and other colors.
 
-Usage: python tools/characters/restyle.py <name>, a key of LOOKS
+Usage: python tools/characters/restyle.py <name> [--face], a key of LOOKS; --face paints nothing
 Reads the cached VRM and writes .asset_cache/character/<name>_face.json and the textures in
-assets/characters/<name>/textures. tools/build_restyle.gd puts them together.
+assets/characters/<name>/textures. tools/build_restyle.gd puts them together, and
+tools/build_face_shapes.gd exchanges only the face. "anime_girl" is the player character, whose
+features stay as they are; she takes only the expressions, so use --face for her.
 
 The face keeps its triangles. A smooth field moves them, the same for skin, lids, lashes, and
 eyes, so that nothing comes apart; the expressions of the original move with it.
@@ -66,6 +68,7 @@ LOOKS.update({
     "mirage": masked(("3c6a8c", "6a9ec0", "a4d0e8", "eafaff"), ("10202e", "1c3448", "345a78"), "3a6684", {}),
     "wisp": masked(("8a2458", "c8407e", "f07cae", "ffc8de"), ("f0e4ee", "fff4fa", "ffffff"), "8a2a5a", {"MTH_Fun": 0.8, "MTH_Up": 0.4}),
 })
+LOOKS["anime_girl"] = {"calm": {}, "tilt": 0.0, "plain": True}
 LOOK = LOOKS[NAME]
 
 # Expression of the game -> the morphs of the original that make it.
@@ -74,7 +77,16 @@ SHAPES = {
     "Smile": {"ALL_Fun": 1.0},
     "Angry": {"ALL_Angry": 1.0},
     "Surprise": {"ALL_Surprised": 1.0},
+    "Sad": {"ALL_Sorrow": 1.0},
+    "Joy": {"ALL_Joy": 1.0},
+    "MouthA": {"MTH_A": 1.0},
+    "MouthI": {"MTH_I": 1.0},
+    "MouthU": {"MTH_U": 1.0},
+    "MouthE": {"MTH_E": 1.0},
+    "MouthO": {"MTH_O": 1.0},
 }
+# These begin at the calm face, because they are laid over it.
+FROM_CALM = ("Blink", "MouthA", "MouthI", "MouthU", "MouthE", "MouthO")
 CALM = LOOK["calm"]
 
 EYE = np.array([0.0465, 1.4465])
@@ -120,6 +132,8 @@ def ease(a, b, x):
 def features(points):
     """The field that gives the face its new features."""
     p = points.astype(float).copy()
+    if LOOK.get("plain"):
+        return p
     side = np.where(p[:, 0] < 0, -1.0, 1.0)
     x, y, z = np.abs(p[:, 0]), p[:, 1].copy(), p[:, 2]
     # Eyes: larger, with the outer corners up. The field is flat over the eye and fades around it.
@@ -183,10 +197,10 @@ def build_face():
                                    for key, share in recipe.items())
         uneven = (0.75 + 0.45 * ease(-0.02, 0.02, base[:, 0]))[:, None]
         calm = base + moves(CALM) * uneven
-        change = (lambda p: brows(features(p))) if "FaceBrow" in name else (lambda p: lashes(features(p))) if "Eyeline" in name else features
+        change = features if LOOK.get("plain") else (lambda p: brows(features(p))) if "FaceBrow" in name else (lambda p: lashes(features(p))) if "Eyeline" in name else features
         shapes = {}
         for shape, recipe in SHAPES.items():
-            start = calm if shape == "Blink" else base
+            start = calm if shape in FROM_CALM else base
             shapes[shape] = change(calm) + (features(start + moves(recipe)) - features(calm))
             if shape == "Blink" and "Eyeline" in name:
                 shapes[shape] = features(start + moves(recipe))
@@ -310,6 +324,7 @@ def paint_face():
 if __name__ == "__main__":
     os.makedirs(TO, exist_ok=True)
     build_face()
-    paint_hair()
-    paint_eyes()
-    paint_face()
+    if "--face" not in sys.argv:
+        paint_hair()
+        paint_eyes()
+        paint_face()

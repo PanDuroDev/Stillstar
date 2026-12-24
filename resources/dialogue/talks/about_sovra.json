@@ -1,0 +1,19 @@
+{
+	"about": "Who leads the enemies.",
+	"cast": ["heroine", "maren"],
+	"parts": {
+		"start": [
+			{"who": "heroine", "line": "01", "face": "Calm", "clip": "Tilt"},
+			{"who": "maren", "line": "02", "face": "Calm", "look": "away", "stand": "Stand_Folded"},
+			{"who": "heroine", "line": "03", "face": "Calm"},
+			{"who": "maren", "line": "04", "face": "Angry", "clip": "Shake", "shot": "close"},
+			{"who": "heroine", "line": "05", "face": "Calm", "clip": "Think"},
+			{"who": "maren", "line": "06", "face": "Sad", "clip": "Talk_Long"},
+			{"who": "heroine", "line": "07", "face": "Calm", "shot": "close", "look": "down"},
+			{"who": "maren", "line": "08", "face": "Calm", "clip": "Tilt", "stand": "Plain"},
+			{"who": "heroine", "line": "09", "face": "Angry", "clip": "Fist", "shot": "close", "pause": 0.5},
+			{"who": "maren", "line": "10", "face": "Smile", "clip": "Shrug"},
+			{"end": true}
+		]
+	}
+}

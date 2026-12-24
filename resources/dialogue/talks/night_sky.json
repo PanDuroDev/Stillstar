@@ -1,0 +1,19 @@
+{
+	"about": "Under the night sky.",
+	"cast": ["heroine", "maren"],
+	"when": {"hours": [21, 5]},
+	"parts": {
+		"start": [
+			{"who": "heroine", "line": "01", "face": "Smile", "clip": "Palm_Up", "look": "up"},
+			{"who": "maren", "line": "02", "face": "Surprise", "shot": "wide", "look": "up"},
+			{"who": "heroine", "line": "03", "face": "Calm", "clip": "Point", "look": "up"},
+			{"who": "maren", "line": "04", "face": "Calm", "clip": "Shrug", "shot": "close"},
+			{"who": "heroine", "line": "05", "face": "Smile", "shot": "close", "look": "up", "pause": 0.4},
+			{"who": "maren", "line": "06", "face": "Smile", "clip": "Heart", "shot": "close"},
+			{"who": "heroine", "line": "07", "face": "Smile", "clip": "Nod"},
+			{"who": "maren", "line": "08", "face": "Calm", "clip": "Talk_One"},
+			{"who": "heroine", "line": "09", "face": "Smile", "clip": "Tilt", "shot": "close"},
+			{"end": true}
+		]
+	}
+}

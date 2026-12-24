@@ -78,6 +78,8 @@ func _on_stepped(side: float) -> void:
 	if motion.length() >= SHUFFLE_SPEED and _body.is_on_floor() and not _body.is_swimming():
 		_side = side
 		_step(motion, side)
+	elif _animator.turn_steps.is_turning():
+		_sound_step(_body.global_position, CROUCH_LEVEL)
 
 
 func _step(motion: Vector3, side: float) -> void:
