@@ -27,6 +27,9 @@ const RETURN_MSEC := 180
 ## Where the returns come from: tail_open or tail_city. Empty under water.
 var returns: StringName = &"tail_open"
 
+## Files on their way from the disk, and those that arrived and are kept.
+var _coming: PackedStringArray = []
+var _kept: Array[Resource] = []
 var _takes: Dictionary[StringName, AudioStream] = {}
 var _last_played: Dictionary[StringName, int] = {}
 var _voices: Array[AudioStreamPlayer3D] = []
@@ -37,6 +40,7 @@ var _last_return: int = -RETURN_MSEC
 
 
 func _ready() -> void:
+	_fetch_all()
 	for _index in range(VOICES):
 		var voice := AudioStreamPlayer3D.new()
 		voice.bus = BUS
@@ -53,6 +57,25 @@ func _ready() -> void:
 		voice.bus = BUS
 		add_child(voice)
 		_return_voices.append(voice)
+
+
+## Reads every sound in the background as the world opens. Reading one when it is first needed
+## would hold the picture for up to three frames, in the very moment of a blow.
+func _fetch_all() -> void:
+	var folder := FOLDER.get_base_dir()
+	for file in ResourceLoader.list_directory(folder):
+		if file.ends_with(".wav"):
+			var path := folder.path_join(file)
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_coming.append(path)
+
+
+func _process(_delta: float) -> void:
+	for index in range(_coming.size() - 1, -1, -1):
+		if ResourceLoader.load_threaded_get_status(_coming[index]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_kept.append(ResourceLoader.load_threaded_get(_coming[index]))
+			_coming.remove_at(index)
+	set_process(not _coming.is_empty())
 
 
 func play(sound: StringName, point: Vector3, volume_db: float = 0.0) -> AudioStreamPlayer3D:
