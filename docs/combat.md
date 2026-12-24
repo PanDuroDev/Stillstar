@@ -48,8 +48,14 @@ Decisions worth knowing:
 `StoneBreaker` finds stones at run time: the `Rock*` bodies under a region's PropsRoot, and every
 body in the group `breakable_stone`. Pebbles break at once, boulders after a few hits, and great
 outcrops only chip. A body may carry `stone_toughness` (float) and `stone_color` (Color) as
-metadata. The pieces are 54 pooled bodies in `StoneChunks`; a broken stone stays broken until the
+metadata. A blow knocks off the corner it lands on, and the last one splits the stone around the
+point of impact: `MeshSolid` cuts the mesh by planes, and `BackgroundCuts` does it on other threads.
+The pieces are 54 pooled bodies in `StoneChunks`; a broken stone stays broken until the
 scene is loaded again.
+
+`TreeFeller` fells trees and cacti. It takes the struck instance out of the terrain in memory only,
+cuts the trunk at the height and slope of the last blow, and leaves the lower part as a stump.
+Trees of twice the ordinary scale only chip. Everything stands again when the scene is loaded anew.
 
 `GroundKind` names the ground: grass, soil, rock, snow, sand, or red rock from the terrain's
 texture, and concrete for any body in the group `concrete`. `DustRecipe` holds one look for each,

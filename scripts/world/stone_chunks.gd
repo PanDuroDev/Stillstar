@@ -15,7 +15,8 @@ class Chunk:
 	var body: RigidBody3D
 	var mesh: MeshInstance3D
 	var box: BoxShape3D
-	var size: float = 1.0
+	## The mesh at full size, seen from the middle of the body.
+	var base := Transform3D.IDENTITY
 	## Seconds until it is gone; 0 rests in the pool.
 	var left: float = 0.0
 
@@ -69,6 +70,29 @@ func drop_log(place: Vector3, along: Vector3, thick: float, mesh: ArrayMesh) -> 
 	chunk.body.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
 
 
+## Lets go of a piece that was cut out of a stone, exactly where it sat. `place` is the
+## transform of the stone's mesh.
+func throw_piece(
+	solid: MeshSolid, place: Transform3D, material: Material, push: Vector3, spin: float, stone: RID
+) -> void:
+	var middle := solid.bounds.get_center()
+	var mesh := ArrayMesh.new()
+	solid.add_to(mesh, material)
+	var chunk := _chunks[_next]
+	_launch(place * middle, 1.0, material, Color.WHITE, push, REST_TIME + randf() * 1.4)
+	var turned := place.basis.orthonormalized()
+	var stretch := turned.inverse() * place.basis
+	chunk.mesh.mesh = mesh
+	chunk.base = Transform3D(stretch, stretch * -middle)
+	chunk.mesh.transform = chunk.base
+	chunk.box.size = (solid.bounds.size * place.basis.get_scale() * 0.74).max(Vector3.ONE * 0.04)
+	chunk.body.global_basis = turned
+	chunk.body.angular_velocity = Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)) * spin
+	var box := place * solid.bounds
+	var lowest := _ground_under(place * middle, maxf(box.end.y, (place * middle).y + 0.5), stone)
+	chunk.body.global_position.y += maxf(lowest + minf(box.size.y, 0.8) * 0.4 - (place * middle).y, 0.0)
+
+
 ## Rubble is often half buried; a piece that starts inside the pavement would sink through it.
 func _ground_under(place: Vector3, top: float, stone: RID) -> float:
 	var from := Vector3(place.x, top, place.z)
@@ -82,10 +106,10 @@ func _launch(
 ) -> void:
 	var chunk := _chunks[_next]
 	_next = (_next + 1) % _chunks.size()
-	chunk.size = size
 	chunk.left = seconds + FADE_TIME
 	chunk.mesh.mesh = _meshes[randi() % _meshes.size()]
-	chunk.mesh.scale = Vector3.ONE * size
+	chunk.base = Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
+	chunk.mesh.transform = chunk.base
 	if material != null:
 		chunk.mesh.material_override = material
 	else:
@@ -116,7 +140,8 @@ func _physics_process(delta: float) -> void:
 		is_any_left = true
 		if chunk.left < FADE_TIME:
 			chunk.body.freeze = true
-			chunk.mesh.scale = Vector3.ONE * maxf(chunk.size * chunk.left / FADE_TIME, 0.001)
+			var share := maxf(chunk.left / FADE_TIME, 0.001)
+			chunk.mesh.transform = Transform3D(chunk.base.basis * share, chunk.base.origin * share)
 	set_physics_process(is_any_left)
 
 

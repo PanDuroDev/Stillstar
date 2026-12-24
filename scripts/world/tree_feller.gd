@@ -15,7 +15,10 @@ const CACTUS_TOUGHNESS := 35.0
 const GIANT_SCALE := 2.0
 const WOOD := Color(0.93, 0.76, 0.5)
 const CACTUS_FLESH := Color(0.74, 0.9, 0.62)
-const STUMP_HEIGHT := 0.4
+## A blade that falls straight down still cuts no steeper than this.
+const STEEPEST_CUT := 0.5
+## Pairs of inner and outer radius: pale wood, then a darker ring, and so on.
+const RINGS: PackedFloat32Array = [0.0, 0.5, 0.5, 0.62, 0.62, 0.88, 0.88, 1.0]
 ## Length of a log one metre thick.
 const LOG_LENGTH := 2.4
 const FALL_SPEED := 2.6
@@ -45,6 +48,9 @@ class Trunk:
 	var speed: float = 0.0
 	var rest_lean: float = PI * 0.5
 	var lie_left: float = 0.0
+	var foot := Vector3.ZERO
+	## Height of the cut above the foot.
+	var cut: float = 0.0
 
 var _trees: Dictionary[Vector3, Trunk] = {}
 ## Trees that shake, fall, or lie: only these cost anything.
@@ -52,6 +58,8 @@ var _moving: Array[Trunk] = []
 var _logs: StoneChunks
 var _log_meshes: Dictionary[Material, ArrayMesh] = {}
 var _notch_mesh: Mesh
+var _crowns: Dictionary[Mesh, ArrayMesh] = {}
+static var _paint_of_wood: StandardMaterial3D
 
 
 ## Finds the shared node, or adds one beside the running scene.
@@ -123,7 +131,7 @@ func strike(
 	if not tree.is_cactus:
 		dust.throw_leaves(crown, tree.height * 0.16, tree.leaf_color, roundi(5 + force * 9))
 	if tree.damage >= tree.toughness:
-		_fell(tree)
+		_fell(tree, point, sweep)
 		return Result.FELLED
 	_add_notch(tree, point, normal, force)
 	tree.shake_left = SHAKE_TIME
@@ -188,6 +196,7 @@ func _stand(mesh: Mesh, place: Transform3D, is_cactus: bool) -> Trunk:
 	add_child(tree.node)
 	tree.node.global_transform = place
 	tree.upright = place.basis
+	tree.foot = place.origin
 	tree.scale = place.basis.y.length()
 	tree.height = mesh.get_aabb().end.y * tree.scale
 	tree.is_cactus = is_cactus
@@ -240,12 +249,12 @@ func _move(tree: Trunk) -> void:
 	set_physics_process(true)
 
 
-func _fell(tree: Trunk) -> void:
+func _fell(tree: Trunk, point: Vector3, sweep: Vector3) -> void:
 	tree.is_falling = true
 	tree.speed = 0.3
 	tree.rest_lean = _rest_lean(tree)
 	tree.body.shape_owner_set_disabled(tree.shape_owner, true)
-	_leave_stump(tree)
+	_sever(tree, point, sweep)
 	_move(tree)
 	CombatEffects.of(self).play_sound(&"tree_crack", tree.node.global_position + Vector3.UP, 0.0)
 
@@ -265,24 +274,98 @@ func _rest_lean(tree: Trunk) -> float:
 	return maxf(lean, deg_to_rad(20.0))
 
 
-func _leave_stump(tree: Trunk) -> void:
+## Cuts the trunk through where the last blow landed, along the way the blade went. The lower
+## part stays as the stump.
+func _sever(tree: Trunk, point: Vector3, sweep: Vector3) -> void:
+	var foot := tree.node.global_position
+	tree.cut = clampf(point.y - foot.y, 0.3, tree.height * 0.4)
+	var flat := (Vector3.UP - sweep * sweep.y).normalized()
+	if flat.y < cos(STEEPEST_CUT):
+		var lean := Vector3(flat.x, 0.0, flat.z).normalized()
+		flat = Vector3.UP * cos(STEEPEST_CUT) + lean * sin(STEEPEST_CUT)
+	var place := Transform3D(tree.upright, foot)
+	var inside := place.affine_inverse()
+	var facing := (inside.basis * flat).normalized()
+	var whole := tree.node.mesh
+	var halves := MeshSolid.of(whole).cut(Plane(facing, inside * (foot + Vector3.UP * tree.cut)), false)
+	var trunk := MeshInstance3D.new()
+	trunk.mesh = _trunk_mesh(tree, halves[0], -facing)
+	tree.node.mesh = _crown_of(whole)
+	tree.node.add_child(trunk)
+
 	var stump := StaticBody3D.new()
 	var mesh := MeshInstance3D.new()
-	mesh.mesh = _log_mesh(tree)
+	mesh.mesh = _trunk_mesh(tree, halves[1], facing)
 	mesh.visibility_range_end = 150.0
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
-	var high := STUMP_HEIGHT * tree.scale
 	cylinder.radius = tree.radius
-	cylinder.height = high
+	cylinder.height = tree.cut
 	shape.shape = cylinder
 	stump.add_child(mesh)
 	stump.add_child(shape)
 	add_child(stump)
-	stump.global_position = tree.node.global_position + Vector3.UP * high * 0.5
-	# The lower end reaches into the ground, so no slope shows a gap.
-	mesh.scale = Vector3(tree.radius * 2.3, high * 2.0 / LOG_LENGTH, tree.radius * 2.3)
-	mesh.position.y = -high * 0.5
+	stump.global_position = foot
+	shape.position.y = tree.cut * 0.5
+	mesh.basis = tree.upright
+	for notch in tree.notches:
+		if notch.global_position.y < foot.y + tree.cut:
+			notch.reparent(stump)
+
+
+func _trunk_mesh(tree: Trunk, half: MeshSolid, facing: Vector3) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	half.add_to(mesh, tree.bark)
+	if half.rim.size() >= 6:
+		_add_wood(mesh, half.rim, facing, _flesh(tree))
+	return mesh
+
+
+## Closes a cut trunk with pale wood and darker rings.
+static func _add_wood(mesh: ArrayMesh, rim: PackedVector3Array, facing: Vector3, wood: Color) -> void:
+	var middle := Vector3.ZERO
+	for point in rim:
+		middle += point
+	middle /= rim.size()
+	var face := SurfaceTool.new()
+	face.begin(Mesh.PRIMITIVE_TRIANGLES)
+	face.set_normal(facing)
+	for at in range(0, rim.size(), 2):
+		var a := rim[at] - middle
+		var b := rim[at + 1] - middle
+		if a.cross(b).dot(facing) > 0.0:
+			var other := a
+			a = b
+			b = other
+		for ring in range(0, RINGS.size(), 2):
+			face.set_color(wood if ring % 4 == 0 else wood.darkened(0.25))
+			var inner := RINGS[ring]
+			var outer := RINGS[ring + 1]
+			for corner: Vector3 in [a * inner, a * outer, b * outer, a * inner, b * outer, b * inner]:
+				face.add_vertex(middle + corner)
+	face.commit(mesh)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, _wood_paint())
+
+
+static func _wood_paint() -> StandardMaterial3D:
+	if _paint_of_wood == null:
+		_paint_of_wood = StandardMaterial3D.new()
+		_paint_of_wood.vertex_color_use_as_albedo = true
+		_paint_of_wood.vertex_color_is_srgb = true
+		_paint_of_wood.roughness = 1.0
+	return _paint_of_wood
+
+
+## The leaves of a tree without its trunk; null when it has none.
+func _crown_of(mesh: Mesh) -> ArrayMesh:
+	if mesh.get_surface_count() < 2:
+		return null
+	if not _crowns.has(mesh):
+		var crown := ArrayMesh.new()
+		crown.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(1))
+		crown.surface_set_material(0, mesh.surface_get_material(1))
+		_crowns[mesh] = crown
+	return _crowns[mesh]
 
 
 func _physics_process(delta: float) -> void:
@@ -320,6 +403,12 @@ func _advance(tree: Trunk, delta: float) -> bool:
 func _lean(tree: Trunk, angle: float) -> void:
 	var axis := Vector3.UP.cross(tree.way).normalized()
 	tree.node.global_basis = Basis(axis, angle) * tree.upright
+	if not tree.is_falling:
+		return
+	# The butt slides off the stump and then drops beside it. The node only moves up and
+	# down, because the wind in the leaves starts from its place on the map.
+	var slid := 1.0 - smoothstep(0.55, 1.0, angle / tree.rest_lean)
+	tree.node.global_position = tree.foot + Vector3.UP * tree.cut * (1.0 - cos(angle)) * slid
 
 
 func _land(tree: Trunk) -> void:
@@ -343,7 +432,7 @@ func _break_up(tree: Trunk) -> void:
 	var length := tree.radius * 2.0 * LOG_LENGTH
 	var count := clampi(roundi(tree.height * 0.62 / length), 2, 7)
 	for index in range(count):
-		var share := lerpf(0.1, 0.72, (index + 0.5) / count)
+		var share := lerpf(maxf(tree.cut / tree.height, 0.08), 0.74, (index + 0.5) / count)
 		var thick := tree.radius * 2.0 * lerpf(1.0, 0.6, share)
 		_logs.drop_log(_along(tree, share), trunk, thick, _log_mesh(tree))
 	dust.throw_chips(_along(tree, 0.3), Vector3.UP, _flesh(tree), 0.8, 14)
@@ -387,13 +476,11 @@ static func _make_log(bark: Material, wood: Color) -> ArrayMesh:
 			around.add_vertex(corner)
 		for level: float in [half, -half]:
 			ends.set_normal(Vector3.UP * signf(level))
-			var rings := [0.0, 0.5, 0.5, 0.62, 0.62, 0.88, 0.88, 1.0]
-			for ring in range(0, rings.size(), 2):
-				var tone := wood if ring % 4 == 0 else wood.darkened(0.25)
-				ends.set_color(tone)
+			for ring in range(0, RINGS.size(), 2):
+				ends.set_color(wood if ring % 4 == 0 else wood.darkened(0.25))
 				var lift := Vector3.UP * level
-				var inner: float = rings[ring]
-				var outer: float = rings[ring + 1]
+				var inner := RINGS[ring]
+				var outer := RINGS[ring + 1]
 				var quad := [a * inner, a * outer, b * outer, a * inner, b * outer, b * inner]
 				if level > 0.0:
 					quad.reverse()
@@ -402,11 +489,7 @@ static func _make_log(bark: Material, wood: Color) -> ArrayMesh:
 	var mesh := around.commit()
 	mesh.surface_set_material(0, bark)
 	ends.commit(mesh)
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.roughness = 1.0
-	mesh.surface_set_material(1, paint)
+	mesh.surface_set_material(1, _wood_paint())
 	return mesh
 
 
@@ -420,7 +503,10 @@ func warm_up(place: Vector3) -> void:
 		var asset: Object = assets.call("get_mesh_asset", mesh_id)
 		if not String(asset.get("name")).begins_with("tree_"):
 			continue
-		var tree := _stand(asset.call("get_mesh", 0) as Mesh, Transform3D(Basis.from_scale(Vector3.ONE * 0.0005), place), false)
+		var source := asset.call("get_mesh", 0) as Mesh
+		MeshSolid.of(source)
+		_crown_of(source)
+		var tree := _stand(source, Transform3D(Basis.from_scale(Vector3.ONE * 0.0005), place), false)
 		for mesh: Mesh in [_notch_mesh, _log_mesh(tree)]:
 			var speck := MeshInstance3D.new()
 			speck.mesh = mesh
