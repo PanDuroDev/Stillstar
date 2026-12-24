@@ -224,6 +224,8 @@ func _take_portrait(speaker: StringName) -> void:
 		await get_tree().process_frame
 	var scene := ResourceLoader.load_threaded_get(data.model_path) as PackedScene
 	if scene == null:
+		# The next words may try again.
+		_portraits.erase(speaker)
 		return
 	var figure := scene.instantiate() as Node3D
 	var studio := PortraitStudio.new()

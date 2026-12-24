@@ -370,6 +370,8 @@ func _draw_hints() -> void:
 	for hint in list:
 		room += InputGlyph.draw(null, Vector2.ZERO, hint[0], HINT) + UiStyle.text_width(hint[1], 18, UiStyle.plain()) + 38.0
 	var at := Vector2((size.x - room + 30.0) * 0.5, size.y - FOOT + 24.0)
+	if _is_log_open:
+		at.x = size.x - 90.0 - room + 30.0 if _is_mirrored() else 90.0
 	for hint in list:
 		at.x += InputGlyph.draw(self, at, hint[0], HINT) + 8.0
 		var is_lit: bool = hint[0] == &"dialogue_auto" and is_auto

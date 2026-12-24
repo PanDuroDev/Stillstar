@@ -16,7 +16,7 @@ const BLUR_BEHIND := 1.1
 const PUSH := 0.05
 const PUSH_TIME := 14.0
 const ANSWER_ROOM := 0.3
-const DAY_LIGHT := 0.5
+const DAY_LIGHT := 0.22
 const NIGHT_LIGHT := 1.5
 
 var people: Array[DialogueActor] = []
@@ -69,7 +69,7 @@ static func framing(wanted: StringName, one: Vector3, other: Vector3, side: floa
 		&"shoulder":
 			return [other + way * 0.95 + beside * 0.86 + Vector3.UP * 0.1, one + Vector3.DOWN * 0.27 + way * 0.38, 31.0 * clampf(2.4 / (gap.length() + 0.95), 0.6, 1.0)]
 		&"wide":
-			return [middle + beside * (2.9 + gap.length() * 0.75) + way * 0.7 + Vector3.UP * 0.35, middle + Vector3.DOWN * 0.42, 42.0]
+			return [middle + beside * (2.9 + gap.length() * 0.75) + way * 0.7 + Vector3.UP * 0.35, middle + Vector3.DOWN * 0.78, 42.0]
 	# Both, from the side.
 	return [middle + beside * (1.6 + gap.length() * 0.6 + drop * 1.6) - way * 0.35 + Vector3.UP * 0.03, middle + Vector3.DOWN * (0.42 + drop * 0.35), 36.0]
 

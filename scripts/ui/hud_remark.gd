@@ -3,8 +3,8 @@ extends HudPart
 ## Somebody's words while the game goes on: a small plate at the left edge with her picture and
 ## name. It takes no input and stands clear of the hints below and the health above.
 
-const EXTENT := Vector2(580.0, 92.0)
-const TILE := Vector2(84.0, 72.0)
+const EXTENT := Vector2(580.0, 106.0)
+const TILE := Vector2(84.0, 86.0)
 const NAME_LETTERS := 19
 const LETTERS := 21
 const ENTER := 26.0
@@ -18,7 +18,7 @@ var _lines := TextParagraph.new()
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(34.0, -298.0), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(34.0, -312.0), EXTENT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
