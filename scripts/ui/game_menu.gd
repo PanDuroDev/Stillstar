@@ -1,33 +1,41 @@
 class_name GameMenu
 extends CanvasLayer
-## Title, pause, controls, and settings, and the only place that pauses the game and hands
-## the mouse between the menu and the camera.
+## Opens and closes the pages of the menu, and is the only place that pauses the game and
+## hands the mouse between the menu and the camera.
 
 ## How long the world settles behind the first slab: the player finds the ground, and
 ## every effect shows itself once.
 const SETTLING_FRAMES := 24
+const SMALLEST_WINDOW := Vector2i(1024, 576)
+## A smaller push of a stick or the mouse does not change the hints.
+const STICK_TOUCH := 0.5
+const MOUSE_TOUCH := 3.0
+const TICK_TIME := 0.08
 
 @export var player_path: NodePath
 @export var hud_path: NodePath
 @export var area_tracker_path: NodePath
 
-## Hints name the buttons of whatever was touched last.
-static var is_gamepad_in_use: bool = false
-
 var settings := GameSettings.new()
 
-var _home: MenuPage
+var _pages: Dictionary[StringName, MenuPage] = {}
+## The pages below the open one; going back returns to the last.
+var _trail: Array[MenuPage] = []
 var _page: MenuPage
 var _is_launched: bool = false
 var _title := TitlePage.new()
 var _pause := PausePage.new()
 var _controls := ControlsPage.new()
 var _options: SettingsPage
+var _backdrop := MenuBackdrop.new()
 var _wipe := ScreenWipe.new()
-var _view: TitleView
+var _view: MenuView
+## What the character did when the menu stopped her: clip, time, and speed.
+var _held_pose: Array = []
 var _voice := AudioStreamPlayer.new()
 var _move_sound := SoundBank.load_takes(&"ui_move")
 var _accept_sound := SoundBank.load_takes(&"ui_accept")
+var _tick_left: float = 0.0
 
 @onready var _player: PlayerController = get_node(player_path) as PlayerController
 @onready var _rig: ThirdPersonCameraRig = _player.get_node(^"CameraRig") as ThirdPersonCameraRig
@@ -45,27 +53,45 @@ static func is_launched(world: Node) -> bool:
 
 
 func _ready() -> void:
+	_complete_gamepad()
+	add_child(_backdrop)
 	_options = SettingsPage.new(settings)
-	for page: MenuPage in [_title, _pause, _controls, _options]:
-		add_child(page)
+	add_page(&"title", _title)
+	add_page(&"pause", _pause)
+	add_page(&"controls", _controls)
+	add_page(&"settings", _options)
+	add_page(&"quit", LeavePage.new())
 	add_child(_wipe)
 	_voice.bus = &"Interface"
 	add_child(_voice)
-	_title.start_chosen.connect(_start)
-	_pause.resume_chosen.connect(resume)
-	for page: MenuPage in [_title, _pause]:
-		page.connect(&"controls_chosen", _show.bind(_controls))
-		page.connect(&"settings_chosen", _show.bind(_options))
-		page.connect(&"quit_chosen", func() -> void: get_tree().quit())
-	_controls.back_chosen.connect(_go_back)
-	_options.back_chosen.connect(_go_back)
-	_options.changed.connect(_apply_settings)
+	_options.changed.connect(_on_settings_changed)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_is_launched = is_launched(owner)
 	if _is_launched:
+		get_window().min_size = SMALLEST_WINDOW
 		settings.restore()
 		_apply_settings()
 		_open_first.call_deferred()
+
+
+## The engine's own menu actions leave out these two buttons.
+static func _complete_gamepad() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		if InputGlyph.event_for(pair[0], true) == null:
+			var press := InputEventJoypadButton.new()
+			press.device = -1
+			press.button_index = pair[1]
+			InputMap.action_add_event(pair[0], press)
+
+
+## Gives the menu a page that others open by its name.
+func add_page(title: StringName, page: MenuPage) -> void:
+	_pages[title] = page
+	add_child(page)
+	# The wipe stays in front of all pages.
+	if _wipe.get_parent() == self:
+		move_child(_wipe, -1)
+	page.chosen.connect(_on_chosen)
 
 
 func is_open() -> bool:
@@ -82,15 +108,58 @@ func _open_first() -> void:
 
 
 func open_title() -> void:
+	_stop_world()
+	_set_title_life(Node.PROCESS_MODE_ALWAYS)
+	_open_view(_title)
+	_show(_title)
+
+
+## The character takes a calm stance for her portrait if nothing else holds her.
+func _open_view(page: MenuPage) -> void:
+	var combat := _player.get_node(^"Combat") as PlayerCombat
+	var can_pose := _player.is_on_floor() and not _player.is_swimming() and not _player.is_crouching() and not (_player.get_node(^"PlayerAnimator") as PlayerAnimator).is_acting()
+	_view = MenuView.new()
+	add_child(_view)
+	_view.aim = page.free_middle()
+	_view.show_player(_player, _rig.get_node(^"Camera3D") as Camera3D, can_pose)
+	if _view.is_portrait:
+		var clips := _clips()
+		_held_pose = [clips.current_animation, clips.current_animation_position, clips.speed_scale]
+		clips.speed_scale = 1.0
+		clips.play(combat.weapon.idle_clip if combat.weapon != null else &"Idle", 0.0)
+		_player.get_node(^"VisualRoot/Character").process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _close_view() -> void:
+	if _view == null:
+		return
+	if not _held_pose.is_empty():
+		var clips := _clips()
+		if not String(_held_pose[0]).is_empty():
+			clips.play(_held_pose[0], 0.0)
+			clips.seek(_held_pose[1])
+		clips.speed_scale = _held_pose[2]
+		_held_pose.clear()
+	_set_title_life(Node.PROCESS_MODE_INHERIT)
+	(_rig.get_node(^"Camera3D") as Camera3D).make_current()
+	_view.queue_free()
+	_view = null
+
+
+func _clips() -> AnimationPlayer:
+	return _player.get_node(^"VisualRoot/Character").find_children("*", "AnimationPlayer")[0] as AnimationPlayer
+
+
+func _stop_world() -> void:
 	_hud.visible = false
 	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_set_title_life(Node.PROCESS_MODE_ALWAYS)
-	_view = TitleView.new()
-	add_child(_view)
-	_view.show_player(_player)
-	_home = _title
-	_show(_title)
+	_trail.clear()
+	_show_pointer()
+
+
+## A pointer that nobody moves is only in the way of a gamepad.
+func _show_pointer() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if InputGlyph.is_gamepad else Input.MOUSE_MODE_VISIBLE
 
 
 ## While the rest of the world stands still, the character breathes and the air moves.
@@ -102,16 +171,32 @@ func _set_title_life(mode: Node.ProcessMode) -> void:
 			air.process_mode = mode
 
 
-func _start() -> void:
+func _on_chosen(target: StringName) -> void:
 	if _wipe.is_busy():
 		return
+	match target:
+		&"start":
+			_start()
+		&"resume":
+			resume()
+		&"back":
+			_go_back()
+		&"leave":
+			get_tree().quit()
+		_:
+			if target not in _pages:
+				push_error("The menu has no page named %s." % target)
+				return
+			_play(_accept_sound)
+			_trail.append(_page)
+			_show(_pages[target])
+
+
+func _start() -> void:
 	_play(_accept_sound)
 	await _wipe.close()
 	_leave_page(false)
-	_set_title_life(Node.PROCESS_MODE_INHERIT)
-	(_rig.get_node(^"Camera3D") as Camera3D).make_current()
-	_view.queue_free()
-	_view = null
+	_close_view()
 	_play_on()
 	await _wipe.open()
 	_hud.announce(_tracker.area)
@@ -120,72 +205,129 @@ func _start() -> void:
 func open_pause() -> void:
 	if is_open() or _wipe.is_busy():
 		return
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_hud.visible = false
+	_stop_world()
 	_pause.area = _tracker.area
-	_home = _pause
+	_open_view(_pause)
 	_show(_pause)
 	_play(_accept_sound)
 
 
 func resume() -> void:
 	_leave_page(false)
+	_close_view()
 	_play_on()
 	_play(_accept_sound)
 
 
 func _play_on() -> void:
-	_home = null
+	_trail.clear()
+	# The press that closed the menu must not also make the character jump or crouch.
+	Input.action_release(&"jump")
+	Input.action_release(&"crouch")
 	_hud.visible = true
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _show(page: MenuPage) -> void:
-	_leave_page(page != _home)
+	# A page that stays on the way back remembers its entry.
+	_leave_page(_page in _trail)
 	_page = page
 	page.open()
 
 
 func _leave_page(does_remember: bool) -> void:
-	if _page != null:
-		_page.close(does_remember)
+	if _page == null:
+		return
+	if _page == _options:
+		_save_settings()
+	_page.close(does_remember)
 	_page = null
 
 
 func _go_back() -> void:
-	if _page == _options and _is_launched:
-		settings.save()
 	_play(_accept_sound)
-	_show(_home)
+	if not _trail.is_empty():
+		_show(_trail.pop_back())
+
+
+## One step back from anywhere: to the page before, into the game, or out of it.
+func _step_back() -> void:
+	if not _trail.is_empty():
+		_go_back()
+	elif _page == _pause:
+		resume()
+	elif _page == _title:
+		_on_chosen(&"quit")
+
+
+func _save_settings() -> void:
+	if _is_launched:
+		settings.save()
+
+
+func _on_settings_changed() -> void:
+	_apply_settings()
+	if _tick_left <= 0.0:
+		_tick_left = TICK_TIME
+		_play(_move_sound)
 
 
 func _apply_settings() -> void:
-	settings.apply(get_window(), _rig)
+	settings.apply(get_window(), _rig, _hud)
 
 
-## Runs before the camera and the fight see the key.
+func _process(delta: float) -> void:
+	_tick_left = maxf(_tick_left - delta, 0.0)
+	_backdrop.focus(1.0 if is_open() else 0.0)
+	if is_open():
+		_backdrop.cut_at(_page.cut())
+		_view.aim = _page.free_middle()
+		_view.softness = _page.blur
+	# A click beside the entries must not leave the keys without one.
+	if is_open() and get_viewport().gui_get_focus_owner() == null:
+		_page.take_focus()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _page != null and _page == _options:
+		_save_settings()
+
+
+## Runs before the camera and the fight see the event.
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
-		is_gamepad_in_use = true
-	elif event is InputEventKey or event is InputEventMouseButton:
-		is_gamepad_in_use = false
-	var is_pause := event.is_action_pressed("pause_game")
+	_watch_device(event)
+	if event is InputEventMouseMotion and settings.is_look_inverted and not is_open():
+		# The camera reads the same event later, so it sees the turned one.
+		(event as InputEventMouseMotion).relative.y *= -1.0
+	var is_pause := event.is_action_pressed(&"pause_game")
 	if not is_open():
 		if is_pause and not get_tree().paused:
 			open_pause()
 			get_viewport().set_input_as_handled()
 		return
-	if not (is_pause or event.is_action_pressed("ui_cancel")):
+	if is_pause or event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if not _wipe.is_busy():
+			_step_back()
+
+
+## Hints name the buttons of whatever was touched last.
+func _watch_device(event: InputEvent) -> void:
+	var is_pad := InputGlyph.is_gamepad
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion and absf(event.axis_value) > STICK_TOUCH:
+		is_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		is_pad = false
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > MOUSE_TOUCH:
+		is_pad = false
+	if is_pad == InputGlyph.is_gamepad:
 		return
-	get_viewport().set_input_as_handled()
-	if _wipe.is_busy():
-		return
-	if _page != _home:
-		_go_back()
-	elif _home == _pause:
-		resume()
+	InputGlyph.is_gamepad = is_pad
+	if is_open():
+		_show_pointer()
+		_page.queue_redraw()
+		_page.propagate_call(&"queue_redraw")
 
 
 func _on_focus_changed(_control: Control) -> void:

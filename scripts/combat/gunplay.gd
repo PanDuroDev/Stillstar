@@ -116,6 +116,17 @@ func is_reloading() -> bool:
 	return _reload_frame >= 0.0
 
 
+## How far a reload has come, 0 to 1; 0 without one.
+func reload_share() -> float:
+	if not is_reloading() or weapon == null:
+		return 0.0
+	return clampf(_reload_frame / maxf(weapon.magazine_seated, 1.0), 0.0, 1.0)
+
+
+func is_shooting() -> bool:
+	return _since_shot < 0.12
+
+
 func is_raised() -> bool:
 	return _raised_time > 0.0
 

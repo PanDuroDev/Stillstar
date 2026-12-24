@@ -1,7 +1,11 @@
 class_name UiStyle
-## The look shared by the menus and the fight's interface: slanted slabs in ink and white with
-## one lime accent, heavy narrow letters, printed dots, and stripes. Everything is drawn in
-## code from the engine's own font, so there is nothing to download or license.
+## The look shared by the menus and the interface in the world. One idea carries it: the cut.
+## A blade's stroke, always at the same lean, parts ink from the picture and leaves a thin
+## lime trim, like the trims of the heroine's coat.
+##
+## Colours have one meaning each: lime is yours to use now, violet is energy on its way, gold
+## is an opening in the enemy, red is danger, and white is everything that is simply read.
+## Everything is drawn in code from the engine's own font.
 
 const INK := Color(0.045, 0.045, 0.06)
 const PAPER := Color(0.96, 0.96, 0.93)
@@ -9,15 +13,20 @@ const LIME := Color(0.72, 1.0, 0.1)
 const VIOLET := Color(0.55, 0.3, 1.0)
 const GOLD := Color(1.0, 0.8, 0.25)
 const RED := Color(1.0, 0.28, 0.3)
+const VIOLET_LIGHT := Color(0.72, 0.56, 1.0)
 const GRAY := Color(0.62, 0.62, 0.66)
+## Ink below things in the world: dark enough for white text over snow.
+const SHADE := Color(0.045, 0.045, 0.06, 0.78)
 ## Sideways shift of an edge for each pixel of its height.
 const SLANT := 0.28
-const DOT_CELL := 10
+## How much of the soft world the ink of a menu hides.
+const INK_COVER := 0.84
+## The blade of the great cut ends, and its splinter starts, at these shares of the height.
+const BLADE_END := 0.78
+const SPLINTER_START := 0.34
 
 static var _heavy: FontVariation
 static var _plain: FontVariation
-static var _dots: ImageTexture
-static var _stripes: ImageTexture
 
 
 ## Headlines and labels: bold, narrow, and leaning.
@@ -71,57 +80,74 @@ static func outline(canvas: CanvasItem, rect: Rect2, color: Color, width: float 
 	canvas.draw_polyline(edge, color, width, true)
 
 
-## Printed dots that grow from nothing at the left of the shape to a full tone at the right;
-## `is_flipped` turns that round. The canvas must repeat its textures.
-static func dots(canvas: CanvasItem, points: PackedVector2Array, color: Color, is_flipped: bool = false) -> void:
-	var bounds := Rect2(points[0], Vector2.ZERO)
-	for point in points:
-		bounds = bounds.expand(point)
-	var uvs := PackedVector2Array()
-	var picture := _dot_picture()
-	for index in range(points.size()):
-		# Along the shape's own left and right sides the tone stays even.
-		var across := 0.0 if index == 0 or index == points.size() - 1 else 1.0
-		var tone := 1.0 - across if is_flipped else across
-		uvs.append(Vector2(lerpf(0.004, 0.996, tone), (points[index].y - bounds.position.y) / picture.get_height()))
-	canvas.draw_colored_polygon(points, color, uvs, picture)
+## A straight stroke between two points with ends cut level, as a slab's sides are.
+static func stroke(canvas: CanvasItem, from: Vector2, to: Vector2, width: float, color: Color) -> void:
+	var is_upright := absf(to.y - from.y) > absf(to.x - from.x)
+	var half := Vector2(width * 0.5, 0.0) if is_upright else Vector2(0.0, width * 0.5)
+	if from.distance_squared_to(to) > 1.0:
+		canvas.draw_colored_polygon(PackedVector2Array([from - half, to - half, to + half, from + half]), color)
 
 
-static func stripes(canvas: CanvasItem, points: PackedVector2Array, color: Color, shift: float = 0.0) -> void:
-	var picture := _stripe_picture()
-	var uvs := PackedVector2Array()
-	for point in points:
-		uvs.append((point + Vector2(shift, 0.0)) / picture.get_width())
-	canvas.draw_colored_polygon(points, color, uvs, picture)
+## A small filled shape with an ink rim, readable over any ground.
+static func rimmed(canvas: CanvasItem, points: PackedVector2Array, color: Color, rim: float = 4.0) -> void:
+	var edge := points.duplicate()
+	edge.append(points[0])
+	canvas.draw_polyline(edge, Color(INK, 0.9 * color.a), rim, true)
+	canvas.draw_colored_polygon(points, color)
 
 
-## Dots on a leaning grid. Each column has one size, so the picture repeats downwards.
-static func _dot_picture() -> ImageTexture:
-	if _dots == null:
-		var width := DOT_CELL * 24
-		var height := DOT_CELL * 2
-		var image := Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
-		for y in range(height):
-			for x in range(width):
-				var column := floori(float(x) / DOT_CELL)
-				var lifted := y + (DOT_CELL / 2.0 if column % 2 == 1 else 0.0)
-				var at := Vector2(fposmod(x, DOT_CELL), fposmod(lifted, DOT_CELL)) - Vector2.ONE * (DOT_CELL * 0.5 - 0.5)
-				var reach := (column + 0.5) / 24.0 * DOT_CELL * 0.78
-				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(reach - at.length() + 0.5, 0.0, 1.0)))
-		_dots = ImageTexture.create_from_image(image)
-	return _dots
+## The empty part of a bar, a little larger than what fills it.
+static func meter(canvas: CanvasItem, bar: Rect2, share: float, color: Color) -> void:
+	var rim := 2.5
+	fill(canvas, Rect2(bar.position - Vector2(rim + rim * SLANT, rim), bar.size + Vector2(rim * (1.0 + SLANT) * 2.0, rim * 2.0)), share, color)
 
 
-static func _stripe_picture() -> ImageTexture:
-	if _stripes == null:
-		var image := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
-		for y in range(32):
-			for x in range(32):
-				var along := fposmod(x + y, 32.0)
-				var alpha := clampf(minf(along, 16.0 - along) + 0.5, 0.0, 1.0)
-				image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-		_stripes = ImageTexture.create_from_image(image)
-	return _stripes
+## The full part of a bar. Its end keeps the lean, however short it is.
+static func fill(canvas: CanvasItem, bar: Rect2, share: float, color: Color) -> void:
+	var lean := bar.size.y * SLANT
+	var length := (bar.size.x - lean) * clampf(share, 0.0, 1.0)
+	if length < 0.5:
+		return
+	var foot := bar.position + Vector2(0.0, bar.size.y)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		bar.position + Vector2(lean, 0.0), bar.position + Vector2(lean + length, 0.0),
+		foot + Vector2(length, 0.0), foot,
+	]), color)
+
+
+## The lime edge of a plate: a small blade along its left or right side, like the one of the
+## menus. It is widest at the outer end and thins to a point.
+static func blade(canvas: CanvasItem, plate: Rect2, is_right: bool, color: Color) -> void:
+	var lean := plate.size.y * SLANT
+	if is_right:
+		var top := Vector2(plate.end.x + 5.0, plate.position.y)
+		canvas.draw_colored_polygon(PackedVector2Array([top, top + Vector2(3.0, 0.0), Vector2(top.x - lean + 9.0, plate.end.y), Vector2(top.x - lean, plate.end.y)]), color)
+	else:
+		var top := Vector2(plate.position.x + lean - 5.0, plate.position.y)
+		canvas.draw_colored_polygon(PackedVector2Array([top - Vector2(9.0, 0.0), top, Vector2(top.x - lean, plate.end.y), Vector2(top.x - lean - 3.0, plate.end.y)]), color)
+
+
+## The great cut of a menu: ink left of a leaning edge. Along it lies the stroke that made it:
+## a lime blade that enters full at the top and thins to a point, and a splinter of ink that
+## starts as a point beside it and leaves full at the foot. The gaps between them stay even.
+## `edge` is where the cut crosses the middle of the height.
+static func great_cut(canvas: CanvasItem, area: Vector2, edge: float) -> void:
+	var lean := area.y * SLANT
+	# A place along the cut: a share of the height, and pixels to its right.
+	var at := func(down: float, right: float) -> Vector2:
+		return Vector2(maxf(edge + (0.5 - down) * lean + right, 0.0), down * area.y)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		Vector2.ZERO, at.call(0.0, 0.0) + Vector2(1.0, 0.0), at.call(1.0, 0.0) + Vector2(1.0, 0.0), Vector2(0.0, area.y)
+	]), Color(INK, INK_COVER))
+	if edge < lean:
+		return
+	var gap := 9.0
+	var blade := area.y / 900.0 * 20.0
+	shape(canvas, PackedVector2Array([at.call(0.0, gap), at.call(0.0, gap + blade), at.call(BLADE_END, gap)]), LIME)
+	var meet := gap * 2.0 + blade * (1.0 - SPLINTER_START / BLADE_END)
+	shape(canvas, PackedVector2Array([
+		at.call(SPLINTER_START, meet), at.call(1.0, gap + blade * 2.1), at.call(1.0, gap), at.call(BLADE_END, gap * 2.0),
+	]), INK)
 
 
 static func text_width(text: String, size: int, font: Font = null) -> float:
@@ -140,67 +166,3 @@ static func write(
 			chosen, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, rim, Color(INK, color.a)
 		)
 	canvas.draw_string(chosen, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-
-
-## A key cap with its name; returns its width.
-static func key(canvas: CanvasItem, place: Vector2, text: String, is_dark: bool = false) -> float:
-	var width := maxf(text_width(text, 16, plain()) + 18.0, 28.0)
-	var rect := Rect2(place, Vector2(width, 26.0))
-	var back := INK if is_dark else PAPER
-	canvas.draw_rect(rect, back)
-	canvas.draw_rect(Rect2(place + Vector2(0.0, 26.0), Vector2(width, 3.0)), GRAY)
-	if is_dark:
-		canvas.draw_rect(rect, LIME, false, 1.5)
-	var start := (width - text_width(text, 16, plain())) * 0.5
-	write(canvas, place + Vector2(start, 19.0), text, 16, LIME if is_dark else INK, 0, plain())
-	return width
-
-
-## A strip of tape with running words, laid at an angle through a point.
-static func tape(
-	canvas: CanvasItem, middle: Vector2, angle: float, length: float, words: String,
-	shift: float, back: Color, front: Color
-) -> void:
-	const HEIGHT := 34.0
-	canvas.draw_set_transform(middle, angle)
-	canvas.draw_rect(Rect2(-length * 0.5, -HEIGHT * 0.5, length, HEIGHT), back)
-	var step := maxf(text_width(words, 20), 1.0)
-	var start := -length * 0.5 - fposmod(shift, step)
-	while start < length * 0.5:
-		write(canvas, Vector2(start, 7.0), words, 20, front)
-		start += step
-	canvas.draw_set_transform(Vector2.ZERO)
-
-
-## The name on the key, button, or stick that an action is bound to first.
-static func binding(action: StringName, is_gamepad: bool) -> String:
-	for event in InputMap.action_get_events(action):
-		if is_gamepad:
-			if event is InputEventJoypadButton:
-				return PAD_BUTTONS.get((event as InputEventJoypadButton).button_index, "PAD")
-			if event is InputEventJoypadMotion:
-				return PAD_AXES.get((event as InputEventJoypadMotion).axis, "STICK")
-		elif event is InputEventKey:
-			var pressed := event as InputEventKey
-			var name := OS.get_keycode_string(pressed.physical_keycode).to_upper()
-			return "CTRL + " + name if pressed.ctrl_pressed else name
-		elif event is InputEventMouseButton:
-			return MOUSE_BUTTONS.get((event as InputEventMouseButton).button_index, "MOUSE")
-	return ""
-
-
-const PAD_BUTTONS := {
-	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
-	JOY_BUTTON_START: "START", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
-	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_DPAD_UP: "D-UP", JOY_BUTTON_DPAD_DOWN: "D-DOWN",
-	JOY_BUTTON_DPAD_LEFT: "D-LEFT", JOY_BUTTON_DPAD_RIGHT: "D-RIGHT",
-}
-const PAD_AXES := {
-	JOY_AXIS_LEFT_X: "L STICK", JOY_AXIS_LEFT_Y: "L STICK", JOY_AXIS_RIGHT_X: "R STICK",
-	JOY_AXIS_RIGHT_Y: "R STICK", JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT",
-}
-const MOUSE_BUTTONS := {
-	MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "MMB",
-	MOUSE_BUTTON_WHEEL_UP: "WHEEL +", MOUSE_BUTTON_WHEEL_DOWN: "WHEEL -",
-}

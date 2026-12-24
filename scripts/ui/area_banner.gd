@@ -1,11 +1,13 @@
 class_name AreaBanner
 extends Control
-## The name of an area, slid in from the left as the player enters it.
+## The name of an area as the player enters it: a stroke crosses the upper left, the name
+## opens along it, and both are gone after a moment.
 
-const SHOW_TIME := 3.4
-const ENTER_TIME := 0.32
-const LEAVE_TIME := 0.28
-const LETTERS := 62
+const SHOW_TIME := 3.2
+const ENTER_TIME := 0.3
+const LEAVE_TIME := 0.25
+const LETTERS := 64
+const LEFT := 64.0
 
 var _name: String = ""
 var _age: float = SHOW_TIME
@@ -14,7 +16,6 @@ var _age: float = SHOW_TIME
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	visible = false
 
 
@@ -34,23 +35,26 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Where the banner is drawn while it is whole.
+func bounds() -> Rect2:
+	return Rect2(0.0, size.y * 0.15, LEFT + UiStyle.text_width(_name, LETTERS) + 90.0, 96.0)
+
+
 func _draw() -> void:
 	var enter := 1.0 - pow(1.0 - clampf(_age / ENTER_TIME, 0.0, 1.0), 4.0)
-	# The lettering follows the slab a moment later.
-	var follow := 1.0 - pow(1.0 - clampf((_age - 0.09) / ENTER_TIME, 0.0, 1.0), 4.0)
-	var leave := pow(clampf((_age - SHOW_TIME + LEAVE_TIME) / LEAVE_TIME, 0.0, 1.0), 3.0)
-	var width := UiStyle.text_width(_name, LETTERS) + 190.0
-	var gone := -width - 120.0
-	var slab_x := lerpf(gone, 0.0, enter - leave)
-	var text_x := lerpf(gone, 0.0, follow - leave)
-	var top := size.y * 0.17
-	var slab := Rect2(slab_x - 60.0, top, width, 92.0)
-	UiStyle.slab(self, Rect2(slab.position + Vector2(14.0, 10.0), slab.size), UiStyle.LIME)
-	UiStyle.slab(self, slab, UiStyle.INK)
-	UiStyle.dots(self, UiStyle.corners(Rect2(slab.end.x - 230.0, top, 230.0, 92.0)), Color(UiStyle.PAPER, 0.16))
-	UiStyle.write(self, Vector2(text_x + 62.0, top + 70.0), _name, LETTERS, UiStyle.PAPER)
-	var tag := Rect2(text_x + 56.0, top - 30.0, UiStyle.text_width("AREA", 22) + 42.0, 32.0)
-	UiStyle.slab(self, tag, UiStyle.PAPER)
-	UiStyle.write(self, tag.position + Vector2(20.0, 24.0), "AREA", 22, UiStyle.INK)
-	var strip := Rect2(slab_x + 40.0, top + 108.0, width * 0.55, 12.0)
-	UiStyle.stripes(self, UiStyle.corners(strip), UiStyle.PAPER, _age * 40.0)
+	var follow := 1.0 - pow(1.0 - clampf((_age - 0.08) / ENTER_TIME, 0.0, 1.0), 4.0)
+	var leave := pow(clampf((_age - SHOW_TIME + LEAVE_TIME) / LEAVE_TIME, 0.0, 1.0), 2.0)
+	var box := bounds()
+	var high := box.size.y * (1.0 - leave)
+	var lean := high * UiStyle.SLANT
+	var wide := box.size.x * enter
+	var top := box.get_center().y - high * 0.5
+	if high < 4.0:
+		return
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(0.0, top), Vector2(maxf(wide, lean + 1.0), top), Vector2(maxf(wide - lean, 1.0), top + high), Vector2(0.0, top + high)
+	]), Color(UiStyle.INK, 0.9))
+	UiStyle.stroke(self, Vector2(wide + 14.0, top), Vector2(wide + 14.0 - lean, top + high), 5.0, UiStyle.LIME)
+	if leave <= 0.0:
+		var place := Vector2(LEFT - (1.0 - follow) * 90.0, box.position.y + 71.0)
+		UiStyle.write(self, place, _name, LETTERS, Color(UiStyle.PAPER, follow))
