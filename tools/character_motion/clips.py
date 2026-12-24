@@ -6,6 +6,7 @@ and join clips, and add what this character and each weapon need. See moves.py f
 
 import numpy as np
 
+import gait
 import hands
 import moves as mv
 import rig
@@ -13,11 +14,7 @@ from library import inv, mul, rotate, turn
 from moves import X, Y, Z
 
 # The gait speeds that scripts/player/player_animator.gd plays these clips at.
-SPEEDS = {"Walk": 1.05, "Jog_Fwd": 2.8, "Sprint": 6.2, "Crouch_Fwd": 0.9}
-# Shorter, lower steps than the library's: stride, knee, bob, rise, swing. The library's jog leaps along
-# with the feet a metre apart, which looks like a slowed sprint at this character's everyday pace.
-COMPACT = {"Walk": (1.0, 0.18, 0.8, 0.0, 1.0), "Jog_Fwd": (0.5, 0.15, 0.4, 0.08, 0.7),
-           "Sprint": (0.76, 0.3, 0.7, 0.04, 0.9)}
+SPEEDS = {**{name: g["speed"] for name, g in gait.GAITS.items()}, "Crouch_Fwd": 0.9}
 LOOSE = {"Hand.L": 2.5, "Hand.R": 2.5, "Index1.L": 4, "Index1.R": 4, "Middle1.L": 4, "Middle1.R": 4,
          "Ring1.L": 4, "Ring1.R": 4, "Little1.L": 5, "Little1.R": 5}
 
@@ -44,9 +41,9 @@ def movement(lib):
     made = []
     for name, up, still, note in (
         ("Idle", 9, 0, "Same stance, eyes forward"),
-        ("Walk", 9, 0.4, "Same walk with lower knees, eyes forward, hands trail the arms"),
-        ("Jog_Fwd", 9, 0.4, "Compact jog, steady head, hands trail the arms"),
-        ("Sprint", 8, 0.4, "Compact sprint, steady head"),
+        ("Walk", 9, 0.4, "Built by gait.py"),
+        ("Jog_Fwd", 9, 0.4, "Built by gait.py"),
+        ("Sprint", 8, 0.4, "Built by gait.py"),
         ("Crouch_Idle", 24, 0, "Same crouch, looks ahead instead of down"),
         ("Crouch_Fwd", 24, 0.4, "Same crouch, looks ahead instead of down"),
         ("Jump", 8, 0, "Same pose, eyes forward"),
@@ -416,5 +413,5 @@ def reactions(lib):
 
 def build(lib):
     """The clips the game uses. The unarmed and spear recipes are kept but not built."""
-    lib = {**lib, **{name: mv.compact(lib[name], *how) for name, how in COMPACT.items()}}
+    lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
     return movement(lib) + reactions(lib) + sword(lib) + greatsword(lib) + pistol(lib) + rifle(lib)

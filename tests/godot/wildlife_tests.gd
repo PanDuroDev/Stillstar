@@ -9,6 +9,7 @@ const MEADOW := Vector3(100, 0, 140)
 const STREET := Vector3(62, 0, 500)
 const LAKE := Vector3(-130, 6, -185)
 const SEA := Vector3(-120, -6, 860)
+const WOOD := Vector3(-598, 0, 292)
 const RIVER := Vector3(415, 2, -20)
 
 var _assertion_count := 0
@@ -42,10 +43,13 @@ func _run() -> void:
 	await _test_fish(&"discus", SEA)
 	await _test_ducks()
 	_test_birds()
+	_test_flight_round_trees()
+	_test_voices()
 	_test_pets_walk()
 	_test_pet_moods()
 	_test_habitat()
 	await _test_population()
+	await _test_gulls_have_a_place()
 	await _test_combat_scares()
 	print("Wildlife tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
@@ -200,6 +204,140 @@ func _test_birds() -> void:
 	_wildlife.give_up(flock)
 
 
+## Every tree near a place: the way from the world into its crown's box, and that box. Read from
+## the terrain by the test itself, to check what the birds make of it.
+func _crowns_near(place: Vector3, reach: float) -> Array:
+	var found := []
+	for region: Object in _terrain.get("data").call("get_regions_active"):
+		var corner := Vector2(region.get("location") as Vector2i) * float(_terrain.get("region_size")) * float(_terrain.get("vertex_spacing"))
+		var plants: Dictionary = region.get("instances")
+		for mesh_id: int in plants:
+			var asset: Object = _terrain.get("assets").call("get_mesh_asset", mesh_id)
+			if not String(asset.get("name")).begins_with("tree_"):
+				continue
+			var leaves: PackedVector3Array = (asset.call("get_mesh", 0) as Mesh).surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+			var box := AABB(leaves[0], Vector3.ZERO)
+			for leaf in leaves:
+				box = box.expand(leaf)
+			for cell: Vector2i in plants[mesh_id]:
+				for spot: Transform3D in plants[mesh_id][cell][0]:
+					spot.origin += Vector3(corner.x, 0.0, corner.y)
+					if Vector2(spot.origin.x - place.x, spot.origin.z - place.z).length() < reach:
+						found.append([spot.affine_inverse(), box])
+	return found
+
+
+## Flocks that start in a wood rise out of it and land again without passing through leaves,
+## trunks, or rocks.
+func _test_flight_round_trees() -> void:
+	for species: StringName in [&"sparrow", &"dove", &"bluebird"]:
+		var home := _on_ground(WOOD)
+		var trees := _crowns_near(home, 75.0)
+		var flock := BirdFlock.new()
+		_wildlife.add_child(flock)
+		if not flock.start(species, home, _wildlife):
+			_expect(false, "%s find room between the trees" % species)
+			flock.free()
+			continue
+		flock.set_process(false)
+		for _step in range(240):
+			flock.advance(STEP)
+		_wildlife.threat = flock.center() + Vector3(2, 0, 1)
+		var inside := 0
+		var struck := 0
+		var was := PackedVector3Array()
+		was.resize(flock.count())
+		was.fill(Vector3.INF)
+		for step in range(60 * 90):
+			flock.advance(STEP)
+			for index in range(flock.count()):
+				var bird := flock._spots[index]
+				if flock.state_of(index) < BirdFlock.State.FLYING:
+					was[index] = Vector3.INF
+					continue
+				if step % 6 == 0:
+					for tree: Array in trees:
+						var box: AABB = tree[1]
+						var off := ((tree[0] as Transform3D) * bird - box.get_center()) / (box.size * 0.5)
+						inside += 1 if off.length_squared() < 1.0 else 0
+					if was[index].is_finite():
+						struck += 0 if Habitat.is_clear(_wildlife, was[index] + Vector3.UP * 0.1, bird + Vector3.UP * 0.1) else 1
+					was[index] = bird
+			if step > 60 and not flock.is_flying():
+				break
+		_expect(trees.size() > 40, "the wood has trees, %d" % trees.size())
+		_expect(inside == 0, "%s fly round the crowns, %d times inside one" % [species, inside])
+		_expect(struck == 0, "%s fly into nothing solid, %d times" % [species, struck])
+		_expect(not flock.is_flying(), "%s come down again near a wood" % species)
+		_wildlife.threat = FAR_AWAY
+		flock.free()
+
+
+## A call comes from the bird that calls, and stays with it in the air.
+func _test_voices() -> void:
+	var flock := BirdFlock.new()
+	_wildlife.add_child(flock)
+	_expect(flock.start(&"bluebird", _on_ground(MEADOW), _wildlife), "bluebirds find room in the meadow")
+	flock.set_process(false)
+	var calls: Array[Vector3] = []
+	var listen := func(_species: StringName, sound: StringName, place: Vector3) -> void:
+		if sound == &"call":
+			calls.append(place)
+	_wildlife.sounded.connect(listen)
+	for _step in range(60 * 30):
+		var before := calls.size()
+		flock.advance(STEP)
+		if calls.size() > before:
+			var gap := INF
+			for spot in flock._spots:
+				gap = minf(gap, spot.distance_to(calls[-1]))
+			_expect(gap < 0.1, "a call comes from one of the birds, %.2f m off" % gap)
+	_expect(calls.size() >= 3, "a flock is heard again and again, %d calls in 30 s" % calls.size())
+	_wildlife.threat = flock.center() + Vector3(1, 0, 0)
+	for _step in range(90):
+		flock.advance(STEP)
+	_wildlife._speaking.clear()
+	_wildlife._last_voice.clear()
+	OS.delay_msec(40)
+	flock._speak(&"call", 0)
+	_expect(_wildlife._speaking.size() == 1, "a call is played")
+	if not _wildlife._speaking.is_empty():
+		var speaker: AudioStreamPlayer3D = _wildlife._speaking[0][0]
+		var from := speaker.global_position
+		_expect(from.is_equal_approx(flock._spots[0]), "a call is played at the bird")
+		for _step in range(20):
+			flock.advance(STEP)
+		_wildlife._carry_voices()
+		_expect(speaker.global_position.is_equal_approx(flock._spots[0]), "a voice goes with a flying bird")
+		_expect(speaker.global_position.distance_to(from) > 0.5, "the bird did fly on")
+	_wildlife.sounded.disconnect(listen)
+	_wildlife.threat = FAR_AWAY
+	flock.free()
+
+
+## Songbirds from inland have filled their places before the player walks to the beach.
+func _test_gulls_have_a_place() -> void:
+	_wildlife.clear()
+	_wildlife.player = _player
+	var beach := Vector3(-200, 0, 775)
+	var inland := beach + Vector3(0, 0, -75)
+	for place: Vector3 in [inland, beach]:
+		place.y = Habitat.terrain_height(_terrain, place) + 0.1
+		_player.global_position = place
+		_wildlife._first_looks = 0
+		var waited := 0.0
+		while waited < (60.0 if place.z == inland.z else 8.0):
+			_wildlife._process(STEP)
+			waited += STEP
+			if place.z == beach.z and _wildlife.flocks.any(func(flock: BirdFlock) -> bool: return flock.species == &"gull"):
+				break
+		if place.z == inland.z:
+			_expect(_wildlife.flocks.size() >= 3, "songbirds fill their places inland")
+		else:
+			_expect(waited < 8.0, "gulls come to a beach within 8 s, waited %.1f" % waited)
+	await physics_frame
+
+
 func _pet(species: StringName, coat: String, place: Vector3) -> Pet:
 	var pet := Pet.new()
 	_wildlife.add_child(pet)
@@ -314,7 +452,7 @@ func _test_population() -> void:
 			seen[pet.species] = true
 			_expect(Habitat.is_outdoors(_wildlife, pet.global_position), "a pet is under the open sky")
 		print("  %s: %d animals %s" % [area[0], _wildlife.animal_count(), seen.keys()])
-		_expect(_wildlife.schools.size() <= Wildlife.MOST_SCHOOLS and _wildlife.flocks.size() <= Wildlife.MOST_FLOCKS, "groups stay few")
+		_expect(_wildlife.schools.size() <= Wildlife.MOST_SCHOOLS and _wildlife.flocks.size() <= 4, "groups stay few")
 		_expect(_wildlife.pets.size() <= Wildlife.MOST_PETS and _wildlife.animal_count() <= 130, "animals stay few")
 		match area[0]:
 			"meadow":
@@ -327,8 +465,7 @@ func _test_population() -> void:
 			"city":
 				_expect(seen.has(&"cat") and not seen.has(&"dog") and not seen.has(&"rabbit"), "stray cats have the city")
 			"coast":
-				# Three flocks are the most, so songbirds inland may have taken every place.
-				_expect(seen.has(&"gull") or _wildlife.flocks.size() == Wildlife.MOST_FLOCKS, "gulls live at the coast")
+				_expect(seen.has(&"gull"), "gulls live at the coast")
 	_test_untouchable()
 
 

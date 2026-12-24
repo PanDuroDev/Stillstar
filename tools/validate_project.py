@@ -78,6 +78,7 @@ REQUIRED_PATHS = (
     ROOT / "tools/build_ruins_assets.gd",
     ROOT / "scripts/world/wildlife.gd",
     ROOT / "scripts/world/pet_rig.gd",
+    ROOT / "scripts/world/skyline.gd",
     ROOT / "resources/shaders/wildlife.gdshaderinc",
     ROOT / "tools/build_animals.py",
     ROOT / "tools/animal_shapes.py",

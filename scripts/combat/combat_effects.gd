@@ -270,8 +270,8 @@ func sounds() -> SoundBank:
 	return _sounds
 
 
-func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> void:
-	_sounds.play(sound, point, volume_db)
+func play_sound(sound: StringName, point: Vector3, volume_db: float = 0.0) -> AudioStreamPlayer3D:
+	return _sounds.play(sound, point, volume_db)
 
 
 ## One flat shape that grows from one size to another while it fades.

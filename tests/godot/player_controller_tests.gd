@@ -213,9 +213,26 @@ func _test_gaits() -> void:
 			player.seek(length * landings[foot], true)
 			var height := skeleton.get_bone_global_pose(feet[foot]).origin.y - lowest
 			_expect(height < 0.035, "A foot must be down when its step sounds in %s, found %.2f m." % [gait, height])
+			_expect_planted(player, skeleton, gait, foot, landings[foot])
 	var steps_apart: float = Animator.GAIT_SPEEDS[&"Jog_Fwd"] * player.get_animation(&"Jog_Fwd").length / 2.0
 	_expect(absf(steps_apart - 1.25) < 0.15, "The everyday step must stay near 1.25 m, found %.2f m." % steps_apart)
 	character.free()
+
+
+## The toes must stay on one spot of the ground while they carry the body.
+func _expect_planted(player: AnimationPlayer, skeleton: Skeleton3D, gait: StringName, foot: int, landing: float) -> void:
+	var toes := skeleton.find_bone(["J_Bip_L_ToeBase", "J_Bip_R_ToeBase"][foot])
+	var length := player.current_animation_length
+	var speed: float = Animator.GAIT_SPEEDS.get(gait, Animator.GAIT_SPEEDS[&"Jog_Fwd"])
+	var back := INF
+	var front := -INF
+	for index in range(7):
+		var later := 0.16 * index / 6.0
+		player.seek(length * fposmod(landing + later, 1.0), true)
+		var place := skeleton.get_bone_global_pose(toes).origin.z + speed * later * length
+		back = minf(back, place)
+		front = maxf(front, place)
+	_expect(front - back < 0.03, "A planted foot must not slide in %s, found %.3f m." % [gait, front - back])
 
 
 func _test_camera_pitch_clamp() -> void:

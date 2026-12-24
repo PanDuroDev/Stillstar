@@ -89,7 +89,7 @@ func advance(delta: float) -> void:
 	_until_call -= delta
 	if _until_call <= 0.0:
 		_until_call = random.randf_range(4.0, 11.0)
-		wildlife.sounded.emit(species, &"call", _spots[random.randi() % _spots.size()])
+		_speak(&"call", random.randi() % _spots.size())
 	var total := Vector3.ZERO
 	var alarmed := wildlife.is_alarmed_at(_middle)
 	for index in range(_spots.size()):
@@ -105,7 +105,7 @@ func _paddle(index: int, delta: float, alarmed: bool) -> void:
 	from_threat.y = 0.0
 	if from_threat.length() < ALARM_DISTANCE or alarmed:
 		if _alarms[index] <= 0.0:
-			wildlife.sounded.emit(species, &"take_off", spot)
+			_speak(&"take_off", index)
 		_alarms[index] = 1.4
 		_dips[index] = 0.0
 	_alarms[index] = maxf(_alarms[index] - delta, 0.0)
@@ -159,12 +159,16 @@ func _paddle(index: int, delta: float, alarmed: bool) -> void:
 	place(index, facing, next, _coats[index], Color(wing, 1.0 - rush * 0.95, nod, _looks[index]))
 
 
+func _speak(sound: StringName, index: int) -> void:
+	wildlife.speak(self, species, sound, func() -> Vector3: return _spots[index])
+
+
 func _choose(index: int) -> void:
 	_timers[index] = random.randf_range(2.5, 7.0)
 	if random.randf() < 0.3:
 		_dips[index] = 4.0
 		_timers[index] = 4.6
-		wildlife.sounded.emit(species, &"splash", _spots[index])
+		_speak(&"splash", index)
 		return
 	# They drift together towards a new place, each a little apart.
 	var found := room.random_place(random)
