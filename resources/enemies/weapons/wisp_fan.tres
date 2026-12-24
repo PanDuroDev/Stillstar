@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="EnemyWeapon" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_weapon_attack.gd" id="2_attack"]
+[ext_resource type="PackedScene" path="res://assets/weapons/enemies/wisp_fan.glb" id="3_model"]
+
+[sub_resource type="Resource" id="Petals"]
+script = ExtResource("2_attack")
+id = &"petals"
+clip = &"arms/Twin_Combo"
+start_frame = 0.0
+hold_frame = 8.0
+end_frame = 64.0
+cuts = PackedVector2Array(10, 14, 42, 46)
+warning = 0.6
+parry_time = 0.3
+damage_scale = 0.5
+shape = 0
+reach = 1.05
+from_range = 0.0
+to_range = 1.6
+strike_sound = &"hit_light"
+angle = 170.0
+travel = 1.0
+
+[sub_resource type="Resource" id="Gust"]
+script = ExtResource("2_attack")
+id = &"gust"
+clip = &"arms/Twin_Combo"
+start_frame = 64.0
+hold_frame = 84.0
+end_frame = 140.0
+cuts = PackedVector2Array(94, 99)
+warning = 1.0
+parry_time = 0.0
+damage_scale = 0.7
+shape = 1
+reach = 7.0
+from_range = 2.5
+to_range = 6.5
+strike_sound = &"swing_heavy"
+width = 1.6
+travel = 1.25
+is_contact = false
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"wisp_fan"
+display_name = "Ninetail"
+owner = &"wisp"
+role = &"support"
+model = ExtResource("3_model")
+hands = 2
+trail_color = Color(1, 0.38, 0.7, 1)
+idle_clip = &"arms/Twin_Idle"
+run_clip = &"arms/Twin_Run"
+reach = 0.57
+edge_from = Vector3(0, 0.29, -0.37)
+edge_to = Vector3(0, 0.32, 0.36)
+attacks = Array[ExtResource("2_attack")]([SubResource("Petals"), SubResource("Gust")])
+swing_sound = &"swing_light"
