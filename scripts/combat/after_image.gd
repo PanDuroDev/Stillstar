@@ -61,6 +61,7 @@ func _capture() -> void:
 	if _wanted_seconds <= 0.0:
 		return
 	var copy := _copies[_next]
+	_match_body(copy)
 	copy.global_transform = _source.global_transform
 	for bone in range(_source.get_bone_count()):
 		copy.set_bone_pose(bone, _source.get_bone_pose(bone))
@@ -69,6 +70,17 @@ func _capture() -> void:
 	_seconds[_next] = _wanted_seconds
 	_wanted_seconds = 0.0
 	_next = (_next + 1) % COPIES
+
+
+## The player can switch to a character with other clothes.
+func _match_body(copy: Skeleton3D) -> void:
+	var index := 0
+	for part: Node in _source.get_children():
+		if part is MeshInstance3D and index < copy.get_child_count():
+			var body := copy.get_child(index) as MeshInstance3D
+			body.mesh = (part as MeshInstance3D).mesh
+			body.skin = (part as MeshInstance3D).skin
+			index += 1
 
 
 func _process(delta: float) -> void:

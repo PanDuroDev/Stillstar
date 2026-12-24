@@ -20,6 +20,10 @@
 [ext_resource type="Resource" path="res://resources/combat/rifle.tres" id="19_rifle"]
 [ext_resource type="Resource" path="res://resources/combat/sniper.tres" id="21_sniper"]
 [ext_resource type="Script" path="res://scripts/player/step_dust.gd" id="20_step_dust"]
+[ext_resource type="Script" path="res://scripts/characters/party.gd" id="21_party"]
+[ext_resource type="Script" path="res://scripts/characters/party_member.gd" id="22_member"]
+[ext_resource type="Resource" path="res://resources/party/heroine.tres" id="23_heroine"]
+[ext_resource type="Resource" path="res://resources/party/maren.tres" id="24_maren"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
 radius = 0.35
@@ -71,6 +75,10 @@ script = ExtResource("11_strike")
 
 [node name="Gunplay" type="Node" parent="Combat"]
 script = ExtResource("12_gunplay")
+
+[node name="Party" type="Node" parent="."]
+script = ExtResource("21_party")
+members = Array[ExtResource("22_member")]([ExtResource("23_heroine"), ExtResource("24_maren")])
 
 [node name="CombatHud" type="CanvasLayer" parent="."]
 script = ExtResource("14_hud")

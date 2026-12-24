@@ -20,11 +20,12 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 | `HudWeapons` | Lower right | With a weapon in hand, in a fight or just after a change. The reload button comes when the magazine runs low |
 | `HudSkills` | Lower right corner | With the weapon. Dodge and ultimate only, because they have to be waited for |
 | `HudRack` | Above the weapon | While the player changes weapons, or stands unarmed near an enemy |
+| `HudParty` | Middle of the right edge | Always, with two or more characters: a picture of each, health when it is not full, and the button beside the next one |
 | `HudHints` | Lower left | Until an action has been used twice |
 | `HudCompass` | Top | While walking or looking around, not in a fight |
 | `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, right edge, below the character, screen edges | When something happens |
 
-While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, compass, and hints leave at once, because a scope brings its own picture.
+While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, characters, compass, and hints leave at once, because a scope brings its own picture.
 
 The first design of the lower corners, with plates and all skills, is kept on the branch `ui-hud-plates`.
 
@@ -43,6 +44,12 @@ Focus, going back, the hints at the foot, and the entrance come with the base cl
 ## Hints for buttons
 
 `InputGlyph.draw(canvas, place, action, height)` draws the key, mouse button, or gamepad part bound to an action. It reads the Input Map, so a changed binding needs no other change. `InputGlyph.is_gamepad` follows the device that was used last.
+
+## Characters to switch between
+
+`Party` in the player scene holds the list. All characters share the player's skeleton and clips, so a switch exchanges only the meshes, hair springs, cloth, and face on it; the controller and the energy stay. Each character has her own weapons (`weapon_ids`): the heroine has the sword and the greatsword, and Maren has the pistol, the rifle, and the sniper. The keys count within her own weapons, and an armed character hands over to an armed one. A lone character has every weapon. Each also has her own health, which heals slowly while she waits. A press during an attack waits a moment for its end.
+
+To add a character, make a `PartyMember` in `resources/party/` with an id, the path of her scene, and her weapons, and add it to `members` in `scenes/player/player.tscn`. A member whose scene is missing is left out. `PortraitStudio` takes the pictures from the scenes when the game opens, so there are no picture files.
 
 ## Weapon outlines
 
