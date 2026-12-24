@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://resources/combat/greatsword.tres" id="17_greatsword"]
 [ext_resource type="Resource" path="res://resources/combat/pistol.tres" id="18_pistol"]
 [ext_resource type="Resource" path="res://resources/combat/rifle.tres" id="19_rifle"]
+[ext_resource type="Resource" path="res://resources/combat/sniper.tres" id="21_sniper"]
 [ext_resource type="Script" path="res://scripts/player/step_dust.gd" id="20_step_dust"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsuleShape"]
@@ -63,7 +64,7 @@ script = ExtResource("13_damageable")
 
 [node name="Combat" type="Node" parent="."]
 script = ExtResource("10_combat")
-weapons = Array[ExtResource("15_weapon")]([ExtResource("16_sword"), ExtResource("17_greatsword"), ExtResource("18_pistol"), ExtResource("19_rifle")])
+weapons = Array[ExtResource("15_weapon")]([ExtResource("16_sword"), ExtResource("17_greatsword"), ExtResource("18_pistol"), ExtResource("19_rifle"), ExtResource("21_sniper")])
 
 [node name="MeleeStrike" type="Node" parent="Combat"]
 script = ExtResource("11_strike")

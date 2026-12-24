@@ -331,6 +331,10 @@ func number(point: Vector3, amount: float, color: Color, is_big: bool) -> void:
 	label.no_depth_test = true
 	label.fixed_size = true
 	label.pixel_size = 0.0011
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		# A scope would magnify the number with everything else.
+		label.pixel_size *= minf(tan(deg_to_rad(camera.fov * 0.5)) / tan(deg_to_rad(35.0)), 1.0)
 	label.font_size = 58 if is_big else 40
 	label.outline_size = 14
 	label.modulate = color

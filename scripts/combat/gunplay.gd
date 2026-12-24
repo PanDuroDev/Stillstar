@@ -9,6 +9,8 @@ signal landed(hit: CombatHit, result: Damageable.Result)
 ## A bullet ended on something that cannot be hurt; `found` is the ray's result.
 signal struck_world(found: Dictionary, along: Vector3, damage: float)
 signal reloaded
+## Standing still in the scope has paid off: the next shot is stronger and goes through.
+signal focused
 signal magazine_changed(rounds: int, size: int)
 
 const WORLD_AND_TARGETS := 1 | 4
@@ -17,8 +19,8 @@ const RAISE_TIME := 0.12
 ## The gun stays up this long after the last shot.
 const LOWER_DELAY := 0.9
 const SPREAD_RECOVERY := 7.0
-## While aiming, a shot this close to a target still finds it.
-const MAGNET_ANGLE := 1.3
+## Walking faster than this, in metres per second, loses the focus.
+const FOCUS_PACE := 0.6
 ## Nothing nearer than this turns the gun, or it would point sideways.
 const NEAREST_AIM := 2.5
 const LEFT_HAND := &"J_Bip_L_Hand"
@@ -31,6 +33,11 @@ var target: Node3D
 var added_spread: float = 0.0
 ## The crosshair rests on a living target.
 var is_on_target: bool = false
+## What the crosshair rests on, and how far away the aimed place is.
+var aimed_at: Damageable
+var aim_distance: float = 0.0
+## 0 to 1, gained by standing still in the scope.
+var focus: float = 0.0
 
 var _rounds: Dictionary[StringName, int] = {}
 var _body: PlayerController
@@ -96,6 +103,8 @@ func holster() -> void:
 	weapon = null
 	_model = null
 	is_aiming = false
+	focus = 0.0
+	aimed_at = null
 	_burst_left = 0
 	_raised_time = 0.0
 	_lower_left = 0.0
@@ -118,6 +127,11 @@ func is_reloading() -> bool:
 
 func is_raised() -> bool:
 	return _raised_time > 0.0
+
+
+## The player looks through the scope right now.
+func is_scoped() -> bool:
+	return weapon != null and is_aiming and _camera_rig.is_in_scope()
 
 
 func is_bursting() -> bool:
@@ -160,6 +174,7 @@ func advance(delta: float, trigger: bool, just_pulled: bool, can_act: bool) -> v
 	_shot_left = maxf(_shot_left - delta, 0.0)
 	_since_shot += delta
 	_lower_left = maxf(_lower_left - delta, 0.0)
+	_gather_focus(delta)
 	if not can_act:
 		_raised_time = 0.0
 		_release_body()
@@ -210,12 +225,16 @@ func aim_point() -> Vector3:
 	if not is_aiming and is_instance_valid(target):
 		is_on_target = true
 		return _middle(target)
+	aimed_at = null
 	var ray := _camera_rig.aim_ray()
 	# Start beyond the player, or the camera's own line could end on something behind them.
 	var start := ray[0] + ray[1] * ray[0].distance_to(_body.global_position + Vector3.UP * 1.4)
 	var end := start + ray[1] * weapon.shot_range
 	var found := _trace(start, end)
-	is_on_target = not found.is_empty() and Damageable.of(found["collider"]) != null
+	if not found.is_empty():
+		aimed_at = Damageable.of(found["collider"])
+	is_on_target = aimed_at != null
+	aim_distance = _body.global_position.distance_to(found.get("position", end))
 	if is_on_target:
 		return found["position"]
 	if is_aiming:
@@ -228,7 +247,7 @@ func aim_point() -> Vector3:
 	return start + ray[1] * maxf(start.distance_to(found["position"]), NEAREST_AIM)
 
 
-## The point on a target that the line passes within MAGNET_ANGLE of.
+## The point on a target that the line passes within the weapon's magnet angle of.
 func _nearly_hit(origin: Vector3, direction: Vector3) -> Vector3:
 	for candidate: Node3D in _body.get_tree().get_nodes_in_group(PlayerCombat.TARGET_GROUP):
 		var life := Damageable.of(candidate)
@@ -239,7 +258,7 @@ func _nearly_hit(origin: Vector3, direction: Vector3) -> Vector3:
 			origin, origin + direction * weapon.shot_range, low, low + Vector3.UP * 0.95
 		)
 		var gap := ends[0].distance_to(ends[1]) - 0.4
-		if gap < origin.distance_to(ends[0]) * tan(deg_to_rad(MAGNET_ANGLE)):
+		if gap < origin.distance_to(ends[0]) * tan(deg_to_rad(weapon.magnet_angle)):
 			var past_player := origin.distance_to(_body.global_position + Vector3.UP * 1.4)
 			var found := _trace(origin + direction * past_player, ends[1])
 			if found.is_empty() or found["collider"] == candidate:
@@ -251,23 +270,36 @@ func _middle(node: Node3D) -> Vector3:
 	return node.global_position + Vector3.UP * 1.0
 
 
-func _trace(from: Vector3, to: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, WORLD_AND_TARGETS, [_body.get_rid()])
+func _gather_focus(delta: float) -> void:
+	if weapon.focus_time <= 0.0 or not is_scoped() or is_reloading():
+		focus = 0.0
+		return
+	var pace := Vector2(_body.velocity.x, _body.velocity.z).length()
+	if pace > FOCUS_PACE or _shot_left > 0.0:
+		focus = move_toward(focus, 0.0, delta * 2.0 / weapon.focus_time)
+	elif focus < 1.0:
+		focus = minf(focus + delta / weapon.focus_time, 1.0)
+		if focus >= 1.0:
+			focused.emit()
+
+
+func _trace(from: Vector3, to: Vector3, passed: Array[RID] = []) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(
+		from, to, WORLD_AND_TARGETS, passed + [_body.get_rid()] as Array[RID]
+	)
 	return _body.get_world_3d().direct_space_state.intersect_ray(query)
 
 
 func _hold_up(aim: Vector3) -> void:
 	_animator.is_upper_body_busy = true
 	var overlay := _animator.overlay
-	overlay.aim_point = aim
+	overlay.aim_point = _lift(aim)
 	overlay.aim_target = 1.0
 	var pace := weapon.shot_interval * FRAME_RATE
-	if _since_shot * FRAME_RATE < maxf(pace, 18.0) and _shot_index > 0:
+	if _since_shot * FRAME_RATE < maxf(pace, weapon.fire_length) and _shot_index > 0:
 		var first := weapon.fire_frames[(_shot_index - 1) % weapon.fire_frames.size()]
-		# A fast gun's next kick starts where this one ends; a slow gun's settles by itself.
-		var length := 6.0 if weapon.is_automatic else 18.0
 		overlay.show_clip(_animator.clip(weapon.fire_clip), HOLDING, 0.05)
-		overlay.time = (first + minf(_since_shot * FRAME_RATE, length)) / FRAME_RATE
+		overlay.time = (first + minf(_since_shot * FRAME_RATE, weapon.fire_length)) / FRAME_RATE
 	else:
 		overlay.show_clip(_animator.clip(weapon.aim_clip), HOLDING, 0.1)
 		overlay.time = weapon.aim_frame / FRAME_RATE
@@ -279,6 +311,15 @@ func _hold_up(aim: Vector3) -> void:
 	towards = towards.normalized()
 	_body.facing = _leg_direction(towards, _body.wish_direction())
 	_body.speed_scale = weapon.aim_move_scale
+
+
+## The overlay turns the gun back onto its aim, and with it the climb that the clip holds. The
+## climb is given to the aim instead.
+func _lift(aim: Vector3) -> Vector3:
+	if weapon.barrel_climb <= 0.0 or _shot_index == 0:
+		return aim
+	var climb := weapon.barrel_climb * minf(_since_shot / 0.045, 1.0) * exp(-_since_shot / 0.17)
+	return aim + Vector3.UP * tan(deg_to_rad(climb)) * _body.global_position.distance_to(aim)
 
 
 ## Hips turn part of the way to where the legs walk; the spine keeps the gun on target.
@@ -302,10 +343,18 @@ func _shoot(aim: Vector3) -> void:
 		towards = chest.direction_to(aim)
 	var cone := 0.2 if is_burst else spread_for(weapon, is_aiming, added_spread)
 	var end := muzzle + scatter(towards, cone, randf(), randf()) * weapon.shot_range
-	var found := _trace(muzzle, end)
-	if not found.is_empty():
-		end = found["position"]
-		_hit(found, muzzle.direction_to(end), is_burst)
+	var is_focused := focus >= 1.0
+	focus = 0.0
+	var passed: Array[RID] = []
+	for target_index in range(1 + (weapon.focus_pierce if is_focused else 0)):
+		var found := _trace(muzzle, end, passed)
+		if found.is_empty():
+			break
+		_hit(found, muzzle.direction_to(end), is_burst, is_focused)
+		if Damageable.of(found["collider"]) == null or target_index == (weapon.focus_pierce if is_focused else 0):
+			end = found["position"]
+			break
+		passed.append(found["rid"])
 	if is_burst:
 		_burst_left -= 1
 		_shot_left = weapon.ultimate_interval
@@ -321,11 +370,12 @@ func _shoot(aim: Vector3) -> void:
 	fired.emit(muzzle, end)
 
 
-func _hit(found: Dictionary, along: Vector3, is_burst: bool) -> void:
+func _hit(found: Dictionary, along: Vector3, is_burst: bool, is_focused: bool) -> void:
 	var struck := found["collider"] as Node3D
 	var damageable := Damageable.of(struck)
+	var force := weapon.ultimate_damage_multiplier if is_burst else 1.0
+	force *= weapon.focus_multiplier if is_focused else 1.0
 	if damageable == null:
-		var force := weapon.ultimate_damage_multiplier if is_burst else 1.0
 		struck_world.emit(found, along, weapon.shot_damage * force)
 		return
 	var hit := CombatHit.new()
@@ -334,10 +384,10 @@ func _hit(found: Dictionary, along: Vector3, is_burst: bool) -> void:
 	hit.sweep = along
 	hit.knockback = along * 0.15
 	hit.is_weak_point = struck.has_method(&"is_weak_point") and struck.call(&"is_weak_point", hit.point)
-	hit.damage = weapon.shot_damage * (weapon.ultimate_damage_multiplier if is_burst else 1.0)
+	hit.damage = weapon.shot_damage * force
 	hit.damage *= weapon.weak_point_multiplier if hit.is_weak_point else 1.0
 	hit.daze = weapon.shot_daze
-	hit.impact = 1 if hit.is_weak_point or is_burst else 0
+	hit.impact = 2 if is_focused else 1 if hit.is_weak_point or is_burst else 0
 	hit.hit_stop = 0.02
 	landed.emit(hit, damageable.take(hit))
 

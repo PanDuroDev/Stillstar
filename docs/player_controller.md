@@ -129,7 +129,7 @@ Record automated and manual results separately. Do not describe headless checks 
 
 ## Animations
 
-tools/character_motion/ builds the game's 32 animations in Blender: movement, a dodge, a flinch, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle. The recipes for bare hands and a spear are kept but not built.
+tools/character_motion/ builds the game's 33 animations in Blender: movement, a dodge, a flinch, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle, and the sniper's shot. The recipes for bare hands and a spear are kept but not built.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 
@@ -141,7 +141,7 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - gait.py builds the walk, the jog, and the sprint from animators' rules instead of a source clip: contact, down (lowest, a quarter of a step after contact), passing, and up (highest); hips that turn with the leading leg and drop on the side of the free one; a chest that turns against them; a foot that rolls from the heel over the ball to the toes; and a chest, head, and forearms that follow a little late. GAITS holds one table of numbers per gait.
 - PlayerAnimator.LANDINGS says where in each gait a foot lands. The step sound and its dust come at that moment. After a change to GAITS or LANDING in gait.py, update GAIT_SPEEDS and LANDINGS too; the tests check that no planted foot slides.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
-- weapon_designs.py builds twelve original anime-style designs (four weapons in three styles) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
+- weapon_designs.py builds original anime-style designs (four weapons in three styles, and a sniper on the rifle's grips) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
 - tools/character_motion/outfit.py sews the outfit in Blender from the measurements and bone weights of the original clothes. tools/dress_character.gd puts it on and adds the bones named Coat_*.
 - scripts/player/coat_cloth.gd moves those bones as cloth: points joined by threads of fixed length, pushed out of tapered capsules that follow the hips, thighs, and shins. It works in the character's own space and feels running and turning as wind and lag, so speed and teleports cannot tear it.

@@ -39,9 +39,16 @@ extends Resource
 @export var maximum_added_spread: float = 2.0
 ## Degrees the camera climbs per shot.
 @export var recoil: float = 0.4
+## While aiming, a shot that passes a target within this angle still finds it.
+@export var magnet_angle: float = 1.3
 @export var aim_clip: StringName
 @export var aim_frame: float = 0.0
 @export var fire_clip: StringName
+## Frames that the pose follows one shot; the next shot may cut it short.
+@export var fire_length: float = 18.0
+## Degrees the barrel jumps up in the hands; only for the eye, the shot has already left.
+@export var barrel_climb: float = 0.0
+@export var shot_sound: StringName
 ## Frame where each successive shot starts in the fire clip.
 @export var fire_frames: PackedFloat32Array
 @export var reload_clip: StringName
@@ -56,9 +63,22 @@ extends Resource
 @export var ultimate_damage_multiplier: float = 2.0
 @export_range(0.0, 1.0, 0.05) var aim_move_scale: float = 0.6
 
+@export_group("Scope")
+## Magnifications of the scope, weakest first. Without any, aiming only moves to the shoulder.
+@export var scope_zooms: PackedFloat32Array
+## Seconds of standing still in the scope until a shot is focused.
+@export var focus_time: float = 0.0
+@export var focus_multiplier: float = 1.0
+## How many targets a focused shot passes through before the one that stops it.
+@export var focus_pierce: int = 0
+
 
 func is_gun() -> bool:
 	return magazine_size > 0
+
+
+func has_scope() -> bool:
+	return not scope_zooms.is_empty()
 
 
 func is_valid() -> bool:
@@ -69,6 +89,7 @@ func is_valid() -> bool:
 			shot_damage > 0.0 and not fire_frames.is_empty() and not reload_clip.is_empty()
 			and magazine_out <= magazine_dropped and magazine_dropped <= magazine_taken
 			and magazine_taken < magazine_seated and ultimate_shots > 0
+			and not shot_sound.is_empty()
 		)
 	if combo.is_empty() or heavy == null or dash == null or ultimate == null or plunge == null:
 		return false

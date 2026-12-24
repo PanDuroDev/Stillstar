@@ -25,6 +25,11 @@ static var ICONS: Dictionary[StringName, PackedVector2Array] = {
 		Vector2(16, -8), Vector2(58, -8), Vector2(58, 0), Vector2(36, 0), Vector2(33, 4),
 		Vector2(29, 4), Vector2(26, 11), Vector2(16, 11), Vector2(20, 0), Vector2(16, -2),
 	]),
+	&"sniper": PackedVector2Array([
+		Vector2(0, -4), Vector2(14, -5), Vector2(17, -12), Vector2(38, -12), Vector2(38, -7), Vector2(76, -5),
+		Vector2(76, -1), Vector2(36, 0), Vector2(33, 9), Vector2(27, 9), Vector2(28, 1), Vector2(22, 1),
+		Vector2(20, 8), Vector2(14, 8), Vector2(15, 0), Vector2(0, 6),
+	]),
 	&"rifle": PackedVector2Array([
 		Vector2(0, -4), Vector2(18, -5), Vector2(24, -9), Vector2(48, -9), Vector2(50, -5),
 		Vector2(76, -5), Vector2(76, -1), Vector2(50, 0), Vector2(44, 9), Vector2(37, 9),
@@ -224,7 +229,7 @@ func _draw_icon(id: StringName, place: Vector2, tone: Color) -> void:
 func _draw_crosshair(middle: Vector2) -> void:
 	var gun := _combat.gunplay
 	var camera := _canvas.get_viewport().get_camera_3d()
-	if gun.is_reloading() or camera == null:
+	if gun.is_reloading() or camera == null or _combat.camera_rig.scope_blend() > 0.0:
 		return
 	var spread := Gunplay.spread_for(_combat.weapon, gun.is_aiming, gun.added_spread)
 	var pixels := middle.y / tan(deg_to_rad(camera.fov * 0.5)) * tan(deg_to_rad(spread))

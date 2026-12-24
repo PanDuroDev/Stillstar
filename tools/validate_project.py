@@ -30,6 +30,7 @@ REQUIRED_INPUT_ACTIONS = (
     "weapon_2",
     "weapon_3",
     "weapon_4",
+    "weapon_5",
     "toggle_fly_mode",
     "pause_game",
     "open_inventory",

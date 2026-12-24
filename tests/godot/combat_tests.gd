@@ -34,6 +34,11 @@ func _run() -> void:
 			await _test_aim(index)
 		await _test_semi_automatic()
 		await _test_wall_stops_bullets()
+		await _test_gun_ultimate(SNIPER)
+		await _test_scope()
+		await _test_focus()
+		await _test_scope_leaves_nothing()
+		_test_breech()
 	if wanted.is_empty() or "rules" in wanted:
 		_test_damage_rules()
 		_test_scatter()
@@ -179,7 +184,7 @@ func _test_scatter() -> void:
 
 
 func _test_weapon_resources() -> void:
-	_expect(_combat.weapons.size() == 4, "four weapons")
+	_expect(_combat.weapons.size() == 5, "five weapons")
 	for weapon in _combat.weapons:
 		_expect(weapon.is_valid(), "%s is complete" % weapon.id)
 		var clips: Array[StringName] = [weapon.idle_clip, weapon.run_clip]
@@ -402,6 +407,125 @@ func _test_gun_ultimate(index: int) -> void:
 	var most := _combat.weapon.ultimate_shots * _combat.weapon.shot_damage
 	_expect(_lost() >= most, "%s burst: %.0f" % [_combat.weapon.id, _lost()])
 	_expect(_combat.gunplay.rounds() == rounds, "a burst costs no rounds")
+
+
+const SNIPER := 4
+
+
+## The eye moves to the glass and the crosshair stays on its place; the wheel then changes the
+## magnification and no longer the camera's distance.
+func _test_scope() -> void:
+	var rig := _combat.camera_rig
+	await _reset(60.0, SNIPER)
+	rig._yaw = 2.0
+	rig._pitch = -3.0
+	await _wait(20)
+	var gun := _combat.gunplay
+	_expect(not gun.is_scoped() and rig.scope_blend() == 0.0, "the scope is closed at first")
+	_press("secondary_action", true)
+	await _wait(12)
+	var ray := rig.aim_ray()
+	await _wait(60)
+	_expect(gun.is_scoped(), "holding the aim opens the scope")
+	var turned := rad_to_deg(rig.aim_ray()[1].angle_to(ray[1]))
+	_expect(turned < 1.0, "the view stays on its place: %.2f degrees" % turned)
+	var wide := ThirdPersonCameraRig.magnified_fov(rig._base_fov, 4.0)
+	_expect(absf(rig._camera.fov - wide) < 0.3, "it magnifies four times: %.1f" % rig._camera.fov)
+	_expect(rig._look_scale() < 0.3, "the look is slower in the scope")
+	var head := rig._camera.global_position - _player.global_position
+	_expect(head.y > 1.3 and Vector2(head.x, head.z).length() < 0.4, "the eye is at the head: %s" % head)
+	var distance := rig._target_distance
+	await _tap("camera_zoom_in")
+	await _wait(40)
+	_expect(rig.scope_zoom() == 8.0 and rig._camera.fov < wide * 0.6, "the wheel magnifies further")
+	_expect(rig._target_distance == distance, "and leaves the camera's distance alone")
+	await _tap("camera_zoom_in")
+	_expect(rig.scope_zoom() == 8.0, "there is no third step")
+	_press("secondary_action", false)
+	await _wait(60)
+	_expect(not rig.is_in_scope() and absf(rig._camera.fov - rig._base_fov) < 0.3, "letting go closes it")
+
+
+## Only standing still gathers focus; a focused shot is stronger and passes through.
+func _test_focus() -> void:
+	await _reset(40.0, SNIPER)
+	var rig := _combat.camera_rig
+	var gun := _combat.gunplay
+	var weapon := _combat.weapon
+	var other := (load(SENTINEL_SCENE) as PackedScene).instantiate() as TrainingSentinel
+	other.is_passive = true
+	other.position = Vector3(0, 0.05, -46.0)
+	root.add_child(other)
+	await _wait(5)
+	_press("secondary_action", true)
+	await _wait(30)
+	rig._turn_crosshair_to(_sentinel.global_position + Vector3.UP * 0.9, 1.0)
+	_press("move_forward", true)
+	await _wait(80)
+	_expect(gun.is_scoped() and gun.focus < 0.4, "walking gathers no focus: %.2f" % gun.focus)
+	_press("move_forward", false)
+	await _wait(100)
+	_expect(gun.focus == 1.0, "standing still does: %.2f" % gun.focus)
+	rig._turn_crosshair_to(_sentinel.global_position + Vector3.UP * 0.9, 1.0)
+	await _wait(10)
+	_expect(gun.is_on_target and absf(gun.aim_distance - 40.0) < 8.0, "it reads the distance: %.0f" % gun.aim_distance)
+	await _tap("primary_action")
+	await _wait(3)
+	var strong := _lost()
+	_expect(strong >= weapon.shot_damage * weapon.focus_multiplier - 0.1, "a focused shot is stronger: %.0f" % strong)
+	_expect(other.damageable.health < other.damageable.maximum_health, "and passes through the first target")
+	_expect(gun.focus < 0.1, "the shot spends the focus")
+	_sentinel.damageable.restore()
+	other.damageable.restore()
+	await _wait(68)
+	rig._turn_crosshair_to(_sentinel.global_position + Vector3.UP * 0.9, 1.0)
+	gun.focus = 0.0
+	await _tap("primary_action")
+	await _wait(3)
+	_expect(_lost() > 0.0 and _lost() < strong, "a hasty shot is weaker: %.0f" % _lost())
+	_expect(other.damageable.health == other.damageable.maximum_health, "and stops in the first target")
+	other.queue_free()
+	_press("secondary_action", false)
+	await _wait(30)
+
+
+## Every way out of the scope brings the player, the view, and the calm back.
+func _test_scope_leaves_nothing() -> void:
+	var rig := _combat.camera_rig
+	var hidden := func() -> int:
+		return _player.get_node(^"VisualRoot").find_children("*", "MeshInstance3D", true, false).filter(
+			func(part: MeshInstance3D) -> bool:
+				return part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		).size()
+	for way: String in ["put away", "dodge", "reload", "hurt"]:
+		await _reset(30.0, SNIPER)
+		var usual: int = hidden.call()
+		_press("secondary_action", true)
+		await _wait(50)
+		_expect(rig.is_in_scope() and hidden.call() > usual, "the scope hides the player")
+		match way:
+			"put away":
+				_combat.equip(-1)
+			"dodge":
+				await _tap("sprint")
+			"reload":
+				_combat.gunplay._rounds[&"sniper"] = 1
+				_combat.gunplay.reload()
+			"hurt":
+				_combat.damageable.take(_blow())
+		await _wait(16)
+		_expect(not rig.is_in_scope(), "%s closes the scope" % way)
+		_press("secondary_action", false)
+		await _wait(30)
+		_expect(hidden.call() == usual, "%s shows the player again" % way)
+		_expect(rig.motion.calm == 1.0, "%s gives the view its motion back" % way)
+
+
+func _test_breech() -> void:
+	_expect(WeaponModel.breech_open(0.0) == 0.0, "the breech is shut before a shot")
+	_expect(WeaponModel.breech_open(0.2) == 1.0, "a shot throws it open")
+	_expect(WeaponModel.breech_open(0.6) == 0.0, "and it closes before the next one")
+	_expect(_combat.weapons[SNIPER].shot_interval > 0.6, "which waits for it")
 
 
 func _test_semi_automatic() -> void:
@@ -645,6 +769,8 @@ func _test_sheathing() -> void:
 	_expect(_combat.action == PlayerCombat.Action.FREE and _lost() == 0.0, "empty hands do not attack")
 	await _tap("weapon_3")
 	_expect(_combat.weapon != null and _combat.weapon.id == &"pistol", "number keys draw weapons")
+	await _tap("weapon_5")
+	_expect(_combat.weapon != null and _combat.weapon.id == &"sniper", "and the fifth draws the sniper")
 	await _wait(5)
 
 

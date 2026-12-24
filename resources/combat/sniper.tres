@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://assets/weapons/sniper_pulse.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"sniper"
+display_name = "Pulse Lance"
+model = ExtResource("2_model")
+trail_color = Color(0.72, 1, 0.1, 1)
+idle_clip = &"Rifle_Idle"
+run_clip = &"Rifle_Run"
+muzzle = Vector3(0, 1.11, 0.0745)
+magazine_size = 5
+is_automatic = false
+shot_interval = 1.1
+shot_damage = 90.0
+shot_daze = 18.0
+weak_point_multiplier = 2.5
+shot_range = 420.0
+hip_spread = 3.0
+aim_spread = 0.0
+spread_per_shot = 0.0
+maximum_added_spread = 0.0
+recoil = 3.2
+magnet_angle = 0.12
+aim_clip = &"Sniper_Fire"
+aim_frame = 0.0
+fire_clip = &"Sniper_Fire"
+fire_length = 62.0
+barrel_climb = 13.0
+shot_sound = &"sniper_shot"
+fire_frames = PackedFloat32Array(2)
+reload_clip = &"Rifle_Reload"
+reload_speed = 1.15
+magazine_out = 26.0
+magazine_dropped = 38.0
+magazine_taken = 55.0
+magazine_seated = 84.0
+ultimate_shots = 5
+ultimate_interval = 0.24
+ultimate_damage_multiplier = 1.6
+aim_move_scale = 0.4
+scope_zooms = PackedFloat32Array(4, 8)
+focus_time = 0.9
+focus_multiplier = 1.8
+focus_pierce = 2

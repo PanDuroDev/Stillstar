@@ -1,4 +1,4 @@
-"""Twelve anime-style weapon designs on the display weapons' measurements, so every clip fits them unchanged.
+"""Anime-style weapon designs on the display weapons' measurements, so every clip fits them unchanged.
 
 Usage: blender --background --factory-startup --python tools/character_motion/weapon_designs.py
 
@@ -708,8 +708,71 @@ def rifle_pulse():
     return magazine(b.finish(0.008), 0.008, RIFLE_MAG, RIFLE_FLOOR, RIFLE_SLOT, ("violet", "lime", "lime"))
 
 
+def sniper_pulse():
+    """A long coil gun. Grip, trigger, support, stock, and magazine are the rifle's, so its clips fit."""
+    b = Design("sniper_pulse")
+    rifle_base(b, "ink", "ash", "ink", "lime", "ink", "ink")
+    b.plate([(-0.1, 0.034), (0.17, 0.03), (0.2, 0.06), (0.2, 0.094), (-0.1, 0.094)], 0.0205, "ink", 0.003, "ash")
+    # The receiver: one long slanted shell, open above the coils.
+    b.plate([(-0.13, 0.05), (-0.05, 0.05), (-0.034, 0.042), (0.06, 0.042), (0.076, 0.054), (0.3, 0.054), (0.342, 0.08), (0.318, 0.116),
+             (0.1, 0.116), (0.086, 0.108), (-0.03, 0.108), (-0.044, 0.116), (-0.1, 0.116), (-0.138, 0.088)], 0.0258, "shell", 0.006)
+    b.plate([(0.112, 0.061), (0.296, 0.061), (0.32, 0.08), (0.306, 0.1), (0.14, 0.1)], 0.0268, "ink", 0.0015)
+    b.stripes((0.146, 0.292), (0.066, 0.095), 6, 0.0276, "lime", 0.6)
+    b.label("LANCE-08", -0.068, 0.0665, 0.03, 0.02605, "ink")
+    b.plate([(-0.126, 0.06), (-0.082, 0.06), (-0.062, 0.106), (-0.104, 0.106), (-0.126, 0.086)], 0.0266, "violet", 0.0015)
+    # Two rails that part towards the muzzle, with a lit core and seven coils between them.
+    b.plate([(0.3, 0.03), (0.76, 0.034), (0.98, 0.026), (1.03, 0.034), (1.0, 0.05), (0.74, 0.054), (0.32, 0.056)], 0.0165, "shell", 0.004)
+    b.plate([(0.3, 0.092), (0.74, 0.094), (1.0, 0.098), (1.06, 0.112), (1.02, 0.126), (0.78, 0.118), (0.32, 0.12)], 0.0175, "shell", 0.0045)
+    b.plate([(0.42, 0.112), (0.7, 0.11), (0.72, 0.124), (0.68, 0.132), (0.45, 0.132)], 0.0125, "ink", 0.003, "ash")
+    b.tube([(0.28, 0.0085), (1.05, 0.0085)], "lime", z=0.0745)
+    for i in range(7):
+        y = 0.37 + i * 0.088
+        b.tube([(y, 0.0125), (y + 0.006, 0.0185), (y + 0.032, 0.0185), (y + 0.038, 0.0125)], "ink", z=0.0745, sides=10, flat=True)
+        b.tube([(y + 0.012, 0.0197), (y + 0.026, 0.0197)], "violet", z=0.0745, sides=10, flat=True)
+    b.stripes((0.8, 0.97), (0.101, 0.113), 6, 0.0182, "ink")
+    b.stripes((0.44, 0.66), (0.0375, 0.0495), 7, 0.0172, "violet")
+    b.label("KEEP CLEAR", 0.505, 0.1175, 0.0095, 0.0128, "lilac")
+    # The muzzle: a slotted brake with a lit mouth.
+    b.block((0.985, 1.075), (0.044, 0.104), 0.0205, "ink", 0.006, "ash", lean=0.008)
+    for i in range(3):
+        b.block((1.0 + i * 0.022, 1.01 + i * 0.022), (0.052, 0.096), 0.0214, "lime", 0.0008, lean=0.006)
+    b.block((1.072, 1.092), (0.058, 0.092), 0.0145, "shell", 0.004)
+    b.block((1.09, 1.096), (0.067, 0.083), 0.0085, "lime", 0.0015)
+    # A folded stand under the rails.
+    b.block((0.37, 0.41), (0.008, 0.036), 0.012, "ink", 0.003, "ash")
+    for side in (1, -1):
+        b.plate([(0.38, 0.008), (0.4, 0.022), (0.665, 0.026), (0.69, 0.02), (0.67, 0.012)], 0.0042, "ash", 0.0015, x=side * 0.012)
+        b.block((0.655, 0.695), (0.01, 0.028), 0.0055, "lime", 0.001, lean=0.004) if side > 0 else None
+    # The scope on two mounts: a tube that opens into a bell, lit glass at both ends.
+    for y in (0.0, 0.15):
+        b.plate([(y, 0.106), (y + 0.044, 0.106), (y + 0.036, 0.15), (y + 0.008, 0.15)], 0.0125, "ink", 0.003, "ash")
+    b.tube([(-0.075, 0.021), (-0.068, 0.0245), (-0.03, 0.0245), (-0.015, 0.0185), (0.17, 0.0185), (0.21, 0.031), (0.285, 0.033), (0.292, 0.03)], "ink", z=0.168, sides=16)
+    b.tube([(-0.052, 0.0262), (-0.04, 0.0262)], "lime", z=0.168, sides=16)
+    b.tube([(0.225, 0.0345), (0.262, 0.0352)], "shell", z=0.168, sides=16)
+    b.tube([(0.268, 0.0352), (0.276, 0.0352)], "lime", z=0.168, sides=16)
+    b.tube([(0.2915, 0.0255), (0.2935, 0.0255)], "violet", z=0.168, sides=16)
+    b.tube([(0.2934, 0.012), (0.2945, 0.012)], "mint", z=0.168, x=0.006, sides=12)
+    b.tube([(-0.0765, 0.017), (-0.0745, 0.017)], "lime", z=0.168, sides=16)
+    b.block((0.06, 0.1), (0.182, 0.202), 0.0125, "shell", 0.003, lean=0.004)
+    b.block((0.066, 0.096), (0.2, 0.205), 0.009, "lime", 0.001, lean=0.002)
+    b.block((0.062, 0.098), (0.155, 0.181), 0.027, "ink", 0.004, "ash")
+    # An open stock with a cheek rest; its pad stays where the shoulder expects it.
+    b.plate([(-0.12, 0.054), (-0.13, 0.09), (-0.19, 0.102), (-0.284, 0.102), (-0.288, -0.028), (-0.24, -0.034), (-0.2, 0.006)], 0.0182, "shell", 0.005,
+            holes=[[(-0.156, 0.058), (-0.168, 0.074), (-0.24, 0.078), (-0.24, 0.0), (-0.212, 0.016)]])
+    b.plate([(-0.15, 0.1), (-0.162, 0.119), (-0.256, 0.119), (-0.268, 0.1)], 0.0145, "ink", 0.004, "ash")
+    b.block((-0.298, -0.284), (-0.03, 0.1), 0.0165, "ink", 0.003)
+    b.block((-0.272, -0.256), (-0.022, 0.098), 0.0192, "lime", 0.0008)
+    gun = magazine(b.finish(0.008), 0.008, RIFLE_MAG, RIFLE_FLOOR, RIFLE_SLOT, ("violet", "lime", "lime"))
+    # The breech is a part of its own: every shot throws it back.
+    b = Design("breech_sniper_pulse")
+    b.plate([(-0.022, 0.1), (0.082, 0.1), (0.094, 0.112), (0.078, 0.128), (-0.012, 0.128), (-0.03, 0.114)], 0.0215, "violet", 0.004)
+    b.block((-0.004, 0.066), (0.108, 0.12), 0.0224, "lime", 0.0008, lean=0.004)
+    b.finish(0.008).parent = gun
+    return gun
+
+
 ALL = (sword_breeze, sword_ember, sword_pulse, greatsword_breeze, greatsword_ember, greatsword_pulse,
-       pistol_breeze, pistol_ember, pistol_pulse, rifle_breeze, rifle_ember, rifle_pulse)
+       pistol_breeze, pistol_ember, pistol_pulse, rifle_breeze, rifle_ember, rifle_pulse, sniper_pulse)
 
 
 def main():

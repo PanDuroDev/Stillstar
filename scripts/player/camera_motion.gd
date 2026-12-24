@@ -32,6 +32,9 @@ const WALL_GAP := 0.15
 const PUNCH_RETURN := 9.0
 const WIDEN_SPEED := 4.0
 
+## Falls below 1 in a scope, which would magnify every shake as well.
+var calm: float = 1.0
+
 var _camera: Camera3D
 var _noise := FastNoiseLite.new()
 var _clock: float = 0.0
@@ -93,7 +96,7 @@ func widen(degrees: float) -> void:
 
 
 func fov_offset() -> float:
-	return (_widening - _punch) * amount
+	return (_widening - _punch) * amount * calm
 
 
 ## Where the camera is without any of this; aiming reads it.
@@ -109,7 +112,7 @@ func _process(delta: float) -> void:
 	_wanted_widening = 0.0
 	_spring(delta)
 	var strength := maxf(_trauma, _rumble)
-	var size := strength * strength * amount
+	var size := strength * strength * amount * calm
 	_trauma = move_toward(_trauma, 0.0, TRAUMA_FADE * delta)
 	_rumble = 0.0
 	if size < 0.0001 and _offset.length_squared() < 0.000001:
@@ -119,7 +122,7 @@ func _process(delta: float) -> void:
 		return
 	var turn := Vector3(_wave(0), _wave(1), _wave(2)) * SHAKE_ANGLES * size * PI / 180.0
 	var slide := _steady.basis * Vector3(_wave(3), _wave(4), 0.0) * SHAKE_SLIDE * size
-	slide += _offset.limit_length(LONGEST_KICK) * amount
+	slide += _offset.limit_length(LONGEST_KICK) * amount * calm
 	_camera.global_transform = Transform3D(
 		_steady.basis * Basis.from_euler(turn), _steady.origin + _free_slide(slide)
 	)
