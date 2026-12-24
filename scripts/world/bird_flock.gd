@@ -1,7 +1,8 @@
 class_name BirdFlock
 extends WildlifeSwarm
 ## Birds that feed on the ground, take off together when somebody comes near or a fight
-## starts, fly round, and land somewhere quieter.
+## starts, fly round, and land somewhere quieter. A flight goes over or around trees, rocks, and
+## buildings: the flock knows its Skyline, circles above it, and comes down along a clear line.
 
 ## Species -> number, cruising speed, flaps per second, how much of the flight is gliding,
 ## how long they stay up, and how near a walker may come.
@@ -15,9 +16,20 @@ enum State { GROUNDED, WAITING, FLYING, LANDING }
 const TRIP := Vector2(26.0, 46.0)
 const CRUISE_HEIGHT := 11.0
 const HOP_TIME := 0.24
-const GRAVITY_LIKE := 9.0
+## How steeply birds come down, and how steep a climb they count on, as height per metre.
+const DESCENT := 0.6
+const CLIMB := 0.42
+const LONGEST_LANDING := 25.0
+## A bird looks for its way this often, and at these distances ahead.
+const LOOK_TIME := 0.12
+const LOOKS: PackedFloat32Array = [1.5, 3.0, 4.5, 6.5, 9.0, 12.0, 16.0]
+const TURNS: PackedFloat32Array = [0.0, 0.35, -0.35, 0.75, -0.75, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, PI]
+## Steps of measuring per frame, on the ground and when the birds are already up.
+const CALM_STEPS := 1
+const HASTY_STEPS := 10
 
 var landing: PackedVector3Array
+var skyline: Skyline
 
 var _kind: Dictionary
 var _states := PackedInt32Array()
@@ -38,6 +50,17 @@ var _look_goals := PackedFloat32Array()
 var _coats := PackedInt32Array()
 var _circle_center: Vector3
 var _circle_turn: float = 1.0
+var _cruise: float = 0.0
+var _is_planned: bool = false
+## Out from the landing place, along the line on which the birds come down, and its length.
+var _approach := Vector3.ZERO
+var _run: float = 0.0
+var _landing_left: float = 0.0
+var _is_on_line := PackedByteArray()
+var _ways := PackedVector3Array()
+var _paces := PackedFloat32Array()
+var _least_heights := PackedFloat32Array()
+var _until_look := PackedFloat32Array()
 var _aloft: float = 0.0
 var _is_up: bool = false
 var _middle: Vector3
@@ -64,6 +87,7 @@ func start(kind: StringName, home: Vector3, owner_node: Wildlife) -> bool:
 	_hip = mesh.get_meta(&"hip")
 	_lean = mesh.get_meta(&"stand_lean")
 	_middle = home
+	skyline = Skyline.new(owner_node, home)
 	for index in range(found.size()):
 		_states.append(State.GROUNDED)
 		_spots.append(found[index])
@@ -80,6 +104,11 @@ func start(kind: StringName, home: Vector3, owner_node: Wildlife) -> bool:
 		_pecks.append(0.0)
 		_looks.append(0.0)
 		_look_goals.append(0.0)
+		_is_on_line.append(0)
+		_ways.append(Vector3.ZERO)
+		_paces.append(1.0)
+		_least_heights.append(-INF)
+		_until_look.append(0.0)
 		# Drakes and hens, old and young: a flock mixes its coats.
 		_coats.append(random.randi() % int(mesh.get_meta(&"coats")))
 	advance(0.001)
@@ -127,6 +156,8 @@ func advance(delta: float) -> void:
 
 
 func _watch(delta: float) -> void:
+	if not skyline.is_ready:
+		skyline.measure(wildlife, HASTY_STEPS if _is_up else CALM_STEPS)
 	if not _is_up:
 		_until_call -= delta
 		if _until_call <= 0.0:
@@ -138,17 +169,26 @@ func _watch(delta: float) -> void:
 		elif wildlife.is_alarmed_at(_middle):
 			take_off()
 		return
+	if skyline.is_ready and not _is_planned:
+		_plan_circle()
 	_aloft -= delta
 	_until_search -= delta
-	if _aloft <= 0.0 and landing.is_empty() and _until_search <= 0.0:
+	if _aloft <= 0.0 and landing.is_empty() and _until_search <= 0.0 and _is_planned:
 		_until_search = 0.4
 		_search_landing()
+	if not landing.is_empty():
+		_landing_left -= delta
+		if _landing_left <= 0.0:
+			# Whoever did not get down here tries somewhere else.
+			landing.clear()
 	var is_down := true
 	for state in _states:
 		is_down = is_down and state == State.GROUNDED
 	if is_down:
 		_is_up = false
 		landing.clear()
+		if _middle.distance_to(skyline.center) > 16.0:
+			skyline = Skyline.new(wildlife, _middle)
 
 
 func _nearest_gap() -> float:
@@ -170,6 +210,8 @@ func take_off() -> void:
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT.rotated(Vector3.UP, random.randf() * TAU)
 	_circle_center = _middle + away * random.randf_range(TRIP.x, TRIP.y) * 0.5
+	_cruise = _middle.y + CRUISE_HEIGHT
+	_is_planned = false
 	_circle_turn = 1.0 if random.randf() < 0.5 else -1.0
 	for index in range(_spots.size()):
 		if _states[index] == State.GROUNDED:
@@ -178,21 +220,73 @@ func take_off() -> void:
 	wildlife.sounded.emit(species, &"take_off", _middle)
 
 
+## Picks the circle that keeps lowest, among some on the side away from the danger, and flies
+## it above everything that stands under it.
+func _plan_circle() -> void:
+	_is_planned = true
+	var away := _circle_center - _middle
+	var least := INF
+	for attempt in range(10):
+		var turn := 0.0 if attempt == 0 else random.randf_range(-1.3, 1.3)
+		var middle := _middle + away.rotated(Vector3.UP, turn) * (1.0 if attempt == 0 else random.randf_range(0.5, 1.15))
+		var highest := skyline.ground_at(middle.x, middle.z) + CRUISE_HEIGHT
+		for step in range(20):
+			var out := Vector3.FORWARD.rotated(Vector3.UP, step * TAU / 20.0)
+			for radius: float in [11.5, 15.0, 18.5]:
+				var place := middle + out * radius
+				highest = maxf(highest, maxf(skyline.top_at(place.x, place.z), skyline.ground_at(place.x, place.z)) + 3.0)
+		if highest + absf(turn) * 1.5 < least:
+			least = highest + absf(turn) * 1.5
+			_circle_center = middle
+			_cruise = highest
+
+
 func _search_landing() -> void:
-	for _attempt in range(2):
+	for _attempt in range(3):
 		var turn := random.randf() * TAU
 		var reach := random.randf_range(8.0, TRIP.y)
 		var place := _circle_center + Vector3(cos(turn), 0.0, sin(turn)) * reach
 		if place.distance_to(wildlife.threat) < float(_kind["shy"]) * 2.5 + 6.0 or wildlife.is_alarmed_at(place):
 			continue
-		if not wildlife.suits(species, place):
+		if skyline.top_at(place.x, place.z) > -INF or not wildlife.suits(species, place):
+			continue
+		place.y = skyline.ground_at(place.x, place.z)
+		if not _find_approach(PackedVector3Array([place])):
 			continue
 		var found := _landing_spots(wildlife, place, _spots.size())
-		if found.size() == _spots.size():
+		if found.size() == _spots.size() and _find_approach(found):
 			landing = found
+			_landing_left = LONGEST_LANDING
 			for index in range(_spots.size()):
+				_is_on_line[index] = 0
 				_timers[index] = random.randf() * 1.6
 			return
+
+
+## The clearest line down to every one of these places, or false. The flock comes down side by
+## side, so all have the same direction.
+func _find_approach(places: PackedVector3Array) -> bool:
+	var run := (_cruise - places[0].y) / DESCENT
+	var first := random.randf() * TAU
+	for step in range(12):
+		var out := Vector3.FORWARD.rotated(Vector3.UP, first + step * TAU / 12.0)
+		var aside := out.cross(Vector3.UP) * 1.3
+		var is_open := true
+		for place in places:
+			var away := 1.0
+			while is_open and away < run + 3.0:
+				var at := place + out * away
+				var height := place.y + minf(away, run) * DESCENT
+				var top := maxf(skyline.top_at(at.x + aside.x, at.z + aside.z), skyline.top_at(at.x - aside.x, at.z - aside.z))
+				is_open = maxf(top, skyline.top_at(at.x, at.z)) < height - 0.3 and skyline.ground_at(at.x, at.z) < height - minf(away * 0.2, 0.6)
+				away += 1.0
+			if not is_open:
+				break
+		if is_open:
+			_approach = out
+			_run = run
+			return true
+	return false
 
 
 func _landing_spots(from: Node3D, home: Vector3, wanted: int) -> PackedVector3Array:
@@ -202,8 +296,12 @@ func _landing_spots(from: Node3D, home: Vector3, wanted: int) -> PackedVector3Ar
 			break
 		var angle := attempt * 2.4 + random.randf()
 		var away := sqrt((attempt + 0.5) / wanted) * float(_kind["spread"])
-		var ground := Habitat.drop_to_ground(from, home + Vector3(cos(angle) * away, 0.0, sin(angle) * away), 0.22)
-		if ground.is_finite():
+		var spot := home + Vector3(cos(angle) * away, 0.0, sin(angle) * away)
+		if skyline != null and skyline.top_at(spot.x, spot.z) > -INF:
+			continue
+		var ground := Habitat.drop_to_ground(from, spot, 0.22)
+		# Not under a tree, where the way up is shut.
+		if ground.is_finite() and (skyline != null or not Skyline.is_under_tree(GroundKind.find_terrain(from.get_tree()), ground)):
 			found.append(ground)
 	return found
 
@@ -254,6 +352,9 @@ func _hop(index: int) -> void:
 		yaw = atan2(-home.x, -home.z)
 	var reach := random.randf_range(0.10, 0.24)
 	var goal := _spots[index] + Vector3(-sin(yaw), 0.0, -cos(yaw)) * reach
+	if skyline.is_ready and skyline.top_at(goal.x, goal.z) > skyline.top_at(_spots[index].x, _spots[index].z):
+		_yaw_goals[index] = atan2(home.x, home.z) + PI
+		return
 	# The ground was found open around each landing spot; the terrain alone gives the height.
 	var terrain := GroundKind.find_terrain(get_tree())
 	if terrain != null:
@@ -289,6 +390,10 @@ func _leap(index: int) -> void:
 	away = away.normalized().rotated(Vector3.UP, random.randf_range(-0.6, 0.6)) if away.length() > 0.1 else Vector3.FORWARD
 	_speeds[index] = away * 2.4 + Vector3.UP * 3.4
 	_yaws[index] = lerp_angle(_yaws[index], atan2(-away.x, -away.z), 0.5)
+	_ways[index] = away
+	_paces[index] = 1.0
+	_until_look[index] = 0.0
+	_least_heights[index] = -INF
 
 
 func _fly(index: int, delta: float) -> void:
@@ -301,12 +406,21 @@ func _fly(index: int, delta: float) -> void:
 	if not landing.is_empty() and _timers[index] <= 0.0:
 		_states[index] = State.LANDING
 		var goal := landing[index]
-		to_ground = spot.distance_to(goal)
-		is_landing = true
-		var flat := Vector2(goal.x - spot.x, goal.z - spot.z).length()
-		# A shallow glide in, then a steeper last stretch.
-		var above := goal + Vector3.UP * clampf(flat * 0.42 - 0.25, 0.0, CRUISE_HEIGHT)
-		wish = (above - spot).normalized() * clampf(to_ground * 1.5, 1.1, speed)
+		var out := (spot - goal).dot(_approach)
+		if _is_on_line[index] == 0:
+			var gate := goal + _approach * _run
+			var to_gate := Vector3(gate.x - spot.x, 0.0, gate.z - spot.z)
+			# Slower towards the turn into the line, or a fast bird would circle round it.
+			wish = _steer(index, delta, to_gate.normalized(), goal.y + _run * DESCENT, clampf(to_gate.length(), 3.0, speed))
+			if to_gate.length() < 4.0 and absf(spot.y - goal.y - _run * DESCENT) < 2.5:
+				_is_on_line[index] = 1
+		else:
+			to_ground = spot.distance_to(goal)
+			is_landing = true
+			# Down the line that was found clear, aiming at a point a little ahead on it.
+			var ahead := maxf(out - 2.5, 0.0)
+			var aim := goal + _approach * ahead + Vector3.UP * minf(ahead, _run) * DESCENT
+			wish = (aim - spot).normalized() * clampf(to_ground * 1.5, 1.1, speed)
 	else:
 		_timers[index] -= delta if not landing.is_empty() else 0.0
 		# Each bird rounds its own slightly different circle.
@@ -315,12 +429,25 @@ func _fly(index: int, delta: float) -> void:
 		var radius := 13.0 + (index % 4) * 1.6
 		var tangent := Vector3(-from.z, 0.0, from.x).normalized() * _circle_turn
 		var inwards := -from.normalized() * clampf((from.length() - radius) * 0.16, -0.8, 1.0)
-		var height := _circle_center.y + CRUISE_HEIGHT + sin(_beats[index] * 0.05 + index) * 1.4 + index % 3 * 0.7
-		wish = (tangent + inwards).normalized() * speed
-		wish.y = clampf((height - spot.y) * 0.8, -2.0, 4.2)
-	var nimble := 3.2 if is_landing or spot.y < _circle_center.y + 4.0 else 1.7
+		var height := _cruise + sin(_beats[index] * 0.05 + index) * 1.4 + index % 3 * 0.7
+		wish = _steer(index, delta, (tangent + inwards).normalized(), height, speed)
+	var nimble := 3.2 if _states[index] == State.LANDING or _paces[index] < 1.0 or spot.y < _cruise - 4.0 else 1.7
 	velocity = velocity.lerp(wish, 1.0 - exp(-delta * nimble * (1.6 if to_ground < 3.0 else 1.0)))
-	spot += velocity * delta
+	var next := spot + velocity * delta
+	if skyline.is_ready and next.y < skyline.top_at(next.x, next.z) and spot.y >= skyline.top_at(spot.x, spot.z):
+		# The wide turn of a fast bird would end in the leaves: it slips along them, and up.
+		_until_look[index] = 0.0
+		_is_on_line[index] = 0
+		velocity.y = maxf(velocity.y, 2.5)
+		next.y = spot.y + velocity.y * delta
+		if next.y >= skyline.top_at(next.x, spot.z):
+			velocity.z = 0.0
+		elif next.y >= skyline.top_at(spot.x, next.z):
+			velocity.x = 0.0
+		else:
+			velocity = Vector3.UP * velocity.y
+		next = spot + velocity * delta
+	spot = next
 	_speeds[index] = velocity
 	if is_landing and to_ground < 0.09 + velocity.length() * delta:
 		_touch_down(index)
@@ -350,6 +477,53 @@ func _fly(index: int, delta: float) -> void:
 	var legs := flare
 	var middle := spot + bob + (Vector3.UP * _leg - facing * Vector3(0.0, _hip.y, _hip.z)) * maxf(legs, 1.0 - _aloft_share(index))
 	place(index, facing, middle, _coats[index], Color(wing, maxf(_folds[index], legs * 0.12), 0.0, 0.0))
+
+
+## The velocity that takes a bird along `way` at a height: straight on where that is clear,
+## else round or, with nowhere to go, up in a slower curve.
+func _steer(index: int, delta: float, way: Vector3, height: float, speed: float) -> Vector3:
+	var spot := _spots[index]
+	_until_look[index] -= delta
+	if not skyline.is_ready:
+		_paces[index] = 0.35
+	elif _until_look[index] <= 0.0:
+		_until_look[index] = LOOK_TIME
+		var longest := -1.0
+		# The side it already took comes first, so that it does not waver.
+		var side := signf(way.cross(_ways[index]).y)
+		side = 1.0 if is_zero_approx(side) else side
+		for turn in TURNS:
+			var along := way.rotated(Vector3.UP, turn * side)
+			var clear := _clear_length(index, spot, along)
+			if clear > longest:
+				longest = clear
+				_ways[index] = along
+			if clear >= LOOKS[-1]:
+				break
+		_paces[index] = clampf(longest / 7.0, 0.2, 1.0)
+	else:
+		# Between looks an open way still follows the circle.
+		if _paces[index] >= 1.0 and _ways[index].dot(way) > 0.95:
+			_ways[index] = way
+	var wish := _ways[index] * speed * _paces[index]
+	wish.y = clampf((maxf(height, _least_heights[index]) - spot.y) * 0.8, -2.0, 4.2)
+	return wish
+
+
+## How far a bird can go this way while it climbs. Notes the height it needs on the way.
+func _clear_length(index: int, spot: Vector3, along: Vector3) -> float:
+	var clear := 0.0
+	var highest := -INF
+	for away in LOOKS:
+		var at := spot + along * away
+		var top := skyline.top_at(at.x, at.z)
+		var height := spot.y + away * CLIMB
+		if top > height or skyline.ground_at(at.x, at.z) + minf(away * 0.2, 0.6) > height:
+			break
+		highest = maxf(highest, top + 1.5)
+		clear = away
+	_least_heights[index] = highest
+	return clear
 
 
 func _aloft_share(index: int) -> float:

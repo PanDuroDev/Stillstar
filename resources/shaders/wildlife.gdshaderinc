@@ -32,8 +32,6 @@ uniform vec3 neck;
 uniform vec3 hip;
 /// Nose-up lean while standing; the head and legs undo it.
 uniform float stand_lean = 0.45;
-/// Swimmers keep their legs out of sight.
-uniform bool hides_legs = false;
 /// The round body that a folded wing lies on.
 uniform vec3 flank_center;
 uniform vec3 flank_radii = vec3(0.05);
@@ -49,7 +47,7 @@ void move_bird(inout vec3 vertex, inout vec3 normal, vec2 part, vec4 pose) {
 		// Standing legs hang straight down; in flight they are drawn up into the feathers.
 		mat3 leg = turn_x(-lean);
 		vec3 root = hip * vec3(sign(vertex.x), 1.0, 1.0);
-		float out_by = hides_legs ? 0.0 : smoothstep(0.1, 0.8, fold);
+		float out_by = smoothstep(0.1, 0.8, fold);
 		vertex = root + leg * (vertex - root) * out_by;
 		// A shorter normal gives a thinner line, so none is left of a leg that is drawn up.
 		normal = leg * normal * max(out_by, 0.001);

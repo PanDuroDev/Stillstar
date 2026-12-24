@@ -12,6 +12,8 @@ const MODELS := "res://assets/animals"
 const PLAN_INTERVAL := 0.35
 const MOST_SCHOOLS := 4
 const MOST_FLOCKS := 3
+## Gulls have places of their own, or songbirds inland would keep them from the beach.
+const MOST_GULLS := 1
 const MOST_RAFTS := 2
 const MOST_PETS := 5
 ## Where animals of each sort appear, and how far away they are let go, in metres.
@@ -27,6 +29,7 @@ const PET_END := 70.0
 const UNSEEN := 32.0
 ## The pets of the starting meadow live this near the place where the game begins.
 const START_RADIUS := 95.0
+const GULL_TRIES := 6
 const COAST_HEIGHT := 9.0
 const DESERT_WEST_EDGE := 540.0
 ## Birds do not live on the high mountains.
@@ -121,7 +124,7 @@ func _process(delta: float) -> void:
 			if schools.size() < MOST_SCHOOLS:
 				_add_school()
 		1:
-			if flocks.size() < MOST_FLOCKS:
+			if flocks.size() < MOST_FLOCKS + MOST_GULLS:
 				_add_flock()
 		2:
 			if rafts.size() < MOST_RAFTS:
@@ -276,31 +279,41 @@ func _add_school() -> void:
 	school.start(species, home, self)
 
 
+## Gulls first: where there is a beach and none are on it, the search looks for sand only.
 func _add_flock() -> void:
-	var home := _pick(FLOCK_RING)
-	var is_coast := suits(&"gull", home)
-	if not is_coast and not suits(&"sparrow", home):
+	var gulls := flocks.filter(func(flock: BirdFlock) -> bool: return flock.species == &"gull").size()
+	if gulls < MOST_GULLS:
+		for _attempt in range(GULL_TRIES):
+			var place := _pick(FLOCK_RING)
+			if suits(&"gull", place) and _settle(&"gull", place):
+				return
+	if flocks.size() - gulls >= MOST_FLOCKS:
 		return
+	var home := _pick(FLOCK_RING)
+	if not suits(&"sparrow", home):
+		return
+	var species: StringName = [&"sparrow", &"dove", &"bluebird"][random.randi() % 3]
+	# Neighbouring flocks are of different kinds.
+	for other in flocks:
+		if other.species == species:
+			return
+	_settle(species, home)
+
+
+func _settle(species: StringName, home: Vector3) -> bool:
 	for other in flocks:
 		if other.center().distance_to(home) < 14.0:
-			return
-	var terrain := GroundKind.find_terrain(get_tree())
-	home.y = Habitat.terrain_height(terrain, home)
+			return false
+	home.y = Habitat.terrain_height(GroundKind.find_terrain(get_tree()), home)
 	if _is_seen(home):
-		return
-	var species: StringName = &"gull"
-	if not is_coast:
-		species = [&"sparrow", &"dove", &"bluebird"][random.randi() % 3]
-		# Neighbouring flocks are of different kinds.
-		for other in flocks:
-			if other.species == species:
-				return
+		return false
 	var flock := BirdFlock.new()
 	add_child(flock)
-	if flock.start(species, home, self):
-		flocks.append(flock)
-	else:
+	if not flock.start(species, home, self):
 		flock.queue_free()
+		return false
+	flocks.append(flock)
+	return true
 
 
 func _add_raft() -> void:

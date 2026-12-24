@@ -556,9 +556,14 @@ class Bird:
 
     triangles, wing_triangles = 1500, 560
     cell = 0.0036
-    size = 512
+    # An eye needs some thirty pixels to stay round.
+    size = 1024
     neck_blend = (0.0, 0.03)
     webbed = False
+    # A swimmer is only seen from above the water, so it goes without legs.
+    swims = False
+    # Degrees from straight ahead, and up.
+    eye_turn = (55, 6)
 
     def parts(self):
         length, tail_v = self.tail_length, vec(0, 1, self.tail_drop)
@@ -571,6 +576,8 @@ class Bird:
             Part("tail", plate(self.tail_at, (1, 0, 0), tail_v, feather_fan(length, self.tail_round, self.tail_width, 5), 0.0055, 0.0032, cup=-0.35), "", 0.012),
             Part("beak", self.beak(), "", 0.004),
         ]
+        if self.swims:
+            return found
         hx, hy, hz = self.hip_at
         r = self.leg_radius
         found += both("thigh", ellipsoid((hx, hy, hz), (r * 2.6, r * 3.0, r * 3.2)), "", 0.012)
@@ -583,7 +590,6 @@ class Bird:
         if self.webbed:
             fan = [(0, 0), (-0.6 * self.toe, 0.85 * self.toe), (0, self.toe), (0.6 * self.toe, 0.85 * self.toe)]
             found += both("leg", plate((hx, hy, foot), (1, 0, 0), (0, 1, 0), fan, r * 0.6, r * 0.6), "", 0.003)
-        found += both("eye", ellipsoid(self.eye_at, (self.eye_size * 0.45, self.eye_size * 0.5, self.eye_size * 0.5)), "", 0.002)
         return found
 
     def beak(self):
@@ -599,18 +605,35 @@ class Bird:
         return Body([Part("wing", plate((x, y, z), (1, 0, 0), (0, 1, 0), outline, 0.0062, 0.0028, cup=-0.10), "", 0.01)])
 
     def lay_eye(self, paint, iris, ring=None):
-        """A dark eye with an iris crescent and a highlight, drawn in the plane of the head's side."""
-        x, y, z = side_of(paint.p)
-        ex, ey, ez = self.eye_at
+        """A dark eye with an iris crescent and a highlight, drawn flat on the skin where it sits.
+
+        Drawn from the side instead, it would smear towards the beak, where the head curves away."""
+        look, place = self.eye_place()
+        ahead = vec(-look[1], look[0], 0) / math.hypot(look[0], look[1])
+        above = np.cross(look, ahead)
+        away = np.stack(side_of(paint.p), axis=1) - place
+        u, v = away @ ahead, away @ above * 0.92
         r = self.eye_size * 0.5
-        near = np.maximum(paint.near["eye"] - 0.0022, 0) * 12
-        away = np.hypot(y - ey, z - ez)
+        other = np.maximum(np.abs(away @ look) - r, 0) * 12
+
+        def disc(du, dv, size):
+            return np.hypot(u - r * du, v - r * dv) - r * size + other
+
         if ring:
-            paint.lay(ring, away - r * 1.22 + near, 0.0008)
-        paint.lay("2b2430", away - r + near, 0.0007)
-        paint.lay(iris, np.maximum(np.hypot(y - ey, z - ez + r * 0.18) - r * 0.68, z - ez + r * 0.12) + near, 0.0007)
-        paint.lay("ffffff", np.hypot(y - ey - r * 0.28, z - ez - r * 0.34) - r * 0.3 + near, 0.0005)
-        paint.lay("ffffff", np.hypot(y - ey + r * 0.3, z - ez + r * 0.42) - r * 0.13 + near, 0.0005)
+            paint.lay(ring, disc(0, 0, 1.2), 0.0005)
+        paint.lay("2b2430", disc(0, 0, 1), 0.0004)
+        paint.lay(iris, np.maximum(disc(0, -0.16, 0.7), v + r * 0.1), 0.0004)
+        paint.lay("ffffff", disc(0.26, 0.36, 0.31), 0.0003)
+        paint.lay("ffffff", disc(-0.3, -0.42, 0.14), 0.0003)
+
+    def eye_place(self):
+        """The way the right eye looks, and where that meets the head."""
+        turn, lift = map(math.radians, self.eye_turn)
+        way = vec(math.sin(turn) * math.cos(lift), math.cos(turn) * math.cos(lift), math.sin(lift))
+        radii = vec(*self.head_radii)
+        place = way / np.linalg.norm(way / radii)
+        look = place / radii ** 2
+        return look / np.linalg.norm(look), place + vec(*self.head_at)
 
     def wing_paint(self, base, tips, bar, cover, lines=0.0011):
         """Darker long feathers, a light bar, and a patch of short feathers in front."""
@@ -642,8 +665,7 @@ class Sparrow(Bird):
     tail_at, tail_length, tail_width, tail_round, tail_drop = (0, -0.07, 0.006), 0.075, 0.021, 0.05, -0.04
     beak_at, beak_length, beak_width, beak_hook = (0, 0.124, 0.028), 0.019, 0.0105, 0.003
     hip_at, leg_length, leg_radius, toe = (0.021, -0.008, -0.045), 0.042, 0.0034, 0.022
-    eye_at, eye_size = (0.0415, 0.101, 0.041), 0.0235
-    size = 768
+    eye_turn, eye_size = (47, 5), 0.026
     shoulder_at, wing_span, wing_chord, fingers, wing_taper = (0.036, 0.018, 0.02), 0.125, 0.082, 6, 0.24
     neck_blend = (0.035, 0.075)
     bounds = ((-0.075, -0.17, -0.105), (0.075, 0.16, 0.10))
@@ -720,7 +742,7 @@ class Dove(Bird):
     tail_at, tail_length, tail_width, tail_round, tail_drop = (0, -0.105, 0.004), 0.125, 0.04, 0.12, -0.03
     beak_at, beak_length, beak_width, beak_hook = (0, 0.160, 0.071), 0.022, 0.0085, 0.005
     hip_at, leg_length, leg_radius, toe = (0.028, -0.012, -0.056), 0.047, 0.0046, 0.028
-    eye_at, eye_size = (0.041, 0.132, 0.084), 0.0215
+    eye_turn, eye_size = (48, 5), 0.0245
     shoulder_at, wing_span, wing_chord, fingers, wing_taper = (0.045, 0.03, 0.026), 0.21, 0.118, 7, 0.28
     neck_blend = (0.05, 0.105)
     bounds = ((-0.095, -0.26, -0.13), (0.095, 0.2, 0.15))
@@ -770,7 +792,7 @@ class Gull(Bird):
     tail_at, tail_length, tail_width, tail_round, tail_drop = (0, -0.14, 0.004), 0.105, 0.045, 0.02, -0.02
     beak_at, beak_length, beak_width, beak_hook = (0, 0.208, 0.085), 0.05, 0.0125, 0.007
     hip_at, leg_length, leg_radius, toe = (0.032, -0.012, -0.062), 0.082, 0.0055, 0.038
-    eye_at, eye_size = (0.0465, 0.178, 0.104), 0.0235
+    eye_turn, eye_size = (48, 7), 0.0265
     shoulder_at, wing_span, wing_chord, fingers, wing_taper = (0.05, 0.045, 0.03), 0.40, 0.125, 8, 0.36
     neck_blend = (0.075, 0.14)
     webbed = True
@@ -823,10 +845,10 @@ class Duck(Bird):
     tail_at, tail_length, tail_width, tail_round, tail_drop = (0, -0.175, 0.03), 0.085, 0.045, 0.3, -0.45
     beak_at, beak_length, beak_width, beak_hook = (0, 0.212, 0.168), 0.066, 0.02, 0.002
     hip_at, leg_length, leg_radius, toe = (0.045, -0.015, -0.07), 0.062, 0.0075, 0.05
-    eye_at, eye_size = (0.0545, 0.178, 0.194), 0.0275
+    eye_turn, eye_size = (48, 9), 0.0315
     shoulder_at, wing_span, wing_chord, fingers, wing_taper = (0.072, 0.045, 0.034), 0.27, 0.15, 7, 0.32
     neck_blend = (0.075, 0.15)
-    webbed = True
+    swims = True
     bounds = ((-0.14, -0.31, -0.17), (0.14, 0.31, 0.27))
     triangles, wing_triangles, cell = 2000, 620, 0.0058
     coats = ["drake", "hen", "white"]
@@ -859,7 +881,6 @@ class Duck(Bird):
             paint.lay({"drake": "fbf8f4", "hen": "a87850", "white": "f3f0ec"}[coat], paint.near["tail"] - 0.004)
             paint.lay({"drake": "f5c23c", "hen": "e8974c", "white": "f9ad35"}[coat], paint.near["beak"] - 0.0025)
             paint.lay("5a4632", np.maximum(paint.near["beak"] - 0.003, np.hypot(y - 0.238, z - 0.178) - 0.0034))
-            paint.lay("f0893a", paint.near["leg"] - 0.003)
             if coat == "white":
                 paint.lay("fbc4b4", ellipsoid((0.055, 0.186, 0.166), (0.02, 0.0135, 0.008))(np.stack([x, y, z], 1)))
             self.lay_eye(paint, {"drake": "5fa58c", "hen": "9a6a44", "white": "5a8fc0"}[coat])
@@ -884,8 +905,10 @@ def build_bird(name, bird):
     line = (end - start) / np.linalg.norm(end - start)
     share = smooth(0.0, 0.8, (points - start) @ line / np.linalg.norm(end - start))
     # Decimation leaves the vertices a little off the leg, so ask which part is nearest.
-    others = np.minimum.reduce([near[part] for part in ("body", "breast", "rump", "tail", "thigh")])
-    is_leg = (near["leg"] < others) & (points[:, 2] < bird.hip_at[2] + 0.004)
+    is_leg = np.zeros(len(points), dtype=bool)
+    if not bird.swims:
+        others = np.minimum.reduce([near[part] for part in ("body", "breast", "rump", "tail", "thigh")])
+        is_leg = (near["leg"] < others) & (points[:, 2] < bird.hip_at[2] + 0.004)
     set_second_uv(obj, np.stack([np.where(is_leg, -1.0, 0.0), np.where(is_leg, 0, share)], axis=1))
 
     wing = bird.wing()
@@ -1034,7 +1057,7 @@ class Darter(Fish):
     paddle_root, paddle_reach = 0.016, 0.045
     bounds = ((-0.075, -0.155, -0.065), (0.075, 0.13, 0.07))
     coats = ["azure", "mint", "rose"]
-    triangles, cell, size = 760, 0.0028, 256
+    triangles, cell, size = 760, 0.0028, 512
 
     def body(self):
         path = [(0, 0.105, 0.0), (0, 0.07, 0.001), (0, 0.02, 0.001), (0, -0.04, 0.001), (0, -0.085, 0.001)]
@@ -1060,7 +1083,8 @@ class Darter(Fish):
             x, y, z = side_of(points)
             paint.lay(belly, z + 0.008 - y * 0.03).lay(line, np.abs(z + 0.001 - y * 0.03) - 0.0068)
             fins = np.minimum(paint.near["fin"], paint.near["paddle"])
-            paint.lay(fin, np.maximum(fins - 0.001, 0.002 - paint.near["trunk"]))
+            # Where fin and body melt together, the nearer one gives the colour, with a clean edge.
+            paint.lay(fin, fins - paint.near["trunk"], 0.0004)
             self.lay_eye(paint, "ffffff", "ffffff")
             return paint.rgb
         return run
