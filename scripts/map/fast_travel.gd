@@ -106,6 +106,7 @@ static func _floor_below(player: PlayerController, point: Vector3) -> Dictionary
 static func move(player: PlayerController, spot: Vector3, towards: Vector3) -> bool:
 	var home := player.global_position
 	var tree := player.get_tree()
+	player.stop_task()
 	player.set_physics_process(false)
 	_place(player, spot, towards)
 	var is_there := await _wait_for_ground(player, spot)

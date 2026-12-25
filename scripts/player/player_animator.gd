@@ -61,6 +61,13 @@ const PASSAGES: Dictionary[StringName, Array] = {
 	&"Land_Roll": [Vector2(33, 1)],
 	&"Land_Hard": [],
 }
+## What she does while nobody asks anything of her: the first after some seconds, the next at random.
+const WAITS: Array[StringName] = [&"Wait_Look", &"Wait_Stretch", &"Wait_Fold"]
+const FIRST_WAIT := 8.0
+const NEXT_WAIT := Vector2(6.0, 20.0)
+## Falling into the water faster than this is a plunge. She may swim off after a moment.
+const PLUNGE_SPEED := 2.0
+const PLUNGE_HOLD := 0.45
 ## A dodge has lost its speed this long after it.
 const SETTLE_TIME := 0.25
 ## No weapon was in the hand when these were made.
@@ -73,6 +80,9 @@ const LANDING_CLIPS: Array[StringName] = [&"Jump_Land", &"Jump_Land_Soft"]
 
 var _airborne_time: float = 0.0
 var _was_airborne: bool = false
+var _was_swimming: bool = false
+var _wait_left: float = FIRST_WAIT
+var _last_wait: int = -1
 var _stance: WeaponData
 var _action: StringName
 var _gait: StringName
@@ -280,8 +290,11 @@ func _physics_process(delta: float) -> void:
 		_was_airborne = false
 		_update_arms(_action)
 		return
+	if _controller.task != null and not _controller.task.clip.is_empty():
+		_show_task(_controller.task.clip)
+		return
 	var is_swimming := _controller.is_swimming()
-	_airborne_time = 0.0 if _controller.is_on_floor() or is_swimming else _airborne_time + delta
+	_airborne_time = 0.0 if _controller.is_on_floor() or is_swimming or _controller.is_busy() else _airborne_time + delta
 	# The controller is paused while something else moves the player.
 	var has_leapt := _airborne_time > 0.0 and _controller.velocity.y > LEAP_SPEED
 	var is_airborne := _airborne_time > airborne_delay or has_leapt or not _controller.is_physics_processing()
@@ -304,10 +317,19 @@ func _physics_process(delta: float) -> void:
 	# What is left of a blow's own speed in the first moment is neither.
 	var is_fresh := _animation_player.current_animation == _rest and _animation_player.current_animation_position < _rest_start
 	var is_led := _controller.wish_direction().length_squared() > 0.01 or (ground_speed > NUDGE_SPEED and not is_fresh)
+	if _rest in WAITS and _stance != null:
+		_rest = &""
 	if not _rest.is_empty() and not is_led and not is_airborne and not is_swimming and _animation_player.current_animation == _rest:
 		animation = _rest
 	else:
 		_rest = &""
+	if animation != &"Idle" or _stance != null or is_led or not _gesture.is_empty() or not _controller.turns_with_view:
+		_wait_left = FIRST_WAIT
+	else:
+		_wait_left -= delta
+		if _wait_left <= 0.0:
+			animation = _next_wait()
+	animation = _through_water(animation, is_swimming, is_led)
 	_was_airborne = is_airborne
 	if animation == &"Jump":
 		if not _is_flying():
@@ -341,6 +363,49 @@ func _physics_process(delta: float) -> void:
 	_animation_player.speed_scale = speed / body_motion.stride if body_motion.is_walking else speed
 	_update_arms(animation)
 	_feel_steps(animation)
+
+
+## She climbs or sits: the clip has the whole body, and the task moves it.
+func _show_task(name: StringName) -> void:
+	_gait = &""
+	_passage = &""
+	_rest = &""
+	_airborne_time = 0.0
+	_was_airborne = false
+	if _animation_player.current_animation != name:
+		_play(name, 0.15)
+	_animation_player.speed_scale = 1.0
+	body_motion.is_walking = false
+	body_motion.freedom = 0.0
+	body_motion.is_grounded = false
+	_update_arms(name)
+
+
+func _next_wait() -> StringName:
+	_last_wait = (_last_wait + randi_range(1, WAITS.size() - 1)) % WAITS.size() if _last_wait >= 0 else randi() % WAITS.size()
+	_wait_left = randf_range(NEXT_WAIT.x, NEXT_WAIT.y)
+	settle(WAITS[_last_wait])
+	return _rest
+
+
+## A fall into the water ends in a stroke that brings her up, and out of it she straightens up. On the
+## way she only does so with the arms.
+func _through_water(animation: StringName, is_swimming: bool, is_led: bool) -> StringName:
+	var is_fresh := is_swimming != _was_swimming
+	_was_swimming = is_swimming
+	if is_swimming:
+		var is_plunging := _animation_player.current_animation == &"Water_In"
+		if is_fresh and _controller.velocity.y < -PLUNGE_SPEED:
+			return &"Water_In"
+		if is_plunging and not (is_led and _animation_player.current_animation_position > PLUNGE_HOLD):
+			return &"Water_In"
+	elif is_fresh and _controller.is_on_floor():
+		if is_led:
+			gesture(&"Water_Out")
+		else:
+			settle(&"Water_Out")
+			return _rest
+	return animation
 
 
 func _is_flying() -> bool:
@@ -512,7 +577,7 @@ func _update_look() -> void:
 	look_pose.level_pitch = 0.0 if is_raised else _controller.resting_view_pitch()
 	look_pose.ahead = _controller.facing_direction()
 	# Head over heels there is no looking around.
-	look_pose.head_target = 1.0 if is_free and not _controller.is_rolling() else 0.0
+	look_pose.head_target = 1.0 if is_free and not _controller.is_rolling() and not _controller.is_climbing() and _rest != &"Wait_Look" else 0.0
 	look_pose.chest_target = 0.0 if is_raised else 1.0
 	look_pose.gun_target = 1.0 if is_free and has_gun and not is_raised else 0.0
 

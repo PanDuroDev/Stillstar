@@ -145,6 +145,8 @@ func refusal(guest: Node3D = null) -> String:
 		return "she swims"
 	if not _player.is_on_floor() or not _player.is_physics_processing():
 		return "she is in the air"
+	if _player.is_busy():
+		return "she climbs or sits"
 	if _player.is_crouching():
 		return "she crouches"
 	if _hud != null and _hud.is_fighting() and guest == null:

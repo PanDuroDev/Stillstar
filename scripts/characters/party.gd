@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 func can_switch() -> bool:
 	return (
 		_rest_left <= 0.0 and _combat.action == PlayerCombat.Action.FREE
-		and _combat.body.is_physics_processing() and _combat.damageable.is_alive()
+		and _combat.body.is_physics_processing() and not _combat.body.is_busy() and _combat.damageable.is_alive()
 	)
 
 

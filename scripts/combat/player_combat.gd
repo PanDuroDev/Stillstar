@@ -230,6 +230,9 @@ func equip(index: int) -> void:
 		_stop_action()
 	if action in [Action.STRIKING, Action.DOWN, Action.FALLEN] or body.is_swimming() and index >= 0:
 		return
+	if body.is_busy() and index >= 0:
+		body.task.rise()
+		return
 	_take_up(weapons[index] if index >= 0 else null)
 
 
@@ -292,7 +295,7 @@ func _physics_process(delta: float) -> void:
 	if _stowed != null:
 		_update_stowed(delta)
 	# Swimming, and a body that something else moves, need empty hands.
-	if weapon != null and (body.is_swimming() or not body.is_physics_processing()):
+	if weapon != null and (body.is_swimming() or body.is_busy() or not body.is_physics_processing()):
 		_stop_action()
 		equip(-1)
 	_update_targets()
@@ -315,7 +318,7 @@ func _physics_process(delta: float) -> void:
 			body.drive(Vector3.ZERO)
 			if _action_left <= 0.0:
 				_stand_again()
-	if action == Action.FREE and body.is_physics_processing() and not body.is_swimming():
+	if action == Action.FREE and body.is_physics_processing() and not body.is_busy() and not body.is_swimming():
 		_start_next()
 	_update_gun(delta)
 	_was_trigger_pulled = false
@@ -846,7 +849,7 @@ func _on_fired(from: Vector3, to: Vector3) -> void:
 func is_safe() -> bool:
 	if action == Action.DODGING:
 		return DODGE_TIME - _action_left < DODGE_SAFE_TIME
-	return _is_countering or (_is_ultimate and action == Action.STRIKING) or action == Action.DOWN or action == Action.FALLEN
+	return _is_countering or (_is_ultimate and action == Action.STRIKING) or action == Action.DOWN or action == Action.FALLEN or body.is_climbing()
 
 
 func _guard(hit: CombatHit) -> bool:

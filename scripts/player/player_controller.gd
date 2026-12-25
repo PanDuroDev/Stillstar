@@ -46,6 +46,8 @@ const HARD_FALL := 11.0
 const ROLL_TIME := 44.0 / 60.0
 const ROLL_SPEED := 4.8
 const BRACE_TIME := 0.42
+## Near the top of a jump and on the way down she catches an edge.
+const CATCH_SPEED := 1.0
 
 ## Where the turn on the run is in its clip, in seconds; below 0 there is none.
 var about_time: float = -1.0
@@ -63,6 +65,9 @@ var struck_place := Vector3.INF
 var speed_scale: float = 1.0
 ## Off for scenes that place the character themselves.
 var turns_with_view: bool = true
+
+## Set while she climbs or sits. It moves the body then.
+var task: WorldTask
 
 var _is_driven: bool = false
 var _drive_velocity := Vector3.ZERO
@@ -223,10 +228,61 @@ func is_bracing() -> bool:
 func drive(
 	horizontal_velocity: Vector3, direction := Vector3.ZERO, vertical_speed: float = NAN
 ) -> void:
+	if task != null and task.is_climbing():
+		return
+	stop_task()
 	_drive_vertical = vertical_speed
 	_is_driven = true
 	_drive_velocity = Vector3(horizontal_velocity.x, 0.0, horizontal_velocity.z)
 	_drive_facing = direction
+
+
+## The hands are needed for something else than a weapon.
+func is_busy() -> bool:
+	return task != null
+
+
+func is_climbing() -> bool:
+	return task != null and task.is_climbing()
+
+
+func stop_task() -> void:
+	if task != null:
+		task.stop()
+		task = null
+
+
+## Turns the visible body at most this far; true once it faces that way.
+func turn_to(yaw: float, most: float) -> bool:
+	_visual_root.rotation.y = rotate_toward(_visual_root.rotation.y, yaw, most)
+	return absf(angle_difference(_visual_root.rotation.y, yaw)) < 0.01
+
+
+func _begin_task(chosen: WorldTask) -> bool:
+	task = chosen
+	if task == null:
+		return false
+	about_time = -1.0
+	_roll_left = 0.0
+	_brace_left = 0.0
+	_jump_buffer_left = 0.0
+	velocity = Vector3.ZERO
+	return true
+
+
+## An edge that she moves towards: a jump at its foot climbs it, and in the air she catches it.
+func _try_climb(wish: Vector3) -> bool:
+	if _is_crouched or _is_swimming or _is_driven or facing != Vector3.ZERO or _roll_left > 0.0 or wish.length() < 0.5:
+		return false
+	if is_on_floor():
+		return Input.is_action_just_pressed("jump") and _begin_task(WorldTask.climb(self, wish, false))
+	return velocity.y < CATCH_SPEED and _begin_task(WorldTask.climb(self, wish, true))
+
+
+func _try_sit(wish: Vector3) -> bool:
+	if not Input.is_action_just_pressed("rest") or not is_on_floor() or _is_swimming or _is_crouched or _is_driven or facing != Vector3.ZERO:
+		return false
+	return wish.length_squared() < 0.01 and _begin_task(WorldTask.sit(self))
 
 
 ## The movement the player asks for, relative to the camera; at most one metre long.
@@ -274,8 +330,15 @@ func _physics_process(delta: float) -> void:
 	_is_swimming = resolve_swimming(
 		_is_swimming, water_depth, movement_config.float_depth, is_on_floor()
 	)
+	if task != null:
+		task.advance(delta)
+		if task != null and task.is_done:
+			task = null
+		return
 	_update_crouch_state()
 	_update_capsule_height(delta)
+	if _try_climb(wish_direction()) or _try_sit(wish_direction()):
+		return
 
 	var is_driven := _is_driven
 	_is_driven = false
@@ -569,6 +632,7 @@ func _can_stand_up() -> bool:
 
 
 func _place_at_spawn() -> void:
+	stop_task()
 	var spawn_point := get_node_or_null(spawn_point_path) as Marker3D
 	var terrain := get_node_or_null(terrain_path)
 	if spawn_point == null:

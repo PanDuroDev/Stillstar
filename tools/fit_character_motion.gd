@@ -52,6 +52,8 @@ func _initialize() -> void:
 		var fitted := _fit_animation(player.get_animation(name), source, skeleton, map, constraints, 1.0)
 		if not details[name]["loop"]:
 			_extract_travel(fitted)
+		if details[name].has("road"):
+			fitted.set_meta(&"road", details[name]["road"])
 		fitted.optimize(0.002, 0.002, 4)
 		fitted.loop_mode = Animation.LOOP_LINEAR if details[name]["loop"] else Animation.LOOP_NONE
 		library.add_animation(name, fitted)
