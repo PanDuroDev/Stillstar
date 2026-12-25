@@ -12,9 +12,10 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | move_backward | S / Down Arrow / Left stick down | Move backward relative to the camera orbit |
 | move_left | A / Left Arrow / Left stick left | Move left relative to the camera orbit |
 | move_right | D / Right Arrow / Left stick right | Move right relative to the camera orbit |
-| jump | Space / A | Jump while grounded |
+| jump | Space / A | Jump while grounded, or climb the edge of a wall ahead |
 | sprint | Left or Right Shift / Left stick click | Sprint modifier |
 | crouch | Left or Right Ctrl / B | Crouch modifier |
+| rest | X / Share, where a pad has it | Sit down on the nearest seat or on the ground, and stand up again |
 
 ## Interaction
 
@@ -35,6 +36,7 @@ Every gameplay action also has a standard gamepad binding (Xbox-style button nam
 | secondary_action | Right Mouse Button / LT | Heavy attack, held to charge; a falling attack in the air; or aim a gun |
 | sprint | Shift / Left stick click | Dodges first, once more in each jump, and then keeps sprinting |
 | ultimate | Q / LB | Ultimate, at full energy |
+| guard | F / Y | Hold up a blade or the spear against blows |
 | reload | R / Y | Reload the gun |
 | lock_on | Middle Mouse Button / D-pad left | Keep the camera on a target |
 

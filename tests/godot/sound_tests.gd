@@ -107,7 +107,11 @@ func _test_weapons() -> void:
 		var weapon := load("res://resources/combat/" + file) as WeaponData
 		if weapon == null:
 			continue
-		for sound in [weapon.draw_sound, weapon.ultimate_sound] + ([weapon.shot_sound] if weapon.is_gun() else [
+		# Nothing is drawn where there are only fists.
+		var always: Array[StringName] = [weapon.ultimate_sound]
+		if not weapon.is_bare:
+			always.append(weapon.draw_sound)
+		for sound in always + ([weapon.shot_sound] if weapon.is_gun() else [
 			weapon.swing_sound, weapon.heavy_swing_sound, weapon.hit_sound, weapon.heavy_hit_sound,
 		]):
 			_has_takes(sound, FIGHT_TAKES, String(weapon.id))

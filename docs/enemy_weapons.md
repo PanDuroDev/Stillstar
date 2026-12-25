@@ -46,9 +46,9 @@ These are objects of their own in the .glb files. Nothing moves them yet.
 
 ## Clips
 
-Guns, the greatsword, the scythe, the ring, and the trooper's blade use the player's clips. tools/character_motion/enemy_clips.py makes 15 more, stored apart in assets/animations/enemy_arms.res: Twin_ (Idle, Run, Combo, Dash), Shield_ (Idle, Run, Swing, Bash), Pole_ (Idle, Run, Combo, Heavy), Ring_Throw, and Launcher_Fire. A character learns them with EnemyWeapon.teach(animation_player), under the name arms, so a clip is called arms/Twin_Idle.
+Guns, the greatsword, the scythe, the ring, and the trooper's blade use the player's clips. tools/character_motion/enemy_clips.py makes 27 more, stored apart in assets/animations/enemy_arms.res: Twin_ (Idle, Run, Combo, Dash), Shield_ (Idle, Run, Swing, Bash), Pole_ (Idle, Run, Combo, Heavy), Ring_Throw, Launcher_Idle, and Launcher_Fire. The rest are walks with a pair, a shield, and a pole, Shield_Block, Ring_Catch, Order, and Dazed. A character learns them with EnemyWeapon.teach(animation_player), under the name arms, so a clip is called arms/Twin_Idle.
 
-There are no clips of their own yet for walking, dodging, or being hit with a pair, a shield, or a pole, none for blocking with the shield, and none for catching the ring.
+There are no clips of their own yet for dodging or being hit with a pair, a shield, or a pole.
 
 ## Using one
 

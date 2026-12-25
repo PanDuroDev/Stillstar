@@ -1,6 +1,6 @@
 # Combat
 
-Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet Saw), a pistol (Pulse Box), a rifle (Pulse Rail), and a sniper (Pulse Lance). The spear is left out on purpose. Controls are in docs/input_map.md.
+Six weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet Saw), a pistol (Pulse Box), a rifle (Pulse Rail), a sniper (Pulse Lance), and a spear. Bare hands fight too. Controls are in docs/input_map.md.
 
 ## How it plays
 
@@ -9,6 +9,10 @@ Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 - **Running or dodge attack.** A rushing cut.
 - **In the air.** Up to three light hits in one jump, which hold the player level with the target. A heavy press, or a fourth light one, is a falling attack: the pose is held until the feet touch the ground, and the blow strikes everyone near it, up to 1.8 times harder from 10 m.
 - **Dodge.** 0.42 s, safe for the first 0.32 s, and it cancels anything except an ultimate. Two in a row, then a 0.9 s rest, and one in each jump. It works with empty hands too. A dodge that is not ready leaves the attack alone.
+- **Dodge near an enemy.** With a target, or with a raised gun, she keeps facing it: a step to either side, or a hop back, which is also what a dodge without a direction does. The hop covers 80% of the way.
+- **Guard.** Held, with a sword, the greatsword, or the spear, and only on the ground. A blow from the front 75 degrees loses three quarters of its damage and does not stagger her. One that comes in the first 0.2 s after the guard went up is a parry. It does nothing against a blow from behind.
+- **Knocked down.** A blow of the strongest kind that pushes at least 12 m/s throws her on her back. Nothing hurts her until she stands again, and a dodge brings her up early.
+- **Bare hands.** An attack without a weapon raises the fists for 5 s: three light blows, and a heavy one.
 - **Perfect dodge.** Avoiding a blow within 0.24 s of the press slows enemies to 15% for 1.1 s. An attack in that time is a safe counter with 1.8 times the damage.
 - **Parry.** A golden ring closes on an enemy before its blow. A melee hit while the ring is bright turns the blow aside and adds much daze.
 - **Daze.** Every hit fills the bar under the target's health. A full bar leaves it open for 5 s, and it then takes 1.5 times the damage.
@@ -17,7 +21,7 @@ Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 - **Sniper.** Five heavy rounds, slow to fire, and poor from the hip. Aiming puts the eye to the scope: the place under the crosshair stays, the wheel changes between 4x and 8x, and the look slows down with the magnification. Standing still for 0.9 s focuses the shot: 1.8 times the damage, enough force to interrupt an attack, and it passes through two targets. Walking loses the focus. The head takes 2.5 times the damage, and aim assistance is almost off.
 - **Player.** 100 health, healing after 5 s without damage. A fallen player returns at the spawn point.
 
-A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water.
+A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water, on a climb, and on a seat. They are drawn from where they hang, the blade at the hip and the long ones on the back, and go back there before they break up.
 
 Enemies and their attacks are described in [enemies.md](enemies.md).
 

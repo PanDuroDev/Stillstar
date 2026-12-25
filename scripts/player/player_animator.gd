@@ -381,6 +381,11 @@ func _show_task(name: StringName) -> void:
 	_update_arms(name)
 
 
+## Counts from the start again until she looks around or stretches.
+func wait_anew() -> void:
+	_wait_left = FIRST_WAIT
+
+
 func _next_wait() -> StringName:
 	_last_wait = (_last_wait + randi_range(1, WAITS.size() - 1)) % WAITS.size() if _last_wait >= 0 else randi() % WAITS.size()
 	_wait_left = randf_range(NEXT_WAIT.x, NEXT_WAIT.y)

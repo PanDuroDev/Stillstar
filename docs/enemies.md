@@ -136,6 +136,6 @@ placeholders/hound.tres was made this way.
 
 ## Known gaps
 
-- No clip yet for a dazed body (it crouches), an order (the pose of verdict), side steps, blocking with the shield, or catching the ring.
+- No clip yet for side steps.
 - Fast travel lands a few steps before a camp's gate. Those who would stand in view appear only once the player looks away, so the camp is half empty at first.
 - The fallen come back after their rank's time, Sovra and the elites too: the game does not remember who was beaten.

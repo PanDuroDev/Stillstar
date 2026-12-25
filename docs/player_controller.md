@@ -70,6 +70,28 @@ Mouse look is active only while the pointer is captured. The camera does not cap
 
 Water deeper than the configured floating depth (1.35 m above the feet) carries the player: gravity gives way to buoyancy, jumping is off, and movement uses the swim speed. Holding crouch dives, and letting go floats back up. Shallower water is waded. Swimming ends when the feet reach the ground again, so gentle shores need no special handling. The controller finds water through the WaterSurface nodes in the "water" group.
 
+A fall into water faster than 2 m/s ends in a stroke that brings her up (Water_In). On the way out she straightens up (Water_Out), with the arms alone if she keeps walking.
+
+## Starts, Stops, and Turns
+
+PlayerAnimator plays a passage between two gaits. PASSAGES lists them with the frames in which their feet land.
+
+- A runner sets off with Jog_Start, and brakes over the foot that lands next when the stick is let go above 3.6 m/s.
+- A wish to go back, 135 degrees or more from the way she runs, plants that foot and turns her on it (about_time in the controller).
+- With a raised gun the legs go where the body goes: BodyMotion turns the hips and soles, and beyond 100 degrees the gait runs backwards.
+- A jump on the run is a stride, Leap_L or Leap_R. A fall that ends at 11 m/s or faster is a roll on the run and a deep crouch otherwise.
+
+## Climbing and Sitting
+
+`WorldTask` moves the body while she climbs or sits, and `Ledge` finds the edge.
+
+- Jump while moving at a wall climbs an edge 0.6 to 2.2 m above the feet: a vault up to 1.5 m, a pull-up above that. Near the top of a jump and on the way down she catches an edge 0.5 to 1.5 m above the feet by herself.
+- The top must be flat, with room to stand. Only static bodies count, so nobody climbs an enemy or steep terrain.
+- The clip leads the body along `road`, metadata of the clip made by places.py. A difference in height is made up before the hands or the foot touch the edge. Nothing hurts her on the way.
+- The rest key sits her down on the nearest seat within 1.4 m, 0.36 to 0.6 m high, or else on the ground. A step, a jump, or a weapon brings her up, and a blow does so at once.
+
+After 8 s of standing with empty hands she looks around, stretches, or folds her arms, and then again every 6 to 20 s, never the same one twice in a row.
+
 ## Grounding and Step Handling
 
 The CharacterBody3D uses grounded motion, a configurable floor angle and snap distance, constant ground speed, and a small capsule safe margin. Before a grounded horizontal move, the controller checks a configurable step height. It only raises the body when the obstacle is wall-like, the raised capsule path is clear, and a walkable landing surface exists within the configured drop range. The default step-height limit is 0.35 m.
@@ -99,6 +121,7 @@ Spring collision is provided by Phantom Camera's internal shape cast around the 
 Run:
 
     godot --headless --path . --script res://tests/godot/player_controller_tests.gd
+    godot --headless --fixed-fps 60 --path . --script res://tests/godot/world_task_tests.gd
 
 The headless test checks the movement tuning resource and pure movement helpers (including coyote time, jump buffering, jump cut, air control, and fall gravity), validates the flat and semi-flat terrain samples, raycasts the Terrain3D collision at spawn, verifies grounded contact and floor snap, compares walk/sprint distance, tests jump/landing and crouch/stand, exercises a temporary low step, traverses a representative natural slope, and verifies the Phantom Camera spring shortens and recovers around a temporary obstruction. GitHub Actions also imports the project and starts the main world scene.
 
@@ -125,7 +148,7 @@ Record automated and manual results separately. Do not describe headless checks 
 
 ## Animations
 
-tools/character_motion/ builds the game's 49 animations in Blender: movement, a dodge, flinches and staggers by direction, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle, and the sniper's shot. The recipes for bare hands and a spear are kept but not built.
+tools/character_motion/ builds the game's 104 animations in Blender: movement with its starts, stops, and turns, jumps and landings, dodges, flinches and staggers by direction, falls, climbing, sitting, waiting, and for each weapon a ready pose, a run, attacks, a draw, and a guard.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 
@@ -137,6 +160,7 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - gait.py builds the walk, the jog, and the sprint from animators' rules instead of a source clip: contact, down (lowest, a quarter of a step after contact), passing, and up (highest); hips that turn with the leading leg and drop on the side of the free one; a chest that turns against them; a foot that rolls from the heel over the ball to the toes; and a chest, head, and forearms that follow a little late. GAITS holds one table of numbers per gait.
 - strong.py makes the strong blows and ultimates from the library's own heavy combo and dash. An animator made their poses, so only the timing changes: the gathered pose is reached soon and sinks a little further, the cut keeps its few frames, and the last pose is held. stage.py settles a blow into the guard with steps.
 - moves.py also checks the hold: the build stops if a weapon turns in the fist by more than 4 degrees a frame (12 for a spear). A hand that turns while its blade stays put looks broken, whatever else is right.
+- travel.py makes starts, stops, turns, leaps, landings, dodges, and falls; holds.py the draws and guards; places.py the clips for ledges, seats, water, and long waits.
 - joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that.
 - "Jump" is played by the vertical speed of the body and not by the clock (PlayerAnimator.jump_time), and a fall from low down has a soft landing of its own.
 - A blow or a hit that nothing follows returns to the guard by a clip of its own (rest_clip); her next step ends it.

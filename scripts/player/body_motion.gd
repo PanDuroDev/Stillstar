@@ -40,6 +40,8 @@ const CATCH_UP_LIFT := 0.35
 const LIFT_TIME := 0.07
 const FOOT_HALF_LIFE := 0.035
 const LOCK_HALF_LIFE := 0.06
+## Metres per second at most when the hips come up again.
+const RISE_SPEED := 1.2
 const HIPS_HALF_LIFE := 0.07
 const LEAN_HALF_LIFE := 0.17
 const PIVOT := 0.85
@@ -374,7 +376,8 @@ func _move_hips(skeleton: Skeleton3D, here: Transform3D, size: float, lean: Quat
 	var fade := exp(-spring * delta)
 	var off := _drop - wanted
 	var speed := _drop_speed + off * spring
-	_drop = wanted + fade * (off + speed * delta)
+	# On stairs the clip lifts the hips too, and both together would throw them up.
+	_drop = minf(wanted + fade * (off + speed * delta), _drop + RISE_SPEED * delta)
 	_drop_speed = fade * (_drop_speed - speed * spring * delta)
 	if absf(_drop) < 0.0005 and lean.is_equal_approx(Quaternion.IDENTITY):
 		return

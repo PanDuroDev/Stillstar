@@ -106,6 +106,7 @@ func arrange(player: PlayerController, mine: StringName, hers: StringName, body:
 	_debts.append(func() -> void:
 		if is_instance_valid(player):
 			player.turns_with_view = turned
+			(player.get_node(^"PlayerAnimator") as PlayerAnimator).wait_anew()
 	)
 	player.turns_with_view = false
 	var ignoring: Array[RID] = [player.get_rid()]

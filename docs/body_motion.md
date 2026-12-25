@@ -19,6 +19,7 @@ They run in this order: PoseInertia, PoseOverlay, LookPose, TurnSteps, BodyMotio
 | Planted foot | walking and running | It stays where it landed until the body has left it 28 cm behind. |
 | Stride | walking and running | Part of a change of speed goes into longer steps, the rest into faster ones. |
 | Lean | on the ground | tan(lean) = acceleration / gravity, up to 9 degrees ahead and 11 to the side. |
+| Steps aside | walking and running with a raised gun | The hips take 30% of the angle and the soles 60%, and the chest turns back against them. Beyond 100 degrees the gait runs backwards. |
 | Slope | walking and running | The trunk leans into it and the head stays level. |
 | Blow | when struck | The spine bends the way the blow goes and swings back. |
 | Breath | after effort | Faster and deeper while tired, calmer with time. |
@@ -35,6 +36,10 @@ They run in this order: PoseInertia, PoseOverlay, LookPose, TurnSteps, BodyMotio
 - P. E. di Prampero and others, Journal of Experimental Biology 208 (2005), 2809: a runner who gains speed leans as if on a slope, by the ratio of acceleration to gravity.
 
 ## What is tuned by eye
+
+Timing of a start, a stop, a turn, and a landing follows measurements: weight shift and first step ([PMC7862204](https://pmc.ncbi.nlm.nih.gov/articles/PMC7862204/)), a sprint turned by 180 degrees ([PMC9474351](https://pmc.ncbi.nlm.nih.gov/articles/PMC9474351/)), and the knees of a landing ([PMC7126243](https://pmc.ncbi.nlm.nih.gov/articles/PMC7126243/)). The heights of a climb and the zones of a step aside start from the open source project ALS-Refactored.
+
+No source gave usable numbers for draws, guards, sideways dodges, entrances, dizziness, a hand on a ledge, or the way into water. Those are tuned by eye.
 
 No source we could read gives these numbers, so they were picked by looking and by the tests: the share of a slope the trunk takes (0.4) and its limit, the limits of the lean and the point it turns about, all half-lives, the bend of a blow, the depth and rate of a breath, the reach to a wall, and how a change of speed is split between longer and faster steps. Studies do say that the trunk leans further ahead on a steeper slope, but we found only their summaries, without degrees.
 
