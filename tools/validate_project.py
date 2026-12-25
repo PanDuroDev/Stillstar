@@ -66,6 +66,8 @@ REQUIRED_PATHS = (
     ROOT / "scripts/world/climate_field.gd",
     ROOT / "scripts/world/rainfall.gd",
     ROOT / "scripts/world/weather_sound.gd",
+    ROOT / "scripts/world/storm_bolt.gd",
+    ROOT / "scripts/world/storm_strike.gd",
     ROOT / "scripts/world/weather_keys.gd",
     ROOT / "resources/shaders/climate.gdshaderinc",
     ROOT / "resources/shaders/foliage.gdshaderinc",

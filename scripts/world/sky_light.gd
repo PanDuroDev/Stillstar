@@ -33,9 +33,11 @@ const OVERCAST_SHADE := Color(0.46, 0.58, 0.73)
 
 var _clear_fog_density: float
 var _light_direction := Vector3.ZERO
+var _storm_color := EffectPalette.tone(&"storm").core.lerp(EffectPalette.tone(&"storm").base, 0.5)
 
 @onready var _clock: DayClock = get_node(clock_path) as DayClock
 @onready var _weather: BiomeWeather = get_node(weather_path) as BiomeWeather
+@onready var _storm: StormBolt = _weather.get_node(^"StormBolt") as StormBolt
 @onready var _sun: DirectionalLight3D = get_node(sun_path) as DirectionalLight3D
 @onready var _environment: Environment = (get_node(world_environment_path) as WorldEnvironment).environment
 @onready var _sky: ShaderMaterial = _environment.sky.sky_material as ShaderMaterial
@@ -54,6 +56,13 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_paint()
+
+
+## A flash that stood still in a paused sky would only blind.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and is_node_ready():
+		_storm.still()
+		_paint()
 
 
 ## Unit vector towards the sun; below the horizon at night.
@@ -102,7 +111,6 @@ func _paint() -> void:
 	_sun.light_energy = now.light_energy * lerpf(1.0, 0.62, grey)
 
 	var horizon := now.horizon.lerp(OVERCAST_LOW * now.tint, grey * 0.9)
-	var flash := _weather.flash
 	var paints := {
 		&"zenith_color": now.zenith.lerp(OVERCAST_TOP * now.tint, grey * 0.9), &"horizon_color": horizon,
 		&"ground_color": now.ground.lerp(OVERCAST_LOW * tint, grey * 0.7),
@@ -111,7 +119,8 @@ func _paint() -> void:
 		&"glow_color": Color(now.glow, now.glow.a * (1.0 - grey * 0.85)),
 		&"sun_direction": sun_direction(hour), &"moon_direction": moon_direction(hour), &"stars": now.stars,
 		&"cloud_light": smoothstep(0.0, 0.35, now.light_energy), &"cloud_coverage": _weather.cloud() * lerpf(1.0, 0.86, now.stars * (1.0 - grey)),
-		&"veil": smoothstep(0.35, 0.95, grey), &"flash": flash,
+		&"veil": smoothstep(0.35, 0.95, grey), &"flash": _storm.glow,
+		&"flash_direction": _storm.direction, &"flash_spread": _storm.spread, &"flash_color": _storm_color,
 	}
 	for paint: StringName in paints:
 		_sky.set_shader_parameter(paint, paints[paint])
@@ -125,7 +134,7 @@ func _paint() -> void:
 	_environment.fog_sky_affect = _weather.whiteout()
 	_environment.ambient_light_color = now.fill
 	_environment.ambient_light_sky_contribution = now.sky_fill
-	_environment.ambient_light_energy = now.ambient * lerpf(1.0, 1.15, grey) + flash * 0.8
+	_environment.ambient_light_energy = now.ambient * lerpf(1.0, 1.15, grey) + _storm.flash * 0.3
 	_environment.adjustment_saturation = now.saturation
 
 	var unlit := tint.srgb_to_linear()

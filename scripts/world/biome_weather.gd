@@ -47,9 +47,6 @@ const DRIFTING_SAND := 0.3
 const NEAREST_BOLT := 9.0
 const FARTHEST_BOLT := 26.0
 
-## Lightning far off, with the seconds until its thunder is heard.
-signal lightning(delay: float)
-
 @export var clock_path: NodePath
 @export var underwater_view_path: NodePath
 
@@ -59,7 +56,6 @@ var share := Vector4(1, 0, 0, 0)
 var rain := 0.0
 var snowfall := 0.0
 var wind := 0.0
-var flash := 0.0
 
 var _spells: Array[StringName] = OPENING.duplicate()
 var _spell_left: Array[float] = []
@@ -70,7 +66,6 @@ var _fresh_snow := Vector4.ZERO
 var _turn_seconds := TURN_SECONDS
 var _here := PackedFloat32Array(KINDS[&"clear"])
 var _until_bolt := NEAREST_BOLT
-var _flash_age := INF
 var _is_placed := false
 var _chance := RandomNumberGenerator.new()
 
@@ -79,6 +74,8 @@ var _chance := RandomNumberGenerator.new()
 @onready var _rainfall: Rainfall = $Rainfall
 @onready var _dust: GPUParticles3D = $Dust
 @onready var _heat: MeshInstance3D = $HeatHaze
+## The lightning, its light, and its thunder.
+@onready var bolt: StormBolt = $StormBolt
 
 
 func _ready() -> void:
@@ -169,6 +166,7 @@ func hurry_on() -> void:
 ## Puts everything at rest at once: a spell wherever it is known, a sky that has turned, and
 ## ground as wet or white as the spell leaves it. For tests and pictures.
 func settle(spell: StringName = &"") -> void:
+	bolt.still(true)
 	_is_placed = false
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
@@ -230,19 +228,38 @@ func _weather_ground(delta: float) -> void:
 			_fresh_snow[climate] = move_toward(_fresh_snow[climate], 0.0, delta / MELT_SECONDS * (1.3 - frozen))
 
 
-## Two quick beats of light far away, and thunder that takes its time.
+## Heavy rain brings lightning from time to time. Nothing new strikes while the game rests.
 func _strike(delta: float) -> void:
-	_flash_age += delta
-	flash = maxf(1.0 - _flash_age / 0.09, 0.0)
-	if _flash_age > 0.14:
-		flash = maxf(flash, (1.0 - (_flash_age - 0.14) / 0.32) * 0.75) if _flash_age < 0.46 else 0.0
+	bolt.advance(delta, global_position, _underwater.is_submerged())
 	if rain < 0.7 or get_tree().paused:
 		return
 	_until_bolt -= delta
 	if _until_bolt <= 0.0:
 		_until_bolt = _chance.randf_range(NEAREST_BOLT, FARTHEST_BOLT)
-		_flash_age = 0.0
-		lightning.emit(_chance.randf_range(1.6, 4.5))
+		var ahead := -get_viewport().get_camera_3d().global_basis.z
+		bolt.begin(StormStrike.choose(_chance, global_position, ahead, _ground_at, _closed_places()))
+
+
+## The land or the water at a point, or -INF beyond the world.
+func _ground_at(point: Vector3) -> float:
+	var terrain := GroundKind.find_terrain(get_tree())
+	var data := terrain.get("data") as Object if terrain != null else null
+	var height: float = data.call("get_surface_height", point) if data != null else NAN
+	return maxf(height, WaterSurface.highest_level_at(get_tree(), point)) if is_finite(height) else -INF
+
+
+## Lightning never comes down on a place of the map, floating lands included, or on anybody.
+func _closed_places() -> Array[Vector3]:
+	var closed: Array[Vector3] = []
+	for place: Dictionary in WorldPlaces.read().places:
+		var point: Vector3 = place["point"]
+		closed.append(Vector3(point.x, point.z, maxf(place.get("reach", 0.0), place.get("radius", 0.0)) + StormStrike.PLACE_GAP))
+	for group: StringName in [&"player", PlayerCombat.TARGET_GROUP, DialogueSpot.GROUP]:
+		for somebody: Node in get_tree().get_nodes_in_group(group):
+			var body := somebody as Node3D if somebody is Node3D else somebody.get_parent() as Node3D
+			if body != null and body.is_inside_tree():
+				closed.append(Vector3(body.global_position.x, body.global_position.z, StormStrike.PERSON_GAP))
+	return closed
 
 
 func cloud() -> float:

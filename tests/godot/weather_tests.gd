@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_spells()
 	_test_sound_levels()
 	_test_shared_shader_code()
+	_test_strokes()
 	await _test_world()
 	print("Weather tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
@@ -189,6 +190,7 @@ func _test_sound_levels() -> void:
 	_expect(WeatherSound.wanted(0.0, 1.0, 1.0, 0.0)[WeatherSound.BLIZZARD] > 0.9, "a blizzard howls")
 	var takes := SoundBank.load_takes(WeatherSound.THUNDER) as AudioStreamRandomizer
 	_expect(takes != null and takes.streams_count >= 3, "thunder has several takes")
+	_expect(takes.streams_count == WeatherSound.CLAP_AT.size(), "the clap of every take is known")
 
 
 ## Terrain3D does not resolve includes, so its shader holds a copy that must stay the same.
@@ -196,6 +198,140 @@ func _test_shared_shader_code() -> void:
 	var shared := FileAccess.get_file_as_string(SHADERS + "climate.gdshaderinc").replace("\r", "").strip_edges()
 	var terrain := FileAccess.get_file_as_string(SHADERS + "terrain.gdshader").replace("\r", "")
 	_expect(shared.length() > 1000 and terrain.contains(shared), "terrain.gdshader has the current climate.gdshaderinc")
+
+
+## Where lightning strikes, how long its thunder takes, and that its shape fits the mesh.
+func _test_strokes() -> void:
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 5
+	var eye := Vector3(100.0, 20.0, 50.0)
+	var flat := func(_point: Vector3) -> float: return 4.0
+	var closed: Array[Vector3] = [Vector3(100.0, -100.0, 90.0), Vector3(400.0, -500.0, 300.0)]
+	var strokes: Array[StormStrike] = []
+	for _index in range(400):
+		strokes.append(StormStrike.choose(chance, eye, Vector3.FORWARD, flat, closed))
+	var open := strokes.filter(func(one: StormStrike) -> bool: return not one.is_hidden)
+	_expect(open.size() > 200 and open.size() < 400, "most strokes come down and some stay in the clouds")
+	_expect(open.all(func(one: StormStrike) -> bool: return is_equal_approx(one.foot.y, 4.0) and one.top.y > one.foot.y + 250.0), "each runs from the clouds to the ground")
+	_expect(open.all(func(one: StormStrike) -> bool: return StormStrike.is_free(one.foot, closed)), "none falls on a closed place")
+	_expect(strokes.all(func(one: StormStrike) -> bool: return one.distance >= StormStrike.NEAREST and one.distance <= StormStrike.FARTHEST), "none falls beside the player")
+	_expect(open.all(func(one: StormStrike) -> bool: return absf(Vector2(one.foot.x - eye.x, one.foot.z - eye.z).length() - one.distance) < 0.01), "its distance is the true one")
+	strokes.sort_custom(func(a: StormStrike, b: StormStrike) -> bool: return a.distance < b.distance)
+	var is_ordered := true
+	for index in range(1, strokes.size()):
+		is_ordered = is_ordered and strokes[index].delay >= strokes[index - 1].delay
+	_expect(is_ordered and strokes[-1].delay > strokes[0].delay + 0.8, "the farther the stroke, the later the thunder")
+	_expect(strokes.any(func(one: StormStrike) -> bool: return one.nearness() > 0.5), "some are near")
+	_expect(strokes.all(func(one: StormStrike) -> bool: return one.points.size() == StormStrike.POINTS), "every shape fits the mesh")
+	_expect(FileAccess.get_file_as_string(SHADERS + "storm_bolt.gdshader").contains("points[%d]" % StormStrike.POINTS), "and the shader")
+	_expect(strokes[0].points != strokes[1].points, "no two are alike")
+	var nowhere := StormStrike.choose(chance, eye, Vector3.FORWARD, func(_point: Vector3) -> float: return -INF, closed)
+	_expect(nowhere.is_hidden, "without ground it stays in the clouds")
+
+	# Two beats and no more: the light rises twice, and only once when the guard refuses the second.
+	for beats: Array in [[1.0, 0.75, 2], [1.0, 0.0, 1], [0.0, 0.0, 0]]:
+		var rises := 0
+		var was := 0.0
+		for step in range(-20, 200):
+			var light := StormBolt.beat(step * 0.01, beats[0], beats[1])
+			rises += 1 if light > was + 0.02 else 0
+			was = light
+		_expect(rises == beats[2] and was == 0.0, "%d beats of light" % beats[2])
+
+
+## One stroke in the world: drawn, heard, still under water and in a pause, and gone afterwards.
+func _test_lightning(world: Node, weather: BiomeWeather, camera: Camera3D) -> void:
+	var bolt := weather.bolt
+	var closed := weather._closed_places()
+	var places := WorldPlaces.read().places
+	_expect(closed.size() > places.size(), "the places of the map and the people are closed")
+	for place: Dictionary in places:
+		if not place["kind"] in [&"house", &"city", &"camp", &"leader", &"world_tree", &"sky_island"]:
+			continue
+		var point: Vector3 = place["point"]
+		_expect(not StormStrike.is_free(point, closed), "nothing strikes %s" % place["title"])
+	var player := get_first_node_in_group(&"player") as Node3D
+	_expect(not StormStrike.is_free(player.global_position + Vector3(20, 0, 20), closed), "nor the player")
+
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 9
+	var strike: StormStrike
+	for _attempt in range(200):
+		strike = StormStrike.choose(chance, camera.global_position, Vector3.FORWARD, weather._ground_at, closed)
+		if strike.nearness() > 0.4:
+			break
+	_expect(strike.nearness() > 0.4, "a near stroke is found")
+	_expect(absf(weather._ground_at(strike.foot) - strike.foot.y) < 0.1, "it ends on the land or the water")
+	var heard: Array[StormStrike] = []
+	bolt.thundered.connect(func(one: StormStrike) -> void: heard.append(one))
+	var nodes := get_node_count()
+	var step := 1.0 / 60.0
+	var health := (player.get_node(^"Combat") as PlayerCombat).damageable.health
+	weather._until_bolt = INF
+	bolt.begin(strike)
+	var brightest := 0.0
+	var clock := 0.0
+	var heard_at := INF
+	while clock < strike.delay + 3.0:
+		bolt.advance(step, camera.global_position, false)
+		clock += step
+		brightest = maxf(brightest, bolt.flash)
+		if not heard.is_empty() and heard_at == INF:
+			heard_at = clock
+			_expect(bolt._murmur_age <= step, "the glow in the clouds begins with the thunder")
+			var voice := weather.get_node(^"WeatherSound/Thunder") as AudioStreamPlayer
+			_expect(voice.playing, "and its sound in the same frame")
+		if clock > 0.12 and clock < 0.16:
+			_expect(bolt._sheet.visible and bolt._light.visible and bolt._mark.visible, "the stroke, its light, and its mark are drawn")
+			_expect(bolt.direction.dot((strike.top - camera.global_position).normalized()) > 0.99, "its light comes from its place")
+			_expect((-bolt._light.global_basis.z).dot(bolt.direction) < -0.99, "on the land as in the clouds")
+	_expect(brightest > 0.8, "it is bright")
+	_expect(absf(heard_at - strike.delay) < 0.2, "the thunder comes when its distance says")
+	_expect(not bolt.is_playing() and not bolt.is_thunder_coming(), "nothing goes on after it")
+	_expect(get_node_count() == nodes, "and nothing is left behind")
+	_expect((player.get_node(^"Combat") as PlayerCombat).damageable.health == health, "it hurts nobody")
+
+	bolt.begin(strike)
+	for _frame in range(20):
+		bolt.advance(step, camera.global_position, true)
+		_expect(not bolt.is_playing(), "nothing is drawn under water")
+	bolt.still(true)
+	CombatEffects.of(world).overlay._flashed_at.clear()
+	bolt.begin(strike)
+	for _frame in range(10):
+		bolt.advance(step, camera.global_position, false)
+	_expect(bolt.flash > 0.0, "a stroke is on its way")
+	paused = true
+	_expect(not bolt.is_playing(), "a pause puts out its light")
+	weather._until_bolt = 0.0
+	for _frame in range(5):
+		weather._strike(1.0)
+	_expect(not bolt.is_playing() and weather._until_bolt == 0.0, "nothing strikes while the game rests")
+	_expect(bolt.is_thunder_coming(), "its thunder waits for the game")
+	paused = false
+	weather._until_bolt = INF
+	weather.settle(&"heavy_rain")
+	_expect(not bolt.is_thunder_coming(), "another sky forgets it")
+
+	# The guard of the flashes counts them together with those of a fight.
+	var guard := CombatEffects.of(world).overlay
+	guard._flashed_at.clear()
+	for _flash in range(EffectScreen.MOST_FLASHES):
+		guard.may_flash()
+	bolt.begin(strike)
+	for _frame in range(40):
+		bolt.advance(step, camera.global_position, false)
+		_expect(bolt.flash == 0.0, "no fourth flash within a second")
+	_expect(bolt._sheet.visible, "but the stroke itself is still drawn")
+	guard._flashed_at.clear()
+	EffectScreen.flashes = 0.0
+	bolt.still(true)
+	bolt.begin(strike)
+	for _frame in range(40):
+		bolt.advance(step, camera.global_position, false)
+		_expect(bolt.glow == 0.0, "no light with FLASHES at 0")
+	EffectScreen.flashes = 1.0
+	bolt.still(true)
 
 
 func _test_world() -> void:
@@ -225,6 +361,7 @@ func _test_world() -> void:
 	_expect(weather.wetness() > 0.9 and weather.overcast() > 0.9, "the ground is wet and the sky grey")
 	_expect((rainfall.get_child(0) as Node3D).visible, "the rain is drawn")
 	_expect(sun.light_energy > 0.5, "a storm is not dark")
+	_test_lightning(world, weather, camera)
 	var ground: Vector3 = GroundKind.below(weather, camera.global_position, 60.0)["position"]
 	_expect(absf(rainfall.cover_at(camera.global_position) - ground.y) < 1.0, "the rain knows where the ground is")
 	camera.global_position = Vector3(254, 15, 369)
@@ -255,7 +392,7 @@ func _test_world() -> void:
 		weather._process(0.5)
 		sound._process(0.5)
 	_expect(weather.rain == 0.0 and weather.wetness() == 0.0, "nothing is left of the rain when it has dried")
-	_expect(weather._fresh_snow == Vector4.ZERO and weather.flash == 0.0, "nor of snow or lightning")
+	_expect(weather._fresh_snow == Vector4.ZERO and weather.bolt.glow == 0.0, "nor of snow or lightning")
 	_expect(not rainfall.get_children().any(func(curtain: Node3D) -> bool: return curtain.visible), "nothing is drawn")
 	for loop in WeatherSound.LOOPS:
 		_expect(sound.level_of(loop) == 0.0, "%s has faded" % loop)

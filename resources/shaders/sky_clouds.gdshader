@@ -24,8 +24,11 @@ uniform float stars : hint_range(0.0, 1.0) = 0.0;
 uniform float cloud_light : hint_range(0.0, 1.0) = 1.0;
 // A closed layer of cloud before which no disc or star shows.
 uniform float veil : hint_range(0.0, 1.0) = 0.0;
-// Lightning inside the clouds.
+// Lightning: the clouds light up around the stroke, within a share of the sky's half turn.
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 flash_direction = vec3(0.0, 1.0, 0.0);
+uniform float flash_spread = 0.3;
+uniform vec4 flash_color : source_color = vec4(0.9, 0.93, 1.0, 1.0);
 uniform int cloud_steps : hint_range(4, 32) = 24;
 
 const float CLOUD_BOTTOM = 1.0;
@@ -69,6 +72,17 @@ float cloud_at(vec3 p, int octaves) {
 	return smoothstep(0.0, 0.1, shape - (1.0 - cloud_coverage) * 0.72) * profile;
 }
 
+// The closed grey layer has no billows of its own, and an even light in it would look like a
+// second sun. So the light comes through in heaps.
+float lightning(vec3 dir) {
+	if (flash < 0.005) {
+		return 0.0;
+	}
+	float near = flash * (0.1 + 0.9 * exp((dot(dir, flash_direction) - 1.0) / flash_spread));
+	vec3 place = dir / (abs(dir.y) + 0.25) * 4.0 + vec3(cloud_drift.x, 0.0, cloud_drift.y) * TIME;
+	return near * mix(0.12, 1.0, smoothstep(0.36, 0.6, fbm(place, 4)));
+}
+
 vec3 sky_gradient(vec3 dir) {
 	float up = max(dir.y, 0.0);
 	vec3 color = mix(horizon_color.rgb, zenith_color.rgb, 1.0 - exp(-up * 3.2));
@@ -86,6 +100,7 @@ vec4 march_clouds(vec3 dir, vec3 sun) {
 	float transmittance = 1.0;
 	vec3 color = vec3(0.0);
 	float forward = pow(max(dot(dir, sun), 0.0), 12.0);
+	float storm = lightning(dir);
 	for (int i = 0; i < cloud_steps; i++) {
 		vec3 p = dir * (start + (float(i) + jitter) * step_length);
 		float density = cloud_at(p, 4);
@@ -93,8 +108,10 @@ vec4 march_clouds(vec3 dir, vec3 sun) {
 			float toward_sun = cloud_at(p + sun * 0.10, 3) + cloud_at(p + sun * 0.24, 3);
 			// Hard step between the lit and shaded sides, as if painted.
 			float light = smoothstep(0.2, 0.5, exp(-toward_sun * 0.9));
-			light = mix(0.45, light, cloud_light) + flash * 0.6;
+			light = mix(0.45, light, cloud_light) + storm * 0.6;
 			vec3 lit = mix(cloud_shadow_color.rgb, cloud_lit_color.rgb * (1.0 + forward * 0.5), light);
+			// Thin places let more of it through, which draws the billows.
+			lit = mix(lit, flash_color.rgb, storm * mix(0.8, 0.55, clamp(density, 0.0, 1.0)));
 			float absorbed = 1.0 - exp(-density * cloud_density * 0.42);
 			color += lit * absorbed * transmittance;
 			transmittance *= 1.0 - absorbed;
@@ -166,7 +183,7 @@ void sky() {
 		clear *= smoothstep(-0.03, 0.02, EYEDIR.y);
 		color += vec3(1.0, 0.85, 0.6) * (pow(facing, 24.0) * 0.18 + pow(facing, 350.0) * 0.6) * clear;
 		color += vec3(1.0, 0.95, 0.85) * smoothstep(0.99985, 0.99995, facing) * 12.0 * clear;
-		color += cloud_lit_color.rgb * flash * 0.35;
+		color = mix(color, flash_color.rgb, lightning(EYEDIR) * 0.4);
 		COLOR = mix(color, HALF_RES_COLOR.rgb, HALF_RES_COLOR.a);
 	}
 }

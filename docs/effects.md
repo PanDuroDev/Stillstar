@@ -46,6 +46,7 @@ A tone has four colours: the body, the core (nearly white, small), the edge (wha
 
 - Gold (tone `parry`) means: this can be struck aside. It is only used by that warning and by the parry that answers it.
 - Red (tone `dodge`) means: this must be dodged. Nothing else uses it.
+- Tone `storm` is the lightning of the weather: white, blue, and violet. See [weather.md](weather.md).
 - EffectPalette.is_reserved holds the two bands of hues, and the tests refuse any other tone in them.
 - Colour is never the only sign. Gold is a whole ring that closes onto a second one; red is four broken blades that point inwards.
 

@@ -80,6 +80,13 @@ core = Color(0.95, 1, 0.97, 1)
 edge = Color(0.2, 0.72, 0.66, 1)
 dark = Color(0.03, 0.18, 0.18, 1)
 
+[sub_resource type="Resource" id="storm"]
+script = ExtResource("2_tone")
+base = Color(0.5, 0.62, 1, 1)
+core = Color(0.95, 0.97, 1, 1)
+edge = Color(0.5, 0.36, 1, 1)
+dark = Color(0.1, 0.08, 0.32, 1)
+
 [sub_resource type="Resource" id="water"]
 script = ExtResource("2_tone")
 base = Color(0.72, 0.9, 0.98, 1)
@@ -179,6 +186,7 @@ tones = Dictionary[StringName, ExtResource("2_tone")]({
 &"fall": SubResource("fall"),
 &"heal": SubResource("heal"),
 &"water": SubResource("water"),
+&"storm": SubResource("storm"),
 &"plain": SubResource("plain"),
 &"sovra": SubResource("sovra"),
 &"rook": SubResource("rook"),

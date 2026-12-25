@@ -9,6 +9,11 @@ const RAIN_HEAVY := &"rain_heavy"
 const RAIN_WATER := &"rain_water"
 const BLIZZARD := &"blizzard"
 const THUNDER := &"thunder"
+## Seconds of near silence before the clap in each take. They are skipped, so that the thunder is
+## heard at the moment at which StormBolt shows it.
+const CLAP_AT: Array[float] = [0.1, 0.7, 0.0, 0.6]
+## Decibels lost for each second that the thunder takes.
+const FADE_WITH_DELAY := 6.0
 const LOOPS: Array[StringName] = [RAIN_LIGHT, RAIN_HEAVY, RAIN_WATER, BLIZZARD]
 const FADE_PER_SECOND := 0.8
 const SAMPLE_INTERVAL := 0.5
@@ -16,6 +21,7 @@ const SAMPLE_INTERVAL := 0.5
 var _voices: Dictionary[StringName, AudioStreamPlayer] = {}
 var _levels: Dictionary[StringName, float] = {}
 var _thunder := AudioStreamPlayer.new()
+var _take := -1
 var _over_water := 0.0
 var _until_sample := 0.0
 
@@ -35,7 +41,7 @@ func _ready() -> void:
 	_thunder.name = "Thunder"
 	_thunder.bus = BUS
 	add_child(_thunder)
-	_weather.lightning.connect(_on_lightning)
+	(_weather.get_node(^"StormBolt") as StormBolt).thundered.connect(_on_thundered)
 
 
 ## How loud each loop should be, from 0 to 1, for the weather at the ear.
@@ -70,11 +76,12 @@ func level_of(loop: StringName) -> float:
 	return _levels[loop]
 
 
-func _on_lightning(delay: float) -> void:
-	await get_tree().create_timer(delay, false).timeout
-	if not is_inside_tree():
-		return
-	_thunder.stream = CombatEffects.of(self).sounds().takes_of(THUNDER)
+func _on_thundered(strike: StormStrike) -> void:
+	var takes := CombatEffects.of(self).sounds().takes_of(THUNDER) as AudioStreamRandomizer
+	# Chosen here and not by the randomizer, which does not tell whose silence to skip.
+	_take = randi() % takes.streams_count if _take < 0 else (_take + randi_range(1, takes.streams_count - 1)) % takes.streams_count
+	_thunder.stream = takes.get_stream(_take)
+	_thunder.pitch_scale = randf_range(1.0 / SoundBank.PITCH_DRIFT, SoundBank.PITCH_DRIFT)
 	# The longer the wait, the farther the bolt.
-	_thunder.volume_db = -1.5 * delay
-	_thunder.play()
+	_thunder.volume_db = -FADE_WITH_DELAY * strike.delay
+	_thunder.play(CLAP_AT[_take])

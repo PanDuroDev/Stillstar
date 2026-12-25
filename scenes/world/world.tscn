@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/world/rainfall.gd" id="16_rainfall"]
 [ext_resource type="Script" path="res://scripts/world/weather_sound.gd" id="17_weather_sound"]
 [ext_resource type="Script" path="res://scripts/world/weather_keys.gd" id="18_weather_keys"]
+[ext_resource type="Script" path="res://scripts/world/storm_bolt.gd" id="90_storm_bolt"]
 [ext_resource type="Shader" path="res://resources/shaders/heat_haze.gdshader" id="19_heat_haze"]
 [ext_resource type="Script" path="res://scripts/map/world_atlas.gd" id="20_world_atlas"]
 [ext_resource type="Script" path="res://scripts/world/world_edge.gd" id="21_world_edge"]
@@ -245,6 +246,9 @@ mesh = SubResource("ScreenQuad")
 
 [node name="WeatherSound" type="Node" parent="BiomeWeather"]
 script = ExtResource("17_weather_sound")
+
+[node name="StormBolt" type="Node3D" parent="BiomeWeather"]
+script = ExtResource("90_storm_bolt")
 
 [node name="WeatherKeys" type="CanvasLayer" parent="BiomeWeather"]
 script = ExtResource("18_weather_keys")
