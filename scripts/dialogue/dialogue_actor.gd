@@ -83,6 +83,11 @@ func _borrow() -> void:
 		# The game's own aim and look belong to its own view, and hands are free while talking.
 		if part is PoseOverlay or part is LookPose or part is TurnSteps:
 			_keep(part, &"active", false)
+		elif part is BodyMotion:
+			# The feet still stand on their own ground.
+			_keep(part, &"velocity", Vector3.ZERO)
+			_keep(part, &"is_walking", false)
+			_keep(part, &"may_touch_walls", false)
 		elif part is BoneAttachment3D:
 			_keep(part, &"visible", false)
 

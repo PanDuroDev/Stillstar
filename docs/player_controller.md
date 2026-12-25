@@ -125,7 +125,7 @@ Record automated and manual results separately. Do not describe headless checks 
 
 ## Animations
 
-tools/character_motion/ builds the game's 50 animations in Blender: movement, a dodge, flinches and staggers by direction, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle, and the sniper's shot. The recipes for bare hands and a spear are kept but not built.
+tools/character_motion/ builds the game's 49 animations in Blender: movement, a dodge, flinches and staggers by direction, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle, and the sniper's shot. The recipes for bare hands and a spear are kept but not built.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 
@@ -135,10 +135,12 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - moves.py also keeps weapons and free hands out of the trunk and legs, and returns a weapon to its guard on an arc in front of the body. The build stops if a sword or greatsword meets its target with anything but its edge.
 - clips.py is the list of recipes, one per clip. The weapons' runs share the jog's legs.
 - gait.py builds the walk, the jog, and the sprint from animators' rules instead of a source clip: contact, down (lowest, a quarter of a step after contact), passing, and up (highest); hips that turn with the leading leg and drop on the side of the free one; a chest that turns against them; a foot that rolls from the heel over the ball to the toes; and a chest, head, and forearms that follow a little late. GAITS holds one table of numbers per gait.
-- stage.py builds a move from a plan: where the body goes and turns, where each foot steps, and where the weapon points. strong.py holds the plans of the heavy blows and ultimates. A strong blow sinks into the opposite of its last pose and waits there, crosses in three or four frames, goes a little too far, and is held.
-- joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that. hands.py also has the hand at rest: each finger bends differently, the last joint bends half to three quarters as much as the one before it, and the fingers follow the wrist.
+- strong.py makes the strong blows and ultimates from the library's own heavy combo and dash. An animator made their poses, so only the timing changes: the gathered pose is reached soon and sinks a little further, the cut keeps its few frames, and the last pose is held. stage.py settles a blow into the guard with steps.
+- moves.py also checks the hold: the build stops if a weapon turns in the fist by more than 4 degrees a frame (12 for a spear). A hand that turns while its blade stays put looks broken, whatever else is right.
+- joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that.
 - "Jump" is played by the vertical speed of the body and not by the clock (PlayerAnimator.jump_time), and a fall from low down has a soft landing of its own.
 - A blow or a hit that nothing follows returns to the guard by a clip of its own (rest_clip); her next step ends it.
+- The game then fits each clip to the ground, to walls, and to the forces on the body: see docs/body_motion.md.
 - PlayerAnimator.LANDINGS says where in each gait a foot lands. The step sound and its dust come at that moment. After a change to GAITS or LANDING in gait.py, update GAIT_SPEEDS and LANDINGS too; the tests check that no planted foot slides.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - weapon_designs.py builds original anime-style designs (four weapons in three styles, and a sniper on the rifle's grips) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.

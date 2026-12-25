@@ -24,8 +24,6 @@ const RELEASE_TIME := 0.12
 ## While one clip fades into another, toes may sink into the ground by this much before they are lifted.
 const SINK := 0.01
 
-## True while she is on the ground, so nothing of her may be under it.
-var is_grounded: bool = false
 ## True while she stands on the ground and nothing else moves her legs.
 var is_standing: bool = false
 
@@ -51,20 +49,6 @@ func _process_modification_with_delta(delta: float) -> void:
 	if skeleton == null or delta <= 0.0:
 		return
 	_keep_steps(skeleton, delta)
-	if is_grounded:
-		_lift_feet(skeleton)
-
-
-func _lift_feet(skeleton: Skeleton3D) -> void:
-	for leg in LEGS:
-		var foot := skeleton.find_bone(leg[2])
-		var toes := skeleton.find_bone(String(leg[2]).replace("Foot", "ToeBase"))
-		var depth := maxf(
-			skeleton.get_bone_global_rest(toes).origin.y - skeleton.get_bone_global_pose(toes).origin.y,
-			skeleton.get_bone_global_rest(foot).origin.y - skeleton.get_bone_global_pose(foot).origin.y,
-		) - SINK
-		if depth > 0.0:
-			_reach(skeleton, leg, skeleton.get_bone_global_pose(foot).orthonormalized().translated(Vector3.UP * depth))
 
 
 func _keep_steps(skeleton: Skeleton3D, delta: float) -> void:
@@ -95,7 +79,7 @@ func _keep_steps(skeleton: Skeleton3D, delta: float) -> void:
 		if _is_active:
 			_shown[foot] = here.affine_inverse() * _placed(foot)
 		var own := here.affine_inverse() * feet[foot]
-		_reach(skeleton, LEGS[foot], own.interpolate_with(_shown[foot], smoothstep(0.0, 1.0, _weight)))
+		reach(skeleton, LEGS[foot], own.interpolate_with(_shown[foot], smoothstep(0.0, 1.0, _weight)))
 
 
 func _advance(feet: Array[Transform3D], middle: Vector3, delta: float) -> void:
@@ -154,8 +138,9 @@ static func _turned(foot: Transform3D, middle: Vector3, degrees: float) -> Trans
 	return Transform3D(turn * foot.basis, middle + turn * (foot.origin - middle))
 
 
-## Bends hip and knee until the foot is at its place.
-func _reach(skeleton: Skeleton3D, leg: Array, foot: Transform3D) -> void:
+## Bends hip and knee until the foot is at its place, or shoulder and elbow for a hand. `pole` pulls
+## the joint between them to its side.
+static func reach(skeleton: Skeleton3D, leg: Array, foot: Transform3D, pole := Vector3.ZERO) -> void:
 	var hip := skeleton.find_bone(leg[0])
 	var knee := skeleton.find_bone(leg[1])
 	var ankle := skeleton.find_bone(leg[2])
@@ -173,7 +158,11 @@ func _reach(skeleton: Skeleton3D, leg: Array, foot: Transform3D) -> void:
 	if out.length() < 0.005:
 		out = end.basis.z.slide(along)
 	var twist := (foot.basis * end.basis.inverse()).get_euler().y * 0.5
-	out = out.rotated(Vector3.UP, twist).slide(way).normalized()
+	if pole == Vector3.ZERO:
+		out = out.rotated(Vector3.UP, twist)
+	else:
+		out = out.normalized() * (1.0 - minf(pole.length(), 1.0)) + pole
+	out = out.slide(way).normalized()
 	var ahead := (thigh * thigh + length * length - shin * shin) / (2.0 * length)
 	var bent := top + way * ahead + out * sqrt(maxf(thigh * thigh - ahead * ahead, 0.0))
 	LookPose.turn_bone(skeleton, hip, Quaternion(top.direction_to(middle), top.direction_to(bent)))

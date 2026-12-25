@@ -90,12 +90,11 @@ def twin(lib):
     n = len(whole)
     calm = mv.hold(guard, 0, n)
     a, b = len(first) - 1, len(first) + len(second) - 2
-    # The arm that waits keeps its guard; it wakes for its own cut.
-    whole = mv.mix(whole, calm, mv.ARM["L"], mv.curve(n, (0, 1), (a - 14, 1), (a + 5, 0), (b + 2, 0), (b + 24, 1), (n - 1, 1)), True)
-    whole = mv.mix(whole, calm, mv.ARM["R"], mv.curve(n, (0, 1), (6, 0), (a - 4, 0), (a + 16, 1), (b - 10, 1), (b + 10, 0), (b + 48, 0), (b + 66, 1), (n - 1, 1)), True)
-    # On its way back to the guard, and through the turn, a blade is held away from the hips.
-    whole = mv.lean(whole, "UpperArm.L", Z, mv.curve(n, (0, 0), (a - 8, 0), (a, 30), (a + 8, 0), (b, 0), (b + 12, 34), (b + 48, 34), (b + 66, 0), (n - 1, 0)))
-    whole = mv.lean(whole, "UpperArm.R", Z, mv.curve(n, (0, 0), (a - 6, 0), (a + 4, -30), (a + 14, 0), (n - 1, 0)))
+    # The arm that does not cut keeps the balance, as the animator's free arm does. Led back to its
+    # guard between two cuts instead, a blade would come round from behind.
+    for side, out in (("L", 1.0), ("R", -1.0)):
+        whole = mv.mix(whole, calm, mv.ARM[side], mv.curve(n, (0, 1), (8, 0), (b + 46, 0), (b + 72, 1), (n - 1, 1)), True)
+        whole = mv.lean(whole, "UpperArm." + side, Z, mv.curve(n, (0, 0), (b + 40, 0), (b + 56, 16 * out), (b + 72, 0), (n - 1, 0)))
     hits = [fastest(whole, 4, a - 4), fastest(mirrored(whole), a + 4, b - 4), fastest(whole, b + 12, n - 40)]
     # A rush that ends with both blades crossing in front.
     dash = mv.gaze(lib["Sword_Dash"], 6)

@@ -23,6 +23,11 @@ const SHAPE_HEM := 0.006
 ## The cloth keeps this far off the guards, which also covers the flat parts between points.
 const CLEARANCE := 0.016
 const MAXIMUM_SPEED := 6.0
+## No run or dodge goes this far in one frame, in metres.
+const FARTHEST_STEP := 2.0
+## A stair lifts the body at once while the hips stay behind. What they go beyond this many metres
+## a second is such a jump, and the cloth goes along with it.
+const QUICKEST_HIPS := 3.0
 
 @export var columns: int = 13
 ## The sewn shape in the space of the hips, row by row; the first row is the belt line.
@@ -47,6 +52,7 @@ var _spheres := PackedVector4Array()
 var _old_spheres := PackedVector4Array()
 var _last_place := Transform3D.IDENTITY
 var _left_over: float = 0.0
+var _last_hips: float = 0.0
 
 
 static func bone_name(row: int, column: int) -> String:
@@ -63,11 +69,20 @@ func _process_modification_with_delta(delta: float) -> void:
 	var place := skeleton.global_transform.orthonormalized()
 	_old_spheres = _spheres
 	_spheres = _find_spheres(skeleton)
-	if _points.is_empty():
+	# Put somewhere else, she wears it as sewn; the pose also changes at once and could fold it.
+	if _points.is_empty() or place.origin.distance_to(_last_place.origin) > FARTHEST_STEP:
 		_points = hips * rest_points
 		_before = _points.duplicate()
 		_old_spheres = _spheres
 		_last_place = place
+		_last_hips = hips.origin.y
+	var sunk := hips.origin.y - _last_hips
+	var jump := sunk - clampf(sunk, -QUICKEST_HIPS * delta, QUICKEST_HIPS * delta)
+	_last_hips = hips.origin.y
+	if delta > 0.0 and not is_zero_approx(jump):
+		for index in range(columns, _points.size()):
+			_points[index].y += jump
+			_before[index].y += jump
 	_left_over = minf(_left_over + delta, STEP * MAXIMUM_STEPS)
 	# At high frame rates a frame may need no step; the first of two frames then shows the
 	# points where they are, carried along by the hips.

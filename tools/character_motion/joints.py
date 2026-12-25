@@ -172,8 +172,3 @@ def both(m, weapon, grip, along, edge, offset):
 def blade_of(along, edge):
     """A weapon's rotations from where its blade and its edge point."""
     return mul(frames(along, edge), np.broadcast_to(inv(frames(Y[None], Z[None])), (len(along), 4)))
-
-
-def report(m):
-    """The worst of each wrist, for the build's checks."""
-    return {side: [(round(float(v.min())), round(float(v.max()))) for v in wrist(m.rot["LowerArm." + side], m.rot["Hand." + side], side)] for side in "LR"}

@@ -20,6 +20,7 @@ Run:
     godot --headless --path . --script res://tests/godot/player_controller_tests.gd
     godot --headless --path . --script res://tests/godot/vegetation_tests.gd
     godot --headless --fixed-fps 60 --path . --script res://tests/godot/motion_tests.gd
+    godot --headless --fixed-fps 60 --path . --script res://tests/godot/body_motion_tests.gd
     godot --headless --fixed-fps 60 --path . --script res://tests/godot/dialogue_tests.gd
     godot --headless --fixed-fps 60 --path . --script res://tests/godot/effects_tests.gd
 

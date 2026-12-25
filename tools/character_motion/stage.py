@@ -89,73 +89,6 @@ def steps(m, side, plan, lift=0.09):
     return m
 
 
-def airborne(m, keys, hang):
-    """Takes the feet off the ground. keys: (frame, share); hang: each foot from the hips, as she faces."""
-    m, n = m.copy(), len(m)
-    share = mv.curve(n, *keys)
-    way = mv.heading(rotate(m.rot["Hips"], Z))
-    way = np.degrees(np.unwrap(np.radians(way)))
-    for side in "LR":
-        spot = m.hips + rotate(turn(Y, way), np.array(hang[side], float))
-        m.feet[side] = m.feet[side] + (spot - m.feet[side]) * share[:, None]
-        # Toes hang, and point where they do in the first pose, or the shorter way there changes sides.
-        own = mv.heading(rotate(m.rot["Foot." + side][:1], Z))[0]
-        point = mul(turn(Y, way - way[0] + own), turn(X, np.full(n, 45.0)))
-        toes = mul(inv(m.rot["Foot." + side]), m.rot["ToeBase." + side])
-        m.rot["Foot." + side] = slerp(m.rot["Foot." + side], point, share * 0.7)
-        m.rot["ToeBase." + side] = mul(m.rot["Foot." + side], toes)
-    return m
-
-
-def rushed(m, spans):
-    """In a dash the legs swing under the hips instead of being torn from one step to the next."""
-    m, n = m.copy(), len(m)
-    for first, last in spans:
-        share = mv.curve(n, (0, 0), (first - 5, 0), (first, 1), (last, 1), (last + 5, 0), (n - 1, 0))[:, None]
-        for side in "LR":
-            m.feet[side] = m.feet[side] + (m.hips + mv.soften(m.feet[side] - m.hips, 3) - m.feet[side]) * share
-    return m
-
-
-def offhand(m, keys, side="L"):
-    """The hand without a weapon. keys: (frame, x, y, z from the chest, share). The hand goes on along
-    the forearm, a little behind it, as an empty hand does."""
-    import joints
-
-    n = len(m)
-    x, y, z, share = tracks(n, keys)
-    sway = turn(Y, np.degrees(np.unwrap(np.radians(mv.heading(rotate(m.rot["UpperChest"], Z))))))
-    goal = m.places()["UpperChest"] + rotate(sway, np.stack((x, y, z), -1))
-    m = joints.collar(m, side, goal)
-    start, sign = m.places()["UpperArm." + side], 1.0 if side == "L" else -1.0
-    # The elbow of a hanging arm points back, and that of a reaching one hangs.
-    hang = mv.ease(-unit(goal - start)[:, 1:2])
-    wish = np.array((sign * 0.5, 0.0, -1.0)) * hang + np.array((sign * 0.6, -1.0, -0.2)) * (1 - hang)
-    line = rotate(inv(sway), unit(goal - start))
-    # It drifts to where it belongs; near the line of the arm that place could change sides at once.
-    out, down = None, np.zeros((n, 3))
-    for k in range(n):
-        want = wish[k] - line[k] * (wish[k] @ line[k])
-        out = want if out is None else out - line[k] * (out @ line[k])
-        out = unit(unit(out) + 0.14 * want)
-        down[k] = out
-    down = rotate(sway, down)
-    elbow, tip = joints.arm(start, goal, np.zeros(n), np.broadcast_to(down, (n, 3)))
-    upper, lower = joints.bones(side, start, elbow, tip)
-    speed = np.gradient(tip, axis=0) * 60
-    lag = np.clip(mv.soften((speed * rotate(lower, Y)).sum(-1), 2) * -7.0, -28, 28)
-    # The thumb comes up half way, where a forearm rests.
-    hand = mul(lower, mul(turn(X, np.full(n, -40.0)), turn(Z, sign * (lag + 10.0))))
-    out, before = m.copy(), m.rot["Hand." + side]
-    for name, q in (("UpperArm.", upper), ("LowerArm.", lower), ("Hand.", hand)):
-        out.rot[name + side] = mv.morph(m.rot[name + side], q, share)
-    for finger in rig.FINGERS:
-        for joint in (1, 2, 3):
-            name = "%s%d.%s" % (finger, joint, side)
-            out.rot[name] = mul(out.rot["Hand." + side], mul(inv(before), m.rot[name]))
-    return out
-
-
 def heels(m):
     """Where a leg is too short for a foot that stands flat, the heel comes up over the ball."""
     m, n = m.copy(), len(m)
@@ -184,30 +117,6 @@ def sole(m, side):
     flat, low = REST["ToeBase.L"][1], REST["Foot.L"][1]
     return np.min([(ankle + rotate(foot, np.array((0, -low, -0.05))))[:, 1], (ball + rotate(toes, np.array((0, -flat, 0.0))))[:, 1],
                    (ball + rotate(toes, np.array((0, -flat, 0.06))))[:, 1]], axis=0)
-
-
-def weapon_track(m, keys):
-    """keys: (frame, x, y, z of the right hand from the chest, way, rise, and roll of the weapon).
-
-    All as the chest sees it. Roll 0 has the edge up, -90 to the left, 180 down, 90 to the right.
-    """
-    sway = turn(Y, np.degrees(np.unwrap(np.radians(mv.heading(rotate(m.rot["UpperChest"], Z))))))
-    x, y, z, yaw, pitch, roll = tracks(len(m), keys)
-    aim = mul(mul(sway, turn(Y, yaw)), mul(turn(X, -pitch), turn(Z, roll)))
-    grip = m.places()["UpperChest"] + rotate(sway, np.stack((x, y, z), -1))
-    poles = tuple(rotate(sway, np.array(p, float)) for p in ((0.6, -1, -0.1), (-1.0, -0.45, 0.0)))
-    return grip, rotate(aim, Z), rotate(aim, Y), poles
-
-
-def key_of(m, q, grip, frame=0):
-    """What weapon_track would need for the weapon as it is held in a frame."""
-    chest = mv.heading(rotate(m.rot["UpperChest"][frame:frame + 1], Z))
-    back = turn(Y, -chest)
-    spot = rotate(back, grip[frame] - m.places()["UpperChest"][frame])[0]
-    along, edge = rotate(back, rotate(q[frame:frame + 1], Y)), rotate(back, rotate(q[frame:frame + 1], Z))
-    yaw, pitch = mv.heading(along)[0], np.degrees(np.arcsin(along[0, 1]))
-    flat = rotate(inv(mul(turn(Y, yaw), turn(X, -pitch))), edge[0])
-    return (*spot, yaw, pitch, np.degrees(np.arctan2(-flat[0], flat[1])))
 
 
 def settle(last, stance, length, first=None, still=None):

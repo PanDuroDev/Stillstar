@@ -12,7 +12,7 @@ signal stepped(side: float)
 @export_range(0.0, 0.5, 0.01) var airborne_delay: float = 0.1
 
 ## Ground speed in m/s at which each gait's planted foot does not slide.
-const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 4.5, &"Sprint": 7.0, &"Crouch_Fwd": 2.2}
+const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 4.5, &"Sprint": 7.0, &"Crouch_Fwd": 0.63}
 ## Where in each gait the left and the right foot land, as parts of the clip. Every weapon's run
 ## has the jog's legs.
 const LANDINGS := {
@@ -22,7 +22,9 @@ const LANDINGS := {
 const WALK_LIMIT := 2.4
 const JOG_LIMIT := 5.8
 const IDLE_LIMIT := 0.15
-const MAXIMUM_PLAYBACK_SPEED := 2.0
+## A spring with this part of a blend's time as its half-life is nearly at rest when the blend would end.
+const BLEND_HALF_LIFE := 0.35
+const MAXIMUM_PLAYBACK_SPEED := 3.6
 ## The stroke's own speed, and the time from treading water to it, since the body lies down.
 const SWIM_SPEED := 3.4
 const SWIM_BLEND := 0.45
@@ -32,6 +34,7 @@ const SWIM_BLEND := 0.45
 const JUMP_TOP := 31.0 / 60.0
 const JUMP_FALL := 66.0 / 60.0
 const JUMP_SWAY := 1.0
+const JUMP_CATCH_UP := 0.05
 const JUMP_SPEED := 5.0
 const RISING_GRAVITY := 9.8
 const FALLING_GRAVITY := 13.72
@@ -56,6 +59,11 @@ var _landing_speed: float = 0.0
 var _rest: StringName
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
+
+## Carries movement over from clip to clip, in place of cross-fades.
+var inertia: PoseInertia
+## Fits the pose to the ground, the walls, and the forces on the body.
+var body_motion: BodyMotion
 
 ## Plays over the skeleton's own pose; made here so the character scene stays plain.
 var overlay: PoseOverlay
@@ -98,20 +106,30 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	var skeleton := _animation_player.get_parent().get_node(^"Skeleton3D") as Skeleton3D
+	inertia = PoseInertia.new()
+	inertia.name = "PoseInertia"
+	skeleton.add_child(inertia)
+	skeleton.move_child(inertia, 0)
+	inertia.setup(_animation_player)
 	overlay = PoseOverlay.new()
 	overlay.name = "PoseOverlay"
 	skeleton.add_child(overlay)
 	# The overlay runs before the hair springs, which must see the final pose.
-	skeleton.move_child(overlay, 0)
+	skeleton.move_child(overlay, 1)
 	look_pose = LookPose.new()
 	look_pose.name = "LookPose"
 	skeleton.add_child(look_pose)
-	skeleton.move_child(look_pose, 1)
+	skeleton.move_child(look_pose, 2)
 	turn_steps = TurnSteps.new()
 	turn_steps.name = "TurnSteps"
 	skeleton.add_child(turn_steps)
-	skeleton.move_child(turn_steps, 2)
+	skeleton.move_child(turn_steps, 3)
 	turn_steps.stepped.connect(stepped.emit)
+	body_motion = BodyMotion.new()
+	body_motion.name = "BodyMotion"
+	body_motion.body = _controller
+	skeleton.add_child(body_motion)
+	skeleton.move_child(body_motion, 4)
 	_animation_player.play(&"Idle")
 
 
@@ -138,8 +156,14 @@ func play_action(name: StringName, time: float, speed: float, blend: float = 0.1
 	_rest = &""
 	if is_running_on:
 		return
-	_animation_player.play(name, blend)
+	_play(name, blend)
 	_animation_player.seek(time)
+
+
+## Shows a clip at once, and lets the movement of the last one die out over about this time.
+func _play(name: StringName, blend: float) -> void:
+	_animation_player.play(name, 0.0)
+	inertia.begin(blend * BLEND_HALF_LIFE)
 
 
 func is_acting() -> bool:
@@ -168,7 +192,7 @@ func end_action() -> void:
 func settle(clip_name: StringName) -> void:
 	_rest = clip_name
 	if not _rest.is_empty():
-		_animation_player.play(_rest, 0.06)
+		_play(_rest, 0.1)
 		_animation_player.speed_scale = 1.0
 
 
@@ -191,7 +215,7 @@ func _physics_process(delta: float) -> void:
 	_update_look()
 	_hold_time += delta
 	var pace := Vector2(_controller.velocity.x, _controller.velocity.z).length()
-	turn_steps.is_grounded = _controller.is_on_floor() and _controller.is_physics_processing() and not _controller.is_swimming()
+	_update_body()
 	turn_steps.is_standing = (
 		pace <= IDLE_LIMIT and _controller.is_on_floor() and not is_acting()
 		and not _controller.is_swimming() and _controller.is_physics_processing()
@@ -223,7 +247,9 @@ func _physics_process(delta: float) -> void:
 			# Let the landing finish unless the player moves again.
 			animation = _animation_player.current_animation
 	# Somebody who bumps into her does not end a rest; her own next step does.
-	var is_led := _controller.wish_direction().length_squared() > 0.01 or ground_speed > NUDGE_SPEED
+	# What is left of a blow's own speed in the first moment is neither.
+	var is_fresh := _animation_player.current_animation == _rest and _animation_player.current_animation_position < 0.1
+	var is_led := _controller.wish_direction().length_squared() > 0.01 or (ground_speed > NUDGE_SPEED and not is_fresh)
 	if not _rest.is_empty() and not is_led and not is_airborne and not is_swimming and _animation_player.current_animation == _rest:
 		animation = _rest
 	else:
@@ -237,7 +263,7 @@ func _physics_process(delta: float) -> void:
 		elif animation == &"Jog_Fwd":
 			animation = _stance.run_clip
 		# A raised gun keeps facing its target, so walking away from it runs the legs backwards.
-		if ground_speed > IDLE_LIMIT and motion.dot(_controller.facing_direction()) < -0.2 * ground_speed:
+		if _has_landings(animation) and ground_speed > IDLE_LIMIT and motion.dot(_controller.facing_direction()) < -0.2 * ground_speed:
 			speed = -speed
 	if animation == &"Swim_Fwd":
 		speed = clampf(ground_speed / SWIM_SPEED, 0.6, 1.4)
@@ -245,7 +271,10 @@ func _physics_process(delta: float) -> void:
 		_begin(animation)
 	if animation == &"Jump":
 		_follow_flight(delta)
-	_animation_player.speed_scale = speed
+	var is_running := animation != &"Walk" and animation != &"Crouch_Fwd"
+	body_motion.is_walking = LANDINGS.has(animation) or (_stance != null and animation == _stance.run_clip)
+	body_motion.stride = BodyMotion.stride_for(absf(speed), is_running)
+	_animation_player.speed_scale = speed / body_motion.stride if body_motion.is_walking else speed
 	_update_arms(animation)
 	_feel_steps(animation)
 
@@ -256,7 +285,7 @@ func _begin(animation: StringName) -> void:
 	var phase := -1.0
 	if _has_landings(animation) and LANDINGS.has(_gait):
 		phase = _phase
-	_animation_player.play(animation, SWIM_BLEND if is_swimming else blend_time)
+	_play(animation, SWIM_BLEND if is_swimming else blend_time)
 	if phase >= 0.0:
 		_animation_player.seek(phase * _animation_player.current_animation_length)
 	elif animation == &"Jump":
@@ -280,6 +309,7 @@ func _follow_flight(delta: float) -> void:
 	# The clip runs by itself between two corrections, so that a blend into it can go on.
 	if absf(_animation_player.current_animation_position - wanted) > 0.04:
 		_animation_player.seek(wanted)
+		inertia.begin(JUMP_CATCH_UP)
 
 
 ## Tells when a foot lands, so that its sound and dust come with the picture.
@@ -305,6 +335,20 @@ func _feel_steps(animation: StringName) -> void:
 ## True while the legs play a gait whose landings are known.
 func has_steps() -> bool:
 	return LANDINGS.has(_gait)
+
+
+## Tells the body where it is and how hard it works.
+func _update_body() -> void:
+	var is_free := _controller.is_physics_processing() and not _controller.is_swimming()
+	var motion := _controller.get_real_velocity()
+	var pace := Vector2(motion.x, motion.z).length()
+	body_motion.velocity = motion
+	body_motion.is_grounded = is_free and _controller.is_on_floor()
+	body_motion.freedom = 0.0 if is_acting() or is_upper_body_busy or not is_free else 1.0
+	body_motion.effort = 1.0 if is_acting() else clampf((pace - WALK_LIMIT) / (float(GAIT_SPEEDS[&"Sprint"]) - WALK_LIMIT), 0.0, 1.0)
+	body_motion.may_touch_walls = _stance == null and not is_acting() and pace < WALK_LIMIT
+	if is_acting():
+		body_motion.is_walking = false
 
 
 ## The head follows the view while nothing else owns the body. A gun that is not raised

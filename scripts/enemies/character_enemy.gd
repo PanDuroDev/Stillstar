@@ -33,6 +33,8 @@ var _look := Node3D.new()
 var _model: Node3D
 var _clips: AnimationPlayer
 var _face: FaceLife
+var _inertia := PoseInertia.new()
+var _body_motion := BodyMotion.new()
 var _cloth: Array[SkeletonModifier3D] = []
 var _meshes: Array[MeshInstance3D] = []
 ## One for each hand that holds something, right first.
@@ -68,7 +70,12 @@ func _ready() -> void:
 	state_changed.connect(_show)
 	cut_began.connect(_on_cut)
 	landed.connect(_on_landed)
-	struck.connect(func(hit: CombatHit, _amount: float, _answer: Answer) -> void: _blow_taken = hit)
+	struck.connect(_on_struck)
+
+
+func _on_struck(hit: CombatHit, _amount: float, _answer: Answer) -> void:
+	_blow_taken = hit
+	_body_motion.strike(hit.knockback if hit.knockback.length() > 0.05 else hit.sweep, 6.0 + 3.0 * hit.impact)
 
 
 func _wear() -> void:
@@ -88,6 +95,12 @@ func _wear() -> void:
 		_hands = data.weapon.hold(skeleton)
 		_bolt = _hands[0].find_child("bolt_*", true, false) as Node3D
 		_drum = _hands[0].find_child("drum_*", true, false) as Node3D
+	skeleton.add_child(_inertia)
+	skeleton.move_child(_inertia, 0)
+	_inertia.setup(_clips)
+	_body_motion.body = self
+	skeleton.add_child(_body_motion)
+	skeleton.move_child(_body_motion, 1)
 	_seen.aabb = AABB(Vector3(-1.5, 0.0, -1.5), Vector3(3.0, 2.4, 3.0))
 	add_child(_seen)
 
@@ -100,6 +113,8 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_drop_trails()
 	_show_weapon()
 	_express(&"")
+	_inertia.cut()
+	_body_motion.reset()
 	_clips.play(&"Idle")
 	# A row of soldiers must not breathe as one.
 	_clips.seek(randf() * _clips.current_animation_length, true)
@@ -130,6 +145,10 @@ func _process(delta: float) -> void:
 	delta *= CombatClock.enemy_scale() if _stop_left <= 0.0 else 0.0
 	_glow_when_hurt()
 	_hear_steps(delta)
+	_body_motion.velocity = velocity
+	_body_motion.is_grounded = _is_close and is_on_floor() and state != State.DEAD
+	_body_motion.freedom = 0.0 if state in [State.WARNING, State.STRIKING, State.RECOVERING, State.STAGGERED, State.OPEN, State.DEAD] else 1.0
+	_body_motion.is_walking = false
 	_look.rotation.y = lerp_angle(_look.rotation.y, _heading(), 1.0 - exp(-12.0 * delta))
 	_behind += delta
 	# Out of view the clips wait, and catch up in one step when somebody looks again.
@@ -179,15 +198,15 @@ func _show(next: State) -> void:
 			var swing := data.swing_of(attack)
 			if swing != null:
 				_sound(data.weapon.ready_sound, Damageable.middle_of(self))
-				_clips.play(swing.clip, 0.12)
+				_change(swing.clip, 0.12)
 				_clips.seek(swing.start_frame / FRAME_RATE)
 		State.STRIKING:
 			_begin_blow()
 		State.STAGGERED:
-			_clips.play(HitReaction.of_hit(_blow_taken, _aim) if _blow_taken != null else HitReaction.LIGHT, 0.05)
+			_change(HitReaction.of_hit(_blow_taken, _aim) if _blow_taken != null else HitReaction.LIGHT, 0.05)
 			_clips.seek(0.0)
 		State.DEAD:
-			_clips.play(DEATH_CLIP, 0.1)
+			_change(DEATH_CLIP, 0.1)
 			_clips.seek(0.0)
 		State.NOTICING, State.CHASING:
 			_express(data.expression)
@@ -329,7 +348,7 @@ func _is_resting() -> bool:
 		return false
 	if not _has_rested:
 		_has_rested = true
-		_clips.play(swing.rest_clip, 0.06)
+		_change(swing.rest_clip, 0.1)
 	return _clips.current_animation == swing.rest_clip
 
 
@@ -345,6 +364,10 @@ func _walk() -> void:
 		clip = data.weapon.run_clip
 	_play(clip, 0.2)
 	var is_backwards := speed > PlayerAnimator.IDLE_LIMIT and ground.dot(Vector2(_aim.x, _aim.z)) < -0.2 * speed
+	_body_motion.is_walking = _is_gait(clip)
+	if _body_motion.is_walking:
+		_body_motion.stride = BodyMotion.stride_for(pace, clip != &"Walk")
+		pace /= _body_motion.stride
 	_clips.speed_scale = -pace if is_backwards else pace
 
 
@@ -353,10 +376,15 @@ func _play(clip: StringName, blend: float) -> void:
 		return
 	var before := StringName(_clips.current_animation)
 	var phase := _clips.current_animation_position / _clips.current_animation_length if _clips.is_playing() else 0.0
-	_clips.play(clip, blend)
+	_change(clip, blend)
 	# A gait goes on with the step of the one before it.
 	if _is_gait(before) and _is_gait(clip):
 		_clips.seek(phase * _clips.current_animation_length)
+
+
+func _change(clip: StringName, blend: float) -> void:
+	_clips.play(clip, 0.0)
+	_inertia.begin(blend * PlayerAnimator.BLEND_HALF_LIFE)
 
 
 func _is_gait(clip: StringName) -> bool:

@@ -52,6 +52,21 @@ def move(m, shift):
     return m
 
 
+def even_pace(m):
+    """Moves the body of a gait to and fro until the foot that carries it goes back at one speed, so
+    that it can stand still on the ground. No joint turns. Returns the gait and that speed in m/s."""
+    places, n = m.places(), len(m) - 1
+    feet = [places["ToeBase." + side][:n] for side in "LR"]
+    back = np.stack([np.roll(foot[:, 2], -1) - foot[:, 2] for foot in feet])
+    carries = np.stack([np.exp(-(foot[:, 1] - foot[:, 1].min()) / 0.008) * (speed < 0.005) + 1e-6 for foot, speed in zip(feet, back)])
+    pace = (back * carries).sum(0) / carries.sum(0)
+    kernel = np.hanning(11) / np.hanning(11).sum()
+    pace = np.convolve(np.concatenate((pace[-5:], pace, pace[:5])), kernel, "valid")
+    shift = np.concatenate(((0.0,), np.cumsum(pace.mean() - pace)))
+    shift -= shift.mean()
+    return move(m, np.stack((0 * shift, 0 * shift, shift), -1)), -pace.mean() * 60
+
+
 def spin(m, degrees):
     """Turns the whole clip, travel included, around the origin."""
     m, q = m.copy(), turn(Y, np.broadcast_to(degrees, len(m)))
@@ -75,21 +90,6 @@ def join(a, b, blend=8, travel=True):
         rot[bone] = steady(np.concatenate((a.rot[bone], mul(eased, b.rot[bone])[1:])))
     glue = lambda p, q: np.concatenate((p, (q + (p[-1] - q[0]) * fade[:, None])[1:]))
     return Motion(rot, glue(a.hips, b.hips), {s: glue(a.feet[s], b.feet[s]) for s in "LR"})
-
-
-def close_loop(m, blend=20):
-    """Makes the last frame equal the first by spreading the difference over the ending."""
-    m = m.copy()
-    length = len(m)
-    fade = ease((np.arange(length) - (length - 1 - blend)) / blend)
-    for bone in BONES:
-        gap = mul(m.rot[bone][0], inv(m.rot[bone][-1]))
-        gap = np.where(gap[0] < 0, -gap, gap)
-        m.rot[bone] = mul(slerp(np.broadcast_to((1.0, 0, 0, 0), (length, 4)), np.broadcast_to(gap, (length, 4)), fade), m.rot[bone])
-    m.hips = m.hips + (m.hips[0] - m.hips[-1]) * fade[:, None]
-    for side in "LR":
-        m.feet[side] = m.feet[side] + (m.feet[side][0] - m.feet[side][-1]) * fade[:, None]
-    return m
 
 
 def smooth_loop(m, width):
@@ -241,6 +241,12 @@ HOLD = {
     "gun": (np.array((-1.0, 0.0, 0.05)), np.array((0.0, 0.0, 1.0))),
 }
 GRIP = np.array((-rig.PALM, -rig.PALM_DEPTH, 0.0))
+
+
+def fist():
+    """How a blade lies in the right hand; its turn from the hand's."""
+    along, other = HOLD["blade"]
+    return mul(frames(along[None], other[None]), inv(frames(Y[None], Z[None])))[0]
 
 
 def held(m, weapon):
@@ -678,7 +684,10 @@ def wield(m, weapon, grip, along, other, left=1.0, poles=(None, None), slide=Tru
     gun = weapon in rig.GUNS
     across = np.cross(along, other)
     spear = weapon == "spear"
-    m = reach(m, "R", grip, along, other, 1.0, gun, poles[1], inward=palms_up(m, "R") if spear else None)
+    turned = mul(frames(along, other), inv(frames(Y[None], Z[None])))
+    # A sword stays as it lies in the fist; a shaft may slide and turn a little.
+    closed = mul(turned, np.broadcast_to(inv(fist()), turned.shape)) if weapon == "greatsword" else None
+    m = reach(m, "R", grip, along, other, 1.0, gun, poles[1], shape=closed, inward=palms_up(m, "R") if spear else None)
     second = np.array(rig.SECOND_GRIP[weapon])
     target = grip + across * second[0] + along * second[1] + other * second[2]
     if weapon == "rifle":
@@ -693,7 +702,7 @@ def wield(m, weapon, grip, along, other, left=1.0, poles=(None, None), slide=Tru
         m = reach(m, "L", target, along, other, left, gun, poles[0])
     if not gun:
         m = hands.close(m, "L", weapon, along, left)
-    return m, mul(frames(along, other), inv(frames(Y[None], Z[None])))
+    return m, turned
 
 
 def overlay(m, source, bones, amount=1.0, loop=True):
@@ -724,6 +733,15 @@ def gaze(m, up, steadiness=0.0):
         for name in below("Head"):
             m.rot[name] = mul(change, m.rot[name])
     return m
+
+
+def firm(name, m, weapon, turned):
+    """Stops the build if a fist turns round what it holds: the hand would move and the weapon not."""
+    held_so = steady(mul(inv(m.rot["Hand.R"]), np.broadcast_to(turned, (len(m), 4))))
+    step = np.degrees(2 * np.arccos(np.clip(np.abs((held_so[1:] * held_so[:-1]).sum(-1)), 0, 1)))
+    most = 12.0 if weapon == "spear" else 4.0
+    if step.max() > most:
+        raise SystemExit("%s: the %s turns %.0f degrees in the fist at frame %d" % (name, weapon, step.max(), step.argmax()))
 
 
 def edge_first(name, m, weapon, turned, hits):

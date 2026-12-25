@@ -36,12 +36,12 @@ warning = 0.9
 parry_time = 0.35
 damage_scale = 1.1
 shape = 0
-reach = 1.75
+reach = 1.5
 from_range = 0.0
 to_range = 1.9
 strike_sound = &"hook_hit"
 angle = 150.0
-travel = 0.7
+travel = 0.45
 rest_clip = &"Great_Combo_Rest2"
 
 [sub_resource type="Resource" id="Gallows"]

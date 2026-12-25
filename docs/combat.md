@@ -5,7 +5,7 @@ Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 ## How it plays
 
 - **Light combo.** Three hits, each made from the next part of one clip. A press up to 0.3 s early is remembered, and the next hit stays available for 0.7 s after the last one.
-- **Heavy.** A lunge at the target with the sword, a turning sweep and a leaping smash with the greatsword. Hold to charge for up to 0.9 s, for 1.8 times the damage. Heavy blows interrupt an enemy's attack.
+- **Heavy.** A lunge into a wide cut with the sword, a smash from above with the greatsword. Hold to charge for up to 0.9 s, for 1.8 times the damage. Heavy blows interrupt an enemy's attack.
 - **Running or dodge attack.** A rushing cut.
 - **In the air.** Up to three light hits in one jump, which hold the player level with the target. A heavy press, or a fourth light one, is a falling attack: the pose is held until the feet touch the ground, and the blow strikes everyone near it, up to 1.8 times harder from 10 m.
 - **Dodge.** 0.42 s, safe for the first 0.32 s, and it cancels anything except an ultimate. Two in a row, then a 0.9 s rest, and one in each jump. It works with empty hands too. A dodge that is not ready leaves the attack alone.
@@ -33,6 +33,8 @@ Enemies and their attacks are described in [enemies.md](enemies.md).
 | scripts/combat/damageable.gd | Health and daze of anything that can be hit; a child node named Damageable |
 | scripts/combat/pose_overlay.gd | Lays a weapon clip over the arms or upper body and points the gun |
 | scripts/player/look_pose.gd | Turns the head, chest, and a lowered gun towards the view, within a body's limits |
+| scripts/player/pose_inertia.gd | Carries the speed of the last pose into the next clip, so a change of clip is never a cut |
+| scripts/player/body_motion.gd | Fits the clip to the ground, walls, acceleration, and blows (docs/body_motion.md) |
 | scripts/player/turn_steps.gd | Keeps the feet on the ground and lets them step when a standing character turns round to the view |
 | scripts/combat/clip_sampler.gd | Where a bone is at any moment of a clip |
 | scripts/combat/combat_effects.gd, slash_trail.gd, combat_hud.gd | Flashes, sounds, trails, and the interface; see [interface.md](interface.md) |

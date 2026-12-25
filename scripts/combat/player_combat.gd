@@ -642,6 +642,7 @@ func _on_hurt(hit: CombatHit, amount: float) -> void:
 	_since_hurt = 0.0
 	_effects.show_hurt(hit, amount / damageable.maximum_health)
 	_play(&"hurt")
+	animator.body_motion.strike(hit.knockback if hit.knockback.length() > 0.05 else hit.sweep, 6.0 + 3.0 * hit.impact)
 	# Heavy swings are not shaken by a light blow.
 	var is_steady := action == Action.STRIKING and strike.attack.impact > 1 and hit.impact < 2
 	# Burning ground hurts without shaking anyone.

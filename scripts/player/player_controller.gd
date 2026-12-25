@@ -397,16 +397,26 @@ func _try_step_up(horizontal_motion: Vector3) -> bool:
 	if test_move(global_transform, upward_motion):
 		return false
 
-	# Probe far enough beyond the face to confirm that a real landing surface exists.
+	# The farthest probe reaches well beyond the face, to confirm that a real landing surface exists.
+	# Nearer ones come first, since on narrow stairs the farthest already finds the stair after next.
 	# The actual CharacterBody3D movement still uses this frame's unmodified velocity.
-	var probe_distance := maxf(
+	var farthest := maxf(
 		horizontal_motion.length(),
 		movement_config.step_height + safe_margin * 2.0
 	)
-	var horizontal_probe := horizontal_motion.normalized() * probe_distance
+	for share: float in [0.4, 0.6, 0.8, 1.0]:
+		var rise := _rise_at(horizontal_motion.normalized() * farthest * share, upward_motion)
+		if rise > 0.0:
+			global_position.y += rise
+			return true
+	return false
+
+
+## How much higher the ground is at a place ahead, or 0 if she cannot step up to it.
+func _rise_at(horizontal_probe: Vector3, upward_motion: Vector3) -> float:
 	var raised_transform := global_transform.translated(upward_motion)
 	if test_move(raised_transform, horizontal_probe):
-		return false
+		return 0.0
 
 	var landing_collision := KinematicCollision3D.new()
 	var downward_motion := Vector3.DOWN * (
@@ -414,16 +424,12 @@ func _try_step_up(horizontal_motion: Vector3) -> bool:
 	)
 	var landing_transform := raised_transform.translated(horizontal_probe)
 	if not test_move(landing_transform, downward_motion, landing_collision):
-		return false
+		return 0.0
 	if landing_collision.get_normal().dot(Vector3.UP) < cos(floor_max_angle):
-		return false
+		return 0.0
 
 	var rise_height := landing_collision.get_position().y - global_position.y
-	if rise_height <= 0.05 or rise_height > movement_config.step_height + safe_margin:
-		return false
-
-	global_position.y += rise_height
-	return true
+	return rise_height if rise_height > 0.05 and rise_height <= movement_config.step_height + safe_margin else 0.0
 
 
 func _update_crouch_state() -> void:

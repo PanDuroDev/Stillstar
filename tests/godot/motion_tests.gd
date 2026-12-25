@@ -14,8 +14,9 @@ const BONES: Array[StringName] = [
 	&"L_UpperLeg", &"R_UpperLeg", &"L_LowerLeg", &"R_LowerLeg", &"L_Foot", &"R_Foot",
 ]
 const CENTRE: Array[StringName] = [&"Hips", &"Spine", &"UpperChest", &"Head"]
-## A limb that turns this much further in one frame than in the frames around it has jumped.
-const JUMP_DEGREES := 45.0
+## A limb that turns this much further in one frame than in the frames around it has jumped. The
+## quickest kick that an animator made for these clips turns the knee by 48.
+const JUMP_DEGREES := 50.0
 const JUMP_TIMES := 3.0
 ## Toes may sink this deep into the ground.
 const SINK := 0.035

@@ -36,10 +36,6 @@ GAITS = {
         frames=32, speed=7.0, stance=0.18, front=0.31, line=0.025, strike=2, push=-58,
         swing=((0.24, -0.58, 0.25, -88), (0.52, -0.10, 0.25, -62), (0.8, 0.36, 0.11, -8)),
         rise=-0.06, sway=0.01, hips=(14, 11, 5), chest=(23, 18, 3.5), head=17, arm=(-16, 52, 74, 108, 16, 26)),
-    "Crouch_Fwd": dict(
-        frames=42, speed=2.2, stance=0.52, front=0.38, line=0.05, strike=8, push=-42,
-        swing=((0.3, -0.30, 0.10, -44), (0.55, 0.06, 0.09, -16), (0.8, 0.38, 0.055, 6)),
-        rise=-0.22, bob=0.012, sway=0.016, hips=(20, 8, 3), chest=(40, 9, 2), head=12, arm=(4, 17, 44, 62, 16, 18)),
 }
 GRAVITY = 9.8
 # Of the whole body's weight, and where its middle lies between two joints of our skeleton.
