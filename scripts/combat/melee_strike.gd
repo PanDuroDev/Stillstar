@@ -142,7 +142,7 @@ func begin(
 	attack = new_attack
 	weapon = new_weapon
 	_animation = _animator.clip(attack.clip)
-	_blade = ClipSampler.new(_animation, _skeleton, PoseOverlay.WEAPON)
+	_blade = ClipSampler.new(_animation, _skeleton, attack.limb if weapon.is_bare else PoseOverlay.WEAPON)
 	_direction = direction.normalized() if direction.length_squared() > 0.001 else _body.facing_direction()
 	_target = target
 	_damage_scale = damage_scale
@@ -178,7 +178,7 @@ func _plan_reach() -> void:
 	# A lunge arrives while the blade passes the front, a common step before it does.
 	var strike := (attack.cuts[0].x + attack.cuts[0].y) * 0.5 if attack.lunges else attack.cuts[0].x
 	var travelled := (_travel(strike) - _travel(frame)).z
-	var wanted := gap.length() - weapon.blade_end * 0.8 - KEEP_AWAY
+	var wanted := gap.length() - weapon.reach() - KEEP_AWAY
 	if attack.lunges:
 		if travelled > 0.1:
 			_stretch = clampf(wanted, 0.0, travelled + attack.reach_assist) / travelled
@@ -192,7 +192,7 @@ func _is_near_target() -> bool:
 	if not is_instance_valid(_target):
 		return false
 	var gap := _target.global_position - _body.global_position
-	return Vector2(gap.x, gap.z).length() < weapon.blade_end * 0.8 + KEEP_AWAY
+	return Vector2(gap.x, gap.z).length() < weapon.reach() + KEEP_AWAY
 
 
 func _travel(at_frame: float) -> Vector3:
@@ -253,7 +253,7 @@ func _hover() -> float:
 		return 1.5
 	var left := (attack.cuts[0].x - frame) / FRAME_RATE / attack.speed
 	if left <= 0.0:
-		return -0.4 if frame <= attack.cuts[-1].y else -2.5
+		return -0.4 if frame <= attack.chain_frame else -2.5
 	if not is_instance_valid(_target):
 		return 0.5
 	var wanted := _target.global_position.y + AIR_CLEARANCE - _body.global_position.y
@@ -352,6 +352,8 @@ func _cut_through(inner: Vector3, tip: Vector3, cut: int) -> void:
 
 ## Stones stand in the world's own layer, among the ground and the trees.
 func _strike_stones(shape: Shape3D, place: Transform3D, cut: int, sweep: Vector3) -> void:
+	if weapon.is_bare:
+		return
 	_query.shape = shape
 	_query.transform = place
 	_query.collision_mask = WORLD_MASK

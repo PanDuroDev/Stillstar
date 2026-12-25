@@ -360,6 +360,11 @@ func _impact_needed() -> int:
 	return data.size.break_impact if not attack.is_unstoppable else 3
 
 
+## Whether the last blow met a shield.
+func was_shielded() -> bool:
+	return _was_shielded
+
+
 func _on_dazed() -> void:
 	_enter(State.OPEN)
 	EnemyEffects.daze(CombatEffects.of(self), Damageable.middle_of(self))

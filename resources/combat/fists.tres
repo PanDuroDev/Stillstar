@@ -1,0 +1,114 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="3_attack"]
+
+[sub_resource type="Resource" id="Jab"]
+script = ExtResource("3_attack")
+clip = &"Fist_Combo"
+start_frame = 0.0
+end_frame = 24.0
+chain_frame = 12.0
+speed = 1.0
+cuts = PackedVector2Array(3, 9)
+damage = PackedFloat32Array(12)
+daze = PackedFloat32Array(5)
+impact = 1
+knockback = 0.6
+hit_stop = 0.04
+shake = 0.15
+reach_assist = 1.2
+limb = &"J_Bip_L_Hand"
+
+
+[sub_resource type="Resource" id="Cross"]
+script = ExtResource("3_attack")
+clip = &"Fist_Combo"
+start_frame = 24.0
+end_frame = 54.0
+chain_frame = 42.0
+speed = 1.1
+cuts = PackedVector2Array(29, 41)
+damage = PackedFloat32Array(15)
+daze = PackedFloat32Array(7)
+impact = 1
+knockback = 0.8
+hit_stop = 0.05
+shake = 0.2
+reach_assist = 1.2
+limb = &"J_Bip_R_Hand"
+
+
+[sub_resource type="Resource" id="Hook"]
+script = ExtResource("3_attack")
+clip = &"Fist_Combo"
+start_frame = 54.0
+end_frame = 126.0
+chain_frame = 94.0
+speed = 1.15
+cuts = PackedVector2Array(70, 77)
+damage = PackedFloat32Array(28)
+daze = PackedFloat32Array(14)
+impact = 2
+knockback = 2.5
+hit_stop = 0.09
+shake = 0.4
+reach_assist = 1.0
+power = 1
+limb = &"J_Bip_R_Hand"
+
+
+[sub_resource type="Resource" id="Heavy"]
+script = ExtResource("3_attack")
+clip = &"Fist_Heavy"
+start_frame = 0.0
+end_frame = 88.0
+chain_frame = 58.0
+speed = 1.1
+cuts = PackedVector2Array(30, 37)
+damage = PackedFloat32Array(46)
+daze = PackedFloat32Array(24)
+impact = 2
+knockback = 4.0
+hit_stop = 0.13
+shake = 0.5
+charge_frame = 22.0
+reach_assist = 2.0
+power = 1
+limb = &"J_Bip_R_Hand"
+
+
+[sub_resource type="Resource" id="Dash"]
+script = ExtResource("3_attack")
+clip = &"Fist_Heavy"
+start_frame = 12.0
+end_frame = 88.0
+chain_frame = 56.0
+speed = 1.15
+cuts = PackedVector2Array(30, 37)
+damage = PackedFloat32Array(34)
+daze = PackedFloat32Array(16)
+impact = 2
+knockback = 3.0
+hit_stop = 0.1
+shake = 0.4
+reach_assist = 2.0
+power = 1
+limb = &"J_Bip_R_Hand"
+
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"fists"
+display_name = "Bare Hands"
+is_bare = true
+damage_kind = 1
+idle_clip = &"Fist_Idle"
+run_clip = &"Jog_Fwd"
+blade_start = -0.07
+blade_end = 0.07
+blade_radius = 0.24
+combo = Array[ExtResource("3_attack")]([SubResource("Jab"), SubResource("Cross"), SubResource("Hook")])
+heavy = SubResource("Heavy")
+dash = SubResource("Dash")
+draw_sound = &""

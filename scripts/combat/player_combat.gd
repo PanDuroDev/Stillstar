@@ -50,8 +50,13 @@ const HEAVY_HURT_TIME := 0.45
 const DOWN_TIME := 2.8
 const REST_BEFORE_HEALING := 5.0
 const HEALING := 12.0
+## Without a blow the fists come down again after this long.
+const FISTS_TIME := 5.0
+const WEAPON_KEYS := 5
 
 @export var weapons: Array[WeaponData]
+## What she fights with when nothing is drawn. Not one of the weapons, so it has no key.
+@export var fists: WeaponData
 @export var skeleton_path: NodePath = ^"../VisualRoot/Character/Skeleton3D"
 
 var action := Action.FREE
@@ -77,6 +82,7 @@ var _is_countering: bool = false
 var _is_ultimate: bool = false
 var _since_hurt: float = 100.0
 var _air_hits: int = 0
+var _fists_left: float = 0.0
 var _has_air_dodged: bool = false
 var _was_aiming: bool = false
 var _effects := StrikeEffects.new()
@@ -95,7 +101,7 @@ var _scope := ScopeView.new()
 func _ready() -> void:
 	# Decides before the controller moves the body in the same tick.
 	process_physics_priority = -1
-	for data in weapons:
+	for data: WeaponData in weapons + ([fists] as Array[WeaponData] if fists != null else [] as Array[WeaponData]):
 		if data == null or not data.is_valid():
 			push_error("PlayerCombat has an invalid weapon resource.")
 			set_physics_process(false)
@@ -154,7 +160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("next_weapon"):
 		equip((weapons.find(weapon) + 1) % weapons.size())
 	else:
-		for index in range(weapons.size()):
+		for index in range(mini(weapons.size(), WEAPON_KEYS)):
 			if event.is_action_pressed("weapon_%d" % (index + 1)):
 				equip(-1 if weapons[index] == weapon else index)
 
@@ -186,11 +192,14 @@ func equip(index: int) -> void:
 		_stop_action()
 	if action == Action.STRIKING or action == Action.DOWN or body.is_swimming() and index >= 0:
 		return
-	var chosen := weapons[index] if index >= 0 else null
+	_take_up(weapons[index] if index >= 0 else null)
+
+
+func _take_up(chosen: WeaponData) -> void:
 	if chosen == weapon:
 		return
 	gunplay.holster()
-	if chosen == null:
+	if chosen == null and not weapon.is_bare:
 		_play(&"stow")
 	if _model != null:
 		_model.leave()
@@ -202,7 +211,9 @@ func equip(index: int) -> void:
 	camera_rig.is_gun_out = weapon != null and weapon.is_gun()
 	camera_rig.scope_zooms = weapon.scope_zooms if weapon != null else PackedFloat32Array()
 	animator.set_stance(weapon)
-	if weapon != null:
+	if weapon != null and weapon.is_bare:
+		_fists_left = FISTS_TIME
+	elif weapon != null:
 		_model = WeaponModel.new(weapon)
 		_attachment.add_child(_model)
 		_play(weapon.draw_sound, _attachment.global_position)
@@ -250,6 +261,7 @@ func _advance_timers(delta: float) -> void:
 		_air_hits = 0
 		_has_air_dodged = false
 	_action_left = maxf(_action_left - delta, 0.0)
+	_fists_left = FISTS_TIME if action != Action.FREE else maxf(_fists_left - delta, 0.0)
 	_combo_left = maxf(_combo_left - delta, 0.0)
 	_counter_left = maxf(_counter_left - delta, 0.0)
 	_dodge_rest = maxf(_dodge_rest - delta, 0.0)
@@ -267,7 +279,15 @@ func _start_next() -> void:
 	if _take_command(&"dodge"):
 		_begin_dodge()
 	elif weapon == null:
-		return
+		if fists != null and body.is_on_floor() and _command_left > 0.0 and _command in [&"attack", &"heavy"]:
+			var first := _command
+			_take_up(fists)
+			# Without a weapon she had no target until now.
+			_update_targets()
+			_begin_strike(fists.heavy if first == &"heavy" else fists.combo[0])
+			_combo_index = 1
+	elif weapon.is_bare:
+		_update_fists()
 	elif weapon.is_gun():
 		if _take_command(&"ultimate"):
 			_begin_ultimate()
@@ -284,6 +304,18 @@ func _start_next() -> void:
 		_begin_strike(weapon.heavy)
 	elif _take_command(&"attack"):
 		_begin_attack()
+
+
+## The fists know no air and no ultimate, and come down when the fight is over.
+func _update_fists() -> void:
+	if not body.is_on_floor():
+		return
+	if _take_command(&"heavy"):
+		_begin_strike(weapon.heavy)
+	elif _take_command(&"attack"):
+		_begin_attack()
+	elif _fists_left <= 0.0:
+		_take_up(null)
 
 
 func _begin_attack() -> void:
@@ -349,16 +381,16 @@ func _update_strike(delta: float) -> void:
 		return
 	var had_charged := strike.charge >= 1.0
 	strike.is_held = _is_second_held and strike.is_held
-	if strike.can_chain() and not _is_ultimate and not body.is_on_floor():
+	if strike.can_chain() and not _is_ultimate and not body.is_on_floor() and not weapon.is_bare:
 		if _take_command(&"heavy"):
 			_begin_plunge()
 		elif _take_command(&"attack"):
 			_begin_air_attack()
-	elif strike.can_chain() and not _is_ultimate:
+	elif strike.can_chain() and not _is_ultimate and body.is_on_floor():
 		if body.is_jump_waiting():
 			_stop_action()
 			return
-		if _take_command(&"ultimate") and energy >= MAXIMUM_ENERGY:
+		if weapon.ultimate != null and _take_command(&"ultimate") and energy >= MAXIMUM_ENERGY:
 			_begin_ultimate()
 		elif _take_command(&"heavy"):
 			_begin_strike(weapon.heavy)
@@ -383,7 +415,8 @@ func _update_strike(delta: float) -> void:
 	if strike.is_cutting() and not was_cutting:
 		_follow(_play(weapon.heavy_swing_sound if strike.attack.impact > 1 else weapon.swing_sound, _blade_tip()), _blade_tip)
 	if strike.charge >= 1.0 and not had_charged:
-		_model.flash(1.0)
+		if _model != null:
+			_model.flash(1.0)
 		_play(&"charged")
 		camera_rig.motion.punch(3.0)
 

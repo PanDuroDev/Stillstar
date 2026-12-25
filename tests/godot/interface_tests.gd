@@ -137,7 +137,7 @@ func _test_quality() -> void:
 
 
 func _test_weapon_shapes() -> void:
-	for id: StringName in [&"sword", &"greatsword", &"pistol", &"rifle", &"sniper"]:
+	for id: StringName in [&"sword", &"greatsword", &"spear", &"pistol", &"rifle", &"sniper"]:
 		_expect(id in WeaponShapes.SHAPES, "%s has a side view" % id)
 		for layer: Array in WeaponShapes.SHAPES[id].values():
 			for points: PackedVector2Array in layer:
@@ -474,7 +474,7 @@ func _test_party() -> void:
 	_hud._party._lit.clear()
 	_hud._party.update(0.5)
 	_expect(_hud._party.visible, "two characters stand at the edge")
-	_expect(_ids(_combat.weapons) == [&"sword", &"greatsword"], "the first character has the blades")
+	_expect(_ids(_combat.weapons) == [&"sword", &"greatsword", &"spear"], "the first character has the blades")
 	_combat.equip(1)
 	var body := skeleton.get_node(^"Body")
 	_combat.damageable.health = 40.0
@@ -484,7 +484,7 @@ func _test_party() -> void:
 	_expect(party.active == 1 and skeleton.get_node(^"Body") != body, "the button brings the other character")
 	_expect(_combat.damageable.health == 100.0 and party.health_of(0) < 0.45, "each keeps her own health")
 	_expect(_combat.weapon.id == &"pistol" and not &"sword" in _ids(_combat.weapons), "the other has the guns, and draws one")
-	_expect(_ids(_combat.weapons).size() == party.arsenal.size() - 2, "no weapon is left without an owner")
+	_expect(_ids(_combat.weapons).size() == party.arsenal.size() - 3, "no weapon is left without an owner")
 	_hud._rack.update(0.1, 1.0)
 	_expect(is_equal_approx(_hud._rack.size.x, HudRack.PITCH * (_combat.weapons.size() - 1) + HudRack.SLOT.x), "the rack shows only her weapons")
 	_combat.equip(1)

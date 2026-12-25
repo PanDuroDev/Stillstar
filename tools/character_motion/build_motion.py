@@ -110,7 +110,7 @@ def export(recipes):
     with open(os.path.join(OUTPUT, "motion.json"), "w", encoding="utf-8") as file:
         json.dump({clip["name"]: {
             "frames": len(clip["motion"]) - 1, "loop": clip["loop"], "weapon": clip["weapon"], "note": clip["note"],
-            "hits": clip.get("hits", []), "speed": clip.get("speed", 0), **({"magazine": clip["magazine"]} if "magazine" in clip else {}),
+            "hits": clip.get("hits", []), "speed": clip.get("speed", 0), **{key: clip[key] for key in ("magazine", "road") if key in clip},
         } for clip in recipes}, file, indent="\t")
     print("Built %d animations" % len(recipes))
 

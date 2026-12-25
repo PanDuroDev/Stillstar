@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="15_weapon"]
 [ext_resource type="Resource" path="res://resources/combat/sword.tres" id="16_sword"]
 [ext_resource type="Resource" path="res://resources/combat/greatsword.tres" id="17_greatsword"]
+[ext_resource type="Resource" path="res://resources/combat/spear.tres" id="22_spear"]
+[ext_resource type="Resource" path="res://resources/combat/fists.tres" id="23_fists"]
 [ext_resource type="Resource" path="res://resources/combat/pistol.tres" id="18_pistol"]
 [ext_resource type="Resource" path="res://resources/combat/rifle.tres" id="19_rifle"]
 [ext_resource type="Resource" path="res://resources/combat/sniper.tres" id="21_sniper"]
@@ -64,7 +66,8 @@ script = ExtResource("13_damageable")
 
 [node name="Combat" type="Node" parent="."]
 script = ExtResource("10_combat")
-weapons = Array[ExtResource("15_weapon")]([ExtResource("16_sword"), ExtResource("17_greatsword"), ExtResource("18_pistol"), ExtResource("19_rifle"), ExtResource("21_sniper")])
+weapons = Array[ExtResource("15_weapon")]([ExtResource("16_sword"), ExtResource("17_greatsword"), ExtResource("18_pistol"), ExtResource("19_rifle"), ExtResource("21_sniper"), ExtResource("22_spear")])
+fists = ExtResource("23_fists")
 
 [node name="MeleeStrike" type="Node" parent="Combat"]
 script = ExtResource("11_strike")

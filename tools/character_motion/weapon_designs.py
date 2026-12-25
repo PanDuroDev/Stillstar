@@ -492,6 +492,31 @@ def greatsword_pulse():
     return b.finish(-0.015)
 
 
+def spear_pulse():
+    """A cable lance: a dark mast in white clips, and a white cutter plate for a head."""
+    b = Design("spear_pulse")
+    b.tube([(-0.62, 0.0135), (0.94, 0.0135)], "ink", sides=12)
+    b.wrap(-0.52, -0.3, 0.0137, "ink", "ash", 11)
+    b.wrap(-0.06, 0.24, 0.0137, "ink", "ash", 15)
+    b.plate([(-0.72, -0.003), (-0.6, -0.021), (-0.575, -0.021), (-0.575, 0.021), (-0.6, 0.021), (-0.72, 0.003)], 0.0165, "shell", 0.005)
+    b.block((-0.603, -0.587), (-0.0222, 0.0222), 0.0172, "lime", 0.0015)
+    for y in (-0.24, 0.34, 0.62):
+        b.tube([(y, 0.0138), (y + 0.004, 0.0182), (y + 0.034, 0.0182), (y + 0.038, 0.0138)], "shell", sides=8, flat=True)
+        b.tube([(y + 0.046, 0.0146), (y + 0.056, 0.0146)], "lime", sides=8, flat=True)
+    # The socket holds the plate like the cutter's rail: white shell, a dial, and warning stripes.
+    b.plate([(0.86, -0.02), (0.86, 0.02), (0.9, 0.036), (1.06, 0.036), (1.1, 0.018), (1.1, -0.018), (1.06, -0.036), (0.9, -0.036)], 0.0185, "shell", 0.005)
+    b.block((0.895, 0.925), (-0.0365, 0.0365), 0.0192, "violet", 0.002)
+    b.plate(circle(0.975, 0.0, 0.018, 20), 0.0205, "ink", 0.003, "ash")
+    b.plate(circle(0.975, 0.0, 0.009, 16), 0.0218, "lime", 0.002)
+    b.stripes((1.01, 1.055), (-0.026, 0.026), 3, 0.0192, "lime", 0.4)
+    b.plate([(1.07, -0.03), (1.07, 0.03), (1.14, 0.052), (1.22, 0.046), (1.4, 0.002), (1.4, -0.002), (1.24, -0.032), (1.14, -0.032)], 0.0065, ("steel", "shell", 1.07, 1.25), 0.013, ("lilac", "white", 1.1, 1.35), rim=0.0007)
+    b.plate([(1.06, -0.012), (1.06, 0.012), (1.2, 0.012), (1.25, 0.0), (1.2, -0.012)], 0.0095, "ink", 0.003, "ash")
+    b.block((1.1, 1.19), (-0.003, 0.003), 0.0102, "lime", 0.0008)
+    b.plate([(1.0, 0.034), (1.09, 0.034), (1.13, 0.085), (1.09, 0.074), (1.03, 0.046)], 0.006, "violet", 0.0025, "lilac")
+    b.plate([(1.0, -0.034), (1.09, -0.034), (1.12, -0.064), (1.08, -0.058), (1.03, -0.043)], 0.006, "violet", 0.0025, "lilac")
+    return b.finish(0.42)
+
+
 def magazine(gun, forward, body, base, slot, parts):
     """The part a reload takes out: the same size and slant as the display gun's, in the design's colors."""
     b = Design("magazine_" + gun.name)
@@ -771,14 +796,17 @@ def sniper_pulse():
     return gun
 
 
-ALL = (sword_breeze, sword_ember, sword_pulse, greatsword_breeze, greatsword_ember, greatsword_pulse,
+ALL = (sword_breeze, sword_ember, sword_pulse, greatsword_breeze, greatsword_ember, greatsword_pulse, spear_pulse,
        pistol_breeze, pistol_ember, pistol_pulse, rifle_breeze, rifle_ember, rifle_pulse, sniper_pulse)
 
 
 def main():
     os.makedirs(OUTPUT, exist_ok=True)
+    wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for make in ALL:
+        if wanted and make.__name__ not in wanted:
+            continue
         made = make()
         parts = (made, *made.children)
         bpy.ops.object.select_all(action="DESELECT")

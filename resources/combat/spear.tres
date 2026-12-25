@@ -1,0 +1,151 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_data.gd" id="1_weapon"]
+[ext_resource type="PackedScene" path="res://assets/weapons/spear_pulse.glb" id="2_model"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="3_attack"]
+
+[sub_resource type="Resource" id="Combo1"]
+script = ExtResource("3_attack")
+clip = &"Spear_Combo"
+start_frame = 2.0
+end_frame = 46.0
+chain_frame = 30.0
+speed = 1.15
+cuts = PackedVector2Array(13, 20)
+damage = PackedFloat32Array(30)
+daze = PackedFloat32Array(7)
+impact = 1
+knockback = 1.5
+hit_stop = 0.05
+shake = 0.2
+reach_assist = 1.5
+
+
+[sub_resource type="Resource" id="Combo2"]
+script = ExtResource("3_attack")
+clip = &"Spear_Combo"
+start_frame = 46.0
+end_frame = 94.0
+chain_frame = 76.0
+speed = 1.15
+cuts = PackedVector2Array(57, 66)
+damage = PackedFloat32Array(34)
+daze = PackedFloat32Array(8)
+impact = 1
+knockback = 1.5
+hit_stop = 0.05
+shake = 0.25
+reach_assist = 1.5
+
+
+[sub_resource type="Resource" id="Combo3"]
+script = ExtResource("3_attack")
+clip = &"Spear_Combo"
+start_frame = 94.0
+end_frame = 184.0
+chain_frame = 150.0
+speed = 1.3
+cuts = PackedVector2Array(128, 136)
+damage = PackedFloat32Array(52)
+daze = PackedFloat32Array(15)
+impact = 2
+knockback = 3.0
+hit_stop = 0.1
+shake = 0.4
+reach_assist = 1.0
+power = 1
+
+
+[sub_resource type="Resource" id="Heavy"]
+script = ExtResource("3_attack")
+clip = &"Spear_Heavy"
+start_frame = 0.0
+end_frame = 108.0
+chain_frame = 62.0
+speed = 1.1
+cuts = PackedVector2Array(33, 42)
+damage = PackedFloat32Array(92)
+daze = PackedFloat32Array(28)
+impact = 2
+knockback = 5.0
+hit_stop = 0.15
+shake = 0.6
+charge_frame = 30.0
+reach_assist = 2.0
+
+
+[sub_resource type="Resource" id="Dash"]
+script = ExtResource("3_attack")
+clip = &"Spear_Heavy"
+start_frame = 22.0
+end_frame = 108.0
+chain_frame = 60.0
+speed = 1.15
+cuts = PackedVector2Array(33, 42)
+damage = PackedFloat32Array(56)
+daze = PackedFloat32Array(15)
+impact = 2
+knockback = 3.0
+hit_stop = 0.08
+shake = 0.4
+reach_assist = 2.0
+
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("3_attack")
+clip = &"Spear_Ultimate"
+start_frame = 0.0
+end_frame = 174.0
+chain_frame = 146.0
+speed = 1.1
+cuts = PackedVector2Array(8, 15, 26, 33, 60, 68, 99, 108)
+damage = PackedFloat32Array(45, 45, 70, 160)
+daze = PackedFloat32Array(8, 8, 10, 30)
+impact = 2
+knockback = 6.0
+hit_stop = 0.3
+shake = 0.9
+reach_assist = 3.0
+power = 2
+lunges = true
+
+
+[sub_resource type="Resource" id="Plunge"]
+script = ExtResource("3_attack")
+clip = &"Spear_Finisher"
+start_frame = 16.0
+end_frame = 124.0
+chain_frame = 84.0
+speed = 1.3
+cuts = PackedVector2Array(41, 48)
+damage = PackedFloat32Array(110)
+daze = PackedFloat32Array(32)
+impact = 2
+knockback = 3.0
+hit_stop = 0.14
+shake = 0.7
+reach_assist = 0.0
+power = 2
+slam_frame = 46.0
+slam_radius = 3.0
+fall_frame = 38.0
+
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"spear"
+display_name = "Cable Lance"
+model = ExtResource("2_model")
+idle_clip = &"Spear_Idle"
+run_clip = &"Spear_Run"
+blade_start = 0.9
+blade_end = 1.8
+blade_radius = 0.2
+combo = Array[ExtResource("3_attack")]([SubResource("Combo1"), SubResource("Combo2"), SubResource("Combo3")])
+heavy = SubResource("Heavy")
+dash = SubResource("Dash")
+ultimate = SubResource("Ultimate")
+plunge = SubResource("Plunge")
+swing_sound = &"bill_swing"
+heavy_swing_sound = &"bill_swing"
+hit_sound = &"bill_hit"

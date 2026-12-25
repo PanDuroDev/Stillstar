@@ -53,6 +53,7 @@ model = ExtResource("3_model")
 hands = 0
 idle_clip = &"Sword_Idle"
 run_clip = &"Sword_Run"
+walk_clip = &"arms/Sword_Walk"
 reach = 0.8
 edge_from = Vector3(0, 0.12, 0.03)
 edge_to = Vector3(0, 0.78, 0.02)

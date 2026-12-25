@@ -33,6 +33,10 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 ## Clips that begin with "arms/" come from CLIPS, the others from the character itself.
 @export var idle_clip: StringName
 @export var run_clip: StringName
+## Empty walks with bare hands' swing.
+@export var walk_clip: StringName
+## SHIELD only: a blow that the shield takes.
+@export var block_clip: StringName
 ## Guns only.
 @export var reload_clip: StringName
 
@@ -122,6 +126,8 @@ func problems() -> PackedStringArray:
 	for part: String in wanted:
 		if wanted[part]:
 			found.append("it has no %s" % part)
+	if (hands == Hands.SHIELD) != not block_clip.is_empty():
+		found.append("block_clip belongs to SHIELD, and only to it")
 	if (hands == Hands.SHIELD) != (left_model != null):
 		found.append("left_model belongs to SHIELD, and only to it")
 	if is_gun() and reload_clip.is_empty():

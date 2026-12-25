@@ -40,6 +40,9 @@ enum Shape { FAN, LINE, SPOT, SHOT }
 @export var is_left: bool = false
 ## The weapon leaves the hand at the first cut and is back at the end.
 @export var empties_hand: bool = false
+## Shows how the thrown weapon comes back, and the frame when the hand closes on it.
+@export var catch_clip: StringName
+@export var catch_frame: float = 0.0
 
 @export_group("Sound")
 ## Names of SoundBank. The blow as it lands on the player; for fire, air, and shots, as it leaves.
@@ -83,6 +86,8 @@ func problems() -> PackedStringArray:
 		found.append("%s can be parried for longer than it warns" % name)
 	if not is_contact and parry_time > 0.0:
 		found.append("%s does not touch with the weapon, so it cannot be parried" % name)
+	if empties_hand == catch_clip.is_empty():
+		found.append("%s throws a weapon and needs a catch_clip, or has one and throws nothing" % name)
 	if damage_scale <= 0.0:
 		found.append("%s does no damage" % name)
 	if to_range <= from_range:

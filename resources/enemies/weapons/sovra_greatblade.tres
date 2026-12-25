@@ -64,6 +64,21 @@ blast_sound = &"verdict_slam"
 travel = 0.7
 is_contact = false
 
+[sub_resource type="Resource" id="Command"]
+script = ExtResource("2_attack")
+id = &"command"
+clip = &"arms/Order"
+start_frame = 0.0
+hold_frame = 50.0
+end_frame = 103.0
+cuts = PackedVector2Array(52, 53)
+warning = 1.0
+parry_time = 0.0
+shape = 2
+reach = 25.0
+to_range = 25.0
+is_contact = false
+
 [resource]
 script = ExtResource("1_weapon")
 id = &"sovra_greatblade"
@@ -74,9 +89,10 @@ model = ExtResource("3_model")
 hands = 1
 idle_clip = &"Great_Idle"
 run_clip = &"Great_Run"
+walk_clip = &"arms/Great_Walk"
 reach = 1.31
 edge_from = Vector3(0, 0.2, 0.05)
 edge_to = Vector3(0, 1.29, 0.08)
-attacks = Array[ExtResource("2_attack")]([SubResource("Decree"), SubResource("Verdict"), SubResource("Judgement")])
+attacks = Array[ExtResource("2_attack")]([SubResource("Decree"), SubResource("Verdict"), SubResource("Judgement"), SubResource("Command")])
 ready_sound = &"verdict_ready"
 swing_sound = &"verdict_swing"

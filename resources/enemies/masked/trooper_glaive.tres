@@ -44,6 +44,47 @@ lunge = 1.4
 step_time = 0.15
 swing = &"sweep"
 
+[sub_resource type="Resource" id="Twice"]
+script = ExtResource("2_attack")
+id = &"twice"
+weight = 2
+cooldown = 4
+to_range = 2.1
+warning = 0.85
+active = 0.84
+cuts = PackedVector2Array(0, 0.1, 0.7, 0.83)
+recovery = 1.2
+parry_time = 0.35
+shape = 1
+reach = 1.95
+width = 0.6
+damage = 7.7
+knockback = 4
+lunge = 0.6
+step_time = 0.06
+swing = &"twice"
+
+[sub_resource type="Resource" id="Drive"]
+script = ExtResource("2_attack")
+id = &"drive"
+weight = 3
+cooldown = 6
+from_range = 1.6
+to_range = 2.9
+warning = 1.2
+active = 0.12
+recovery = 1.6
+parry_time = 0.4
+shape = 1
+reach = 2.1
+width = 0.6
+damage = 16.5
+impact = 2
+knockback = 10
+lunge = 5.4
+step_time = 0.04
+swing = &"drive"
+
 [resource]
 script = ExtResource("1_script")
 id = &"trooper_glaive"
@@ -64,7 +105,7 @@ sight_range = 20
 call_range = 16
 lose_range = 32
 leash = 40
-attacks = Array[ExtResource("2_attack")]([SubResource("Thrust"), SubResource("Sweep")])
+attacks = Array[ExtResource("2_attack")]([SubResource("Thrust"), SubResource("Sweep"), SubResource("Twice"), SubResource("Drive")])
 model_path = "res://assets/characters/trooper/trooper.scn"
 weapon = ExtResource("7_weapon")
 remains_time = 4.0

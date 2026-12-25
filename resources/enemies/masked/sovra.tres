@@ -81,7 +81,7 @@ shape = 5
 reach = 25
 damage = 0
 order_count = 2
-swing = &"verdict"
+swing = &"command"
 
 [sub_resource type="Resource" id="Reckoning"]
 script = ExtResource("2_attack")

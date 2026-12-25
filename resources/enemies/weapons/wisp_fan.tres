@@ -73,6 +73,7 @@ model = ExtResource("3_model")
 hands = 2
 idle_clip = &"arms/Twin_Idle"
 run_clip = &"arms/Twin_Run"
+walk_clip = &"arms/Twin_Walk"
 reach = 0.57
 edge_from = Vector3(0, 0.29, -0.37)
 edge_to = Vector3(0, 0.32, 0.36)

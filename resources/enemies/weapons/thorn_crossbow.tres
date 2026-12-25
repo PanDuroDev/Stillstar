@@ -54,6 +54,7 @@ model = ExtResource("3_model")
 hands = 1
 idle_clip = &"Rifle_Idle"
 run_clip = &"Rifle_Run"
+walk_clip = &"arms/Rifle_Walk"
 reload_clip = &"Rifle_Reload"
 reach = 0.73
 muzzle = Vector3(0, 0.678, 0.095)

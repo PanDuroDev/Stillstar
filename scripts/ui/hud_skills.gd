@@ -24,7 +24,7 @@ func update(delta: float, wanted: float) -> void:
 
 
 func is_ultimate_ready() -> bool:
-	return combat.weapon != null and combat.energy >= PlayerCombat.MAXIMUM_ENERGY
+	return combat.weapon != null and not combat.weapon.is_bare and combat.energy >= PlayerCombat.MAXIMUM_ENERGY
 
 
 ## Both stand on one line, each with its button below.

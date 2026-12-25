@@ -6,8 +6,7 @@ extends Enemy
 
 const FRAME_RATE := EnemyWeaponAttack.FRAME_RATE
 const DEATH_CLIP := &"Death"
-## There is no clip for a dazed character yet, so it crouches.
-const OPEN_CLIP := &"Crouch_Idle"
+const OPEN_CLIP := &"arms/Dazed"
 const HOP_CLIP := &"Dodge"
 ## The weapon is up after this share of the wait before the blow; then the pose is held.
 const RAISE_SHARE := 0.6
@@ -26,6 +25,9 @@ const STEP_RANGE := 18.0
 const STEP_PITCH := 0.87
 const STEP_LEVEL := -2.0
 const DRUM_STEP := deg_to_rad(60.0)
+## A thrown weapon comes back from this far, turning this often in a second.
+const RETURN_FROM := 7.0
+const RETURN_SPIN := 5.0
 
 static var _glow: StandardMaterial3D
 
@@ -57,6 +59,11 @@ var _was_glowing: bool = false
 var _blow_taken: CombatHit
 ## The way back to the guard after its own blow was shown.
 var _has_rested: bool = false
+## A blow that the shield took is shown until this has run out.
+var _block_left: float = 0.0
+## The weapon on its way back to the hand, and where that began.
+var _returning: Node3D
+var _returns_from: Vector3
 
 
 func _ready() -> void:
@@ -75,6 +82,10 @@ func _ready() -> void:
 
 func _on_struck(hit: CombatHit, _amount: float, _answer: Answer) -> void:
 	_blow_taken = hit
+	if was_shielded() and _model != null and data.weapon != null and state not in [State.STAGGERED, State.OPEN, State.DEAD]:
+		_change(data.weapon.block_clip, 0.04)
+		_clips.seek(0.0)
+		_block_left = _clips.current_animation_length
 	_body_motion.strike(hit.knockback if hit.knockback.length() > 0.05 else hit.sweep, 6.0 + 3.0 * hit.impact)
 
 
@@ -90,8 +101,8 @@ func _wear() -> void:
 			_cloth.append(part)
 		elif part is MeshInstance3D:
 			_meshes.append(part)
+	EnemyWeapon.teach(_clips)
 	if data.weapon != null:
-		EnemyWeapon.teach(_clips)
 		_hands = data.weapon.hold(skeleton)
 		_bolt = _hands[0].find_child("bolt_*", true, false) as Node3D
 		_drum = _hands[0].find_child("drum_*", true, false) as Node3D
@@ -113,6 +124,8 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_drop_trails()
 	_show_weapon()
 	_express(&"")
+	_end_return()
+	_block_left = 0.0
 	_inertia.cut()
 	_body_motion.reset()
 	_clips.play(&"Idle")
@@ -167,10 +180,13 @@ func _process(delta: float) -> void:
 			_clips.speed_scale = _clips.current_animation_length / data.stagger_time if _clips.is_playing() and not is_heavy else 1.2
 		State.RECOVERING:
 			_clips.speed_scale = 1.0
-			if _is_blow_over() and not _is_resting():
+			if not _is_catching() and _is_blow_over() and not _is_resting():
 				_walk()
 		State.OPEN:
 			_play(OPEN_CLIP, 0.2)
+			_clips.speed_scale = 1.0
+		_ when _block_left > 0.0:
+			_block_left -= _behind
 			_clips.speed_scale = 1.0
 		_:
 			_walk()
@@ -191,7 +207,10 @@ func _show(next: State) -> void:
 	_drop_trails()
 	_behind = 0.0
 	_has_rested = false
+	if next in [State.WARNING, State.STAGGERED, State.OPEN, State.DEAD]:
+		_block_left = 0.0
 	if next != State.STRIKING and next != State.RECOVERING:
+		_end_return()
 		_show_weapon()
 	match next:
 		State.WARNING:
@@ -341,6 +360,41 @@ func _is_blow_over() -> bool:
 	return swing == null or _clips.current_animation != swing.clip or _clips.current_animation_position >= swing.end_frame / FRAME_RATE
 
 
+## A thrown weapon comes back while the recovery ends, and the hand meets it.
+func _is_catching() -> bool:
+	var swing := data.swing_of(attack)
+	if swing == null or not swing.empties_hand:
+		return false
+	var time := state_time - (attack.recovery - _clips.get_animation(swing.catch_clip).length)
+	if time < 0.0:
+		return false
+	if _clips.current_animation != swing.catch_clip:
+		_change(swing.catch_clip, 0.12)
+		_clips.seek(clampf(time, 0.0, 0.1))
+		_returns_from = global_position + _aim * RETURN_FROM + Vector3.UP * 1.6
+		_returning = data.weapon.model.instantiate() as Node3D
+		_returning.top_level = true
+		add_child(_returning)
+		EnemyWeapon.dress(_returning)
+	if _returning != null:
+		var share := _clips.current_animation_position * FRAME_RATE / swing.catch_frame
+		if share >= 1.0:
+			_end_return()
+			_show_weapon()
+			_sound(data.weapon.ready_sound, muzzle())
+		else:
+			var held := (_hands[0].get_child(0) as Node3D).global_transform
+			_returning.global_position = _returns_from.lerp(held.origin, share) + Vector3.RIGHT.rotated(Vector3.UP, _look.rotation.y) * sin(share * PI)
+			_returning.global_basis = Basis(Vector3.UP, share * swing.catch_frame / FRAME_RATE * RETURN_SPIN * TAU) * Basis(Vector3.FORWARD, PI * 0.5)
+	return true
+
+
+func _end_return() -> void:
+	if _returning != null:
+		_returning.queue_free()
+		_returning = null
+
+
 ## From the end of a blow back to the guard, unless the body is already walking.
 func _is_resting() -> bool:
 	var swing := data.swing_of(attack)
@@ -362,11 +416,13 @@ func _walk() -> void:
 			clip = data.weapon.idle_clip
 	elif clip == &"Jog_Fwd" and data.weapon != null:
 		clip = data.weapon.run_clip
+	elif clip == &"Walk" and data.weapon != null and not data.weapon.walk_clip.is_empty():
+		clip = data.weapon.walk_clip
 	_play(clip, 0.2)
 	var is_backwards := speed > PlayerAnimator.IDLE_LIMIT and ground.dot(Vector2(_aim.x, _aim.z)) < -0.2 * speed
 	_body_motion.is_walking = _is_gait(clip)
 	if _body_motion.is_walking:
-		_body_motion.stride = BodyMotion.stride_for(pace, clip != &"Walk")
+		_body_motion.stride = BodyMotion.stride_for(pace, speed >= PlayerAnimator.WALK_LIMIT)
 		pace /= _body_motion.stride
 	_clips.speed_scale = -pace if is_backwards else pace
 
@@ -388,7 +444,7 @@ func _change(clip: StringName, blend: float) -> void:
 
 
 func _is_gait(clip: StringName) -> bool:
-	return PlayerAnimator.LANDINGS.has(clip) or data.weapon != null and clip == data.weapon.run_clip
+	return PlayerAnimator.LANDINGS.has(clip) or data.weapon != null and (clip == data.weapon.run_clip or clip == data.weapon.walk_clip)
 
 
 ## Where the body turns: to its aim, and in part to the side it walks to.

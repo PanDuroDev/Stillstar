@@ -44,6 +44,8 @@ blast_sound = &"moon_hit"
 width = 0.6
 is_contact = false
 empties_hand = true
+catch_clip = &"arms/Ring_Catch"
+catch_frame = 16.0
 
 [resource]
 script = ExtResource("1_weapon")
@@ -55,6 +57,7 @@ model = ExtResource("3_model")
 hands = 0
 idle_clip = &"Sword_Idle"
 run_clip = &"Sword_Run"
+walk_clip = &"arms/Sword_Walk"
 reach = 0.55
 edge_from = Vector3(0, 0.27, 0.25)
 edge_to = Vector3(0, -0.27, 0.25)

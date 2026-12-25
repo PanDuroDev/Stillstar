@@ -20,7 +20,7 @@ func _run() -> void:
 	var wanted := OS.get_cmdline_user_args()
 	await _build_arena()
 	if wanted.is_empty() or "blades" in wanted:
-		for index in range(2):
+		for index: int in BLADES:
 			await _test_combo(index)
 			await _test_heavy(index)
 			await _test_blade_misses_far_target(index)
@@ -54,6 +54,7 @@ func _run() -> void:
 		await _test_daze_and_break()
 		await _test_fall_and_return()
 		await _test_sheathing()
+		await _test_fists()
 		await _test_weapon_change()
 		await _test_drawn_shapes_end()
 	_expect(_assertion_count > 0, "a known part was asked for")
@@ -187,8 +188,8 @@ func _test_scatter() -> void:
 
 
 func _test_weapon_resources() -> void:
-	_expect(_combat.weapons.size() == 5, "five weapons")
-	for weapon in _combat.weapons:
+	_expect(_combat.weapons.size() == 6, "six weapons")
+	for weapon: WeaponData in _combat.weapons + ([_combat.fists] as Array[WeaponData]):
 		_expect(weapon.is_valid(), "%s is complete" % weapon.id)
 		var clips: Array[StringName] = [weapon.idle_clip, weapon.run_clip]
 		for attack: AttackData in weapon.combo + [weapon.heavy, weapon.dash, weapon.ultimate, weapon.plunge] as Array[AttackData]:
@@ -416,6 +417,8 @@ func _test_gun_ultimate(index: int) -> void:
 
 
 const SNIPER := 4
+## Places in the arsenal: sword, greatsword, and spear.
+const BLADES: Array[int] = [0, 1, 5]
 
 
 ## The eye moves to the glass and the crosshair stays on its place; the wheel then changes the
@@ -794,14 +797,45 @@ func _test_sheathing() -> void:
 	await _reset(12.0, 0)
 	await _tap("weapon_1")
 	_expect(_combat.weapon == null, "the same key puts the weapon away")
-	await _tap("primary_action")
-	await _wait(5)
-	_expect(_combat.action == PlayerCombat.Action.FREE and _lost() == 0.0, "empty hands do not attack")
 	await _tap("weapon_3")
 	_expect(_combat.weapon != null and _combat.weapon.id == &"pistol", "number keys draw weapons")
 	await _tap("weapon_5")
 	_expect(_combat.weapon != null and _combat.weapon.id == &"sniper", "and the fifth draws the sniper")
 	await _wait(5)
+
+
+## A press with empty hands raises the fists; they strike in turn, and come down by themselves.
+func _test_fists() -> void:
+	await _reset(1.2, -1)
+	var fists := _combat.fists
+	var expected := 0.0
+	for blow in fists.combo:
+		await _tap("primary_action")
+		for _frame in range(120):
+			if _combat.strike.attack == blow and _combat.strike.can_chain():
+				break
+			await physics_frame
+		expected += blow.damage[0]
+		_expect(is_equal_approx(_lost(), expected), "%s with %s: lost %.0f of %.0f" % [blow.clip, blow.limb, _lost(), expected])
+	_expect(_combat.weapon == fists and _combat._model == null, "nothing is drawn for them")
+	await _until_free()
+	_combat.energy = 100.0
+	await _tap("ultimate")
+	await _wait(5)
+	_expect(_combat.action == PlayerCombat.Action.FREE and _combat.energy == 100.0, "they have no ultimate")
+	await _tap("jump")
+	await _wait(10)
+	await _tap("primary_action")
+	await _wait(3)
+	_expect(_combat.action == PlayerCombat.Action.FREE, "and do not strike in the air")
+	await _wait(roundi(PlayerCombat.FISTS_TIME * 60.0) + 60)
+	_expect(_combat.weapon == null, "they come down after the fight")
+	await _reset(1.2, -1)
+	await _tap("secondary_action")
+	await _until_free()
+	_expect(is_equal_approx(_lost(), fists.heavy.damage[0]), "the heavy blow lands: %.0f" % _lost())
+	_combat.equip(0)
+	_expect(_combat.weapon.id == &"sword", "a weapon can be drawn at any time")
 
 
 ## The old weapon lets go and breaks up while the new one forms, and nothing of it stays.

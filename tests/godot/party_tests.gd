@@ -87,7 +87,7 @@ func _ids() -> Array:
 
 func _test_looks_and_weapons() -> void:
 	var first := _worn()
-	_expect(_ids() == [&"sword", &"greatsword"], "the heroine has the blades")
+	_expect(_ids() == [&"sword", &"greatsword", &"spear"], "the heroine has the blades")
 	await _tap("weapon_1")
 	await _wait(REST)
 	await _tap("next_character")

@@ -8,12 +8,15 @@ import numpy as np
 
 import gait
 import hands
+import holds
 import joints
 import moves as mv
+import places
 import rig
 import stage
 import strong
-from library import PARENT, inv, mul, rotate, turn
+import travel
+from library import PARENT, inv, mul, resample, rotate, slerp, turn, unit
 from moves import X, Y, Z
 
 # The gait speeds that scripts/player/player_animator.gd plays these clips at.
@@ -109,9 +112,9 @@ def fall_down(lib):
     return m
 
 
-def armed_run(lib, arm_clip, frame, bones, up=0.0):
-    """The jog, with the arm or arms that carry the weapon borrowed from its stance."""
-    jog = mv.gaze(lib["Jog_Fwd"], 9, 0.4)
+def armed_run(lib, arm_clip, frame, bones, up=0.0, pace="Jog_Fwd"):
+    """The jog, or a walk, with the arm or arms that carry the weapon borrowed from its stance."""
+    jog = mv.gaze(lib[pace], 9, 0.4)
     pose = mv.hold(lib[arm_clip], frame, len(jog))
     # Carried weight swings less than a free arm, but it still swings.
     return mv.lean(mv.mix(jog, pose, bones, 0.8), "UpperArm.R", X, up)
@@ -123,9 +126,9 @@ def lead_in(stance, action, blend):
     return mv.join(first, mv.join(mv.hold(action, 0, 3), action, 1), blend)
 
 
-def shoulder_carry(lib):
-    """The jog with a heavy blade resting on the right shoulder."""
-    jog = mv.gaze(lib["Jog_Fwd"], 9, 0.5)
+def shoulder_carry(lib, pace="Jog_Fwd"):
+    """The jog, or a walk, with a heavy blade resting on the right shoulder."""
+    jog = mv.gaze(lib[pace], 9, 0.5)
     length = len(jog)
     places = jog.places()
     # The blade lies on the shoulder, so it follows the shoulder and not the hand.
@@ -303,6 +306,29 @@ def shaft(*args, **more):
     return m, mul(held, turn(Y, np.full(len(m), 180.0)))
 
 
+def chained(named, parts):
+    """Blows with the spear in one go: (clip, from, to, speed). The hands are put on the shaft anew,
+    since a blend of two holds holds nothing."""
+    whole = path = None
+    for name, start, end, speed in parts:
+        n = int(round((end - start) / speed)) + 1
+        at = np.linspace(start, end, n)
+        m = named[name]["motion"].at(at)
+        loose = mul(inv(m.rot["Hand.R"]), resample(mv.steady(named[name]["held"]), at))
+        if whole is None:
+            whole, path = m, loose
+            continue
+        blend = 11
+        whole = mv.join(whole, m, blend)
+        fade = 1 - mv.ease(np.arange(n) / blend)
+        gap = slerp(loose, np.broadcast_to(path[-1:], loose.shape), fade)
+        path = np.concatenate((path, gap[1:]))
+    held = unit(mul(whole.rot["Hand.R"], path))
+    grip = whole.places()["Hand.R"] + rotate(whole.rot["Hand.R"], mv.GRIP)
+    poles = tuple(np.broadcast_to(np.array(p, float), (len(whole), 3)) for p in ((0.5, -1, -0.1), (-1.0, -0.25, 0.0)))
+    return shaft(whole, "spear", grip, rotate(held, Y), -rotate(held, Z), 1.0, poles)
+
+
 def spear(lib):
     made = []
     base = mv.gaze(mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3), 10)
@@ -353,17 +379,22 @@ def spear(lib):
     lunge = mv.mix(lunge, reachy, mv.UPPER, 1.0)
     lunge = mv.plant(mv.twist(lunge, X, mv.curve(n, (0, 0), (32, -6), (42, 5), (72, 4), (n - 1, 0))))
     lunge = mv.gaze(lunge, mv.curve(n, (0, 0), (32, 0), (42, 22), (72, 20), (n - 1, 0)))
-    lunge = mv.face(lunge, (0, SIDE_ON), (30, SIDE_ON - 10), (41, 48), (72, 46), (100, SIDE_ON), (n - 1, SIDE_ON))
+    # Three tenths of a second, as measured with trained spear fighters: the rear hand drives the shaft
+    # through the front one, which slides back out as she recovers.
+    lunge = mv.face(lunge, (0, SIDE_ON), (30, SIDE_ON - 12), (45, 14), (72, 12), (100, SIDE_ON), (n - 1, SIDE_ON))
     grip, along, other, poles = shaft_pose(lunge, [
-        GUARD, (22, -0.25, -0.18, -0.13, 7, 4), (32, -0.25, -0.18, -0.15, 7, 4), (42, -0.17, 0.0, 0.46, 4, 1),
-        (72, -0.17, -0.01, 0.45, 4, 0), (96, -0.24, -0.19, -0.02, 7, 4), (n - 1,) + GUARD[1:]])
-    m, held = shaft(lunge, "spear", grip, along, other, mv.curve(n, (0, 1), (35, 1), (40, 0), (82, 0), (98, 1), (n - 1, 1)), poles)
-    made.append(clip("Spear_Heavy", m, "spear", note="One-handed lunge", hits=[40], held=held))
+        GUARD, (22, -0.25, -0.18, -0.13, 7, 4), (32, -0.25, -0.18, -0.15, 7, 4), (46, -0.17, -0.03, 0.36, 4, 1),
+        (72, -0.17, -0.04, 0.35, 4, 0), (96, -0.24, -0.19, -0.02, 7, 4), (n - 1,) + GUARD[1:]])
+    m, held = shaft(lunge, "spear", grip, along, other, 1.0, poles)
+    made.append(clip("Spear_Heavy", m, "spear", note="A deep lunge behind the point", hits=[42], held=held))
 
     leap = mv.join(mv.gaze(lead_in(made[0]["motion"], lib["Sword_Regular_C"], 18), 6), mv.hold(lib["Idle"], 0, 2), 1)
     leap = mv.join(mv.cut(leap, 0, 76), mv.hold(made[0]["motion"], 0, 50), 36)
     leap, held = recover(leap, "spear", ready, 66, 106, into=16)
     made.append(clip("Spear_Finisher", leap, "spear", note="Leaping turn and sweep", hits=[43], held=held))
+    named = {one["name"]: one for one in made}
+    m, held = chained(named, [("Spear_Combo", 2, 28, 1.25), ("Spear_Combo", 52, 72, 1.25), ("Spear_Finisher", 12, 66, 1.15), ("Spear_Heavy", 18, 110, 1.0)])
+    made.append(clip("Spear_Ultimate", m, "spear", note="Two thrusts, a leaping sweep, and a deep lunge", hits=[], held=held))
     return made
 
 
@@ -573,6 +604,23 @@ def clips_idle(lib, length):
     return idle.at(np.arange(length) % (len(idle) - 1))
 
 
+def between_steps(lib):
+    """Starts, stops, turns, leaps, landings, dodges, ledges, seats, water, and waits."""
+    idle = clips_idle(lib, 151)
+    jog, sprint = (mv.drag(mv.gaze(lib[name], up, 0.4), LOOSE, True) for name, up in (("Jog_Fwd", 9), ("Sprint", 8)))
+    made = [dict(name=name, motion=motion, weapon="", loop=False, note=note, hits=[])
+            for name, motion, note in travel.build(lib, idle, sprint, jog, (JUMP_TOP, JUMP_FALL, JUMP_SWAY))]
+    for one, loop in (("Leap_L", True), ("Leap_R", True)):
+        next(c for c in made if c["name"] == one)["loop"] = loop
+    for name, (motion, road), note in (("Climb_Low", places.vault(lib, idle), "Over a ledge of a metre"),
+                                       ("Climb_High", places.haul(idle), "Hangs from an edge and pulls herself up")):
+        made.append(dict(name=name, motion=motion, weapon="", loop=False, note=note, hits=[], road=road))
+    for name, motion, loop, note in places.seats(lib, idle):
+        made.append(dict(name=name, motion=motion, weapon="", loop=loop, note=note, hits=[]))
+    others = places.water(lib, idle, lib["Swim_Idle"], jump(lib)) + places.waits(lib, idle) + [("Arrive", places.arrive(lib, idle), "Lands and is ready")]
+    return made + [dict(name=name, motion=motion, weapon="", loop=False, note=note, hits=[]) for name, motion, note in others]
+
+
 def reactions(lib):
     """A low rush on both feet, a flinch, and a fall."""
     rush = lib["Shield_Dash"]
@@ -587,6 +635,7 @@ def reactions(lib):
 
 
 def build(lib):
-    """The clips the game uses. The unarmed and spear recipes are kept but not built."""
+    """The clips the game uses."""
     lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
-    return movement(lib) + reactions(lib) + sword(lib) + greatsword(lib) + pistol(lib) + rifle(lib)
+    made = movement(lib) + reactions(lib) + between_steps(lib) + unarmed(lib) + sword(lib) + greatsword(lib) + spear(lib) + pistol(lib) + rifle(lib)
+    return made + holds.build(lib, made)

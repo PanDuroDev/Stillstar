@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_member")
 id = &"heroine"
-weapon_ids = Array[StringName]([&"sword", &"greatsword"])
+weapon_ids = Array[StringName]([&"sword", &"greatsword", &"spear"])
 scene_path = "res://assets/characters/anime_girl/anime_girl.scn"

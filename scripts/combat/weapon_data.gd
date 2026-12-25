@@ -2,10 +2,14 @@ class_name WeaponData
 extends Resource
 ## Everything that makes one weapon: its look, stance, and either its attacks or its shots.
 
+const BARE_REACH := 0.32
+
 @export var id: StringName
 @export var display_name: String
 @export var model: PackedScene
 @export var damage_kind := CombatHit.Kind.SLASH
+## Fists: no model, no attack in the air, and no ultimate. Every attack names its limb.
+@export var is_bare: bool = false
 
 @export_group("Stance")
 @export var idle_clip: StringName
@@ -87,8 +91,19 @@ func tone() -> EffectTone:
 	return EffectPalette.tone(id)
 
 
+## How far from the body a blow is aimed to land, before the room that bodies need.
+func reach() -> float:
+	return BARE_REACH if is_bare else blade_end * 0.8
+
+
 func is_gun() -> bool:
 	return magazine_size > 0
+
+
+## Every blow that it has.
+func attacks() -> Array[AttackData]:
+	var all: Array[AttackData] = combo + ([heavy, dash, ultimate, plunge] as Array[AttackData])
+	return all.filter(func(attack: AttackData) -> bool: return attack != null)
 
 
 func has_scope() -> bool:
@@ -96,7 +111,7 @@ func has_scope() -> bool:
 
 
 func is_valid() -> bool:
-	if id.is_empty() or model == null or idle_clip.is_empty() or run_clip.is_empty():
+	if id.is_empty() or (model == null) != is_bare or idle_clip.is_empty() or run_clip.is_empty():
 		return false
 	if is_gun():
 		return (
@@ -105,9 +120,9 @@ func is_valid() -> bool:
 			and magazine_taken < magazine_seated and ultimate_shots > 0
 			and not shot_sound.is_empty()
 		)
-	if combo.is_empty() or heavy == null or dash == null or ultimate == null or plunge == null:
+	if combo.is_empty() or combo.has(null) or heavy == null or dash == null or not is_bare and (ultimate == null or plunge == null):
 		return false
-	for attack: AttackData in combo + [heavy, dash, ultimate, plunge] as Array[AttackData]:
-		if attack == null or not attack.is_valid():
+	for attack in attacks():
+		if not attack.is_valid() or attack.limb.is_empty() == is_bare:
 			return false
 	return blade_end > blade_start

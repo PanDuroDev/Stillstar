@@ -4,7 +4,7 @@ class_name WeaponShapes
 ## were traced once from the weapon models; docs/interface.md tells how to add one.
 
 ## How long each weapon is beside the longest, so that they can be told apart at a glance.
-const SIZES: Dictionary[StringName, float] = {&"sword": 0.78, &"greatsword": 1.0, &"pistol": 0.5, &"rifle": 0.84, &"sniper": 1.0}
+const SIZES: Dictionary[StringName, float] = {&"sword": 0.78, &"greatsword": 1.0, &"pistol": 0.5, &"rifle": 0.84, &"sniper": 1.0, &"spear": 1.0}
 ## Stands for a weapon that has not been traced yet.
 static var UNKNOWN: Dictionary = {
 	"solid": [PackedVector2Array([
@@ -51,6 +51,24 @@ static var SHAPES: Dictionary[StringName, Dictionary] = {
 			PackedVector2Array([Vector2(-0.303, 0.047), Vector2(-0.3, 0.05), Vector2(-0.231, 0.051),
 				Vector2(-0.223, 0.047), Vector2(-0.219, 0.036), Vector2(-0.222, 0.033), Vector2(-0.292, 0.032),
 				Vector2(-0.299, 0.036)]),
+		],
+	},
+	&"spear": {
+		"solid": [
+			PackedVector2Array([Vector2(-0.5, -0.003), Vector2(-0.445, -0.016), Vector2(-0.43, -0.016), Vector2(-0.43, -0.01),
+				Vector2(0.235, -0.01), Vector2(0.255, -0.022), Vector2(0.33, -0.022), Vector2(0.372, -0.036),
+				Vector2(0.366, -0.02), Vector2(0.42, -0.02), Vector2(0.5, 0.0), Vector2(0.412, 0.028),
+				Vector2(0.374, 0.03), Vector2(0.37, 0.046), Vector2(0.33, 0.024), Vector2(0.255, 0.022),
+				Vector2(0.235, 0.01), Vector2(-0.43, 0.01), Vector2(-0.43, 0.016), Vector2(-0.445, 0.016), Vector2(-0.5, 0.003)]),
+		],
+		"light": [
+			PackedVector2Array([Vector2(-0.496, -0.002), Vector2(-0.445, -0.013), Vector2(-0.433, -0.013), Vector2(-0.433, 0.013), Vector2(-0.445, 0.013)]),
+			PackedVector2Array([Vector2(0.24, -0.008), Vector2(0.256, -0.019), Vector2(0.332, -0.019), Vector2(0.332, 0.02), Vector2(0.256, 0.019), Vector2(0.24, 0.008)]),
+			PackedVector2Array([Vector2(0.345, -0.017), Vector2(0.42, -0.017), Vector2(0.49, 0.0), Vector2(0.41, 0.025), Vector2(0.345, 0.025)]),
+		],
+		"glow": [
+			PackedVector2Array([Vector2(0.28, -0.009), Vector2(0.298, -0.009), Vector2(0.298, 0.009), Vector2(0.28, 0.009)]),
+			PackedVector2Array([Vector2(0.355, -0.003), Vector2(0.4, -0.003), Vector2(0.4, 0.004), Vector2(0.355, 0.004)]),
 		],
 	},
 	&"greatsword": {

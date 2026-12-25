@@ -20,6 +20,7 @@ import build_motion
 import clips
 import gait
 import hands
+import holds
 import joints
 import library
 import moves as mv
@@ -81,6 +82,9 @@ def twin(lib):
     run = clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 18)
     run = both(run, run, 0.85)
     run = mv.lean(mv.lean(run, "UpperArm.L", Z, 16.0), "UpperArm.R", Z, -12.0)
+    walk = clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk")
+    walk = both(walk, walk, 0.85)
+    walk = mv.lean(mv.lean(walk, "UpperArm.L", Z, 14.0), "UpperArm.R", Z, -10.0)
     # A cut with the right, the same cut with the left, then both arms through the leaping turn.
     source = mv.gaze(lib["Sword_Regular_Combo"], 6)
     first = mv.cut(source, 2, 34)
@@ -117,6 +121,7 @@ def twin(lib):
     return [
         finish("Twin_Idle", guard, True, "Low guard with a blade in each hand"),
         finish("Twin_Run", run, True, "Both blades low, elbows out", speed=clips.SPEEDS["Jog_Fwd"]),
+        finish("Twin_Walk", walk, True, "Walks with both blades low", speed=clips.SPEEDS["Walk"]),
         finish("Twin_Combo", whole, note="Right cut, left cut, leaping turn", right=[hits[0], hits[2]], left=[hits[1]]),
         finish("Twin_Combo_Rest1", stage.settle(mv.cut(whole, 64, 64), guard, 36), note="Back to the guard"),
         finish("Twin_Dash", dash, note="Rushing cut, the left blade held back", right=[fastest(dash, 6, 40)]),
@@ -142,9 +147,23 @@ def behind_shield(m, keys, weight=1.0):
 WALL = (0.11, -0.08, 0.31, 0, 0)
 
 
+def shaken(stand):
+    """A blow on the shield: the arm gives, then the back, and the knees take the rest."""
+    n = 31
+    t = np.arange(n, dtype=float)
+    push = np.minimum(t / 2, 1) * np.exp(-np.maximum(t - 2, 0) / 7) * (1 - mv.ease((t - 16) / 14))
+    m = mv.hold(stand, 0, n)
+    m = mv.lean(mv.twist(m, X, -8 * push), "Head", X, 6 * push)
+    m = mv.lean(m, "UpperArm.R", X, 14 * push)
+    m.hips = m.hips - Z * (0.08 * push)[:, None] - Y * (0.045 * push)[:, None]
+    x, y, z, yaw, pitch = WALL
+    return behind_shield(m, [(f, x, y + 0.03 * push[f], z - 0.10 * push[f], yaw, pitch + 9 * push[f]) for f in range(n)])
+
+
 def shield(lib):
     stand = mv.gaze(lib["Sword_Idle"], 12)
     run = clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 18)
+    walk = clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk")
     swing = mv.gaze(lib["Sword_Attack_RM"], 8)
     n = len(swing)
     # The shield opens for the blow and shuts again after it.
@@ -158,6 +177,8 @@ def shield(lib):
     return [
         finish("Shield_Idle", behind_shield(stand, [(0,) + WALL]), True, "Mace low, shield ahead"),
         finish("Shield_Run", behind_shield(run, [(0, 0.13, -0.09, 0.30, 2, 0)]), True, "Runs behind the shield", speed=clips.SPEEDS["Jog_Fwd"]),
+        finish("Shield_Walk", behind_shield(walk, [(0,) + WALL]), True, "Walks with the shield ahead", speed=clips.SPEEDS["Walk"]),
+        finish("Shield_Block", shaken(stand), note="A blow on the shield"),
         finish("Shield_Swing", swing, note="The shield opens, the mace comes round", right=[fastest(swing, 12, 40)]),
         dict(finish("Shield_Bash", bash, note="Runs the shield into the target"), hits=[14]),
     ]
@@ -170,11 +191,125 @@ def throw(lib):
     stand = mv.gaze(lib["Sword_Idle"], 12)
     m = mv.join(mv.hold(stand, 0, 4), mv.gaze(lib["OverhandThrow"], 6), 14)
     m = mv.join(mv.cut(m, 0, len(m) - 14), mv.hold(stand, 0, 30), 26)
-    return [dict(finish("Ring_Throw", m, note="One arm, over the shoulder; the hand opens at the hit"), hits=[25])]
+    return [dict(finish("Ring_Throw", m, note="One arm, over the shoulder; the hand opens at the hit"), hits=[25]),
+            dict(finish("Ring_Catch", caught(stand), note="The hand meets the ring and gives way with it"), hits=[CATCH])]
+
+
+CATCH = 16
+
+
+def caught(stand):
+    """The hand is out early, and closes from six frames before the touch to eight after it, as people
+    do. The arm then swings down with what it caught, and the shoulders follow."""
+    n = 48
+    still = mv.hold(stand, 0, n)
+    out = holds.lead(still, "sword", [
+        (0, (-0.28, -0.20, 0.20), (0.1, 0.4, 1), (0, -1, 0.4)), (CATCH - 4, (-0.24, 0.20, 0.42), (0.35, 0.85, 0.35), (0.1, -0.3, 1)),
+        (CATCH, (-0.25, 0.21, 0.40), (0.35, 0.85, 0.35), (0.1, -0.3, 1)), (CATCH + 9, (-0.42, -0.08, 0.06), (-0.35, 0.05, 0.95), (-0.5, -0.8, 0)),
+        (n - 1, (-0.30, -0.20, 0.20), (0.0, 0.2, 1), (0, -1, 0.2))])
+    m = mv.mix(still, out, mv.ARM["R"], mv.curve(n, (0, 0), (CATCH - 5, 1), (CATCH + 12, 1), (n - 1, 0)))
+    m = mv.twist(m, Y, mv.curve(n, (0, 0), (CATCH - 3, 12), (CATCH + 9, -20), (n - 6, 0), (n - 1, 0)))
+    m = mv.lean(m, "Head", Y, mv.curve(n, (0, 0), (CATCH - 3, -8), (CATCH + 9, 16), (n - 6, 0), (n - 1, 0)))
+    m = mv.lean(m, "Head", X, mv.curve(n, (0, 0), (CATCH - 5, -10), (CATCH + 6, 4), (n - 1, 0)))
+    m.hips = m.hips - Y * mv.curve(n, (0, 0), (CATCH, 0), (CATCH + 9, 0.05), (n - 1, 0))[:, None]
+    return m
+
+
+def command(lib):
+    """The free arm goes up beside the head and falls forward: there. The arm is out after fifty frames
+    as measured for people who point. The game holds that pose until the order is given. The blade stays
+    low in the other hand."""
+    n = 104
+    stand = mv.gaze(lib["Sword_Idle"], 12)
+    m = mv.overlay(mv.hold(stand, 0, n), lib["Idle"].at(np.arange(n) % 150), mv.UPPER, 1.0)
+    up = mv.curve(n, (0, 0), (20, 1), (76, 1), (n - 1, 0))
+    m = mv.twist(m, Y, mv.curve(n, (0, 0), (24, 16), (48, -20), (72, -17), (n - 1, 0)))
+    m = mv.twist(m, X, mv.curve(n, (0, 0), (24, -6), (48, 5), (72, 4), (n - 1, 0)))
+    m = mv.lean(m, "Head", Y, mv.curve(n, (0, 0), (24, -14), (48, 17), (72, 15), (n - 1, 0)))
+    places = m.places()
+    chest = places["UpperChest"]
+    spot = chest + np.stack([mv.curve(n, *keys) for keys in (
+        ((0, 0.22), (26, 0.28), (50, 0.12), (72, 0.12), (n - 1, 0.22)), ((0, -0.2), (26, 0.30), (50, 0.10), (72, 0.085), (n - 1, -0.24)), ((0, 0.16), (26, -0.02), (50, 0.52), (72, 0.51), (n - 1, 0.14)))], -1)
+    posed = m.copy()
+    mv.limb(posed, places, "UpperArm.L", "LowerArm.L", "Hand.L", spot, np.broadcast_to(np.array((0.8, -0.8, -0.3)), (n, 3)))
+    # An open hand, palm down once the arm is out.
+    fingers = unit(np.stack([mv.curve(n, *keys) for keys in (((0, 0), (26, -0.1), (50, -0.05), (n - 1, 0)), ((0, 0.1), (26, 1), (50, 0.02), (n - 1, 0)), ((0, 1), (26, -0.1), (50, 1), (n - 1, 1)))], -1))
+    palm = np.stack([mv.curve(n, *keys) for keys in (((0, -0.8), (26, -0.4), (50, -0.25), (n - 1, -0.8)), ((0, -0.2), (26, 0.05), (50, -1), (n - 1, -0.2)), ((0, 0), (26, 1), (50, 0.1), (n - 1, 0)))], -1)
+    hand = mul(mv.frames(fingers, palm), inv(mv.frames(X[None], -Y[None])))
+    for bone in mv.below("Hand.L"):
+        joint = int(bone[-3]) if bone[-3].isdigit() else 0
+        posed.rot[bone] = mul(hand, turn(Z, np.full(n, -5.0 * joint)))
+    m = mv.mix(m, posed, mv.ARM["L"], up)
+    made = clips.clip("Order", m, "sword", note="Raises an arm and sends the others")
+    return [dict(made, hits=[50])]
+
+
+def daze(lib):
+    """Out on her feet: the trunk circles over the hips, once in two and a half seconds, and the head and
+    the arms hang after it. People who lose their balance sway once in two to ten seconds."""
+    n = 151
+    at = 2 * np.pi * np.arange(n) / (n - 1)
+    slump = mv.hold(mv.gaze(lib["Zombie_Idle"], 4), 40, n)
+    m = mv.between(mv.hold(lib["Idle"], 0, n), slump, 0.62)
+    m.hips = m.hips + np.stack((0.045 * np.sin(at), -0.012 - 0.012 * np.cos(2 * at), 0.03 * np.cos(at)), -1)
+    m = mv.lean(m, "Hips", Z, -3.5 * np.sin(at))
+    m = mv.twist(mv.twist(m, Z, -7 * np.sin(at - 0.5)), X, 5 * np.cos(at - 0.5))
+    m = mv.lean(mv.lean(m, "Head", Z, -13 * np.sin(at - 1.3)), "Head", X, 6 + 10 * np.cos(at - 1.3))
+    for side, late in (("L", 0.9), ("R", 1.2)):
+        m = mv.lean(m, "UpperArm." + side, Z, -8 * np.sin(at - late))
+        m = mv.lean(m, "UpperArm." + side, X, 9 * np.cos(at - late))
+        m = mv.lean(m, "LowerArm." + side, X, -8 - 6 * np.cos(at - late - 0.5))
+    # The knees give a little by turns.
+    return [dict(clips.clip("Dazed", m, loop=True, note="Sways on both feet"), hits=[])]
+
+
+def launcher(lib):
+    """A tube that kicks far more than a rifle. She carries it low under the arm, drops her weight behind
+    it, and the shot drives gun, shoulders, and hips back, in this order; the feet stay.
+
+    Measured with a rifle: the gun goes back 10 cm, the body's middle 7.6 cm, the shoulders turn 5
+    degrees, and the barrel rises 4. Here the barrel rises more, for the eye."""
+    stance = mv.gaze(lib["Pistol_Idle"], 5)
+    relaxed = mv.overlay(mv.hold(lib["Punch_Jab"], 0, 151), lib["Idle"], mv.UPPER, 1.3)
+    carried = (-0.16, -0.12, 0.15, 20, -22, 0)
+    ready = (-0.17, -0.09, 0.19, 0, 1, 0)
+    n, shot = 98, 30
+    t = np.arange(n, dtype=float)
+    after = np.maximum(t - shot, 0)
+    kick = np.minimum(after / 2, 1) * np.exp(-np.maximum(after - 2, 0) / 8)
+    body = np.minimum(after / 5, 1) * np.exp(-np.maximum(after - 5, 0) / 13)
+    base = mv.join(mv.hold(relaxed, 0, 3), mv.overlay(mv.hold(stance, 0, n - 2), stance, mv.UPPER, 0.8), 18)
+    base = mv.between(base, mv.hold(relaxed, 0, n), mv.ease((t - 72) / 24))
+    down = mv.curve(n, (0, 0), (24, 1), (shot, 1), (shot + 26, 0.6), (n - 1, 0))
+    base.hips = base.hips + np.stack((0 * t, -0.07 * down - 0.03 * body, 0.03 * down - 0.10 * body), -1)
+    base = mv.twist(base, X, 9 * down - 13 * body)
+    base = mv.twist(base, Y, -11 * body)
+    base = mv.lean(mv.lean(base, "Head", X, -5 * down + 9 * body), "Head", Y, 8 * body)
+    keys = [(f, *(mv.curve(n, (0, carried[i]), (22, ready[i]), (70, ready[i]), (n - 1, carried[i]))[f] for i in range(6))) for f in range(n)]
+    keys = [(k[0], k[1], k[2] + 0.03 * kick[k[0]], k[3] - 0.10 * kick[k[0]], k[4], k[5] + 15 * kick[k[0]] + 5 * body[k[0]], k[6]) for k in keys]
+    m, held = clips.rifle_hold(base, keys)
+    fired = clips.clip("Launcher_Fire", m, "rifle", note="Braces low, one great kick", hits=[shot], held=held)
+    m, held = clips.rifle_hold(mv.gaze(relaxed, 14), [(0,) + carried])
+    still = clips.clip("Launcher_Idle", m, "rifle", True, "The tube under the arm", held=held)
+    return [fired, still]
+
+
+def walks(lib):
+    """The walks of those who hold the player's kinds of weapons."""
+    pace = clips.SPEEDS["Walk"]
+    great, great_held = clips.shoulder_carry(lib, "Walk")
+    gun = mv.gaze(lib["Walk"], 9, 0.5)
+    rifle, rifle_held = clips.rifle_hold(gun, [(0, -0.13, -0.06, 0.18, 30, -24, 0)])
+    pole = clips.clip("Pole_Walk", clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk"), "spear", True, "Carried at the hip", speed=pace)
+    pole["held"] = mul(mv.held(pole["motion"], "spear")[0], turn(Y, 180))
+    return [
+        clips.clip("Sword_Walk", clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk"), "sword", True, "Blade held low", speed=pace),
+        clips.clip("Great_Walk", great, "greatsword", True, "Blade over the shoulder", held=great_held, speed=pace),
+        clips.clip("Rifle_Walk", rifle, "rifle", True, "Low ready", held=rifle_held, speed=pace), pole]
 
 
 def pole(lib):
-    """The spear recipes in clips.py, which the player does not use."""
+    """The spear of clips.py in enemies' hands."""
     made = clips.spear(lib)
     for clip in made:
         clip["name"] = clip["name"].replace("Spear_", "Pole_")
@@ -186,9 +321,7 @@ def pole(lib):
 
 def build(lib):
     lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
-    # The player's one heavy shot, so that the enemies' scenes need no newer copy of the player's.
-    shot = next(clip for clip in clips.rifle(lib) if clip["name"] == "Sniper_Fire")
-    return twin(lib) + shield(lib) + pole(lib) + throw(lib) + [dict(shot, name="Launcher_Fire")]
+    return twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib)
 
 
 def main():

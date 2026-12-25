@@ -175,7 +175,7 @@ func _test_handle(weapon: EnemyWeapon, points: PackedVector3Array) -> void:
 
 
 func _test_clips(weapon: EnemyWeapon) -> void:
-	for clip in [weapon.idle_clip, weapon.run_clip]:
+	for clip in [weapon.idle_clip, weapon.run_clip, weapon.walk_clip]:
 		_expect(_player.has_animation(clip) and _player.get_animation(clip).loop_mode == Animation.LOOP_LINEAR, "%s has the loop %s" % [weapon.id, clip])
 	_expect(not weapon.is_gun() or _player.has_animation(weapon.reload_clip), "%s can reload" % weapon.id)
 	for attack in weapon.attacks:
