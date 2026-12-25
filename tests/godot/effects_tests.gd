@@ -96,7 +96,7 @@ func _test_one_place_for_colours() -> void:
 		if file.ends_with(".gd") and file not in ["effect_tone.gd"]:
 			var text := FileAccess.get_file_as_string(EFFECT_SCRIPTS + file)
 			_expect(not text.contains("Color("), "%s takes its colours from the palette" % file)
-	for path: String in ["res://scripts/combat/strike_effects.gd", "res://scripts/combat/weapon_model.gd", "res://scripts/enemies/enemy_warning.gd", "res://scripts/enemies/enemy_shot.gd", "res://scripts/enemies/enemy_patch.gd"]:
+	for path: String in ["res://scripts/combat/strike_effects.gd", "res://scripts/combat/weapon_model.gd", "res://scripts/enemies/enemy_warning.gd", "res://scripts/enemies/enemy_shot.gd", "res://scripts/enemies/enemy_patch.gd", "res://scripts/world/storm_bolt.gd"]:
 		_expect(not FileAccess.get_file_as_string(path).contains("Color(1"), "%s takes its colours from the palette" % path)
 
 
