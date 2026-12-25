@@ -137,6 +137,8 @@ func switch_to(index: int) -> void:
 	_dress(index)
 	_hand_over(index)
 	active = index
+	if _combat.body.is_on_floor() and _combat.body.wish_direction().length_squared() < 0.01:
+		_combat.animator.settle(&"Arrive")
 	_combat.damageable.health = _health[index] * _combat.damageable.maximum_health
 	_rest_left = REST
 	var effects := CombatEffects.of(self)

@@ -56,6 +56,9 @@ var next_foot: float = 1.0
 
 ## While set, the character faces this way instead of where it walks.
 var facing := Vector3.ZERO
+## Where she stood a moment ago, while a dodge out of reach still counts as one from the blow. INF
+## at any other time.
+var struck_place := Vector3.INF
 ## Slows walking, for example while aiming.
 var speed_scale: float = 1.0
 ## Off for scenes that place the character themselves.

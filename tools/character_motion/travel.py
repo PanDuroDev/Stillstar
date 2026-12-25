@@ -255,7 +255,12 @@ def get_up(lib, fallen, idle):
     # Up again she stands where the clip puts her feet, looking ahead.
     m = mv.gaze(m, bump(n, (0, 0), (40, 6), (n - 1, 9)))
     home = mv.move(mv.hold(idle, 0, n), (m.feet["L"][-1] - idle.feet["L"][0]) * (1, 0, 1))
-    return mv.between(m, home, mv.ease((np.arange(n) - n + 24) / 23))
+    m = mv.between(m, home, mv.ease((np.arange(n) - n + 24) / 23))
+    # The fall has already carried the body this far. She lies where it ended and stands on her own
+    # spot; the little that lies between passes while she turns over.
+    lain = (fallen.hips[-1] - fallen.hips[0]) * (1, 0, 1)
+    stood = (m.feet["L"][-1] - idle.feet["L"][0]) * (1, 0, 1)
+    return mv.move(m, -(lain + (stood - lain) * mv.ease((np.arange(n) - 14) / 34)[:, None]))
 
 
 def other_foot(g):

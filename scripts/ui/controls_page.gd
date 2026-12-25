@@ -25,6 +25,8 @@ const GROUPS: Array[Array] = [
 		["Heavy attack, aim", [&"secondary_action"]],
 		["Ultimate", [&"ultimate"]],
 		["Reload", [&"reload"]],
+		["Guard with a blade", [&"guard"]],
+		["Sit down", [&"rest"]],
 	]],
 ]
 ## Only builds for developers can turn the world's time and weather.

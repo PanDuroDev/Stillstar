@@ -299,15 +299,22 @@ func _guard(hit: CombatHit) -> bool:
 		hit.damage *= data.front_scale
 	if not hit.is_melee or not can_be_parried():
 		return false
-	hurt_glow = 1.0
-	velocity = hit.knockback * 3.0 * data.size.knockback_scale
-	var daze := attack.parry_daze
-	_enter(State.STAGGERED)
-	damageable.add_daze(daze)
+	turn_aside(hit.knockback)
 	var fighter := hit.source.get_node_or_null(^"Combat") as PlayerCombat
 	if fighter != null:
 		fighter.reward_parry(hit.point)
 	return true
+
+
+## Its blow was struck aside: it staggers, and is nearer to a daze.
+func turn_aside(push: Vector3) -> void:
+	if attack == null:
+		return
+	hurt_glow = 1.0
+	velocity = push * 3.0 * data.size.knockback_scale
+	var daze := attack.parry_daze
+	_enter(State.STAGGERED)
+	damageable.add_daze(daze)
 
 
 func _is_shielded_from(hit: CombatHit) -> bool:
@@ -732,6 +739,8 @@ func _show_strike() -> void:
 
 func _nearest_of_player() -> Vector3:
 	var middle := director.player.global_position
+	if director.player.struck_place.is_finite():
+		middle = director.player.struck_place
 	if data.swing_of(attack) == null or attack.shape == EnemyAttack.Shape.SPOT:
 		return middle
 	var gap := global_position - middle

@@ -61,6 +61,12 @@ const PASSAGES: Dictionary[StringName, Array] = {
 	&"Land_Roll": [Vector2(33, 1)],
 	&"Land_Hard": [],
 }
+## A dodge has lost its speed this long after it.
+const SETTLE_TIME := 0.25
+## No weapon was in the hand when these were made.
+const ACTIONS_WITHOUT_WEAPON: Array[StringName] = [
+	&"Dodge", &"Dodge_Back", &"Dodge_Left", &"Dodge_Right", &"Knockdown", &"Get_Up", &"Arrive",
+]
 ## The clips bring most of their own lean.
 const PASSAGE_FREEDOM := 0.35
 const LANDING_CLIPS: Array[StringName] = [&"Jump_Land", &"Jump_Land_Soft"]
@@ -82,6 +88,11 @@ var _passage: StringName
 var _passage_frame: float = 0.0
 ## The clip of this time in the air.
 var _flight: StringName = &"Jump"
+## Until here a rest may still have speed left over from what came before it, in seconds of its clip.
+var _rest_start: float = 0.1
+## A clip that the upper body shows once over whatever the legs do, such as drawing a weapon.
+var _gesture: StringName
+var _gesture_time: float = 0.0
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
 
@@ -192,6 +203,20 @@ func _play(name: StringName, blend: float) -> void:
 	inertia.begin(blend * BLEND_HALF_LIFE)
 
 
+## Shows a clip once from the waist up. An action or a raised gun ends it.
+func gesture(name: StringName) -> void:
+	_gesture = name
+	_gesture_time = 0.0
+
+
+func is_showing(name: StringName) -> bool:
+	return _animation_player.current_animation == name
+
+
+func is_gesturing(name: StringName) -> bool:
+	return _gesture == name
+
+
 func is_acting() -> bool:
 	return not _action.is_empty()
 
@@ -217,6 +242,7 @@ func end_action() -> void:
 ## Goes back to standing by way of a clip, unless the player moves before it ends.
 func settle(clip_name: StringName) -> void:
 	_rest = clip_name
+	_rest_start = 0.1
 	if not _rest.is_empty():
 		_play(_rest, 0.1)
 		_animation_player.speed_scale = 1.0
@@ -226,6 +252,7 @@ func settle(clip_name: StringName) -> void:
 func settle_on() -> void:
 	if _animation_player.is_playing():
 		_rest = _animation_player.current_animation
+		_rest_start = _animation_player.current_animation_position + SETTLE_TIME
 		_animation_player.speed_scale = 1.0
 
 
@@ -275,7 +302,7 @@ func _physics_process(delta: float) -> void:
 			animation = _animation_player.current_animation
 	# Somebody who bumps into her does not end a rest; her own next step does.
 	# What is left of a blow's own speed in the first moment is neither.
-	var is_fresh := _animation_player.current_animation == _rest and _animation_player.current_animation_position < 0.1
+	var is_fresh := _animation_player.current_animation == _rest and _animation_player.current_animation_position < _rest_start
 	var is_led := _controller.wish_direction().length_squared() > 0.01 or (ground_speed > NUDGE_SPEED and not is_fresh)
 	if not _rest.is_empty() and not is_led and not is_airborne and not is_swimming and _animation_player.current_animation == _rest:
 		animation = _rest
@@ -492,12 +519,22 @@ func _update_look() -> void:
 
 ## Clips made for the weapon already hold it; in every other clip the arms copy its stance.
 func _update_arms(animation: StringName) -> void:
+	if not _gesture.is_empty():
+		_gesture_time += get_physics_process_delta_time()
+		if is_acting() or is_upper_body_busy or _gesture_time >= clip(_gesture).length:
+			_gesture = &""
+			if _stance == null:
+				overlay.hide_clip(0.15)
+		else:
+			overlay.show_clip(clip(_gesture), PoseOverlay.Part.UPPER, 0.1)
+			overlay.time = _gesture_time
+			return
 	if _stance == null or is_upper_body_busy:
 		return
 	var holds_weapon := (
 		animation == _stance.idle_clip or animation == _stance.run_clip
-		or (_action == animation and animation != &"Dodge" and not HitReaction.is_reaction(animation))
-		or animation == _rest and not HitReaction.is_reaction(animation)
+		or (_action == animation and not animation in ACTIONS_WITHOUT_WEAPON and not HitReaction.is_reaction(animation))
+		or animation == _rest and not animation in ACTIONS_WITHOUT_WEAPON and not HitReaction.is_reaction(animation)
 	)
 	if holds_weapon:
 		overlay.hide_clip(0.12)

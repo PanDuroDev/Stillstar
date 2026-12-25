@@ -48,6 +48,9 @@ func _run() -> void:
 		await _test_camera_motion()
 		await _test_dodge()
 		await _test_dodge_limits()
+		await _test_dodge_ways()
+		await _test_guard()
+		await _test_fall_and_rise()
 		await _test_perfect_dodge()
 		await _test_parry()
 		await _test_enemy_blow_lands()
@@ -104,7 +107,7 @@ func _build_arena() -> void:
 
 ## Everyone fresh, the target straight ahead at a distance.
 func _reset(distance: float, weapon: int, is_passive: bool = true) -> void:
-	for action: String in ["primary_action", "secondary_action", "move_forward", "sprint", "jump"]:
+	for action: String in ["primary_action", "secondary_action", "move_forward", "sprint", "jump", "guard", "move_left", "move_right", "move_backward"]:
 		_press(action, false)
 	CombatClock.reset()
 	_combat.gunplay.interrupt()
@@ -736,6 +739,90 @@ func _test_dodge_limits() -> void:
 	await _until_free()
 
 
+## Near an enemy she keeps her eyes on it: to the side, or back when she does not say where.
+func _test_dodge_ways() -> void:
+	for way: Array in [["", &"Dodge_Back"], ["move_backward", &"Dodge_Back"], ["move_left", &"Dodge_Left"], ["move_right", &"Dodge_Right"], ["move_forward", &"Dodge"]]:
+		await _reset(3.0, 0)
+		if way[0] != "":
+			_press(way[0], true)
+		await _tap("sprint")
+		await _wait(6)
+		_expect(_combat.animator.is_showing(way[1]), "a dodge with '%s' shows %s" % way)
+		_expect(_player.facing_direction().dot(Vector3.FORWARD) > 0.8, "and keeps facing the enemy")
+		if way[0] != "":
+			_press(way[0], false)
+		await _until_free()
+		await _wait(30)
+
+
+func _strong_blow() -> CombatHit:
+	var hit := _blow()
+	hit.source = _sentinel
+	hit.damage = 20.0
+	hit.impact = 2
+	hit.knockback = Vector3.BACK * 14.0
+	return hit
+
+
+func _test_guard() -> void:
+	for index: int in BLADES:
+		await _reset(2.0, index)
+		_press("guard", true)
+		await _wait(30)
+		_expect(_combat.action == PlayerCombat.Action.GUARDING and _combat.animator.is_showing(_combat.weapon.guard_clip), "%s goes up" % _combat.weapon.id)
+		var life := _combat.damageable
+		_expect(life.take(_strong_blow()) == Damageable.Result.LANDED, "a late guard lets a part through")
+		_expect(is_equal_approx(life.maximum_health - life.health, 20.0 * PlayerCombat.GUARD_DAMAGE), "a quarter of it: %.1f" % (life.maximum_health - life.health))
+		_expect(_combat.action == PlayerCombat.Action.GUARDING and _combat.animator.is_showing(_combat.weapon.guard_hit_clip), "and she stands")
+		await _wait(60)
+		var behind := _strong_blow()
+		behind.source = Node3D.new()
+		root.add_child(behind.source)
+		behind.source.global_position = _player.global_position + Vector3.BACK * 2.0
+		life.take(behind)
+		_expect(_combat.action == PlayerCombat.Action.FALLEN, "no guard behind her back")
+		behind.source.free()
+		await _until_free()
+		_press("guard", false)
+		await _wait(30)
+	await _reset(2.0, 0)
+	_press("guard", true)
+	await _wait(3)
+	var before := _combat.energy
+	_expect(_combat.damageable.take(_strong_blow()) == Damageable.Result.BLOCKED and _combat.energy > before, "a guard at the last moment is a parry")
+	_press("guard", false)
+	await _wait(40)
+	_expect(_combat.action == PlayerCombat.Action.FREE, "and she comes out of it")
+
+
+func _test_fall_and_rise() -> void:
+	await _reset(3.0, 0)
+	var start := _player.global_position
+	var worst := 0.0
+	_combat.damageable.take(_strong_blow())
+	_expect(_combat.action == PlayerCombat.Action.FALLEN, "a mighty blow takes her off her feet")
+	await _wait(80)
+	var skeleton := _player.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hips := skeleton.find_bone("J_Bip_C_Hips")
+	while _combat.action == PlayerCombat.Action.FALLEN and not _combat._is_rising or _combat._is_rising and _combat._fall_time < 1.0:
+		var middle := skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin
+		worst = maxf(worst, Vector2(middle.x - _player.global_position.x, middle.z - _player.global_position.z).length())
+		await physics_frame
+	_expect(worst < 0.4, "she gets up where she fell: %.2f m apart" % worst)
+	_expect(_combat.damageable.take(_strong_blow()) == Damageable.Result.BLOCKED, "nothing more happens to her then")
+	await _until_free()
+	var thrown := _player.global_position - start
+	_expect(thrown.z > 1.8 and thrown.z < 3.6, "she is thrown %.1f m" % thrown.z)
+	_expect(_combat.weapon != null, "and keeps her weapon")
+	await _reset(3.0, 0)
+	_combat.damageable.take(_strong_blow())
+	await _wait(roundi(PlayerCombat.EARLIEST_RISE * 60.0) + 4)
+	await _tap("sprint")
+	await _wait(2)
+	_expect(_combat.action == PlayerCombat.Action.DODGING, "a dodge brings her up at once")
+	await _until_free()
+
+
 func _test_perfect_dodge() -> void:
 	await _reset(12.0, 0)
 	await _tap("sprint")
@@ -851,6 +938,11 @@ func _test_weapon_change() -> void:
 	await _wait(40)
 	_expect(not is_instance_valid(old), "nothing of the old weapon may stay")
 	_expect(is_equal_approx(new._wholeness(), 1.0), "the new weapon must be whole soon")
+	_combat.equip(-1)
+	await _wait(6)
+	_expect(is_instance_valid(new) and not new.is_leaving(), "a weapon that is put away stays in the hand on its way back")
+	await _wait(60)
+	_expect(not is_instance_valid(new), "and is gone once it hangs")
 
 
 ## Effects that never end would pile up in a long fight.

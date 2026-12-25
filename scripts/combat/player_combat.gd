@@ -9,7 +9,7 @@ signal dodged_perfectly
 signal parried
 signal fell
 
-enum Action { FREE, STRIKING, DODGING, HURT, DOWN }
+enum Action { FREE, STRIKING, DODGING, HURT, DOWN, GUARDING, FALLEN }
 
 const TARGET_GROUP := &"combat_target"
 const HAND_BONE := "Weapon"
@@ -34,6 +34,24 @@ const COUNTER_DAMAGE := 1.8
 ## Light hits in one jump; the next press becomes the falling attack.
 const AIR_HITS := 3
 const AIR_DAMAGE := 0.9
+
+## A dodge beyond this angle from the enemy is one to the side, and beyond the second one back.
+const DODGE_ASIDE := 50.0
+const DODGE_BACK := 125.0
+const DODGE_BACK_PACE := 0.8
+
+## A blow that meets the guard this soon after it went up is struck aside.
+const GUARD_PARRY_TIME := 0.2
+## Only blows from ahead meet it.
+const GUARD_ANGLE := 75.0
+const GUARD_DAMAGE := 0.25
+const GUARD_PUSH := 0.35
+const GUARD_REST := 0.35
+## A blow that throws at least this hard takes her off her feet. She is safe until she stands.
+const KNOCKDOWN_PUSH := 12.0
+## This much of the fall must have passed before a dodge brings her up at once, in seconds.
+const EARLIEST_RISE := 0.8
+const GET_UP_PACE := 1.15
 
 const MELEE_RANGE := 6.0
 const MELEE_ANGLE := 100.0
@@ -66,6 +84,10 @@ var target: Node3D
 var lock_target: Node3D
 
 var _model: WeaponModel
+## On its way back to where it hangs.
+var _stowed: WeaponModel
+var _stow_clip: StringName
+var _stow_left: float = 0.0
 var _command: StringName
 var _command_left: float = 0.0
 var _is_trigger_held: bool = false
@@ -83,6 +105,17 @@ var _is_ultimate: bool = false
 var _since_hurt: float = 100.0
 var _air_hits: int = 0
 var _fists_left: float = 0.0
+var _is_guard_held: bool = false
+var _guard_time: float = 0.0
+var _guard_rest: float = 0.0
+var _guard_push := Vector3.ZERO
+var _guard_facing := Vector3.FORWARD
+## Where a dodge keeps looking.
+var _dodge_facing := Vector3.FORWARD
+var _dodge_pace: float = 1.0
+var _fall_time: float = 0.0
+var _fall_facing := Vector3.FORWARD
+var _is_rising: bool = false
 var _has_air_dodged: bool = false
 var _was_aiming: bool = false
 var _effects := StrikeEffects.new()
@@ -140,6 +173,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_is_trigger_held = false
 	if event.is_action_released("secondary_action"):
 		_is_second_held = false
+	if event.is_action_released("guard"):
+		_is_guard_held = false
 	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event.is_action_pressed("primary_action"):
@@ -151,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		request(&"heavy")
 	elif event.is_action_pressed("ultimate"):
 		request(&"ultimate")
+	elif event.is_action_pressed("guard") and weapon != null and not weapon.is_gun():
+		_is_guard_held = true
 	elif event.is_action_pressed("reload"):
 		request(&"reload")
 	elif event.is_action_pressed("sprint"):
@@ -170,6 +207,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED:
 		_is_trigger_held = false
 		_is_second_held = false
+		_is_guard_held = false
 		_command = &""
 
 
@@ -190,7 +228,7 @@ func _take_command(command: StringName) -> bool:
 func equip(index: int) -> void:
 	if action == Action.STRIKING and strike.can_chain() and not _is_ultimate:
 		_stop_action()
-	if action == Action.STRIKING or action == Action.DOWN or body.is_swimming() and index >= 0:
+	if action in [Action.STRIKING, Action.DOWN, Action.FALLEN] or body.is_swimming() and index >= 0:
 		return
 	_take_up(weapons[index] if index >= 0 else null)
 
@@ -199,8 +237,15 @@ func _take_up(chosen: WeaponData) -> void:
 	if chosen == weapon:
 		return
 	gunplay.holster()
+	_let_go_stowed()
 	if chosen == null and not weapon.is_bare:
 		_play(&"stow")
+		if not weapon.stow_clip.is_empty() and body.is_physics_processing() and not body.is_swimming():
+			animator.gesture(weapon.stow_clip)
+			_stow_clip = weapon.stow_clip
+			_stow_left = weapon.stow_frame / 60.0
+			_stowed = _model
+			_model = null
 	if _model != null:
 		_model.leave()
 		_model = null
@@ -215,6 +260,8 @@ func _take_up(chosen: WeaponData) -> void:
 		_fists_left = FISTS_TIME
 	elif weapon != null:
 		_model = WeaponModel.new(weapon)
+		if not weapon.draw_clip.is_empty():
+			animator.gesture(weapon.draw_clip)
 		_attachment.add_child(_model)
 		_play(weapon.draw_sound, _attachment.global_position)
 		if weapon.is_gun():
@@ -224,11 +271,26 @@ func _take_up(chosen: WeaponData) -> void:
 	weapon_changed.emit(weapon)
 
 
+## The weapon stays in the hand until it hangs again, or until the hand has something else to do.
+func _update_stowed(delta: float) -> void:
+	_stow_left -= delta
+	if _stow_left <= 0.0 or not animator.is_gesturing(_stow_clip) or body.is_swimming():
+		_let_go_stowed()
+
+
+func _let_go_stowed() -> void:
+	if is_instance_valid(_stowed):
+		_stowed.leave()
+	_stowed = null
+
+
 # --- Each tick ----------------------------------------------------------------
 
 
 func _physics_process(delta: float) -> void:
 	_advance_timers(delta)
+	if _stowed != null:
+		_update_stowed(delta)
 	# Swimming, and a body that something else moves, need empty hands.
 	if weapon != null and (body.is_swimming() or not body.is_physics_processing()):
 		_stop_action()
@@ -239,6 +301,10 @@ func _physics_process(delta: float) -> void:
 			_update_strike(delta)
 		Action.DODGING:
 			_update_dodge(delta)
+		Action.GUARDING:
+			_update_guard(delta)
+		Action.FALLEN:
+			_update_fall(delta)
 		Action.HURT:
 			body.drive(body.velocity.move_toward(Vector3.ZERO, 20.0 * delta))
 			if _action_left <= 0.0:
@@ -263,6 +329,7 @@ func _advance_timers(delta: float) -> void:
 	_action_left = maxf(_action_left - delta, 0.0)
 	_fists_left = FISTS_TIME if action != Action.FREE else maxf(_fists_left - delta, 0.0)
 	_combo_left = maxf(_combo_left - delta, 0.0)
+	_guard_rest = maxf(_guard_rest - delta, 0.0)
 	_counter_left = maxf(_counter_left - delta, 0.0)
 	_dodge_rest = maxf(_dodge_rest - delta, 0.0)
 	if _dodge_rest <= 0.0:
@@ -304,6 +371,8 @@ func _start_next() -> void:
 		_begin_strike(weapon.heavy)
 	elif _take_command(&"attack"):
 		_begin_attack()
+	elif _is_guard_held and _guard_rest <= 0.0 and not weapon.guard_clip.is_empty():
+		_begin_guard()
 
 
 ## The fists know no air and no ultimate, and come down when the fight is over.
@@ -448,17 +517,53 @@ func _begin_dodge() -> void:
 	action = Action.DODGING
 	_action_left = DODGE_TIME
 	var wish := body.wish_direction()
-	_dodge_direction = wish.normalized() if wish.length_squared() > 0.01 else body.facing_direction()
+	var watched := _watched_direction()
+	_dodge_direction = wish.normalized() if wish.length_squared() > 0.01 else -watched if watched != Vector3.ZERO else body.facing_direction()
+	_dodge_facing = _dodge_direction
+	var clip := &"Dodge"
+	if watched != Vector3.ZERO and body.is_on_floor():
+		clip = dodge_clip_for(watched, _dodge_direction)
+		if clip != &"Dodge":
+			_dodge_facing = watched
+	body.struck_place = body.global_position if _dodge_facing != _dodge_direction else Vector3.INF
+	_dodge_pace = DODGE_BACK_PACE if clip == &"Dodge_Back" else 1.0
 	_effects.start_dash(_dodge_direction, DODGE_TIME)
-	animator.play_action(&"Dodge", 0.0, 0.52 / DODGE_TIME, 0.06)
+	animator.play_action(clip, 0.0, 0.52 / DODGE_TIME if clip == &"Dodge" else 1.0, 0.06)
 	animator.set_action_pace(1.0)
 	_follow(_play(&"dodge", _middle()), _middle)
 
 
+## Where the enemy is that she must not turn her back on; zero without one. A raised gun counts too.
+func _watched_direction() -> Vector3:
+	if weapon == null:
+		return Vector3.ZERO
+	var watched := lock_target
+	if not is_instance_valid(watched) and weapon.is_gun():
+		return _view_direction() if gunplay.is_raised() else Vector3.ZERO
+	if not is_instance_valid(watched):
+		watched = find_target(body.facing_direction(), MELEE_RANGE, MELEE_ANGLE)
+	if watched == null:
+		return Vector3.ZERO
+	var gap := watched.global_position - body.global_position
+	gap.y = 0.0
+	return gap.normalized()
+
+
+static func dodge_clip_for(watched: Vector3, way: Vector3) -> StringName:
+	var angle := rad_to_deg(watched.signed_angle_to(way, Vector3.UP))
+	if absf(angle) < DODGE_ASIDE:
+		return &"Dodge"
+	if absf(angle) > DODGE_BACK:
+		return &"Dodge_Back"
+	return &"Dodge_Left" if angle > 0.0 else &"Dodge_Right"
+
+
 func _update_dodge(_delta: float) -> void:
 	var progress := 1.0 - _action_left / DODGE_TIME
+	if DODGE_TIME - _action_left > PERFECT_TIME:
+		body.struck_place = Vector3.INF
 	var speed := lerpf(DODGE_START_SPEED, DODGE_END_SPEED, progress)
-	body.drive(_dodge_direction * speed, _dodge_direction, 0.0 if _has_air_dodged else NAN)
+	body.drive(_dodge_direction * speed * _dodge_pace, _dodge_facing, 0.0 if _has_air_dodged else NAN)
 	# The second half can already turn into the counter, or another dodge.
 	if weapon != null and progress > 0.55 and _command_left > 0.0 and _command in [&"attack", &"dodge", &"heavy"]:
 		if _command == &"attack" and not weapon.is_gun() and body.is_on_floor():
@@ -473,6 +578,101 @@ func _update_dodge(_delta: float) -> void:
 		return
 	if _action_left <= 0.0:
 		_stop_action()
+		if _dodge_facing != _dodge_direction and body.is_on_floor():
+			# The clip still brings the feet back under her.
+			if body.wish_direction().length_squared() < 0.01:
+				body.velocity *= Vector3(0.4, 1.0, 0.4)
+			animator.settle_on()
+
+
+# --- Guard, and a fall -----------------------------------------------------------
+
+
+func _begin_guard() -> void:
+	action = Action.GUARDING
+	_guard_time = 0.0
+	_guard_push = Vector3.ZERO
+	_guard_facing = body.facing_direction()
+	_show_guard(weapon.guard_clip, 0.07)
+	_play(&"stow", _attachment.global_position, -8.0)
+
+
+func _show_guard(clip: StringName, blend: float) -> void:
+	animator.play_action(clip, 0.0, 1.0, blend)
+	animator.set_action_pace(1.0)
+
+
+func _update_guard(delta: float) -> void:
+	_guard_time += delta
+	_action_left = maxf(_action_left, 0.0)
+	var is_wanted := _command_left > 0.0 and _command in [&"attack", &"heavy", &"ultimate", &"dodge"]
+	if not body.is_on_floor() or body.is_jump_waiting() or is_wanted or not _is_guard_held and _action_left <= 0.0:
+		_guard_rest = GUARD_REST
+		_stop_action()
+		return
+	if _action_left <= 0.0 and not animator.is_showing(weapon.guard_clip):
+		_show_guard(weapon.guard_clip, 0.1)
+	if is_instance_valid(target):
+		_guard_facing = target.global_position - body.global_position
+		_guard_facing.y = 0.0
+	elif body.wish_direction().length_squared() > 0.01:
+		_guard_facing = body.wish_direction()
+	_guard_push = _guard_push.move_toward(Vector3.ZERO, 26.0 * delta)
+	body.drive(_guard_push, _guard_facing)
+
+
+## A blow from ahead meets the weapon. Returns true if nothing of it gets through.
+func _meet_blow(hit: CombatHit) -> bool:
+	if hit.source == null or hit.impact < 1:
+		return false
+	var gap := hit.source.global_position - body.global_position
+	gap.y = 0.0
+	if rad_to_deg(body.facing_direction().angle_to(gap)) > GUARD_ANGLE:
+		return false
+	_action_left = animator.clip(weapon.guard_hit_clip).length
+	_show_guard(weapon.guard_hit_clip, 0.03)
+	if _guard_time <= GUARD_PARRY_TIME:
+		reward_parry(hit.point)
+		var enemy := hit.source as Enemy
+		if enemy != null and enemy.attack != null and enemy.attack.shape != EnemyAttack.Shape.SHOT and not enemy.attack.is_unstoppable:
+			enemy.turn_aside(gap.normalized() * 2.0)
+		return true
+	_guard_push = Vector3(hit.knockback.x, 0.0, hit.knockback.z) * GUARD_PUSH
+	_play(&"shield_block", _attachment.global_position)
+	hit.damage *= GUARD_DAMAGE
+	hit.impact = 0
+	return false
+
+
+func _begin_fall(push: Vector3) -> void:
+	action = Action.FALLEN
+	_fall_time = 0.0
+	_is_rising = false
+	push.y = 0.0
+	_fall_facing = -push.normalized()
+	animator.play_action(&"Knockdown", 0.0, 1.0, 0.05)
+	animator.set_action_pace(1.0)
+
+
+## She flies as far as the clip does, lies for a moment, and gets up. A dodge brings her up sooner.
+func _update_fall(delta: float) -> void:
+	var before := _fall_time
+	_fall_time += delta
+	if _is_rising:
+		body.drive(Vector3.ZERO, _fall_facing)
+		if _fall_time >= animator.clip(&"Get_Up").length / GET_UP_PACE:
+			_stop_action()
+		return
+	var fall := animator.clip(&"Knockdown")
+	var step := ClipSampler.travel_at(fall, _fall_time) - ClipSampler.travel_at(fall, before)
+	body.drive(Basis(Vector3.UP, atan2(_fall_facing.x, _fall_facing.z)) * step / delta, _fall_facing)
+	if _fall_time > EARLIEST_RISE and _command == &"dodge" and _command_left > 0.0 and _can_dodge():
+		_stop_action()
+	elif _fall_time >= fall.length:
+		_is_rising = true
+		_fall_time = 0.0
+		animator.play_action(&"Get_Up", 0.0, GET_UP_PACE, 0.05)
+		animator.set_action_pace(1.0)
 
 
 func _stop_action() -> void:
@@ -481,6 +681,7 @@ func _stop_action() -> void:
 	strike.cancel()
 	animator.end_action()
 	_effects.stop_dash()
+	body.struck_place = Vector3.INF
 	action = Action.FREE
 	_is_countering = false
 	_is_ultimate = false
@@ -645,10 +846,12 @@ func _on_fired(from: Vector3, to: Vector3) -> void:
 func is_safe() -> bool:
 	if action == Action.DODGING:
 		return DODGE_TIME - _action_left < DODGE_SAFE_TIME
-	return _is_countering or (_is_ultimate and action == Action.STRIKING) or action == Action.DOWN
+	return _is_countering or (_is_ultimate and action == Action.STRIKING) or action == Action.DOWN or action == Action.FALLEN
 
 
-func _guard(_hit: CombatHit) -> bool:
+func _guard(hit: CombatHit) -> bool:
+	if action == Action.GUARDING:
+		return _meet_blow(hit)
 	if not is_safe():
 		return false
 	if action == Action.DODGING and DODGE_TIME - _action_left <= PERFECT_TIME and _counter_left <= 0.0:
@@ -683,6 +886,9 @@ func _on_hurt(hit: CombatHit, amount: float) -> void:
 		return
 	gunplay.interrupt()
 	_stop_action()
+	if hit.impact > 1 and hit.knockback.length() >= KNOCKDOWN_PUSH and body.is_on_floor():
+		_begin_fall(hit.knockback)
+		return
 	action = Action.HURT
 	_action_left = HEAVY_HURT_TIME if hit.impact > 1 else HURT_TIME
 	body.velocity = Vector3(hit.knockback.x, body.velocity.y, hit.knockback.z)

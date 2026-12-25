@@ -14,6 +14,14 @@ const BARE_REACH := 0.32
 @export_group("Stance")
 @export var idle_clip: StringName
 @export var run_clip: StringName
+## How it comes into the hand and leaves it; the legs go their own way meanwhile.
+@export var draw_clip: StringName
+@export var stow_clip: StringName
+## The frame of the stow clip that has the weapon where it hangs.
+@export var stow_frame: int = 20
+## The stance that takes a blow on the weapon, and the shove of it. Empty for guns and fists.
+@export var guard_clip: StringName
+@export var guard_hit_clip: StringName
 
 @export_group("Melee")
 ## The cutting part of the blade, measured from the grip.

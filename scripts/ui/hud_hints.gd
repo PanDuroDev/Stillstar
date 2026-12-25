@@ -18,6 +18,7 @@ const HINTS: Dictionary[StringName, Array] = {
 	&"lock": ["Lock on", [&"lock_on"]],
 	&"attack": ["Attack", [&"primary_action"]],
 	&"heavy": ["Hold for a heavy blow", [&"secondary_action"]],
+	&"guard": ["Hold to guard", [&"guard"]],
 	&"aim": ["Hold to aim", [&"secondary_action"]],
 	&"reload": ["Reload", [&"reload"]],
 }
@@ -48,6 +49,8 @@ func wanted_hints(is_enemy_near: bool) -> Array[StringName]:
 		if is_enemy_near:
 			found.append(&"attack")
 			found.append(&"aim" if weapon.is_gun() else &"heavy")
+			if not weapon.guard_clip.is_empty():
+				found.append(&"guard")
 			if combat.lock_target == null:
 				found.append(&"lock")
 	return found.filter(func(id: StringName) -> bool: return _uses.get(id, 0) < USES_TO_LEARN)
