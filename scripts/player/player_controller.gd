@@ -30,6 +30,30 @@ const LAST_TURN_SPEED := 35.0
 ## A player who only stops after running towards the camera has not looked around yet.
 const LOOKED_AROUND := 8.0
 
+## A runner who is asked to go back brakes over one foot and turns: tools/character_motion/travel.py
+## plans the same path for the feet. Metres per second, degrees, metres per second squared.
+const ABOUT_SPEED := 3.6
+const ABOUT_ANGLE := 135.0
+const ABOUT_RATE := 26.0
+const ABOUT_RUN := 4.5
+## Of the clip, in seconds: the body turns between the first two.
+const ABOUT_FROM := 3.0 / 60.0
+const ABOUT_UNTIL := 21.0 / 60.0
+const ABOUT_END := 28.5 / 60.0
+## Knees alone do not take a landing this fast. A runner rolls over the shoulder, and whoever falls
+## straight down needs a moment.
+const HARD_FALL := 11.0
+const ROLL_TIME := 44.0 / 60.0
+const ROLL_SPEED := 4.8
+const BRACE_TIME := 0.42
+
+## Where the turn on the run is in its clip, in seconds; below 0 there is none.
+var about_time: float = -1.0
+## 1 for a turn to her left.
+var about_side: float = 1.0
+## The foot that lands next, as the animator sees it: -1 for the left one.
+var next_foot: float = 1.0
+
 ## While set, the character faces this way instead of where it walks.
 var facing := Vector3.ZERO
 ## Slows walking, for example while aiming.
@@ -54,6 +78,13 @@ var _turn_way: float = 1.0
 var _turn_wait: float = 0.0
 var _looked_around: float = 0.0
 var _last_view_yaw: float = 0.0
+var _about_yaw: float = 0.0
+var _about_sweep: float = 0.0
+var _about_to := Vector3.ZERO
+var _about_pace: float = 1.0
+var _roll_left: float = 0.0
+var _roll_way := Vector3.ZERO
+var _brace_left: float = 0.0
 
 
 static func calculate_horizontal_velocity(
@@ -174,6 +205,15 @@ func is_swimming() -> bool:
 	return _is_swimming
 
 
+func is_rolling() -> bool:
+	return _roll_left > 0.0
+
+
+## Deep in the knees after a fall.
+func is_bracing() -> bool:
+	return _brace_left > 0.0
+
+
 ## An action such as an attack or a dodge moves the body for the next physics tick.
 ## Walking and jumping wait until nothing drives it. A direction turns the character fast.
 ## Without a vertical speed, gravity stays in charge.
@@ -237,15 +277,27 @@ func _physics_process(delta: float) -> void:
 	var is_driven := _is_driven
 	_is_driven = false
 	var wish := Vector3.ZERO if is_driven else wish_direction()
+	if is_driven or _is_swimming:
+		_roll_left = 0.0
+		_brace_left = 0.0
+	_roll_left = decay_timer(_roll_left, delta)
+	_brace_left = decay_timer(_brace_left, delta)
+	if _roll_left > 0.0:
+		wish = _roll_way
+	elif _brace_left > 0.0:
+		wish = Vector3.ZERO
 	var is_sprinting := Input.is_action_pressed("sprint") and not _is_crouched
 	var target_speed := movement_config.speed_for(_is_crouched, is_sprinting) * speed_scale
 	if _is_swimming:
 		target_speed = movement_config.swim_speed
+	if _roll_left > 0.0:
+		target_speed = ROLL_SPEED
+	_update_about(wish, target_speed, is_driven, delta)
 	var horizontal_velocity := calculate_horizontal_velocity(
 		velocity,
 		wish,
 		target_speed,
-		movement_config.acceleration,
+		movement_config.acceleration if about_time < 0.0 else ABOUT_RATE,
 		movement_config.deceleration,
 		delta,
 		1.0 if is_on_floor() else movement_config.air_control
@@ -260,7 +312,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_left = movement_config.jump_buffer_time
 	var jump_requested := resolve_jump_requested(
-		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched or _is_swimming or is_driven
+		_jump_buffer_left, _coyote_time_left, is_on_floor(), _is_crouched or _is_swimming or is_driven or _roll_left > 0.0 or _brace_left > 0.0
 	)
 	if jump_requested:
 		_jump_buffer_left = 0.0
@@ -295,6 +347,8 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := -velocity.y
 	move_and_slide()
 	if was_in_air and is_on_floor() and not _is_swimming:
+		if fall_speed >= HARD_FALL and not is_driven:
+			_meet_ground(wish)
 		landed.emit(fall_speed)
 
 	if should_respawn(global_position.y, movement_config.respawn_height):
@@ -313,8 +367,39 @@ func _physics_process(delta: float) -> void:
 			face_direction(_drive_facing, delta, ACTION_TURN_SPEED)
 	elif facing.length_squared() > 0.001:
 		face_direction(facing, delta)
+	elif about_time >= 0.0:
+		_visual_root.rotation.y = _about_yaw + _about_sweep * smoothstep(ABOUT_FROM, ABOUT_UNTIL, about_time)
 	elif wish.length_squared() > 0.001:
 		face_direction(wish, delta)
+
+
+## Starts, carries on, or ends a turn on the run.
+func _update_about(wish: Vector3, target_speed: float, is_driven: bool, delta: float) -> void:
+	var run := Vector3(velocity.x, 0.0, velocity.z)
+	var can_turn := is_on_floor() and not (is_driven or _is_swimming or _is_crouched or _roll_left > 0.0) and facing == Vector3.ZERO and wish.length() > 0.7
+	if about_time >= 0.0:
+		about_time += delta * _about_pace
+		if not can_turn or about_time >= ABOUT_END or wish.angle_to(_about_to) > PI / 3.0:
+			about_time = -1.0
+		return
+	if not can_turn or run.length() < ABOUT_SPEED or target_speed < ABOUT_SPEED or run.angle_to(wish) < deg_to_rad(ABOUT_ANGLE):
+		return
+	about_time = 0.0
+	_about_to = wish
+	_about_pace = 2.0 * ABOUT_RUN / (run.length() + ABOUT_RUN)
+	_about_yaw = _visual_root.rotation.y
+	# She turns over the foot that comes down next.
+	about_side = 1.0 if next_foot > 0.0 else -1.0
+	_about_sweep = fposmod((atan2(-wish.x, -wish.z) - _about_yaw) * about_side, TAU) * about_side
+
+
+func _meet_ground(wish: Vector3) -> void:
+	var run := Vector3(velocity.x, 0.0, velocity.z)
+	if wish.length() > 0.5 and run.length() > 2.0:
+		_roll_left = ROLL_TIME
+		_roll_way = run.normalized()
+	else:
+		_brace_left = BRACE_TIME
 
 
 ## A character who stands turns round when the player looks behind her.

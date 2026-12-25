@@ -419,12 +419,13 @@ func _walk() -> void:
 	elif clip == &"Walk" and data.weapon != null and not data.weapon.walk_clip.is_empty():
 		clip = data.weapon.walk_clip
 	_play(clip, 0.2)
-	var is_backwards := speed > PlayerAnimator.IDLE_LIMIT and ground.dot(Vector2(_aim.x, _aim.z)) < -0.2 * speed
+	if speed > PlayerAnimator.IDLE_LIMIT:
+		_body_motion.set_way(_look.global_basis.z, Vector3(velocity.x, 0.0, velocity.z), true)
 	_body_motion.is_walking = _is_gait(clip)
 	if _body_motion.is_walking:
 		_body_motion.stride = BodyMotion.stride_for(pace, speed >= PlayerAnimator.WALK_LIMIT)
 		pace /= _body_motion.stride
-	_clips.speed_scale = -pace if is_backwards else pace
+	_clips.speed_scale = -pace if _body_motion.is_backing and speed > PlayerAnimator.IDLE_LIMIT else pace
 
 
 func _play(clip: StringName, blend: float) -> void:
@@ -453,7 +454,11 @@ func _heading() -> float:
 	var level := Vector3(velocity.x, 0.0, velocity.z)
 	if state != State.CIRCLING or level.length() < 0.4:
 		return turn
-	return turn + clampf(_aim.signed_angle_to(level, Vector3.UP), -SIDE_TURN, SIDE_TURN)
+	var side := _aim.signed_angle_to(level, Vector3.UP)
+	# Backwards the legs go the other way round, so the body turns to the other side.
+	if absf(side) > deg_to_rad(BodyMotion.BACK_FROM):
+		side = wrapf(side + PI, -PI, PI)
+	return turn + clampf(side, -SIDE_TURN, SIDE_TURN)
 
 
 func _express(face: StringName) -> void:

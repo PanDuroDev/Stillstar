@@ -43,6 +43,26 @@ const LEAP_SPEED := 2.0
 const NUDGE_SPEED := 1.5
 ## A landing from higher than this bends the knees all the way.
 const HARD_LANDING := 8.0
+## Leaving the ground at this pace is a stride and not a hop.
+const STRIDE_SPEED := 3.2
+## A runner who lets go of the stick at this pace brakes over a foot.
+const BRAKE_SPEED := 3.6
+## The hips come down by this many metres for each metre per second of a landing on the run.
+const LANDING_DIP := 0.012
+## Clips that lead from one state to another, and when their feet land: frame, and side.
+const PASSAGES: Dictionary[StringName, Array] = {
+	&"Jog_Start": [Vector2(17, 1)],
+	&"Jog_Stop_L": [Vector2(3, -1), Vector2(17, 1), Vector2(32, -1)],
+	&"Jog_Stop_R": [Vector2(3, 1), Vector2(17, -1), Vector2(32, 1)],
+	&"Sprint_Stop_L": [Vector2(3, -1), Vector2(17, 1), Vector2(46, -1)],
+	&"Sprint_Stop_R": [Vector2(3, 1), Vector2(17, -1), Vector2(46, 1)],
+	&"Jog_Turn_L": [Vector2(3, 1), Vector2(10, -1), Vector2(25, 1)],
+	&"Jog_Turn_R": [Vector2(3, -1), Vector2(10, 1), Vector2(25, -1)],
+	&"Land_Roll": [Vector2(33, 1)],
+	&"Land_Hard": [],
+}
+## The clips bring most of their own lean.
+const PASSAGE_FREEDOM := 0.35
 const LANDING_CLIPS: Array[StringName] = [&"Jump_Land", &"Jump_Land_Soft"]
 
 var _airborne_time: float = 0.0
@@ -57,6 +77,11 @@ var _sway: float = 0.0
 var _landing_speed: float = 0.0
 ## A clip that leads back to standing, shown until it ends or the player moves.
 var _rest: StringName
+## The start, stop, turn, or landing that is on its way, and its last frame shown.
+var _passage: StringName
+var _passage_frame: float = 0.0
+## The clip of this time in the air.
+var _flight: StringName = &"Jump"
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
 
@@ -130,6 +155,7 @@ func _ready() -> void:
 	body_motion.body = _controller
 	skeleton.add_child(body_motion)
 	skeleton.move_child(body_motion, 4)
+	_controller.landed.connect(_on_landed)
 	_animation_player.play(&"Idle")
 
 
@@ -217,11 +243,12 @@ func _physics_process(delta: float) -> void:
 	var pace := Vector2(_controller.velocity.x, _controller.velocity.z).length()
 	_update_body()
 	turn_steps.is_standing = (
-		pace <= IDLE_LIMIT and _controller.is_on_floor() and not is_acting()
+		pace <= IDLE_LIMIT and _passage.is_empty() and _controller.is_on_floor() and not is_acting()
 		and not _controller.is_swimming() and _controller.is_physics_processing()
 	)
 	if is_acting():
 		_gait = &""
+		_passage = &""
 		_airborne_time = 0.0
 		_was_airborne = false
 		_update_arms(_action)
@@ -255,6 +282,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		_rest = &""
 	_was_airborne = is_airborne
+	if animation == &"Jump":
+		if not _is_flying():
+			_flight = _leap_for(ground_speed)
+		animation = _flight
+	_passage = _next_passage(animation, ground_speed)
+	if not _passage.is_empty():
+		_show_passage(ground_speed)
+		return
 
 	var speed := playback_speed(animation, ground_speed)
 	if _stance != null:
@@ -262,14 +297,16 @@ func _physics_process(delta: float) -> void:
 			animation = _stance.idle_clip
 		elif animation == &"Jog_Fwd":
 			animation = _stance.run_clip
+	if _has_landings(animation) and ground_speed > IDLE_LIMIT:
 		# A raised gun keeps facing its target, so walking away from it runs the legs backwards.
-		if _has_landings(animation) and ground_speed > IDLE_LIMIT and motion.dot(_controller.facing_direction()) < -0.2 * ground_speed:
+		body_motion.set_way(_controller.facing_direction(), Vector3(motion.x, 0.0, motion.z), _controller.facing != Vector3.ZERO)
+		if body_motion.is_backing:
 			speed = -speed
 	if animation == &"Swim_Fwd":
 		speed = clampf(ground_speed / SWIM_SPEED, 0.6, 1.4)
 	if _animation_player.current_animation != animation:
 		_begin(animation)
-	if animation == &"Jump":
+	if animation == _flight:
 		_follow_flight(delta)
 	var is_running := animation != &"Walk" and animation != &"Crouch_Fwd"
 	body_motion.is_walking = LANDINGS.has(animation) or (_stance != null and animation == _stance.run_clip)
@@ -279,16 +316,101 @@ func _physics_process(delta: float) -> void:
 	_feel_steps(animation)
 
 
+func _is_flying() -> bool:
+	return StringName(_animation_player.current_animation) == _flight
+
+
+## A jump on the run is one long stride from the foot that landed last.
+func _leap_for(ground_speed: float) -> StringName:
+	if ground_speed < STRIDE_SPEED or _controller.facing != Vector3.ZERO or not LANDINGS.has(_gait):
+		return &"Jump"
+	return &"Leap_R" if _next_foot() > 0.0 else &"Leap_L"
+
+
+## The foot that lands next in the gait that is playing: -1 for the left one.
+func _next_foot() -> float:
+	if not LANDINGS.has(_gait):
+		return 1.0
+	var landings: Vector2 = LANDINGS[_gait]
+	return -1.0 if fposmod(landings.x - _phase, 1.0) < fposmod(landings.y - _phase, 1.0) else 1.0
+
+
+## Which start, stop, turn, or landing the body goes through now; empty for none.
+func _next_passage(animation: StringName, ground_speed: float) -> StringName:
+	_controller.next_foot = _next_foot()
+	if animation == _flight or _controller.is_swimming() or _controller.is_crouching():
+		return &""
+	if _controller.about_time >= 0.0:
+		return &"Jog_Turn_L" if _controller.about_side > 0.0 else &"Jog_Turn_R"
+	if _controller.is_rolling():
+		return &"Land_Roll"
+	if _controller.is_bracing():
+		return &"Land_Hard"
+	var wish := _controller.wish_direction()
+	var is_led := wish.length() > 0.5
+	# The next clip takes over in the last frame, or the body would move on without its legs.
+	var is_playing := _animation_player.current_animation == _passage and _animation_player.current_animation_position < _animation_player.current_animation_length - 0.02
+	if _passage == &"Jog_Start":
+		if is_playing and is_led and ground_speed > IDLE_LIMIT:
+			return _passage
+	elif _passage == &"Land_Hard" or _passage.contains("_Stop_"):
+		if is_playing and wish.length_squared() < 0.01 and _controller.facing == Vector3.ZERO:
+			return _passage
+	if _controller.facing != Vector3.ZERO or ground_speed <= IDLE_LIMIT:
+		return &""
+	var now := StringName(_animation_player.current_animation)
+	if is_led and wish.length() > 0.7 and _controller.speed_scale >= 1.0 and (now == &"Idle" or _stance != null and now == _stance.idle_clip):
+		return &"Jog_Start"
+	if wish.length_squared() < 0.01 and ground_speed > BRAKE_SPEED and LANDINGS.has(_gait):
+		var stop := "Sprint_Stop_" if ground_speed > JOG_LIMIT else "Jog_Stop_"
+		return StringName(stop + ("L" if _next_foot() < 0.0 else "R"))
+	return &""
+
+
+func _show_passage(ground_speed: float) -> void:
+	if _animation_player.current_animation != _passage:
+		_play(_passage, 0.12)
+		_passage_frame = 0.0
+	if _controller.about_time >= 0.0:
+		if absf(_animation_player.current_animation_position - _controller.about_time) > 0.03:
+			_animation_player.seek(_controller.about_time)
+	_animation_player.speed_scale = 1.0
+	body_motion.is_walking = _passage != &"Land_Roll" and _passage != &"Land_Hard"
+	body_motion.side_way = 0.0
+	body_motion.is_backing = false
+	body_motion.stride = 1.0
+	body_motion.freedom = minf(body_motion.freedom, PASSAGE_FREEDOM)
+	_update_arms(_passage)
+	var frame := _animation_player.current_animation_position * 60.0
+	for landing: Vector2 in PASSAGES[_passage]:
+		if _passage_frame < landing.x and frame >= landing.x - 0.5:
+			stepped.emit(landing.y)
+			_passage_frame = landing.x
+	# Each of them that leads into a run ends as the right foot lands, or the left one in a turn right.
+	_gait = &"Jog_Fwd"
+	_phase = 0.04 if _passage == &"Jog_Turn_R" else 0.54
+	if ground_speed < BRAKE_SPEED and _passage.contains("_Stop_"):
+		_gait = &""
+
+
+func _on_landed(speed: float) -> void:
+	var is_moving := _controller.wish_direction().length_squared() > 0.01
+	if is_moving and not is_acting() and not _controller.is_rolling():
+		body_motion.land(minf(speed * LANDING_DIP, 0.16))
+
+
 ## A gait goes on with the step of the one before it, so no foot changes its mind in the air.
 func _begin(animation: StringName) -> void:
 	var is_swimming := animation.begins_with("Swim")
 	var phase := -1.0
 	if _has_landings(animation) and LANDINGS.has(_gait):
 		phase = _phase
+	elif _has_landings(animation) and _is_flying() and _flight != &"Jump":
+		phase = 0.54 if _flight == &"Leap_R" else 0.04
 	_play(animation, SWIM_BLEND if is_swimming else blend_time)
 	if phase >= 0.0:
-		_animation_player.seek(phase * _animation_player.current_animation_length)
-	elif animation == &"Jump":
+		_animation_player.seek(phase * _animation_player.current_animation_length, true)
+	elif animation == _flight:
 		_sway = 0.0
 		_animation_player.seek(jump_time(_controller.velocity.y))
 
@@ -362,7 +484,8 @@ func _update_look() -> void:
 	look_pose.look = _controller.view_direction()
 	look_pose.level_pitch = 0.0 if is_raised else _controller.resting_view_pitch()
 	look_pose.ahead = _controller.facing_direction()
-	look_pose.head_target = 1.0 if is_free else 0.0
+	# Head over heels there is no looking around.
+	look_pose.head_target = 1.0 if is_free and not _controller.is_rolling() else 0.0
 	look_pose.chest_target = 0.0 if is_raised else 1.0
 	look_pose.gun_target = 1.0 if is_free and has_gun and not is_raised else 0.0
 

@@ -104,7 +104,7 @@ def pull_up(idle, g, speed, phase, n, front, lean, sink):
     m.hips += np.stack((0 * t, bump(n, (0, 0), (9, -sink), (late, -sink * 0.35), (n - 1, 0)), bump(n, (0, 0), (7, -front * 0.3), (24, 0.015), (n - 1, 0))), -1)
     # Its own steps say where the braking foot stands and when it comes home.
     foot = home.feet["L"][0]
-    track = stage.steps(home, "L", [(-30, -20, foot[0], foot[2] + front, 0.0), (late, late + 14, foot[0], foot[2], 0.0)], 0.05)
+    track = stage.steps(home, "L", [(-30, -20, foot[0], foot[2] + front, 0.0), (late, late + 14, foot[0], foot[2], 0.0)], 0.15)
     m = placed(m, "L", track, mv.ease((t + 1) / 6))
     m = placed(m, "R", home, mv.ease((t - 2) / 15))
     m = raised(m, "R", 3, 17, 0.05)
@@ -144,7 +144,7 @@ def about_face(idle, jog):
     first = stage.steps(flat, "R", [(-30, -20, -0.05, 0.60, 0.0)], 0.0)
     second = stage.steps(flat, "L", [(-30, -20, 0.10, 0.27, 0.0)], 0.0)
     first.rot["Foot.R"], first.rot["ToeBase.R"] = (mul(turn(Y, np.full(n, 76.0)), flat.rot[b + ".R"]) for b in ("Foot", "ToeBase"))
-    second.rot["Foot.L"], second.rot["ToeBase.L"] = (mul(turn(Y, np.full(n, 158.0)), flat.rot[b + ".L"]) for b in ("Foot", "ToeBase"))
+    second.rot["Foot.L"], second.rot["ToeBase.L"] = (mul(turn(Y, 158 * mv.ease((t - 1) / 10)), flat.rot[b + ".L"]) for b in ("Foot", "ToeBase"))
     m = placed(m, "R", first, mv.ease((t + 1) / 5) * (1 - mv.ease((t - 13) / 7)))
     m = placed(m, "L", second, mv.ease((t - 2) / 8) * (1 - mv.ease((t - 19) / 7)))
     m = raised(raised(m, "L", 1, 10, 0.05), "R", 13, 25, 0.05)

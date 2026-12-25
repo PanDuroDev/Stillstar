@@ -56,6 +56,8 @@ func _run() -> void:
 		await _test_walking()
 	if wanted.is_empty() or "jumping" in wanted:
 		await _test_jumping()
+	if wanted.is_empty() or "passages" in wanted:
+		await _test_passages()
 	if wanted.is_empty() or "blows" in wanted:
 		await _test_blows()
 	if wanted.is_empty() or "strong" in wanted:
@@ -109,7 +111,7 @@ func _build_arena() -> void:
 
 
 func _reset(distance: float, weapon: int) -> void:
-	for action: String in ["primary_action", "secondary_action", "move_forward", "sprint", "jump", "crouch"]:
+	for action: String in ["primary_action", "secondary_action", "move_forward", "sprint", "jump", "crouch", "move_left", "move_right", "move_backward"]:
 		_press(action, false)
 	CombatClock.reset()
 	_combat._stop_action()
@@ -255,10 +257,57 @@ func _test_jumping() -> void:
 		await _wait(100)
 		_judge("jump in a run %d" % weapon, true)
 	await _reset(30.0, -1)
+	_player.global_position.y = 3.0
+	await _wait(120)
+	_judge("a fall", true)
+	_expect(_has_shown("Jump_Land@"), "a fall bends the knees")
+	await _reset(30.0, -1)
 	_player.global_position.y = 9.0
-	await _wait(170)
+	await _wait(200)
 	_judge("a long fall", true)
-	_expect(_shown.any(func(clip: String) -> bool: return clip.begins_with("Jump_Land@")), "a long fall bends the knees")
+	_expect(_has_shown("Land_Hard"), "a long fall brings her down")
+	await _reset(30.0, -1)
+	_player.global_position.y = 9.0
+	_press("move_forward", true)
+	await _wait(170)
+	_judge("a long fall on the run", true)
+	_expect(_has_shown("Land_Roll"), "on the run she rolls")
+
+
+## Starts, stops, and turns on either foot.
+func _test_passages() -> void:
+	for weapon: int in [-1, 0]:
+		for extra: int in [0, 9, 18]:
+			await _reset(30.0, weapon)
+			_press("move_forward", true)
+			await _wait(50 + extra)
+			_press("move_forward", false)
+			await _wait(60)
+			_judge("start and stop %d after %d" % [weapon, extra], true, 2, 60 + extra)
+			_expect(_has_shown("Jog_Start") and _has_shown("Jog_Stop"), "a start and a stop are shown")
+			await _reset(30.0, weapon)
+			_press("move_forward", true)
+			await _wait(50 + extra)
+			_press("move_forward", false)
+			_press("move_backward", true)
+			await _wait(60)
+			_press("move_backward", false)
+			await _wait(50)
+			_judge("turn on the run %d after %d" % [weapon, extra], true, 50 + extra, 78 + extra)
+			_expect(_has_shown("Jog_Turn"), "a turn is shown")
+	await _reset(30.0, 2)
+	for way: String in ["move_left", "move_backward", "move_right", "move_forward"]:
+		_press("secondary_action", true)
+		_press(way, true)
+		await _wait(60)
+		_press(way, false)
+	_press("secondary_action", false)
+	await _wait(30)
+	_judge("walks around a raised gun", true)
+
+
+func _has_shown(clip_name: String) -> bool:
+	return _shown.any(func(clip: String) -> bool: return clip.begins_with(clip_name))
 
 
 func _test_blows() -> void:

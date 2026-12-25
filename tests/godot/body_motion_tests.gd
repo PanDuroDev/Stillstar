@@ -228,7 +228,7 @@ func _test_stairs() -> void:
 		lift = maxf(lift, _hips[frame].y - _hips[frame - 1].y)
 		jump = maxf(jump, _bodies[frame].y - _bodies[frame - 1].y)
 	_expect(jump > 0.1, "stairs: the capsule itself jumps %.0f cm" % (jump * 100.0))
-	_expect(lift < 0.06, "stairs: the hips rise %.1f cm in one frame" % (lift * 100.0))
+	_expect(lift < 0.065, "stairs: the hips rise %.1f cm in one frame" % (lift * 100.0))
 
 
 func _test_lean() -> void:

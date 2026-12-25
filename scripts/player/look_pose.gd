@@ -137,12 +137,15 @@ func _turn_chest(skeleton: Skeleton3D, side: Vector3, degrees: Vector2) -> void:
 func _turn_head(skeleton: Skeleton3D, forward: Vector3, side: Vector3) -> void:
 	var head := skeleton.find_bone(HEAD)
 	var wanted := _facing(side, head_turn)
+	# A body that lies or rolls has no level view to keep.
+	var chest := skeleton.find_bone(PoseOverlay.SPINE[-1])
+	var upright := smoothstep(0.1, 0.6, (skeleton.get_bone_global_pose(chest).basis * skeleton.get_bone_global_rest(chest).basis.inverse()).y.normalized().y)
 	for part: Array in [[NECK, NECK_SHARE], [HEAD, 1.0]]:
 		var rest := skeleton.get_bone_global_rest(head).basis
 		var faces := skeleton.get_bone_global_pose(head).basis * rest.inverse() * forward
 		var now := _facing(side, angles_between(forward, faces))
 		var turn := (wanted * now.inverse()).normalized()
-		var weight: float = part[1] * smoothstep(0.0, 1.0, _head_weight)
+		var weight: float = part[1] * smoothstep(0.0, 1.0, _head_weight) * upright
 		turn_bone(skeleton, skeleton.find_bone(part[0]), Quaternion.IDENTITY.slerp(turn, weight))
 
 

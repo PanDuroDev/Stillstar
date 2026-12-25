@@ -37,6 +37,7 @@ const STANDS := 1.0
 const SWINGS := 2.0
 ## It is lifted by this part of the way it then has to make up, so that it steps and does not slide.
 const CATCH_UP_LIFT := 0.35
+const LIFT_TIME := 0.07
 const FOOT_HALF_LIFE := 0.035
 const LOCK_HALF_LIFE := 0.06
 const HIPS_HALF_LIFE := 0.07
@@ -47,6 +48,16 @@ const MOST_LEAN_AHEAD := 9.0
 ## The trunk's share of a slope, and its limit in degrees.
 const SLOPE_SHARE := 0.4
 const MOST_SLOPE_LEAN := 10.0
+## The hips take this part of a way to the side, the soles this one, and the paths of the feet all of it.
+const HIPS_ASIDE := 0.3
+const SOLES_ASIDE := 0.6
+const MOST_ASIDE := 1.05
+const ASIDE_HALF_LIFE := 0.1
+## Beyond the first angle the legs run backwards, and below the second ahead again.
+const BACK_FROM := 100.0
+const BACK_UNTIL := 80.0
+## Each foot goes this much farther out in a walk backwards: 14 cm between the feet, and not 9.
+const BACK_WIDTH := 0.025
 const HIT_HALF_LIFE := 0.1
 const MOST_HIT := 16.0
 ## Breaths a second at rest and out of breath, and the seconds to tire and to recover.
@@ -67,6 +78,11 @@ var velocity := Vector3.ZERO
 var is_grounded: bool = false
 ## True while a gait plays, whose feet stand still for a part of each step.
 var is_walking: bool = false
+## How far the way over the ground lies beside the way she faces, in radians. The one clip that runs
+## ahead is turned for it, as in Unreal's Orientation Warping.
+var side_way: float = 0.0
+## Whether the legs run backwards. Backward steps are wider.
+var is_backing: bool = false
 ## 1 while the clip belongs to nobody else; a blow or a raised gun must not be bent.
 var freedom: float = 1.0
 ## How much longer than in the clip each step is.
@@ -89,6 +105,8 @@ var _is_held: Array[bool] = [false, false]
 var _held_at: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _toe_at: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _slip: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
+## How long each foot has been free, in seconds.
+var _free_time: PackedFloat32Array = [1.0, 1.0]
 var _slip_speed: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _drop: float = 0.0
 var _drop_speed: float = 0.0
@@ -98,6 +116,8 @@ var _pull := Vector3.ZERO
 var _pull_speed := Vector3.ZERO
 var _stride: float = 1.0
 var _slope: float = 0.0
+var _side_way: float = 0.0
+var _width: float = 0.0
 var _blow := Vector3.ZERO
 var _blow_speed := Vector3.ZERO
 var _breath: float = 0.0
@@ -115,6 +135,21 @@ func strike(push: Vector3, degrees: float) -> void:
 	# The peak of a critically damped spring that starts with a speed w is w / (e * y).
 	var speed := deg_to_rad(minf(degrees, MOST_HIT)) * exp(1.0) * PoseInertia.damping(HIT_HALF_LIFE)
 	_blow_speed = (_blow_speed + Vector3.UP.cross(level.normalized()) * speed).limit_length(deg_to_rad(MOST_HIT) * exp(1.0) * PoseInertia.damping(HIT_HALF_LIFE))
+
+
+## Takes a way over the ground apart: whether the legs go backwards for it, and how far it then still
+## lies to the side.
+func set_way(faces: Vector3, way: Vector3, may_back: bool) -> void:
+	var angle := faces.signed_angle_to(way, Vector3.UP)
+	is_backing = may_back and absf(angle) > deg_to_rad(BACK_UNTIL if is_backing else BACK_FROM)
+	if is_backing:
+		angle = wrapf(angle + PI, -PI, PI)
+	side_way = clampf(angle, -MOST_ASIDE, MOST_ASIDE)
+
+
+## The knees give after a fall onto the run: the hips come down by this much at most.
+func land(depth: float) -> void:
+	_drop_speed -= depth * exp(1.0) * PoseInertia.damping(HIPS_HALF_LIFE)
 
 
 ## Forgets the last place, after the body was put somewhere else.
@@ -154,6 +189,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_freedom = move_toward(_freedom, freedom, delta * 6.0)
 	_contact_weight = move_toward(_contact_weight, 1.0 if is_grounded else 0.0, delta * 8.0)
 	_stride = lerpf(_stride, stride if is_walking else 1.0, 1.0 - exp(-10.0 * delta))
+	_turn_steps(skeleton, delta)
 	var lean := _follow_forces(skeleton, delta)
 	var feet := _place_feet(skeleton, here, size, delta)
 	_move_hips(skeleton, here, size, lean, feet, delta)
@@ -163,6 +199,33 @@ func _process_modification_with_delta(delta: float) -> void:
 			TurnSteps.reach(skeleton, TurnSteps.LEGS[foot], feet[foot])
 	_touch_walls(skeleton, here, size, delta)
 	_last_height = here.origin.y
+
+
+## Turns the steps of a gait to the way over the ground. Hips and soles follow in part, and the spine
+## turns back, so that chest, arms, and gun stay where they were.
+func _turn_steps(skeleton: Skeleton3D, delta: float) -> void:
+	var share := 1.0 - pow(0.5, delta / ASIDE_HALF_LIFE)
+	_side_way = lerpf(_side_way, side_way if is_walking and is_grounded else 0.0, share)
+	_width = lerpf(_width, BACK_WIDTH if is_walking and is_backing else 0.0, share)
+	if absf(_side_way) < 0.01 and _width < 0.001:
+		return
+	var hips := skeleton.find_bone(HIPS)
+	var middle := skeleton.get_bone_global_pose(hips).origin
+	var feet: Array[Transform3D] = []
+	for foot in range(2):
+		var pose := skeleton.get_bone_global_pose(skeleton.find_bone(TurnSteps.LEGS[foot][2])).orthonormalized()
+		var out := (pose.origin - middle).rotated(Vector3.UP, _side_way)
+		pose.origin = middle + out + Vector3.RIGHT.rotated(Vector3.UP, _side_way) * (_width if foot == 0 else -_width)
+		pose.basis = Basis(Vector3.UP, _side_way * SOLES_ASIDE) * pose.basis
+		feet.append(pose)
+	var turned := skeleton.get_bone_global_pose(hips)
+	turned.basis = Basis(Vector3.UP, _side_way * HIPS_ASIDE) * turned.basis
+	skeleton.set_bone_global_pose(hips, turned)
+	var back := Quaternion(Vector3.UP, -_side_way * HIPS_ASIDE / PoseOverlay.SPINE.size())
+	for bone_name in PoseOverlay.SPINE:
+		LookPose.turn_bone(skeleton, skeleton.find_bone(bone_name), back)
+	for foot in range(2):
+		TurnSteps.reach(skeleton, TurnSteps.LEGS[foot], feet[foot])
 
 
 ## The turn of the whole body about its feet that its acceleration asks for.
@@ -207,7 +270,7 @@ func _place_feet(skeleton: Skeleton3D, here: Transform3D, size: float, delta: fl
 			pose.origin.y += maxf(-clearance - TurnSteps.SINK, 0.0)
 		var longer := travel * travel.dot(pose.origin - middle) * (_stride - 1.0) * _contact_weight
 		pose.origin += longer
-		pose.origin += _hold_foot(foot, here, toe + longer, clearance, delta) / size
+		pose.origin += here.basis.orthonormalized().inverse() * _hold_foot(foot, here, toe + longer, clearance, delta) / size
 		if space != null:
 			_feel_ground(foot, space, here * (pose.origin + (toe - pose.origin) * 0.4), here.origin.y, on_ground, delta)
 			var rise := (_ground[foot] - here.origin.y) / size * _contact_weight
@@ -238,6 +301,7 @@ func _hold_foot(foot: int, here: Transform3D, toe: Vector3, clearance: float, de
 		_slip[foot] = _held_at[foot] - at
 		if not can_hold or _slip[foot].length() > LET_GO:
 			_is_held[foot] = false
+			_free_time[foot] = 0.0
 			_slip_speed[foot] = Vector3.ZERO
 	elif can_hold and _slip[foot].length() < 0.03:
 		_is_held[foot] = true
@@ -248,7 +312,9 @@ func _hold_foot(foot: int, here: Transform3D, toe: Vector3, clearance: float, de
 		var speed := _slip_speed[foot] + _slip[foot] * spring
 		_slip[foot] = fade * (_slip[foot] + speed * delta)
 		_slip_speed[foot] = fade * (_slip_speed[foot] - speed * spring * delta)
-	return _slip[foot] + (Vector3.ZERO if _is_held[foot] else Vector3.UP * _slip[foot].length() * CATCH_UP_LIFT)
+	_free_time[foot] += delta
+	var lift := 0.0 if _is_held[foot] else CATCH_UP_LIFT * smoothstep(0.0, LIFT_TIME, _free_time[foot])
+	return _slip[foot] + Vector3.UP * _slip[foot].length() * lift
 
 
 func _feel_ground(foot: int, space: PhysicsDirectSpaceState3D, at: Vector3, level: float, on_ground: float, delta: float) -> void:
