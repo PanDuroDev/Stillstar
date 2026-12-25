@@ -92,6 +92,35 @@ def close_loop(m, blend=20):
     return m
 
 
+def smooth_loop(m, width):
+    """Blurs a loop over time, across its seam too, so that no speed jumps where it starts again."""
+    m, n = m.copy(), len(m) - 1
+    def blur(values):
+        wide = soften(np.concatenate([values[:-1]] * 3 + [values[:1]]), width)
+        return np.concatenate((wide[n:2 * n], wide[n:n + 1]))
+    for bone in BONES:
+        track = steady(m.rot[bone])
+        if (track[0] * track[-1]).sum() < 0:
+            raise ValueError("%s turns round once in every loop" % bone)
+        m.rot[bone] = unit(blur(track))
+    m.hips = blur(m.hips)
+    m.feet = {s: blur(f) for s, f in m.feet.items()}
+    return m
+
+
+def between(a, b, amount):
+    """From one motion to another of the same length: 0 is a, 1 is b."""
+    m, amount = a.copy(), np.broadcast_to(np.asarray(amount, float), len(a))
+    for name in ORDER:
+        above = PARENT[name]
+        local = lambda t: t.rot[name] if above is None else mul(inv(t.rot[above]), t.rot[name])
+        turned = morph(local(a), local(b), amount)
+        m.rot[name] = turned if above is None else mul(m.rot[above], turned)
+    m.hips = a.hips + (b.hips - a.hips) * amount[:, None]
+    m.feet = {s: a.feet[s] + (b.feet[s] - a.feet[s]) * amount[:, None] for s in "LR"}
+    return m
+
+
 def lean(m, bone, axis, degrees, bones=None):
     """Adds a rotation in model space to a bone and everything it carries."""
     m = m.copy()
@@ -108,15 +137,17 @@ def twist(m, axis, degrees):
     return m
 
 
-def mix(a, b, bones, weight=1.0):
-    """b's pose for some bones, on a's body, relative to the bone that carries them."""
+def mix(a, b, bones, weight=1.0, one_way=False):
+    """b's pose for some bones, on a's body, relative to the bone that carries them.
+
+    one_way: no bone changes the way it turns in the middle of a fade; see morph()."""
     m = a.copy()
     weight = np.broadcast_to(weight, len(a)).astype(float)
     for name in [b_ for b_ in ORDER if b_ in bones]:
         above = PARENT[name]
         mine = mul(inv(a.rot[above]), a.rot[name])
         other = mul(inv(b.rot[above]), b.rot[name])
-        m.rot[name] = mul(m.rot[above], slerp(mine, other, weight))
+        m.rot[name] = mul(m.rot[above], (morph if one_way else slerp)(mine, other, weight))
     return m
 
 

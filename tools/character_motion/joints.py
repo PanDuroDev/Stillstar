@@ -1,0 +1,179 @@
+"""How far the joints of an arm go, and an arm that holds a handle without breaking them.
+
+In the T-pose the palm looks down, which is as far as the forearm turns that way. So the turn of
+the hand on the forearm runs from there, over the thumb up at 90 degrees, to the palm up at 180.
+"""
+
+import numpy as np
+
+import hands
+import moves as mv
+import rig
+from library import REST, frames, inv, mul, rotate, steady, turn, unit
+from moves import X, Y, Z
+
+# (lowest, highest) that is comfortable, and (lowest, highest) that is possible at all; degrees.
+TURN = ((25.0, 145.0), (-5.0, 172.0))
+# Of the wrist: to the back of the hand is positive, and to the thumb.
+BEND = ((-35.0, 40.0), (-70.0, 65.0))
+SIDE = ((-22.0, 12.0), (-34.0, 22.0))
+
+
+def wrist(lower, hand, side):
+    """Turn on the forearm, bend, and side bend of a hand; two arrays of rotations."""
+    q = mul(inv(lower), hand)
+    sign = 1.0 if side == "L" else -1.0
+    turned = np.degrees(2 * np.arctan2(-q[..., 1], q[..., 0]))
+    turned = (turned + 90.0) % 360.0 - 90.0
+    # What is left without the turn moves the fingers off the line of the forearm.
+    half = np.arctan2(q[..., 1], q[..., 0])
+    twist = np.stack((np.cos(half), np.sin(half), 0 * half, 0 * half), -1)
+    fingers = rotate(mul(inv(twist), mul(q, np.broadcast_to((1.0, 0, 0, 0), q.shape))), sign * X)
+    return turned, np.degrees(np.arcsin(np.clip(fingers[..., 1], -1, 1))), np.degrees(np.arcsin(np.clip(fingers[..., 2], -1, 1)))
+
+
+def strain(value, zone):
+    """0 in the comfortable zone, about 1 at the end of the joint, and steep beyond it."""
+    (low, high), (least, most) = zone
+    over = np.maximum((low - value) / (low - least), (value - high) / (most - high))
+    return np.maximum(over, 0) ** 2 + 12 * np.maximum(over - 1, 0) + 20 * np.maximum(over - 0.85, 0)
+
+
+def across_all(along, side):
+    """A direction across a moving line that never turns about the line itself."""
+    first = np.cross(along[0], side)
+    if np.linalg.norm(first) < 0.1:
+        first = np.cross(along[0], Z)
+    out = [unit(first)]
+    for line in along[1:]:
+        out.append(unit(out[-1] - line * (out[-1] @ line)))
+    return np.array(out)
+
+
+def arm(start, tip, swivel, down):
+    """Elbow for a hand's place; swivel turns it round the line from shoulder to hand."""
+    one = np.linalg.norm(REST["LowerArm.L"] - REST["UpperArm.L"])
+    two = np.linalg.norm(REST["Hand.L"] - REST["LowerArm.L"])
+    way = tip - start
+    length = np.clip(np.linalg.norm(way, axis=-1, keepdims=True), abs(one - two) + 0.02, (one + two) * 0.995)
+    along = unit(way)
+    base = unit(down - along * (down * along).sum(-1, keepdims=True))
+    other, angle = np.cross(along, base), np.radians(swivel)[..., None]
+    out = base * np.cos(angle) + other * np.sin(angle)
+    cosine = (one * one + length * length - two * two) / (2 * one * length)
+    return start + along * one * cosine + out * one * np.sqrt(np.maximum(0, 1 - cosine * cosine)), start + along * length
+
+
+def bones(side, start, elbow, tip):
+    hinge = Y if side == "R" else -Y
+    rest = unit(REST["Hand." + side] - REST["UpperArm." + side])
+    normal = np.cross(elbow - start, tip - elbow)
+    back = inv(frames(rest[None], hinge[None]))
+    return [mul(frames(line, normal), np.broadcast_to(back, line.shape[:-1] + (4,))) for line in (elbow - start, tip - elbow)]
+
+
+def collar(m, side, goal, most=14.0):
+    """The collar bone and shoulder blade go along with a reach: about a third of the way they are
+    asked to, and never far."""
+    places = m.places()
+    root, end = places["Shoulder." + side], places["UpperArm." + side]
+    line, way = unit(end - root), unit(goal - end)
+    axis = np.cross(line, way)
+    size = np.linalg.norm(axis, axis=-1)
+    asked = np.degrees(np.arctan2(size, (line * way).sum(-1)))
+    far = np.clip(np.linalg.norm(goal - end, axis=-1) / mv.ARM_LENGTH, 0, 1)
+    angle = mv.soften(most * np.tanh(asked * far / 3 / most), 2)
+    half = np.radians(angle) / 2
+    m = m.copy()
+    change = np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * unit(axis)), -1)
+    for name in mv.below("Shoulder." + side):
+        m.rot[name] = mul(change, m.rot[name])
+    return m
+
+
+def hold(m, side, grip, along, weight=1.0, down=None, fixed=None):
+    """Closes a hand round a handle, thumb towards the blade, and picks the turn of the hand on the
+    handle, its slant, and the place of the elbow together, for all frames at once.
+
+    fixed: rotations of a hand that may not turn, as behind a shield; then only the elbow moves.
+    """
+    n = len(m)
+    sign = 1.0 if side == "L" else -1.0
+    palm = np.array((sign * rig.PALM, -rig.PALM_DEPTH, 0.0))
+    chest = m.rot["UpperChest"]
+    start = m.places()["UpperArm." + side]
+    if down is None:
+        # Elbows hang; above the shoulders they point outwards and ahead.
+        rise = mv.ease(unit(grip - start)[:, 1:2] / 0.8)
+        down = np.array((sign * 0.55, -1.0, -0.15)) * (1 - rise) + np.array((sign, 0.0, 0.5)) * rise
+    down = rotate(turn(Y, mv.heading(rotate(chest, Z))), np.asarray(down, float))
+    # The zero of the hand's turn goes along with the handle. Measured from the chest instead, it
+    # would change sides, and the hand with it, whenever the handle points straight to one side.
+    level = across_all(along, rotate(turn(Y, mv.heading(rotate(chest[:1], Z))), X)[0])
+
+    def pose(at, spin, slant, swivel):
+        if fixed is None:
+            a = along[at]
+            fingers = np.cross(level[at], a) * np.cos(np.radians(spin))[..., None] + level[at] * np.sin(np.radians(spin))[..., None]
+            across = np.cross(a, fingers)
+            tilt = np.radians(slant)[..., None]
+            thumb = a * np.cos(tilt) + fingers * np.sin(tilt)
+            fingers = np.cross(across, thumb)
+            hand = mul(frames(thumb, fingers), np.broadcast_to(inv(frames(Z[None], (sign * X)[None])), a.shape[:-1] + (4,)))
+        else:
+            hand = fixed[at]
+        tip = grip[at] - rotate(hand, palm)
+        elbow, reached = arm(start[at], tip, swivel, down[at])
+        return hand, elbow, reached, tip
+
+    keys = np.unique(np.append(np.arange(0, n, 2), n - 1))
+    spins = np.arange(0, 360, 15.0) if fixed is None else np.zeros(1)
+    slants = np.array((-40.0, -25.0, -8.0, 10.0, 25.0, 40.0)) if fixed is None else np.zeros(1)
+    swivels = np.arange(-60, 76, 15.0) if fixed is None else np.arange(-80, 81, 8.0)
+    choice = np.stack(np.meshgrid(spins, slants, swivels, indexing="ij"), -1).reshape(-1, 3)
+    at = np.broadcast_to(keys, (len(choice), len(keys)))
+    spread = [np.broadcast_to(choice[:, i:i + 1], at.shape) for i in range(3)]
+    hand, elbow, reached, tip = pose(at, *spread)
+    upper, lower = bones(side, start[at], elbow, reached)
+    turned, bend, aside = wrist(lower, hand, side)
+    test = mv.solid(m.at(keys.astype(float)), 0.035)
+    deep = np.max([test(elbow), test((elbow + reached) / 2)], axis=0)
+    cost = (strain(turned, TURN) + strain(bend, BEND) + strain(aside, SIDE) + 40 * np.linalg.norm(reached - tip, axis=-1)
+            + 30 * np.maximum(deep - 0.01, 0) + 0.25 * (spread[2] / 60) ** 2 + 0.1 * (spread[1] / 25) ** 2)
+    keep = np.argsort((cost - cost.min(0)).min(-1) + 0.1 * (cost - cost.min(0)).mean(-1))[:1300]
+    choice, cost = choice[keep], cost[keep]
+    angle = np.radians(choice[:, 0])
+    change = mv.apart(np.column_stack((np.cos(angle), np.sin(angle), choice[:, 1] / 60, choice[:, 2] / 60)))
+    chosen = choice[mv.best_path(cost, 0.9 * change ** 2 + 0.03 * change)]
+    chosen[:, 0] = np.degrees(np.unwrap(np.radians(chosen[:, 0])))
+    smooth = mv.soften(np.stack([np.interp(np.arange(n), keys, chosen[:, i]) for i in range(3)], -1), 2)
+    hand, elbow, reached, _ = pose(np.arange(n), smooth[:, 0], smooth[:, 1], smooth[:, 2])
+    upper, lower = bones(side, start, elbow, reached)
+    weight = np.broadcast_to(np.asarray(weight, float), n)
+    out, before = m.copy(), m.rot["Hand." + side]
+    for name, q in (("UpperArm.", upper), ("LowerArm.", lower), ("Hand.", hand)):
+        out.rot[name + side] = mv.morph(m.rot[name + side], q, weight)
+    for finger in rig.FINGERS:
+        for joint in (1, 2, 3):
+            name = "%s%d.%s" % (finger, joint, side)
+            out.rot[name] = mul(out.rot["Hand." + side], mul(inv(before), m.rot[name]))
+    return out
+
+
+def both(m, weapon, grip, along, edge, offset):
+    """Both hands on one handle; offset: where the left hand holds, along the weapon from the right."""
+    second = grip + along * np.broadcast_to(np.asarray(offset, float), len(m))[:, None]
+    m = collar(collar(m, "R", grip), "L", second)
+    m = hold(hold(m, "R", grip, along), "L", second, along)
+    m = hands.close(m, "L", weapon, along)
+    return m, blade_of(along, edge)
+
+
+def blade_of(along, edge):
+    """A weapon's rotations from where its blade and its edge point."""
+    return mul(frames(along, edge), np.broadcast_to(inv(frames(Y[None], Z[None])), (len(along), 4)))
+
+
+def report(m):
+    """The worst of each wrist, for the build's checks."""
+    return {side: [(round(float(v.min())), round(float(v.max()))) for v in wrist(m.rot["LowerArm." + side], m.rot["Hand." + side], side)] for side in "LR"}

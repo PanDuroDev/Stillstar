@@ -20,9 +20,11 @@ import build_motion
 import clips
 import gait
 import hands
+import joints
 import library
 import moves as mv
 import rig
+import stage
 from library import Motion, inv, mul, rotate, turn, unit
 from moves import X, Y, Z
 
@@ -89,8 +91,8 @@ def twin(lib):
     calm = mv.hold(guard, 0, n)
     a, b = len(first) - 1, len(first) + len(second) - 2
     # The arm that waits keeps its guard; it wakes for its own cut.
-    whole = mv.mix(whole, calm, mv.ARM["L"], mv.curve(n, (0, 1), (a - 6, 1), (a + 4, 0), (b, 0), (b + 14, 1), (n - 1, 1)))
-    whole = mv.mix(whole, calm, mv.ARM["R"], mv.curve(n, (0, 1), (6, 0), (a - 2, 0), (a + 10, 1), (b - 6, 1), (b + 6, 0), (b + 48, 0), (b + 62, 1), (n - 1, 1)))
+    whole = mv.mix(whole, calm, mv.ARM["L"], mv.curve(n, (0, 1), (a - 14, 1), (a + 5, 0), (b + 2, 0), (b + 24, 1), (n - 1, 1)), True)
+    whole = mv.mix(whole, calm, mv.ARM["R"], mv.curve(n, (0, 1), (6, 0), (a - 4, 0), (a + 16, 1), (b - 10, 1), (b + 10, 0), (b + 48, 0), (b + 66, 1), (n - 1, 1)), True)
     # On its way back to the guard, and through the turn, a blade is held away from the hips.
     whole = mv.lean(whole, "UpperArm.L", Z, mv.curve(n, (0, 0), (a - 8, 0), (a, 30), (a + 8, 0), (b, 0), (b + 12, 34), (b + 48, 34), (b + 66, 0), (n - 1, 0)))
     whole = mv.lean(whole, "UpperArm.R", Z, mv.curve(n, (0, 0), (a - 6, 0), (a + 4, -30), (a + 14, 0), (n - 1, 0)))
@@ -103,6 +105,7 @@ def twin(lib):
         finish("Twin_Idle", guard, True, "Low guard with a blade in each hand"),
         finish("Twin_Run", run, True, "Both blades low, elbows out", speed=clips.SPEEDS["Jog_Fwd"]),
         finish("Twin_Combo", whole, note="Right cut, left cut, leaping turn", right=[hits[0], hits[2]], left=[hits[1]]),
+        finish("Twin_Combo_Rest1", stage.settle(mv.cut(whole, 64, 64), guard, 36), note="Back to the guard"),
         finish("Twin_Dash", dash, note="Rushing cut, the left blade held back", right=[fastest(dash, 6, 40)]),
     ]
 
@@ -119,12 +122,11 @@ def behind_shield(m, keys, weight=1.0):
     aim = mul(mul(sway, turn(Y, track[3])), turn(X, -track[4]))
     grip = chest + rotate(sway, np.stack(track[:3], -1))
     shape = mul(aim, np.broadcast_to(inv(left_base()), aim.shape))
-    pole = np.broadcast_to(np.array((0.7, -1.0, -0.1)), (n, 3))
-    return mv.reach(m, "L", grip, rotate(aim, Y), rotate(aim, Z), weight, False, rotate(sway, pole), shape)
+    return joints.hold(joints.collar(m, "L", grip), "L", grip, rotate(aim, Y), weight, fixed=shape)
 
 
-# Fist from the chest, and where the shield looks: ahead and a little outwards.
-WALL = (0.15, -0.25, 0.32, 8, 0)
+# Fist from the chest, and where the shield looks. Found by trying places: here the wrist stays straight.
+WALL = (0.11, -0.08, 0.31, 0, 0)
 
 
 def shield(lib):
@@ -133,16 +135,16 @@ def shield(lib):
     swing = mv.gaze(lib["Sword_Attack_RM"], 8)
     n = len(swing)
     # The shield opens for the blow and shuts again after it.
-    swing = behind_shield(swing, [(0,) + WALL, (14, 0.18, -0.23, 0.31, 16, 0), (26, 0.34, -0.2, 0.2, 44, 0), (56, 0.34, -0.2, 0.2, 44, 0), (72,) + WALL, (n - 1,) + WALL])
+    swing = behind_shield(swing, [(0,) + WALL, (14, 0.14, -0.08, 0.31, 4, 0), (26, 0.21, -0.10, 0.27, 14, 0), (56, 0.21, -0.10, 0.27, 14, 0), (74,) + WALL, (n - 1,) + WALL])
     dash = lib["Shield_Dash"]
     dash = mv.join(mv.hold(stand, 0, 4), mv.join(mv.hold(dash, 0, 3), dash, 1), 12)
     bash = mv.gaze(dash, 6)
     k = len(bash)
     bash = mv.mix(bash, mv.hold(stand, 0, k), mv.ARM["R"], 1.0)
-    bash = behind_shield(bash, [(0,) + WALL, (7, 0.13, -0.2, 0.25, 4, 2), (14, 0.09, -0.15, 0.43, 0, 2), (34, 0.09, -0.15, 0.42, 0, 2), (k - 8,) + WALL, (k - 1,) + WALL])
+    bash = behind_shield(bash, [(0,) + WALL, (7, 0.13, -0.09, 0.22, 0, 2), (14, 0.09, -0.06, 0.42, -4, 2), (34, 0.09, -0.06, 0.41, -4, 2), (k - 8,) + WALL, (k - 1,) + WALL])
     return [
         finish("Shield_Idle", behind_shield(stand, [(0,) + WALL]), True, "Mace low, shield ahead"),
-        finish("Shield_Run", behind_shield(run, [(0, 0.17, -0.24, 0.31, 14, 0)]), True, "Runs behind the shield", speed=clips.SPEEDS["Jog_Fwd"]),
+        finish("Shield_Run", behind_shield(run, [(0, 0.13, -0.09, 0.30, 2, 0)]), True, "Runs behind the shield", speed=clips.SPEEDS["Jog_Fwd"]),
         finish("Shield_Swing", swing, note="The shield opens, the mace comes round", right=[fastest(swing, 12, 40)]),
         dict(finish("Shield_Bash", bash, note="Runs the shield into the target"), hits=[14]),
     ]

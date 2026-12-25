@@ -34,6 +34,10 @@ const FRAME_RATE := 60.0
 @export_range(0.0, 8.0, 0.1) var slam_radius: float = 0.0
 ## A falling attack waits at this frame until the feet touch the ground.
 @export var fall_frame: float = -1.0
+## Shows the way back to the guard when no other blow follows; it starts in the pose of end_frame.
+@export var rest_clip: StringName
+## The clip itself runs at the target, so its path is made shorter or longer to end in front of it.
+@export var lunges: bool = false
 
 
 func cut_index_at(frame: float) -> int:

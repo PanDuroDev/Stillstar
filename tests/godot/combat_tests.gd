@@ -240,7 +240,10 @@ func _test_heavy(index: int) -> void:
 	await _tap("secondary_action")
 	await _until_free()
 	var quick := _lost()
-	_expect(is_equal_approx(quick, weapon.heavy.damage[0]), "%s heavy lands: %.0f" % [weapon.id, quick])
+	var total := 0.0
+	for amount in weapon.heavy.damage:
+		total += amount
+	_expect(is_equal_approx(quick, total), "%s heavy lands: %.0f" % [weapon.id, quick])
 	await _reset(2.2, index)
 	_press("secondary_action", true)
 	await _wait(130)

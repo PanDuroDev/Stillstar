@@ -20,6 +20,7 @@ hit_stop = 0.05
 shake = 0.2
 charge_frame = -1.0
 reach_assist = 1.5
+rest_clip = &"Sword_Combo_Rest1"
 
 [sub_resource type="Resource" id="Combo2"]
 script = ExtResource("3_attack")
@@ -37,6 +38,7 @@ hit_stop = 0.05
 shake = 0.2
 charge_frame = -1.0
 reach_assist = 1.5
+rest_clip = &"Sword_Combo_Rest2"
 
 [sub_resource type="Resource" id="Combo3"]
 script = ExtResource("3_attack")
@@ -58,21 +60,22 @@ power = 1
 
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("3_attack")
-clip = &"Sword_Heavy"
+clip = &"Sword_Burst"
 start_frame = 0.0
-end_frame = 78.0
-chain_frame = 38.0
-speed = 1.0
-cuts = PackedVector2Array(20, 28)
+end_frame = 74.0
+chain_frame = 42.0
+speed = 1.1
+cuts = PackedVector2Array(24, 31)
 damage = PackedFloat32Array(62)
 daze = PackedFloat32Array(20)
 impact = 2
 knockback = 3.0
-hit_stop = 0.1
+hit_stop = 0.13
 shake = 0.45
-charge_frame = 14.0
+charge_frame = 20.0
 reach_assist = 2.0
 power = 1
+lunges = true
 
 [sub_resource type="Resource" id="Dash"]
 script = ExtResource("3_attack")
@@ -94,23 +97,24 @@ power = 1
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("3_attack")
-clip = &"Sword_Finisher"
+clip = &"Sword_Ultimate"
 start_frame = 0.0
-end_frame = 112.0
-chain_frame = 82.0
-speed = 1.1
-cuts = PackedVector2Array(52, 61)
-damage = PackedFloat32Array(230)
-daze = PackedFloat32Array(45)
+end_frame = 198.0
+chain_frame = 165.0
+speed = 1.15
+cuts = PackedVector2Array(57, 63, 67, 73, 82, 92, 120, 129)
+damage = PackedFloat32Array(30, 30, 40, 130)
+daze = PackedFloat32Array(6, 6, 8, 25)
 impact = 2
 knockback = 5.0
-hit_stop = 0.16
+hit_stop = 0.3
 shake = 1.0
 charge_frame = -1.0
 reach_assist = 3.5
 power = 2
-slam_frame = 60.0
+slam_frame = 127.0
 slam_radius = 3.0
+lunges = true
 
 [sub_resource type="Resource" id="Plunge"]
 script = ExtResource("3_attack")

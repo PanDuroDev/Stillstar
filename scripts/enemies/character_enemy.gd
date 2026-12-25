@@ -5,7 +5,6 @@ extends Enemy
 ## Hair, coat, and clips cost more than the fight itself, so they rest where nobody looks.
 
 const FRAME_RATE := EnemyWeaponAttack.FRAME_RATE
-const HURT_CLIP := &"Hit"
 const DEATH_CLIP := &"Death"
 ## There is no clip for a dazed character yet, so it crouches.
 const OPEN_CLIP := &"Crouch_Idle"
@@ -52,6 +51,10 @@ var _look_left: float = 0.0
 ## Time that the clips have still to catch up with.
 var _behind: float = 0.0
 var _was_glowing: bool = false
+## The last blow taken, which decides how the body reacts.
+var _blow_taken: CombatHit
+## The way back to the guard after its own blow was shown.
+var _has_rested: bool = false
 
 
 func _ready() -> void:
@@ -65,6 +68,7 @@ func _ready() -> void:
 	state_changed.connect(_show)
 	cut_began.connect(_on_cut)
 	landed.connect(_on_landed)
+	struck.connect(func(hit: CombatHit, _amount: float, _answer: Answer) -> void: _blow_taken = hit)
 
 
 func _wear() -> void:
@@ -139,10 +143,12 @@ func _process(delta: float) -> void:
 		State.STRIKING, State.DEAD:
 			_clips.speed_scale = 1.0
 		State.STAGGERED:
-			_clips.speed_scale = _clips.current_animation_length / data.stagger_time if _clips.is_playing() else 1.0
+			# A light flinch fills the stagger; a heavy one runs on into the next walk.
+			var is_heavy := _clips.current_animation.begins_with(HitReaction.HEAVY)
+			_clips.speed_scale = _clips.current_animation_length / data.stagger_time if _clips.is_playing() and not is_heavy else 1.2
 		State.RECOVERING:
 			_clips.speed_scale = 1.0
-			if _is_blow_over():
+			if _is_blow_over() and not _is_resting():
 				_walk()
 		State.OPEN:
 			_play(OPEN_CLIP, 0.2)
@@ -165,6 +171,7 @@ func _show(next: State) -> void:
 		return
 	_drop_trails()
 	_behind = 0.0
+	_has_rested = false
 	if next != State.STRIKING and next != State.RECOVERING:
 		_show_weapon()
 	match next:
@@ -177,7 +184,7 @@ func _show(next: State) -> void:
 		State.STRIKING:
 			_begin_blow()
 		State.STAGGERED:
-			_clips.play(HURT_CLIP, 0.05)
+			_clips.play(HitReaction.of_hit(_blow_taken, _aim) if _blow_taken != null else HitReaction.LIGHT, 0.05)
 			_clips.seek(0.0)
 		State.DEAD:
 			_clips.play(DEATH_CLIP, 0.1)
@@ -315,6 +322,17 @@ func _is_blow_over() -> bool:
 	return swing == null or _clips.current_animation != swing.clip or _clips.current_animation_position >= swing.end_frame / FRAME_RATE
 
 
+## From the end of a blow back to the guard, unless the body is already walking.
+func _is_resting() -> bool:
+	var swing := data.swing_of(attack)
+	if swing == null or swing.rest_clip.is_empty() or Vector2(velocity.x, velocity.z).length() > PlayerAnimator.IDLE_LIMIT:
+		return false
+	if not _has_rested:
+		_has_rested = true
+		_clips.play(swing.rest_clip, 0.06)
+	return _clips.current_animation == swing.rest_clip
+
+
 func _walk() -> void:
 	var ground := Vector2(velocity.x, velocity.z)
 	var speed := ground.length()
@@ -331,8 +349,18 @@ func _walk() -> void:
 
 
 func _play(clip: StringName, blend: float) -> void:
-	if _clips.current_animation != clip:
-		_clips.play(clip, blend)
+	if _clips.current_animation == clip:
+		return
+	var before := StringName(_clips.current_animation)
+	var phase := _clips.current_animation_position / _clips.current_animation_length if _clips.is_playing() else 0.0
+	_clips.play(clip, blend)
+	# A gait goes on with the step of the one before it.
+	if _is_gait(before) and _is_gait(clip):
+		_clips.seek(phase * _clips.current_animation_length)
+
+
+func _is_gait(clip: StringName) -> bool:
+	return PlayerAnimator.LANDINGS.has(clip) or data.weapon != null and clip == data.weapon.run_clip
 
 
 ## Where the body turns: to its aim, and in part to the side it walks to.

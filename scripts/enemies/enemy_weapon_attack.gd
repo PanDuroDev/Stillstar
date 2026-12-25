@@ -13,6 +13,8 @@ enum Shape { FAN, LINE, SPOT, SHOT }
 @export var end_frame: float = 60.0
 ## The wind-up waits in this pose until the warning is nearly over.
 @export var hold_frame: float = 0.0
+## Shows the way back to the guard from the pose of end_frame.
+@export var rest_clip: StringName
 ## Pairs of frames between which it cuts, or a shot or a throw leaves the hand.
 @export var cuts: PackedVector2Array
 ## From the first move to the first cut. It must leave time to reach the pose and to strike.

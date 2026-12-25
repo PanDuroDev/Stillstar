@@ -10,7 +10,7 @@ id = &"phase"
 clip = &"Sword_Combo"
 start_frame = 2.0
 hold_frame = 8.0
-end_frame = 62.0
+end_frame = 63.0
 cuts = PackedVector2Array(12, 16, 41, 46)
 warning = 0.65
 parry_time = 0.3
@@ -22,6 +22,7 @@ to_range = 1.6
 strike_sound = &"moon_hit"
 angle = 170.0
 travel = 0.7
+rest_clip = &"Sword_Combo_Rest2"
 
 [sub_resource type="Resource" id="Orbit"]
 script = ExtResource("2_attack")

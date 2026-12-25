@@ -21,6 +21,11 @@ const SMALL_LAG := 9.0
 const SLIDE := 40.0
 const RELEASE_TIME := 0.12
 
+## While one clip fades into another, toes may sink into the ground by this much before they are lifted.
+const SINK := 0.01
+
+## True while she is on the ground, so nothing of her may be under it.
+var is_grounded: bool = false
 ## True while she stands on the ground and nothing else moves her legs.
 var is_standing: bool = false
 
@@ -45,6 +50,24 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or delta <= 0.0:
 		return
+	_keep_steps(skeleton, delta)
+	if is_grounded:
+		_lift_feet(skeleton)
+
+
+func _lift_feet(skeleton: Skeleton3D) -> void:
+	for leg in LEGS:
+		var foot := skeleton.find_bone(leg[2])
+		var toes := skeleton.find_bone(String(leg[2]).replace("Foot", "ToeBase"))
+		var depth := maxf(
+			skeleton.get_bone_global_rest(toes).origin.y - skeleton.get_bone_global_pose(toes).origin.y,
+			skeleton.get_bone_global_rest(foot).origin.y - skeleton.get_bone_global_pose(foot).origin.y,
+		) - SINK
+		if depth > 0.0:
+			_reach(skeleton, leg, skeleton.get_bone_global_pose(foot).orthonormalized().translated(Vector3.UP * depth))
+
+
+func _keep_steps(skeleton: Skeleton3D, delta: float) -> void:
 	var here := skeleton.global_transform.orthonormalized()
 	var yaw := here.basis.get_euler().y
 	var turned := rad_to_deg(angle_difference(_last_yaw, yaw))

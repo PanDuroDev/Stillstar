@@ -147,6 +147,18 @@ jobs:
             exit 1
           fi
 
+      - name: Run motion tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="$RUNNER_TEMP/motion-tests.log"
+          "$GODOT_BIN" --headless --fixed-fps 60 --path . --script res://tests/godot/motion_tests.gd 2>&1 | tee "$LOG_FILE"
+
+          if grep -E "SCRIPT ERROR:|Parse Error:|FAIL:" "$LOG_FILE"; then
+            echo "Motion tests reported an error."
+            exit 1
+          fi
+
       - name: Run character switch tests
         shell: bash
         run: |

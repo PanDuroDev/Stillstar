@@ -19,6 +19,12 @@ const FULL_CHARGE := 0.95
 const SPRINT_SPEED := 6.0
 const SPRINT_WIDENING := 5.0
 const FALL_WIDENING := 12.0
+## A strong blow draws the view in while the body gathers, and throws it wide as it is let go.
+const GATHER_NARROWING := 4.0
+const RELEASE_WIDENING := 5.0
+## A body faster than this inside a strong blow leaves copies of itself.
+const RUSH_SPEED := 13.0
+const RUSH_GAP := 0.034
 ## Metres the view is pushed by a blow, by CombatHit.impact.
 const HIT_KICKS: Array[float] = [0.02, 0.035, 0.09]
 ## Landing slower than this, as after a jump on level ground, only dips the view.
@@ -121,7 +127,10 @@ func _show_cut(cut: int) -> void:
 	if is_strong:
 		stage.arc(grips, tips, size * 1.2, tone, seconds * 1.1, fade * 1.3, 0.2, 2, _strike.is_stopped)
 	# A swing only draws the view in. Shaking is kept for the moment something is struck.
-	_rig.motion.punch(2.0 + attack.power * 2.0 + _strike.charge * 2.0)
+	if cut == 0 and (is_strong or attack.lunges):
+		_rig.motion.punch(-RELEASE_WIDENING - attack.power * 2.0)
+	else:
+		_rig.motion.punch(2.0 + attack.power * 2.0 + _strike.charge * 2.0)
 	_effects().overlay.strokes(0.85 if is_strong else 0.4, 0.3 if is_strong else 0.16)
 
 
@@ -285,8 +294,22 @@ func _physics_process(delta: float) -> void:
 			_images.leave(EffectPalette.tone(&"dash"), 0.32)
 	if _strike.is_active() and _strike.attack.fall_frame >= 0.0 and not _body.is_on_floor():
 		_rig.motion.widen(FALL_WIDENING)
+	_show_rush(delta)
 	_show_charge(delta)
 	_show_sprint(delta)
+
+
+func _show_rush(delta: float) -> void:
+	if not _strike.is_active() or not _strike.attack.lunges:
+		return
+	if _strike.frame < _strike.attack.cuts[0].x and _released != _strike.attack:
+		_rig.motion.punch(GATHER_NARROWING * clampf(_strike.frame / _strike.attack.cuts[0].x, 0.0, 1.0))
+	if _dash_left > 0.0 or Vector2(_body.velocity.x, _body.velocity.z).length() < RUSH_SPEED:
+		return
+	_image_left -= delta
+	if _image_left <= 0.0:
+		_image_left = RUSH_GAP
+		_images.leave(EffectPalette.tone(&"dash"), 0.26)
 
 
 ## Light runs into the blade while a heavy blow is held back, or an ultimate draws breath. The

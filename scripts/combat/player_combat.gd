@@ -46,6 +46,7 @@ const NEAR_GUN_RANGE := 5.0
 const NEAR_GUN_ANGLE := 50.0
 const LOCK_RANGE := 30.0
 const HURT_TIME := 0.32
+const HEAVY_HURT_TIME := 0.45
 const DOWN_TIME := 2.8
 const REST_BEFORE_HEALING := 5.0
 const HEALING := 12.0
@@ -231,6 +232,8 @@ func _physics_process(delta: float) -> void:
 			body.drive(body.velocity.move_toward(Vector3.ZERO, 20.0 * delta))
 			if _action_left <= 0.0:
 				_stop_action()
+				# Whoever does not move sees the reaction to its end.
+				animator.settle_on()
 		Action.DOWN:
 			body.drive(Vector3.ZERO)
 			if _action_left <= 0.0:
@@ -369,8 +372,13 @@ func _update_strike(delta: float) -> void:
 			_stop_action()
 			return
 	var was_cutting := strike.is_cutting()
+	var blow := strike.attack
 	if not strike.advance(delta):
 		_stop_action()
+		# What is left of the blow's own speed would look like the start of a walk.
+		if body.is_on_floor() and body.wish_direction().length_squared() <= 0.01:
+			body.drive(Vector3.ZERO)
+			animator.settle(blow.rest_clip)
 		return
 	if strike.is_cutting() and not was_cutting:
 		_follow(_play(weapon.heavy_swing_sound if strike.attack.impact > 1 else weapon.swing_sound, _blade_tip()), _blade_tip)
@@ -642,9 +650,9 @@ func _on_hurt(hit: CombatHit, amount: float) -> void:
 	gunplay.interrupt()
 	_stop_action()
 	action = Action.HURT
-	_action_left = HURT_TIME
+	_action_left = HEAVY_HURT_TIME if hit.impact > 1 else HURT_TIME
 	body.velocity = Vector3(hit.knockback.x, body.velocity.y, hit.knockback.z)
-	animator.play_action(&"Hit", 0.0, 1.0, 0.05)
+	animator.play_action(HitReaction.of_hit(hit, body.facing_direction()), 0.0, 1.0, 0.05)
 	animator.set_action_pace(1.0)
 
 

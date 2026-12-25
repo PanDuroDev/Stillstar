@@ -1116,7 +1116,7 @@ func _test_clips() -> void:
 		var model := (load(data.model_path) as PackedScene).instantiate()
 		var clips := model.get_node(^"AnimationPlayer") as AnimationPlayer
 		EnemyWeapon.teach(clips)
-		for clip: StringName in [data.weapon.idle_clip, data.weapon.run_clip, CharacterEnemy.HURT_CLIP, CharacterEnemy.DEATH_CLIP, CharacterEnemy.OPEN_CLIP, CharacterEnemy.HOP_CLIP]:
+		for clip: StringName in [data.weapon.idle_clip, data.weapon.run_clip, &"Hit", &"Hit_Back", &"Hit_Left", &"Hit_Right", &"Hit_Heavy", &"Hit_Heavy_Back", &"Hit_Heavy_Left", &"Hit_Heavy_Right", CharacterEnemy.DEATH_CLIP, CharacterEnemy.OPEN_CLIP, CharacterEnemy.HOP_CLIP]:
 			_expect(clips.has_animation(clip), "%s has the clip %s" % [name, clip])
 		for attack in data.attacks:
 			var swing := data.swing_of(attack)

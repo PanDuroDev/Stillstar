@@ -5,7 +5,7 @@ Five weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet S
 ## How it plays
 
 - **Light combo.** Three hits, each made from the next part of one clip. A press up to 0.3 s early is remembered, and the next hit stays available for 0.7 s after the last one.
-- **Heavy.** Hold to charge for up to 0.9 s, for 1.8 times the damage. Heavy blows interrupt an enemy's attack.
+- **Heavy.** A lunge at the target with the sword, a turning sweep and a leaping smash with the greatsword. Hold to charge for up to 0.9 s, for 1.8 times the damage. Heavy blows interrupt an enemy's attack.
 - **Running or dodge attack.** A rushing cut.
 - **In the air.** Up to three light hits in one jump, which hold the player level with the target. A heavy press, or a fourth light one, is a falling attack: the pose is held until the feet touch the ground, and the blow strikes everyone near it, up to 1.8 times harder from 10 m.
 - **Dodge.** 0.42 s, safe for the first 0.32 s, and it cancels anything except an ultimate. Two in a row, then a 0.9 s rest, and one in each jump. It works with empty hands too. A dodge that is not ready leaves the attack alone.
@@ -44,6 +44,8 @@ Decisions worth knowing:
 
 - **Attack movement belongs to the clip.** tools/fit_character_motion.gd takes the hips' ground path out of each attack and stores it as `travel` metadata. MeleeStrike drives the body along it, so the feet do not slide, and stretches it within `reach_assist` so the blade meets the target.
 - **The blade is tested between ticks.** Four positions per physics tick come from the clip itself, not from the drawn skeleton, so a fast cut cannot skip a target at a low frame rate.
+- **Only the last cut of a blow stops the picture in full;** the ones before it stop it for 30% of the time (MeleeStrike.EARLY_STOP).
+- **A strong blow that `lunges`** has its own path made longer or shorter, so that the blade meets the target. The view closes in while the body gathers and opens as the blow is let go.
 - **Hit stop holds only the two fighters.** Engine.time_scale stays at 1. CombatClock slows only enemies.
 - **Bullets use two rays.** The camera's ray finds the point under the crosshair. A second ray leaves the muzzle towards it, so cover between the two counts.
 - **Final poses exist only in `skeleton_updated`.** Outside that signal the skeleton reports the pose without the overlay, so the magazine follows the hand from there.

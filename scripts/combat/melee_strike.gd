@@ -19,6 +19,8 @@ const WORLD_MASK := 1
 ## A cut also sweeps low stones: this wide around the ground below the blade's end.
 const LOW_SWEEP := 0.5
 const STONE_STOP := 0.04
+## The small cuts before the last one stop the picture only for this share of the time.
+const EARLY_STOP := 0.3
 ## Blade positions checked in each physics tick.
 const SUBSTEPS := 4
 const FRAME_RATE := AttackData.FRAME_RATE
@@ -58,6 +60,8 @@ var _already_cut: Array[Object] = []
 var _cut_trees: Array[Vector3] = []
 var _last_tip := Vector3.INF
 var _assist: float = 0.0
+## How much longer or shorter a lunge is than its clip.
+var _stretch: float = 1.0
 var _is_in_air: bool = false
 var _is_charging: bool = false
 var _fall_speed: float = 0.0
@@ -164,17 +168,31 @@ func cancel() -> void:
 ## Extra speed towards the target, so the blade meets it instead of the air before it.
 func _plan_reach() -> void:
 	_assist = 0.0
+	_stretch = 1.0
 	if not is_instance_valid(_target):
 		return
 	var gap := _target.global_position - _body.global_position
 	gap.y = 0.0
 	if gap.length() > 0.05:
 		_direction = gap.normalized()
-	var strike := attack.cuts[0].x
+	# A lunge arrives while the blade passes the front, a common step before it does.
+	var strike := (attack.cuts[0].x + attack.cuts[0].y) * 0.5 if attack.lunges else attack.cuts[0].x
 	var travelled := (_travel(strike) - _travel(frame)).z
 	var wanted := gap.length() - weapon.blade_end * 0.8 - KEEP_AWAY
+	if attack.lunges:
+		if travelled > 0.1:
+			_stretch = clampf(wanted, 0.0, travelled + attack.reach_assist) / travelled
+		return
 	_assist = clampf(wanted - travelled, -travelled, attack.reach_assist)
 	_assist /= maxf(strike - frame, 1.0)
+
+
+## What a lunge travels after its first cut must not carry it through the target.
+func _is_near_target() -> bool:
+	if not is_instance_valid(_target):
+		return false
+	var gap := _target.global_position - _body.global_position
+	return Vector2(gap.x, gap.z).length() < weapon.blade_end * 0.8 + KEEP_AWAY
 
 
 func _travel(at_frame: float) -> Vector3:
@@ -212,6 +230,11 @@ func advance(delta: float) -> bool:
 	var step := _travel(frame) - _travel(before)
 	if before < attack.cuts[0].x:
 		step.z += _assist * (minf(frame, attack.cuts[0].x) - before)
+	if attack.lunges:
+		if before < attack.cuts[0].y:
+			step.z *= _stretch
+		elif step.z > 0.0 and _is_near_target():
+			step.z = 0.0
 	var turned := Basis(Vector3.UP, atan2(_direction.x, _direction.z))
 	_body.drive(turned * step / delta, _direction, _hover() if _is_in_air else NAN)
 
@@ -388,7 +411,6 @@ func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, t
 	if attack.fall_frame >= 0.0:
 		hit.damage *= lerpf(1.0, FALL_DAMAGE, _fallen())
 	hit.impact = attack.impact
-	hit.hit_stop = attack.hit_stop
 	var middle := struck.global_position + Vector3.UP
 	hit.point = Geometry3D.get_closest_point_to_segment(middle, inner, tip).lerp(middle, 0.4)
 	var sweep := tip - _last_tip if _last_tip.is_finite() else _direction
@@ -396,9 +418,10 @@ func _strike(struck: Node3D, damageable: Damageable, cut: int, inner: Vector3, t
 	# Only the last cut throws the target, or the cuts after the first would miss it.
 	var is_last := cut == attack.cuts.size() - 1
 	hit.knockback = _direction * (attack.knockback if is_last else 0.3)
+	hit.hit_stop = attack.hit_stop if is_last else attack.hit_stop * EARLY_STOP
 	var result := damageable.take(hit)
 	if result == Damageable.Result.LANDED:
-		_stop_left = maxf(_stop_left, attack.hit_stop)
+		_stop_left = maxf(_stop_left, hit.hit_stop)
 	landed.emit(hit, result)
 
 

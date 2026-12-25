@@ -22,6 +22,7 @@ to_range = 1.5
 strike_sound = &"fang_hit"
 angle = 150.0
 travel = 0.6
+rest_clip = &"Sword_Combo_Rest1"
 
 [sub_resource type="Resource" id="Lunge"]
 script = ExtResource("2_attack")

@@ -12,17 +12,35 @@ signal stepped(side: float)
 @export_range(0.0, 0.5, 0.01) var airborne_delay: float = 0.1
 
 ## Ground speed in m/s at which each gait's planted foot does not slide.
-const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 2.8, &"Sprint": 6.2, &"Crouch_Fwd": 0.9}
+const GAIT_SPEEDS := {&"Walk": 1.05, &"Jog_Fwd": 4.5, &"Sprint": 7.0, &"Crouch_Fwd": 2.2}
 ## Where in each gait the left and the right foot land, as parts of the clip. Every weapon's run
 ## has the jog's legs.
 const LANDINGS := {
 	&"Walk": Vector2(0.04, 0.54), &"Jog_Fwd": Vector2(0.04, 0.54),
-	&"Sprint": Vector2(0.04, 0.54), &"Crouch_Fwd": Vector2(0.867, 0.475),
+	&"Sprint": Vector2(0.04, 0.54), &"Crouch_Fwd": Vector2(0.04, 0.54),
 }
 const WALK_LIMIT := 2.4
 const JOG_LIMIT := 5.8
 const IDLE_LIMIT := 0.15
 const MAXIMUM_PLAYBACK_SPEED := 2.0
+## The stroke's own speed, and the time from treading water to it, since the body lies down.
+const SWIM_SPEED := 3.4
+const SWIM_BLEND := 0.45
+
+## "Jump" is played by the speed of the body, not by the clock. Its parts, in seconds: up to the
+## highest point, down until the legs reach for the ground, and a sway that repeats from there.
+const JUMP_TOP := 31.0 / 60.0
+const JUMP_FALL := 66.0 / 60.0
+const JUMP_SWAY := 1.0
+const JUMP_SPEED := 5.0
+const RISING_GRAVITY := 9.8
+const FALLING_GRAVITY := 13.72
+## Leaving the ground faster than this is a jump and not a bump.
+const LEAP_SPEED := 2.0
+const NUDGE_SPEED := 1.5
+## A landing from higher than this bends the knees all the way.
+const HARD_LANDING := 8.0
+const LANDING_CLIPS: Array[StringName] = [&"Jump_Land", &"Jump_Land_Soft"]
 
 var _airborne_time: float = 0.0
 var _was_airborne: bool = false
@@ -32,6 +50,10 @@ var _gait: StringName
 var _phase: float = 0.0
 var _action_speed: float = 1.0
 var _hold_time: float = 0.0
+var _sway: float = 0.0
+var _landing_speed: float = 0.0
+## A clip that leads back to standing, shown until it ends or the player moves.
+var _rest: StringName
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
 
@@ -113,6 +135,7 @@ func play_action(name: StringName, time: float, speed: float, blend: float = 0.1
 	)
 	_action = name
 	_action_speed = speed
+	_rest = &""
 	if is_running_on:
 		return
 	_animation_player.play(name, blend)
@@ -141,10 +164,34 @@ func end_action() -> void:
 	_action = &""
 
 
+## Goes back to standing by way of a clip, unless the player moves before it ends.
+func settle(clip_name: StringName) -> void:
+	_rest = clip_name
+	if not _rest.is_empty():
+		_animation_player.play(_rest, 0.06)
+		_animation_player.speed_scale = 1.0
+
+
+## Lets the clip that is playing come to its own end.
+func settle_on() -> void:
+	if _animation_player.is_playing():
+		_rest = _animation_player.current_animation
+		_animation_player.speed_scale = 1.0
+
+
+## Where "Jump" is at a vertical speed; `sway` is the time spent falling since the legs are ready.
+static func jump_time(vertical_speed: float, sway: float = 0.0) -> float:
+	if vertical_speed > 0.0:
+		return clampf((JUMP_SPEED - vertical_speed) / RISING_GRAVITY, 0.0, JUMP_TOP)
+	var fallen := JUMP_TOP - vertical_speed / FALLING_GRAVITY
+	return fallen if fallen < JUMP_FALL else JUMP_FALL + fmod(sway, JUMP_SWAY)
+
+
 func _physics_process(delta: float) -> void:
 	_update_look()
 	_hold_time += delta
 	var pace := Vector2(_controller.velocity.x, _controller.velocity.z).length()
+	turn_steps.is_grounded = _controller.is_on_floor() and _controller.is_physics_processing() and not _controller.is_swimming()
 	turn_steps.is_standing = (
 		pace <= IDLE_LIMIT and _controller.is_on_floor() and not is_acting()
 		and not _controller.is_swimming() and _controller.is_physics_processing()
@@ -158,7 +205,10 @@ func _physics_process(delta: float) -> void:
 	var is_swimming := _controller.is_swimming()
 	_airborne_time = 0.0 if _controller.is_on_floor() or is_swimming else _airborne_time + delta
 	# The controller is paused while something else moves the player.
-	var is_airborne := _airborne_time > airborne_delay or not _controller.is_physics_processing()
+	var has_leapt := _airborne_time > 0.0 and _controller.velocity.y > LEAP_SPEED
+	var is_airborne := _airborne_time > airborne_delay or has_leapt or not _controller.is_physics_processing()
+	if is_airborne and _controller.is_physics_processing():
+		_landing_speed = maxf(-_controller.velocity.y, 0.0)
 	# Real velocity stops the legs when a wall stops the body.
 	var motion := _controller.get_real_velocity()
 	var ground_speed := Vector2(motion.x, motion.z).length()
@@ -168,10 +218,16 @@ func _physics_process(delta: float) -> void:
 
 	if animation == &"Idle":
 		if _was_airborne:
-			animation = &"Jump_Land"
-		elif _animation_player.current_animation == "Jump_Land":
+			animation = LANDING_CLIPS[0 if _landing_speed > HARD_LANDING else 1]
+		elif StringName(_animation_player.current_animation) in LANDING_CLIPS:
 			# Let the landing finish unless the player moves again.
-			animation = &"Jump_Land"
+			animation = _animation_player.current_animation
+	# Somebody who bumps into her does not end a rest; her own next step does.
+	var is_led := _controller.wish_direction().length_squared() > 0.01 or ground_speed > NUDGE_SPEED
+	if not _rest.is_empty() and not is_led and not is_airborne and not is_swimming and _animation_player.current_animation == _rest:
+		animation = _rest
+	else:
+		_rest = &""
 	_was_airborne = is_airborne
 
 	var speed := playback_speed(animation, ground_speed)
@@ -183,11 +239,47 @@ func _physics_process(delta: float) -> void:
 		# A raised gun keeps facing its target, so walking away from it runs the legs backwards.
 		if ground_speed > IDLE_LIMIT and motion.dot(_controller.facing_direction()) < -0.2 * ground_speed:
 			speed = -speed
+	if animation == &"Swim_Fwd":
+		speed = clampf(ground_speed / SWIM_SPEED, 0.6, 1.4)
 	if _animation_player.current_animation != animation:
-		_animation_player.play(animation, blend_time)
+		_begin(animation)
+	if animation == &"Jump":
+		_follow_flight(delta)
 	_animation_player.speed_scale = speed
 	_update_arms(animation)
 	_feel_steps(animation)
+
+
+## A gait goes on with the step of the one before it, so no foot changes its mind in the air.
+func _begin(animation: StringName) -> void:
+	var is_swimming := animation.begins_with("Swim")
+	var phase := -1.0
+	if _has_landings(animation) and LANDINGS.has(_gait):
+		phase = _phase
+	_animation_player.play(animation, SWIM_BLEND if is_swimming else blend_time)
+	if phase >= 0.0:
+		_animation_player.seek(phase * _animation_player.current_animation_length)
+	elif animation == &"Jump":
+		_sway = 0.0
+		_animation_player.seek(jump_time(_controller.velocity.y))
+
+
+func _has_landings(animation: StringName) -> bool:
+	return LANDINGS.has(animation) or (_stance != null and animation == _stance.run_clip)
+
+
+## Holds the picture of a jump to the flight itself, however high it goes or wherever it began.
+func _follow_flight(delta: float) -> void:
+	var fall := _controller.velocity.y if _controller.is_physics_processing() else -INF
+	if fall > -INF and jump_time(fall) < JUMP_FALL:
+		_sway = 0.0
+	else:
+		_sway += delta
+		fall = -FALLING_GRAVITY
+	var wanted := jump_time(fall, _sway)
+	# The clip runs by itself between two corrections, so that a blend into it can go on.
+	if absf(_animation_player.current_animation_position - wanted) > 0.04:
+		_animation_player.seek(wanted)
 
 
 ## Tells when a foot lands, so that its sound and dust come with the picture.
@@ -237,7 +329,8 @@ func _update_arms(animation: StringName) -> void:
 		return
 	var holds_weapon := (
 		animation == _stance.idle_clip or animation == _stance.run_clip
-		or (_action == animation and not animation in [&"Dodge", &"Hit"])
+		or (_action == animation and animation != &"Dodge" and not HitReaction.is_reaction(animation))
+		or animation == _rest and not HitReaction.is_reaction(animation)
 	)
 	if holds_weapon:
 		overlay.hide_clip(0.12)

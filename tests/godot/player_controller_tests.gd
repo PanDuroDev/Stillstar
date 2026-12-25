@@ -215,7 +215,7 @@ func _test_gaits() -> void:
 			_expect(height < 0.035, "A foot must be down when its step sounds in %s, found %.2f m." % [gait, height])
 			_expect_planted(player, skeleton, gait, foot, landings[foot])
 	var steps_apart: float = Animator.GAIT_SPEEDS[&"Jog_Fwd"] * player.get_animation(&"Jog_Fwd").length / 2.0
-	_expect(absf(steps_apart - 1.25) < 0.15, "The everyday step must stay near 1.25 m, found %.2f m." % steps_apart)
+	_expect(absf(steps_apart - 1.4) < 0.1, "The everyday step must stay near 1.4 m, found %.2f m." % steps_apart)
 	character.free()
 
 
@@ -408,11 +408,11 @@ func _test_player_scene_contract() -> void:
 	var animations := player.get_node_or_null("VisualRoot/Character/AnimationPlayer") as AnimationPlayer
 	_expect(animations != null, "The character must provide its animation player.")
 	if animations != null:
-		for animation in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd", "Jump", "Jump_Land", "Swim_Fwd", "Swim_Idle"]:
+		for animation in ["Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd", "Jump", "Jump_Land", "Jump_Land_Soft", "Swim_Fwd", "Swim_Idle"]:
 			_expect(animations.has_animation(animation), "Missing character animation: " + animation)
 			if animations.has_animation(animation):
 				var looped := animations.get_animation(animation).loop_mode == Animation.LOOP_LINEAR
-				_expect(looped == (animation != "Jump_Land"), "Only the landing must play once: " + animation)
+				_expect(looped == (not animation.begins_with("Jump_Land")), "Only the landings must play once: " + animation)
 	_expect(player.get_node_or_null("CameraRig/PhantomCamera3D") != null, "The follow camera must be driven by a Phantom Camera rig.")
 	_expect(
 		player.get_node_or_null("CameraRig/PhantomCamera3D").get_script().resource_path

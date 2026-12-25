@@ -24,6 +24,7 @@ from library import frames, inv, mul, rotate, turn
 from moves import X, Y, Z
 
 FINGERS = ("Index", "Middle", "Ring", "Little")
+BENT = (0.9, 2.1, 2.75)  # Joint after joint, all bends of a finger added up; the last one is the least.
 LIFT = 9  # The same lift of the face as in "Idle".
 
 
@@ -58,7 +59,7 @@ def arm(m, side, keys, fingers, palm, weight, pole=(-0.6, -1.0, -0.3), curl=(16,
     bend = Z * flip[0]
     for finger, amount in zip(FINGERS, curl):
         for joint in (1, 2, 3):
-            posed.rot["%s%d.%s" % (finger, joint, side)] = mul(posed.rot[names[2]], turn(bend, np.full(n, float(amount * joint))))
+            posed.rot["%s%d.%s" % (finger, joint, side)] = mul(posed.rot[names[2]], turn(bend, np.full(n, float(amount * BENT[joint - 1]))))
     for joint in (1, 2, 3):
         posed.rot["Thumb%d.%s" % (joint, side)] = mul(posed.rot[names[2]], turn(Y * -flip[0], np.full(n, float(thumb + 8 * joint))))
     return mv.mix(m, posed, mv.ARM[side], weight)
@@ -100,7 +101,14 @@ def loops(lib):
 
 def gestures(lib):
     made = [speaking(lib, "Talk_One", 0, 88), speaking(lib, "Talk_Two", 84, 175), speaking(lib, "Talk_Long", 0, 175)]
-    add = lambda name, m, note: made.append(clips.clip(name, m, note=note))
+
+    def add(name, m, note):
+        # Nobody speaks from the shoulders alone: the weight goes over one leg and comes back.
+        k = len(m)
+        over = swell(k, int(k * 0.32), int(k * 0.6)) * (1 if len(made) % 2 else -1)
+        m.hips = m.hips + np.stack((0.024 * over, -0.007 * np.abs(over), 0.006 * over), -1)
+        m = mv.lean(mv.lean(m, "Hips", Z, -2.2 * over), "Spine", Z, 2.6 * over)
+        made.append(clips.clip(name, m, note=note))
 
     n = 78
     beat = mv.curve(n, (0, 0), (12, -3), (26, 13), (40, 1), (53, 8), (68, 0), (n - 1, 0))
@@ -113,7 +121,7 @@ def gestures(lib):
 
     n = 104
     up = swell(n, 24, 56)
-    m = shoulders(calm(lib, n), up * 13)
+    m = mv.twist(shoulders(calm(lib, n), up * 17), X, up * -3)
     m = both(m, [(0, -0.24, -0.20, 0.16), (24, -0.30, -0.13, 0.17), (56, -0.30, -0.14, 0.17), (n - 1, -0.24, -0.24, 0.12)],
              (-0.55, 0.05, 0.85), (-0.25, 0.95, 0.15), up, curl=(8, 12, 16, 20))
     add("Shrug", head(m, Z, up * 6), "Who knows")
@@ -127,7 +135,7 @@ def gestures(lib):
     n = 126
     up = swell(n, 26, 84)
     m = mv.twist(calm(lib, n), Y, up * -10)
-    m = arm(m, "R", [(0, -0.20, -0.16, 0.22), (28, -0.33, 0.10, 0.27), (84, -0.33, 0.09, 0.27), (n - 1, -0.2, -0.16, 0.16)],
+    m = arm(m, "R", [(0, -0.20, -0.16, 0.22), (28, -0.31, 0.06, 0.37), (84, -0.31, 0.055, 0.365), (n - 1, -0.2, -0.16, 0.16)],
             (-0.62, 0.10, 0.78), (0.35, -0.75, 0.35), up, pole=(-0.7, -1.0, 0.0), curl=(3, 62, 68, 72), thumb=26)
     add("Point", m, "Over there")
 

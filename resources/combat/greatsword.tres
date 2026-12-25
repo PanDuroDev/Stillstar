@@ -20,6 +20,7 @@ hit_stop = 0.08
 shake = 0.35
 charge_frame = -1.0
 reach_assist = 1.5
+rest_clip = &"Great_Combo_Rest1"
 
 [sub_resource type="Resource" id="Combo2"]
 script = ExtResource("3_attack")
@@ -37,6 +38,7 @@ hit_stop = 0.08
 shake = 0.35
 charge_frame = -1.0
 reach_assist = 1.5
+rest_clip = &"Great_Combo_Rest2"
 
 [sub_resource type="Resource" id="Combo3"]
 script = ExtResource("3_attack")
@@ -58,23 +60,24 @@ power = 1
 
 [sub_resource type="Resource" id="Heavy"]
 script = ExtResource("3_attack")
-clip = &"Great_Heavy"
-start_frame = 4.0
-end_frame = 126.0
-chain_frame = 72.0
+clip = &"Great_Smash"
+start_frame = 0.0
+end_frame = 124.0
+chain_frame = 88.0
 speed = 1.2
-cuts = PackedVector2Array(44, 54)
-damage = PackedFloat32Array(130)
-daze = PackedFloat32Array(40)
+cuts = PackedVector2Array(28, 35, 57, 66)
+damage = PackedFloat32Array(30, 100)
+daze = PackedFloat32Array(10, 30)
 impact = 2
 knockback = 5.0
-hit_stop = 0.15
+hit_stop = 0.18
 shake = 0.8
-charge_frame = 38.0
+charge_frame = 23.0
 reach_assist = 2.0
 power = 1
-slam_frame = 53.0
+slam_frame = 64.0
 slam_radius = 2.2
+lunges = true
 
 [sub_resource type="Resource" id="Dash"]
 script = ExtResource("3_attack")
@@ -93,26 +96,28 @@ shake = 0.5
 charge_frame = -1.0
 reach_assist = 2.0
 power = 1
+rest_clip = &"Great_Finisher_Rest1"
 
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("3_attack")
-clip = &"Great_Finisher"
-start_frame = 2.0
-end_frame = 160.0
-chain_frame = 100.0
-speed = 1.1
-cuts = PackedVector2Array(15, 28, 63, 71)
-damage = PackedFloat32Array(130, 260)
-daze = PackedFloat32Array(20, 45)
+clip = &"Great_Ultimate"
+start_frame = 0.0
+end_frame = 226.0
+chain_frame = 182.0
+speed = 1.2
+cuts = PackedVector2Array(63, 70, 84, 96, 129, 139)
+damage = PackedFloat32Array(70, 70, 250)
+daze = PackedFloat32Array(10, 10, 45)
 impact = 2
 knockback = 6.0
-hit_stop = 0.16
+hit_stop = 0.32
 shake = 1.0
 charge_frame = -1.0
 reach_assist = 3.0
 power = 2
-slam_frame = 70.0
-slam_radius = 3.6
+slam_frame = 137.0
+slam_radius = 4.0
+lunges = true
 
 [sub_resource type="Resource" id="Plunge"]
 script = ExtResource("3_attack")

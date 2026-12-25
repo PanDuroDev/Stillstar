@@ -125,7 +125,7 @@ Record automated and manual results separately. Do not describe headless checks 
 
 ## Animations
 
-tools/character_motion/ builds the game's 33 animations in Blender: movement, a dodge, a flinch, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle, and the sniper's shot. The recipes for bare hands and a spear are kept but not built.
+tools/character_motion/ builds the game's 50 animations in Blender: movement, a dodge, flinches and staggers by direction, a fall, and ready poses, runs, and attacks for a sword, a greatsword, a pistol, and a rifle, and the sniper's shot. The recipes for bare hands and a spear are kept but not built.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 
@@ -135,6 +135,10 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - moves.py also keeps weapons and free hands out of the trunk and legs, and returns a weapon to its guard on an arc in front of the body. The build stops if a sword or greatsword meets its target with anything but its edge.
 - clips.py is the list of recipes, one per clip. The weapons' runs share the jog's legs.
 - gait.py builds the walk, the jog, and the sprint from animators' rules instead of a source clip: contact, down (lowest, a quarter of a step after contact), passing, and up (highest); hips that turn with the leading leg and drop on the side of the free one; a chest that turns against them; a foot that rolls from the heel over the ball to the toes; and a chest, head, and forearms that follow a little late. GAITS holds one table of numbers per gait.
+- stage.py builds a move from a plan: where the body goes and turns, where each foot steps, and where the weapon points. strong.py holds the plans of the heavy blows and ultimates. A strong blow sinks into the opposite of its last pose and waits there, crosses in three or four frames, goes a little too far, and is held.
+- joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that. hands.py also has the hand at rest: each finger bends differently, the last joint bends half to three quarters as much as the one before it, and the fingers follow the wrist.
+- "Jump" is played by the vertical speed of the body and not by the clock (PlayerAnimator.jump_time), and a fall from low down has a soft landing of its own.
+- A blow or a hit that nothing follows returns to the guard by a clip of its own (rest_clip); her next step ends it.
 - PlayerAnimator.LANDINGS says where in each gait a foot lands. The step sound and its dust come at that moment. After a change to GAITS or LANDING in gait.py, update GAIT_SPEEDS and LANDINGS too; the tests check that no planted foot slides.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - weapon_designs.py builds original anime-style designs (four weapons in three styles, and a sniper on the rifle's grips) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
@@ -143,5 +147,16 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - scripts/player/coat_cloth.gd moves those bones as cloth: points joined by threads of fixed length, pushed out of tapered capsules that follow the hips, thighs, and shins. It works in the character's own space and feels running and turning as wind and lag, so speed and teleports cannot tear it.
 
 tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
+
+### After any change to a clip
+
+A clip that is right in Blender can still break in the game, in a blend, in the arms laid over it, or in the turned head. So:
+
+    blender --background --factory-startup --python tools/character_motion/build_motion.py
+    godot --headless --path . --script res://tools/fit_character_motion.gd
+    godot --headless --path . --script res://tools/share_clips.gd
+    godot --headless --fixed-fps 60 --path . --script res://tests/godot/motion_tests.gd -- report
+
+The last one takes under half a minute. It plays the real player with real keys and measures the body that is drawn: limbs that jump, toes under the ground, feet that slip, blows that miss, and rests that never play. Add walking, jumping, blows, strong, or hits to run one part, and frames to print the clip shown in every frame. Do not go by Godot's exit code alone: it is 0 after some script errors, so look for the line "Motion tests: ... 0 failures".
 
 The attacks move the hips forward as root motion. The fitting tool stores that path beside the clip, and combat drives the body along it. motion.json, written beside the output, lists each clip's impact frames. For reloads it also lists the frames when the magazine leaves the gun, is taken from the hip, and is seated; the pistol and rifle files keep the magazine as a separate object.
