@@ -248,6 +248,9 @@ func _check_landscape(region_root: Node3D, data: Object) -> String:
 		var low_bank := _find_low_bank(surface, data)
 		if low_bank != Vector3.INF:
 			return "River %d must not hang over a low bank at %s." % [river, low_bank]
+		var dry_spring := _find_dry_spring(surface, data)
+		if dry_spring != Vector3.INF:
+			return "River %d must fill the pool at its spring, up to a bank, at %s." % [river, dry_spring]
 		if not _is_unbroken(surface, course):
 			return "River %d must run over its waterfalls without a gap." % river
 		for lake in Landscape.LAKES:
@@ -361,6 +364,26 @@ func _find_low_bank(surface: WaterSurface, data: Object) -> Vector3:
 			continue
 		if float(data.call("get_height", vertices[index])) < vertices[index].y - 0.15:
 			return vertices[index]
+	return Vector3.INF
+
+
+## The water of a spring outside the lakes closes a circle whose rim lies in the banks.
+func _find_dry_spring(surface: WaterSurface, data: Object) -> Vector3:
+	var spring := Vector3(surface.course[0].x, surface.course[0].y, surface.course[0].z)
+	for lake in Landscape.LAKES:
+		if Vector2(spring.x - lake.x, spring.z - lake.y).length() < lake.z:
+			return Vector3.INF
+	var next := Vector3(surface.course[1].x, spring.y, surface.course[1].z)
+	var vertices: PackedVector3Array = surface.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for step in range(-4, 5):
+		var away := next.direction_to(spring).rotated(Vector3.UP, step * PI / 9.0)
+		var reach := 0.0
+		for vertex in vertices:
+			if vertex.distance_squared_to(spring) < 900.0:
+				reach = maxf(reach, (vertex - spring).dot(away))
+		var rim := spring + away * reach
+		if reach < surface.course[0].w or float(data.call("get_height", rim)) < spring.y:
+			return rim
 	return Vector3.INF
 
 

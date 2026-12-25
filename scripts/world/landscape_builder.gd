@@ -24,6 +24,7 @@ const WATERFALL_MINIMUM_DROP := 4.0
 ## Falling water lands this far beyond the foot of its cliff.
 const WATERFALL_REACH := 2.0
 const WATERFALL_ROWS := 36
+const SPRING_ROWS := 12
 ## The curtain ends this far under the pool, out of sight below its foam.
 const WATERFALL_SINK := 0.6
 ## Speed of the water at the lip, and a softened gravity that suits its size.
@@ -220,9 +221,18 @@ func build_river_mesh(river: int) -> ArrayMesh:
 		var colors := PackedColorArray()
 		var along := starts[first]
 		var end := starts[-1] if is_last else starts[index - 1]
-		if first == 0:
-			# The first reach begins inside its lake or spring.
+		if first == 0 and _starts_in_lake(river):
 			along = -10.0
+		elif first == 0:
+			# A spring rises in a round pool, and its water closes the circle.
+			var back := (course[0] - course[1]).slide(Vector3.UP).normalized()
+			var radius := river_half_width(river, 0.0) + 1.6
+			for step in range(SPRING_ROWS):
+				var turn := PI * 0.5 * (step + 0.5) / SPRING_ROWS
+				var behind := course[0] + back * radius * cos(turn)
+				points.append(Vector4(behind.x, behind.y, behind.z, 0.0 if is_last else -end / LIP_SPEED))
+				widths.append(radius * sin(turn))
+				colors.append(Color(0.0, 0.0, 0.0))
 		else:
 			# Still water closes the pool behind the curtain.
 			var upstream := (course[first - 1] - course[first]).slide(Vector3.UP).normalized()
