@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 			if not _is_catching() and _is_blow_over() and not _is_resting():
 				_walk()
 		State.OPEN:
-			_play(OPEN_CLIP, 0.2)
+			_play(OPEN_CLIP if data.weapon == null or data.weapon.dazed_clip.is_empty() else data.weapon.dazed_clip, 0.2)
 			_clips.speed_scale = 1.0
 		_ when _block_left > 0.0:
 			_block_left -= _behind
@@ -412,7 +412,8 @@ func _walk() -> void:
 	var clip := PlayerAnimator.select_animation(speed, false, false)
 	var pace := PlayerAnimator.playback_speed(clip, speed)
 	if clip == &"Idle":
-		if data.weapon != null and (is_engaged() or state == State.NOTICING):
+		# In an arm that hangs a shield would lie flat through the waist, so it is never lowered.
+		if data.weapon != null and (is_engaged() or state == State.NOTICING or data.weapon.hands == EnemyWeapon.Hands.SHIELD):
 			clip = data.weapon.idle_clip
 	elif clip == &"Jog_Fwd" and data.weapon != null:
 		clip = data.weapon.run_clip

@@ -155,6 +155,8 @@ def unarmed(lib):
     return [
         clip("Fist_Idle", guard, loop=True, note="Guard with breathing"),
         clip("Fist_Combo", mv.gaze(combo, 8), note="Jab, cross, hook", hits=3),
+        clip("Fist_Combo_Rest1", stage.settle(mv.cut(mv.gaze(combo, 8), 24, 24), guard, 24), note="The fist comes home"),
+        clip("Fist_Combo_Rest2", stage.settle(mv.cut(mv.gaze(combo, 8), 54, 54), guard, 28), note="The fist comes home"),
         clip("Fist_Heavy", mv.gaze(heavy, 8), note="Loaded hook with the whole body", hits=1),
     ]
 
@@ -261,6 +263,7 @@ def greatsword(lib):
     first, first_held = rest(combo, 46)
     second, second_held = rest(combo, 83)
     lead, lead_held = rest(slam, 40, "R")
+    risen, risen_held = rest(slam, 130)
     great, great_held = recover(mv.plant(strong.great_ultimate(lib, guard)), "greatsword", ready, 214, 246)
     run, run_held = shoulder_carry(lib)
     strike = lib["Sword_Attack_RM"]
@@ -290,6 +293,7 @@ def greatsword(lib):
         clip("Great_Ultimate", great, "greatsword", note="Three turning cuts and the smash", held=great_held),
         clip("Great_Combo_Rest1", first, "greatsword", note="Back to the guard", held=first_held),
         clip("Great_Combo_Rest2", second, "greatsword", note="Back to the guard", held=second_held),
+        clip("Great_Finisher_Rest2", risen, "greatsword", note="Up from the slam, back to the guard", held=risen_held),
         clip("Great_Finisher_Rest1", lead, "greatsword", note="Back to the guard", held=lead_held),
     ]
 

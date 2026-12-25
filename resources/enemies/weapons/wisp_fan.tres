@@ -42,6 +42,7 @@ to_range = 3.6
 strike_sound = &"fan_hit"
 width = 1.4
 travel = 2.65
+rest_clip = &"arms/Twin_Dash_Rest1"
 
 [sub_resource type="Resource" id="Gust"]
 script = ExtResource("2_attack")
@@ -62,6 +63,7 @@ strike_sound = &"fan_gust"
 width = 1.6
 travel = 1.25
 is_contact = false
+rest_clip = &"arms/Twin_Combo_Rest2"
 
 [resource]
 script = ExtResource("1_weapon")

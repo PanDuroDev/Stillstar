@@ -63,6 +63,7 @@ strike_sound = &"verdict_swing"
 blast_sound = &"verdict_slam"
 travel = 0.7
 is_contact = false
+rest_clip = &"Great_Finisher_Rest2"
 
 [sub_resource type="Resource" id="Command"]
 script = ExtResource("2_attack")

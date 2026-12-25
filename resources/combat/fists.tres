@@ -20,6 +20,7 @@ shake = 0.15
 reach_assist = 1.2
 limb = &"J_Bip_L_Hand"
 
+rest_clip = &"Fist_Combo_Rest1"
 
 [sub_resource type="Resource" id="Cross"]
 script = ExtResource("3_attack")
@@ -38,6 +39,7 @@ shake = 0.2
 reach_assist = 1.2
 limb = &"J_Bip_R_Hand"
 
+rest_clip = &"Fist_Combo_Rest2"
 
 [sub_resource type="Resource" id="Hook"]
 script = ExtResource("3_attack")

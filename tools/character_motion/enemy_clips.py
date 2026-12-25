@@ -124,6 +124,8 @@ def twin(lib):
         finish("Twin_Walk", walk, True, "Walks with both blades low", speed=clips.SPEEDS["Walk"]),
         finish("Twin_Combo", whole, note="Right cut, left cut, leaping turn", right=[hits[0], hits[2]], left=[hits[1]]),
         finish("Twin_Combo_Rest1", stage.settle(mv.cut(whole, 64, 64), guard, 36), note="Back to the guard"),
+        finish("Twin_Combo_Rest2", stage.settle(mv.cut(whole, 140, 140), guard, 34), note="Back to the guard"),
+        finish("Twin_Dash_Rest1", stage.settle(mv.cut(dash, 70, 70), guard, 34), note="Back to the guard"),
         finish("Twin_Dash", dash, note="Rushing cut, the left blade held back", right=[fastest(dash, 6, 40)]),
     ]
 
@@ -259,8 +261,10 @@ def daze(lib):
         m = mv.lean(m, "UpperArm." + side, Z, -8 * np.sin(at - late))
         m = mv.lean(m, "UpperArm." + side, X, 9 * np.cos(at - late))
         m = mv.lean(m, "LowerArm." + side, X, -8 - 6 * np.cos(at - late - 0.5))
-    # The knees give a little by turns.
-    return [dict(clips.clip("Dazed", m, loop=True, note="Sways on both feet"), hits=[])]
+    # An arm that hangs would turn the shield flat into the waist. Its weight pulls it down upright instead.
+    drag = [(f, 0.17 + 0.012 * np.sin(at[f] - 0.9), -0.19 + 0.012 * np.cos(at[f] - 0.9), 0.24, 12, -6 + 5 * np.sin(at[f] - 1.1)) for f in range(n)]
+    return [dict(clips.clip("Dazed", m, loop=True, note="Sways on both feet"), hits=[]),
+        dict(finish("Shield_Dazed", behind_shield(m, drag), True, "Sways, and the shield sinks"), hits=[])]
 
 
 def launcher(lib):

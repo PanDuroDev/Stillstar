@@ -148,7 +148,7 @@ Record automated and manual results separately. Do not describe headless checks 
 
 ## Animations
 
-tools/character_motion/ builds the game's 104 animations in Blender: movement with its starts, stops, and turns, jumps and landings, dodges, flinches and staggers by direction, falls, climbing, sitting, waiting, and for each weapon a ready pose, a run, attacks, a draw, and a guard.
+tools/character_motion/ builds the game's 107 animations in Blender: movement with its starts, stops, and turns, jumps and landings, dodges, flinches and staggers by direction, falls, climbing, sitting, waiting, and for each weapon a ready pose, a run, attacks, a draw, and a guard.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 

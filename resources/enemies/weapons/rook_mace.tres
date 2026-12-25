@@ -56,6 +56,7 @@ hands = 3
 idle_clip = &"arms/Shield_Idle"
 run_clip = &"arms/Shield_Run"
 walk_clip = &"arms/Shield_Walk"
+dazed_clip = &"arms/Shield_Dazed"
 block_clip = &"arms/Shield_Block"
 reach = 0.72
 edge_from = Vector3(0, 0.35, 0.13)

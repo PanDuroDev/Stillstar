@@ -35,6 +35,8 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 @export var run_clip: StringName
 ## Empty walks with bare hands' swing.
 @export var walk_clip: StringName
+## Played while its bearer is dazed; empty is the clip everyone has.
+@export var dazed_clip: StringName
 ## SHIELD only: a blow that the shield takes.
 @export var block_clip: StringName
 ## Guns only.
