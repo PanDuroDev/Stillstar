@@ -57,6 +57,7 @@ func _run() -> void:
 		_test_sounds(weapon)
 		await _test_blows(weapon)
 	_test_problems_are_found()
+	await _test_waiting_blade()
 	await _test_hold(weapons)
 	print("Enemy weapon tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
@@ -244,6 +245,28 @@ func _test_problems_are_found() -> void:
 	attack.warning = 0.8
 	attack.to_range = 4.0
 	_expect(not attack.problems().is_empty(), "a blow that cannot reach is refused")
+
+
+## Between the cuts of a pair, the right blade comes back across the front. It once dropped and went
+## round behind her, although it lay still in the hand.
+func _test_waiting_blade() -> void:
+	_player.play(&"arms/Twin_Combo")
+	var weapon := _skeleton.find_bone("Weapon")
+	var chest := _skeleton.find_bone("J_Bip_C_UpperChest")
+	var last := Vector3.ZERO
+	var quickest := 0.0
+	var is_behind := false
+	for frame in range(27, 64):
+		_player.seek(frame / EnemyWeaponAttack.FRAME_RATE, true)
+		await process_frame
+		var facing := _skeleton.get_bone_global_pose(chest).basis.z
+		var blade := Basis(Vector3.UP, -atan2(facing.x, facing.z)) * _skeleton.get_bone_global_pose(weapon).basis.y.normalized()
+		is_behind = is_behind or (blade.y < 0.0 and blade.z < -0.1)
+		if frame > 27:
+			quickest = maxf(quickest, rad_to_deg(last.angle_to(blade)))
+		last = blade
+	_expect(not is_behind, "the waiting blade stays in front of her")
+	_expect(quickest < 32.0, "the waiting blade turns by %.0f degrees in a frame" % quickest)
 
 
 func _test_hold(weapons: Array[EnemyWeapon]) -> void:

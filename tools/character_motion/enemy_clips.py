@@ -90,11 +90,25 @@ def twin(lib):
     n = len(whole)
     calm = mv.hold(guard, 0, n)
     a, b = len(first) - 1, len(first) + len(second) - 2
-    # The arm that does not cut keeps the balance, as the animator's free arm does. Led back to its
-    # guard between two cuts instead, a blade would come round from behind.
-    for side, out in (("L", 1.0), ("R", -1.0)):
-        whole = mv.mix(whole, calm, mv.ARM[side], mv.curve(n, (0, 1), (8, 0), (b + 46, 0), (b + 72, 1), (n - 1, 1)), True)
-        whole = mv.lean(whole, "UpperArm." + side, Z, mv.curve(n, (0, 0), (b + 40, 0), (b + 56, 16 * out), (b + 72, 0), (n - 1, 0)))
+    # Each arm is taken from the clip it belongs to, as it lies on the chest. The seams above blend it
+    # in the world instead, and there the chest turns so fast that the short way for the right blade
+    # led down and round behind the back.
+    alone = lambda m, start: m.at(np.clip(np.arange(n) - start, 0, len(m) - 1).astype(float))
+    right, left = alone(first, 0), alone(second, a)
+    step = lambda start, end: mv.curve(n, (0, 0), (start, 0), (end, 1), (n - 1, 1))
+    # After the turn the elbow bends first, or the blade would pass through her front shin.
+    bent = mv.lean(calm, "LowerArm.R", X, -70.0)
+    # Cut, across the front to the guard, and across the front again for the turn.
+    right = mv.mix(calm, right, mv.ARM["R"], mv.curve(n, (0, 0), (6, 1), (n - 1, 1)))
+    right = mv.mix(right, calm, mv.ARM["R"], step(a - 2, a + 15))
+    right = mv.mix(right, alone(turned, b), mv.ARM["R"], step(b - 8, b + 6))
+    right = mv.mix(right, bent, mv.ARM["R"], step(b + 46, b + 60))
+    right = mv.mix(right, calm, mv.ARM["R"], step(b + 56, b + 76))
+    left = mv.mix(calm, left, mv.ARM["L"], step(a - 6, a + 4))
+    left = mv.mix(left, calm, mv.ARM["L"], step(b, b + 14))
+    whole = mv.mix(mv.mix(whole, right, mv.ARM["R"]), left, mv.ARM["L"])
+    # Through the turn the waiting blade is held away from the hips.
+    whole = mv.lean(whole, "UpperArm.L", Z, mv.curve(n, (0, 0), (b, 0), (b + 12, 34), (b + 48, 34), (b + 66, 0), (n - 1, 0)))
     hits = [fastest(whole, 4, a - 4), fastest(mirrored(whole), a + 4, b - 4), fastest(whole, b + 12, n - 40)]
     # A rush that ends with both blades crossing in front.
     dash = mv.gaze(lib["Sword_Dash"], 6)
