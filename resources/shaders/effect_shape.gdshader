@@ -76,7 +76,7 @@ void fragment() {
 		vec2 on = vec2((at.x - 0.08) / mix(0.6, 1.0, grown), at.y - bow);
 		float thin = pow(1.0 - progress, 0.6);
 		float fibre = texture(wear_map, vec2(at.x * 0.3 + play.y, at.y * 1.3)).r;
-		float body = needle(on, 1.0, 0.115 * thin);
+		float body = needle(on, 1.0, 0.15 * thin);
 		float side = 0.075 + 0.03 * effect_chance(4.0);
 		body = max(body, needle(on - vec2(-0.28, side), 0.5, 0.026 * thin));
 		body = max(body, needle(on - vec2(0.3, -side * 0.85), 0.42, 0.022 * thin));

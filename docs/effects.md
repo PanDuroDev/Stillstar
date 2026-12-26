@@ -19,6 +19,7 @@ How blows, shots, warnings, and the quiet moments of the world are drawn. Everyt
 - A shape says where the force went. A burst leans along the blow, and the ring of a hit is less than half a circle, ahead of the blow.
 - It appears at full size and nearly white, turns into its colour after a fifth of its time, cools, and tears open. It never fades evenly.
 - No outline is regular. A burst has a few very long needles among short ones, and a ring is a stroke of a brush with swells and gaps, not a circle.
+- A hit reaches past the outline of the player, who stands between it and the camera.
 - Layers do not end together: the burst goes first, then the thin needle across the cut, then the pieces and the smoke.
 - The target stays visible: no closed ring around a struck enemy, and small marks on the player.
 - Fire is a lick with three tongues that point the way it flies; smoke is round.
@@ -87,8 +88,8 @@ EffectTone.motif gives the outline of the head, the tail, and the pieces that fl
 
 | | Light | Medium | Heavy | Ultimate |
 | --- | ---: | ---: | ---: | ---: |
-| Burst, m | 1.5 | 1.9 | 2.4 | 2.9 |
-| Cut, m | 2.2 | 3.0 | 4.0 | 5.0 |
+| Burst, m | 2.5 | 2.8 | 3.2 | 3.6 |
+| Cut, m | 3.2 | 3.8 | 4.6 | 5.4 |
 | Time, s | 0.18 | 0.22 | 0.28 | 0.38 |
 | Splinters | 7 | 12 | 20 | 32 |
 | Light energy | none | 0.5 | 0.9 | 1.3 |
