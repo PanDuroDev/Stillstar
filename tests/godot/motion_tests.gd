@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/godot/motion_tests.gd [-- part ...] [-- report]
 ##
-## Parts: walking, jumping, blows, strong, hits. "report" also prints the worst of every scene.
+## Parts: walking, jumping, blows, strong, hits, states, enemies. "report" also prints the worst of every scene.
 
 const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const SENTINEL_SCENE := "res://scenes/combat/training_sentinel.tscn"
@@ -64,6 +64,10 @@ func _run() -> void:
 		await _test_strong_blows()
 	if wanted.is_empty() or "hits" in wanted:
 		await _test_hits()
+	if wanted.is_empty() or "states" in wanted:
+		await _test_states()
+	if wanted.is_empty() or "enemies" in wanted:
+		await _test_enemies()
 	_expect(_assertion_count > 0, "a known part was asked for")
 	print("Motion tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
@@ -133,11 +137,11 @@ func _reset(distance: float, weapon: int) -> void:
 	_shown.clear()
 
 
-func _press(action: String, is_down: bool) -> void:
+func _press(action: String, is_down: bool, strength := 1.0) -> void:
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = is_down
-	event.strength = 1.0 if is_down else 0.0
+	event.strength = strength if is_down else 0.0
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
@@ -369,3 +373,130 @@ func _test_hits() -> void:
 			var clip := ("Hit_Heavy" if impact > 1 else "Hit") + side
 			_expect(_shown.any(func(shown: String) -> bool: return shown.begins_with(clip + "@")), "a push to %s plays %s" % [push[side], clip])
 			_judge("struck " + clip, true)
+
+
+func _blow_from(way: Vector3, impact: int) -> CombatHit:
+	var hit := CombatHit.new()
+	hit.damage = 1.0
+	hit.impact = impact
+	hit.knockback = way * 1.5
+	hit.sweep = way
+	hit.source = _sentinel
+	return hit
+
+
+## A parry, a broken guard, a blow in the air, an armed walk, little life left, and a door.
+func _test_states() -> void:
+	for weapon in range(_combat.weapons.size()):
+		var data := _combat.weapons[weapon]
+		if data.guard_clip.is_empty():
+			continue
+		for is_parry: bool in [true, false]:
+			await _reset(2.2, weapon)
+			_press("guard", true)
+			await _wait(2 if is_parry else 40)
+			_combat.damageable.take(_blow_from(Vector3.BACK, 2))
+			await _wait(70)
+			_press("guard", false)
+			await _wait(30)
+			var wanted := data.parry_clip if is_parry else data.guard_break_clip
+			_expect(_has_shown(String(wanted) + "@"), "%s shows %s" % [data.id, wanted])
+			_judge("%s %s" % [data.id, wanted], true)
+	for weapon: int in [-1, 0]:
+		await _reset(30.0, weapon)
+		await _tap("jump")
+		await _wait(10)
+		_combat.damageable.take(_blow_from(Vector3.BACK, 1))
+		await _wait(90)
+		_expect(_has_shown("Hit_Air@") and _has_shown("Jump_Land"), "a blow in the air has a clip of its own, and she lands")
+		_judge("struck in the air %d" % weapon, true)
+	for weapon in range(_combat.weapons.size()):
+		var data := _combat.weapons[weapon]
+		if data.walk_clip.is_empty():
+			continue
+		await _reset(30.0, weapon)
+		_press("move_forward", true, 0.35)
+		await _wait(100)
+		_press("move_forward", false)
+		_expect(_has_shown(String(data.walk_clip) + "@"), "%s walks with its own clip" % data.id)
+		_judge("walk with %s" % data.id, true, 50, 95)
+	await _reset(30.0, -1)
+	_combat.damageable.health = _combat.damageable.maximum_health * 0.2
+	_combat._since_hurt = -1000.0
+	await _wait(60)
+	_expect(_clips.current_animation == "Idle_Hurt", "with little life left she stands bent")
+	_combat.damageable.restore()
+	await _wait(40)
+	_expect(_clips.current_animation == "Idle", "and upright again once she is well")
+	_judge("little life left", true)
+	await _test_door()
+
+
+func _test_door() -> void:
+	for weapon: int in [-1, 0]:
+		await _reset(30.0, weapon)
+		var door := Node3D.new()
+		door.add_user_signal("used")
+		door.add_to_group(PlayerAnimator.DOORS)
+		root.add_child(door)
+		await _wait(70)
+		var ahead := _player.facing_direction()
+		var handle := _player.global_position + ahead * 0.5 + Vector3.UP * 1.0
+		# Only while it is drawn does the skeleton hold what the modifiers did.
+		var gaps := PackedFloat32Array()
+		var measure := func() -> void:
+			for side: String in ["L"] if weapon >= 0 else ["L", "R"]:
+				gaps.append((_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("J_Bip_%s_Hand" % side)).origin).distance_to(handle))
+		_skeleton.skeleton_updated.connect(measure)
+		door.emit_signal("used", _player, true, handle)
+		await _wait(26)
+		_skeleton.skeleton_updated.disconnect(measure)
+		gaps.sort()
+		var nearest := gaps[0]
+		_expect(nearest < 0.23, "a hand goes to the handle with weapon %d: %.2f m" % [weapon, nearest])
+		door.emit_signal("used", null, true, handle)
+		await _wait(60)
+		_expect(not _combat.animator.body_motion.is_reaching(), "somebody else's door leaves her alone")
+		_judge("a door with weapon %d" % weapon, true)
+		door.free()
+
+
+## What the Masked show for a mind's gestures and states, and how they fall.
+func _test_enemies() -> void:
+	await _reset(60.0, -1)
+	var director := EnemyDirector.of(_player)
+	for name: String in ["trooper_blade", "trooper_rifle", "trooper_glaive", "sovra", "noct", "rook"]:
+		var data := (load("res://resources/enemies/masked/%s.tres" % name) as EnemyData).duplicate() as EnemyData
+		data.remains_time = 60.0
+		var enemy := director.fetch(data, 1, Vector3(0, 0.05, -5), Vector3.BACK, root) as CharacterEnemy
+		enemy.is_passive = true
+		await _wait(20)
+		for gesture: StringName in CharacterEnemy.GESTURES:
+			enemy._on_gestured(gesture, 0.0)
+			_expect(enemy._clips.has_animation(enemy._gesture_clip) and enemy._clips.current_animation == enemy._gesture_clip, "%s shows %s" % [name, gesture])
+			enemy._on_gestured(&"", 0.0)
+			_expect(enemy._gesture_clip.is_empty(), "%s stops %s" % [name, gesture])
+		enemy._on_gestured(&"no such gesture", 1.0)
+		_expect(enemy._gesture_clip.is_empty(), "an unknown gesture is not shown")
+		var side := Vector3(enemy._aim.z, 0.0, -enemy._aim.x)
+		_expect(enemy._hop_clip(-enemy._aim) == &"Dodge_Back" and enemy._hop_clip(side) == &"Dodge_Left" and enemy._hop_clip(-side) == &"Dodge_Right", "%s hops the way it goes" % name)
+		director.give_back(enemy)
+		for case: Array in [[Vector3.BACK, 1, &"Death_Front"], [Vector3.FORWARD, 1, &"Death"], [Vector3.RIGHT, 1, &"Death"], [Vector3.FORWARD, 2, &"Knockdown"]]:
+			var falling := director.fetch(data, 1, Vector3(0, 0.05, -5), Vector3.BACK, root) as CharacterEnemy
+			falling.is_passive = true
+			await _wait(5)
+			var hit := _blow_from(case[0], case[1])
+			hit.damage = 100000.0
+			hit.source = _player
+			falling.damageable.take(hit)
+			await _wait(5)
+			# Nobody looks here, so the clip waits.
+			falling._clips.advance(3.0)
+			falling._look.rotation.y = falling._heading()
+			(falling._model.get_node(^"Skeleton3D") as Skeleton3D).force_update_all_bone_transforms()
+			_expect(falling._clips.assigned_animation == case[2], "%s, pushed to %s by %d, falls with %s and not %s" % [name, case[0], case[1], case[2], falling._clips.assigned_animation])
+			var body := falling._model.get_node(^"Skeleton3D") as Skeleton3D
+			var from_hips := body.get_bone_global_pose(body.find_bone(&"J_Bip_C_Head")).origin - body.get_bone_global_pose(body.find_bone(&"J_Bip_C_Hips")).origin
+			var lies := body.global_basis * from_hips
+			_expect(absf(lies.y) < 0.35 and lies.dot(case[0]) > 0.0, "%s lies the way it was pushed: %s" % [name, lies.snapped(Vector3.ONE * 0.01)])
+			director.give_back(falling)

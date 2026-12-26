@@ -20,10 +20,9 @@ import build_motion
 import clips
 import library
 import moves as mv
-from library import frames, inv, mul, rotate, turn
 from moves import X, Y, Z
+from states import arm
 
-FINGERS = ("Index", "Middle", "Ring", "Little")
 LIFT = 9  # The same lift of the face as in "Idle".
 
 
@@ -36,32 +35,6 @@ def calm(lib, frames_long):
 def swell(length, rise, fall):
     """0 at both ends and 1 between two frames."""
     return mv.curve(length, (0, 0), (rise, 1), (fall, 1), (length - 1, 0))
-
-
-def arm(m, side, keys, fingers, palm, weight, pole=(-0.6, -1.0, -0.3), curl=(16, 20, 26, 32), thumb=0):
-    """Brings a hand to places near the chest. Everything is given for the right side.
-
-    keys: (frame, x, y, z from the upper chest); fingers, palm: where they point; curl: degrees
-    for each joint of each finger.
-    """
-    n = len(m)
-    flip = np.array((1.0 if side == "R" else -1.0, 1.0, 1.0))
-    chest = turn(Y, mv.heading(rotate(m.rot["UpperChest"], Z)))
-    track = np.stack([mv.curve(n, *[(k[0], k[i]) for k in keys]) for i in (1, 2, 3)], -1)
-    names = ["%s.%s" % (bone, side) for bone in ("UpperArm", "LowerArm", "Hand")]
-    posed = m.copy()
-    places = m.places()
-    wide = lambda v: rotate(chest, np.broadcast_to(np.asarray(v, float) * flip, (n, 3)))
-    mv.limb(posed, places, *names, places["UpperChest"] + rotate(chest, track * flip), wide(pole))
-    rest = frames((-X * flip)[None], -Y[None])
-    posed.rot[names[2]] = mul(frames(wide(fingers), wide(palm)), inv(rest))
-    bend = Z * flip[0]
-    for finger, amount in zip(FINGERS, curl):
-        for joint in (1, 2, 3):
-            posed.rot["%s%d.%s" % (finger, joint, side)] = mul(posed.rot[names[2]], turn(bend, np.full(n, float(amount * joint))))
-    for joint in (1, 2, 3):
-        posed.rot["Thumb%d.%s" % (joint, side)] = mul(posed.rot[names[2]], turn(Y * -flip[0], np.full(n, float(thumb + 8 * joint))))
-    return mv.mix(m, posed, mv.ARM[side], weight)
 
 
 def both(m, *arguments, **named):

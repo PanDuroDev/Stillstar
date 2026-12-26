@@ -14,6 +14,8 @@ const BARE_REACH := 0.32
 @export_group("Stance")
 @export var idle_clip: StringName
 @export var run_clip: StringName
+## Empty walks with the stance's arms.
+@export var walk_clip: StringName
 ## How it comes into the hand and leaves it; the legs go their own way meanwhile.
 @export var draw_clip: StringName
 @export var stow_clip: StringName
@@ -24,6 +26,9 @@ const BARE_REACH := 0.32
 ## The stance that takes a blow on the weapon, and the shove of it. Empty for guns and fists.
 @export var guard_clip: StringName
 @export var guard_hit_clip: StringName
+## A blow too heavy for the guard, and one that was struck aside in time.
+@export var guard_break_clip: StringName
+@export var parry_clip: StringName
 
 @export_group("Melee")
 ## The cutting part of the blade, measured from the grip.

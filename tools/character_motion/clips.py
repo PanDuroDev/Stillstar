@@ -14,6 +14,7 @@ import moves as mv
 import places
 import rig
 import stage
+import states
 import strong
 import travel
 from library import PARENT, inv, mul, resample, rotate, slerp, turn, unit
@@ -650,12 +651,17 @@ def reactions(lib):
     """A low rush on both feet, a flinch, and a fall."""
     rush = lib["Shield_Dash"]
     length = len(rush) - 1
+    idle = clips_idle(lib, 151)
     dodge = mv.retime(rush, (0, length * 0.11), (16, length * 0.42), (30, length * 0.62))
     return [
         clip("Dodge", mv.gaze(dodge, 6), note="Low rush; the game sets its distance"),
         *[clip("Hit" + name, flinch(lib, way, False), note="Struck from the " + note) for name, way, note in STRUCK],
         *[clip("Hit_Heavy" + name, flinch(lib, way, True), note="Thrown back a step from the " + note) for name, way, note in STRUCK],
+        clip("Hit_Air", states.struck_in_air(lib, jump(lib)), note="Struck off the ground"),
         clip("Death", fall_down(lib), note="Falls on the back"),
+        clip("Death_Front", states.fall_ahead(lib, idle), note="Struck from behind, falls on the front"),
+        clip("Idle_Hurt", states.hurt(lib, idle), loop=True, note="Out of strength"),
+        clip("Wait_Cold", states.cold(lib, idle), note="Rubs the hands and breathes on them"),
     ]
 
 

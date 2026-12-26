@@ -24,8 +24,12 @@ static func clip_for(push: Vector3, facing: Vector3, is_heavy: bool) -> StringNa
 
 
 static func of_hit(hit: CombatHit, facing: Vector3) -> StringName:
-	var push := hit.knockback if Vector2(hit.knockback.x, hit.knockback.z).length() > 0.05 else hit.sweep
-	return clip_for(push, facing, hit.impact > 1)
+	return clip_for(push_of(hit), facing, hit.impact > 1)
+
+
+## The way a blow throws the body.
+static func push_of(hit: CombatHit) -> Vector3:
+	return hit.knockback if Vector2(hit.knockback.x, hit.knockback.z).length() > 0.05 else hit.sweep
 
 
 static func is_reaction(clip: StringName) -> bool:

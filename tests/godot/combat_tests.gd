@@ -775,7 +775,7 @@ func _test_guard() -> void:
 		var life := _combat.damageable
 		_expect(life.take(_strong_blow()) == Damageable.Result.LANDED, "a late guard lets a part through")
 		_expect(is_equal_approx(life.maximum_health - life.health, 20.0 * PlayerCombat.GUARD_DAMAGE), "a quarter of it: %.1f" % (life.maximum_health - life.health))
-		_expect(_combat.action == PlayerCombat.Action.GUARDING and _combat.animator.is_showing(_combat.weapon.guard_hit_clip), "and she stands")
+		_expect(_combat.action == PlayerCombat.Action.GUARDING and _combat.animator.is_showing(_combat.weapon.guard_break_clip), "and she stands, though driven back")
 		await _wait(60)
 		var behind := _strong_blow()
 		behind.source = Node3D.new()
@@ -792,6 +792,7 @@ func _test_guard() -> void:
 	await _wait(3)
 	var before := _combat.energy
 	_expect(_combat.damageable.take(_strong_blow()) == Damageable.Result.BLOCKED and _combat.energy > before, "a guard at the last moment is a parry")
+	_expect(_combat.animator.is_showing(_combat.weapon.parry_clip), "which throws the blow aside")
 	_press("guard", false)
 	await _wait(40)
 	_expect(_combat.action == PlayerCombat.Action.FREE, "and she comes out of it")

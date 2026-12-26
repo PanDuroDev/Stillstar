@@ -63,6 +63,16 @@ const PASSAGES: Dictionary[StringName, Array] = {
 }
 ## What she does while nobody asks anything of her: the first after some seconds, the next at random.
 const WAITS: Array[StringName] = [&"Wait_Look", &"Wait_Stretch", &"Wait_Fold"]
+## Half of the waits belong to the weather, where there is any.
+const COLD_WAIT := &"Wait_Cold"
+const RAIN_WAIT := &"talk/Palm_Up"
+const WET_WEATHER := 0.2
+const ROOF_HEIGHT := 12.0
+## The stance of somebody with little life left. With a weapon only the breath tells.
+const WORN_CLIP := &"Idle_Hurt"
+## A door sends its signal when the player opens or shuts it; new doors are looked for this often.
+const DOORS := &"world_door"
+const DOOR_INTERVAL := 1.0
 const FIRST_WAIT := 8.0
 const NEXT_WAIT := Vector2(6.0, 20.0)
 ## Falling into the water faster than this is a plunge. She may swim off after a moment.
@@ -105,6 +115,9 @@ var _gesture: StringName
 var _gesture_time: float = 0.0
 ## Set while a gun is raised, fired, or reloaded: the upper body belongs to it.
 var is_upper_body_busy: bool = false
+
+var is_worn: bool = false
+var _door_wait: float = 0.0
 
 ## Carries movement over from clip to clip, in place of cross-fades.
 var inertia: PoseInertia
@@ -177,6 +190,10 @@ func _ready() -> void:
 	skeleton.add_child(body_motion)
 	skeleton.move_child(body_motion, 4)
 	_controller.landed.connect(_on_landed)
+	# The armed walks and the hand in the rain were made for enemies and for talks.
+	EnemyWeapon.teach(_animation_player)
+	if not _animation_player.has_animation_library(DialogueActor.LIBRARY):
+		_animation_player.add_animation_library(DialogueActor.LIBRARY, load(DialogueActor.CLIPS) as AnimationLibrary)
 	_animation_player.play(&"Idle")
 
 
@@ -276,6 +293,10 @@ static func jump_time(vertical_speed: float, sway: float = 0.0) -> float:
 
 func _physics_process(delta: float) -> void:
 	_update_look()
+	_door_wait -= delta
+	if _door_wait <= 0.0:
+		_door_wait = DOOR_INTERVAL
+		_meet_doors()
 	_hold_time += delta
 	var pace := Vector2(_controller.velocity.x, _controller.velocity.z).length()
 	_update_body()
@@ -286,8 +307,9 @@ func _physics_process(delta: float) -> void:
 	if is_acting():
 		_gait = &""
 		_passage = &""
-		_airborne_time = 0.0
-		_was_airborne = false
+		# What ends in the air goes on with the fall, and not with standing.
+		_was_airborne = not _controller.is_on_floor() and _controller.is_physics_processing()
+		_airborne_time = airborne_delay + delta if _was_airborne else 0.0
 		_update_arms(_action)
 		return
 	if _controller.task != null and not _controller.task.clip.is_empty():
@@ -317,13 +339,13 @@ func _physics_process(delta: float) -> void:
 	# What is left of a blow's own speed in the first moment is neither.
 	var is_fresh := _animation_player.current_animation == _rest and _animation_player.current_animation_position < _rest_start
 	var is_led := _controller.wish_direction().length_squared() > 0.01 or (ground_speed > NUDGE_SPEED and not is_fresh)
-	if _rest in WAITS and _stance != null:
+	if _is_wait(_rest) and _stance != null:
 		_rest = &""
 	if not _rest.is_empty() and not is_led and not is_airborne and not is_swimming and _animation_player.current_animation == _rest:
 		animation = _rest
 	else:
 		_rest = &""
-	if animation != &"Idle" or _stance != null or is_led or not _gesture.is_empty() or not _controller.turns_with_view:
+	if animation != &"Idle" or _stance != null or is_led or not _gesture.is_empty() or not _controller.turns_with_view or is_worn:
 		_wait_left = FIRST_WAIT
 	else:
 		_wait_left -= delta
@@ -346,6 +368,10 @@ func _physics_process(delta: float) -> void:
 			animation = _stance.idle_clip
 		elif animation == &"Jog_Fwd":
 			animation = _stance.run_clip
+		elif animation == &"Walk" and not _stance.walk_clip.is_empty():
+			animation = _stance.walk_clip
+	elif is_worn and animation == &"Idle":
+		animation = WORN_CLIP
 	if _has_landings(animation) and ground_speed > IDLE_LIMIT:
 		# A raised gun keeps facing its target, so walking away from it runs the legs backwards.
 		body_motion.set_way(_controller.facing_direction(), Vector3(motion.x, 0.0, motion.z), _controller.facing != Vector3.ZERO)
@@ -357,8 +383,8 @@ func _physics_process(delta: float) -> void:
 		_begin(animation)
 	if animation == _flight:
 		_follow_flight(delta)
-	var is_running := animation != &"Walk" and animation != &"Crouch_Fwd"
-	body_motion.is_walking = LANDINGS.has(animation) or (_stance != null and animation == _stance.run_clip)
+	var is_running := _bare_gait(animation) != &"Walk" and animation != &"Crouch_Fwd"
+	body_motion.is_walking = _has_landings(animation)
 	body_motion.stride = BodyMotion.stride_for(absf(speed), is_running)
 	_animation_player.speed_scale = speed / body_motion.stride if body_motion.is_walking else speed
 	_update_arms(animation)
@@ -389,8 +415,38 @@ func wait_anew() -> void:
 func _next_wait() -> StringName:
 	_last_wait = (_last_wait + randi_range(1, WAITS.size() - 1)) % WAITS.size() if _last_wait >= 0 else randi() % WAITS.size()
 	_wait_left = randf_range(NEXT_WAIT.x, NEXT_WAIT.y)
-	settle(WAITS[_last_wait])
+	var weather := _weather_wait()
+	settle(WAITS[_last_wait] if weather.is_empty() or randf() < 0.5 else weather)
 	return _rest
+
+
+static func _is_wait(name: StringName) -> bool:
+	return name in WAITS or name == COLD_WAIT or name == RAIN_WAIT
+
+
+## What the weather makes her do while she waits; empty where it leaves her alone.
+func _weather_wait() -> StringName:
+	var weather := DialogueFacts.weather_of(self)
+	if weather == null:
+		return &""
+	var here := _controller.global_position
+	if ClimateField.temperature(here) < ClimateField.FREEZING:
+		return COLD_WAIT
+	if maxf(weather.rain, weather.snowfall) < WET_WEATHER:
+		return &""
+	var above := PhysicsRayQueryParameters3D.create(here + Vector3.UP * 1.8, here + Vector3.UP * ROOF_HEIGHT, 1, [_controller.get_rid()])
+	return RAIN_WAIT if _controller.get_world_3d().direct_space_state.intersect_ray(above).is_empty() else &""
+
+
+func _meet_doors() -> void:
+	for door in get_tree().get_nodes_in_group(DOORS):
+		if door.has_signal(&"used") and not door.is_connected(&"used", _on_door_used):
+			door.connect(&"used", _on_door_used)
+
+
+func _on_door_used(by: Node3D, _is_opening: bool, handle: Vector3) -> void:
+	if by == _controller and not is_acting() and not is_upper_body_busy:
+		body_motion.reach_for(handle, _stance != null)
 
 
 ## A fall into the water ends in a stroke that brings her up, and out of it she straightens up. On the
@@ -456,7 +512,7 @@ func _next_passage(animation: StringName, ground_speed: float) -> StringName:
 	if _controller.facing != Vector3.ZERO or ground_speed <= IDLE_LIMIT:
 		return &""
 	var now := StringName(_animation_player.current_animation)
-	if is_led and wish.length() > 0.7 and _controller.speed_scale >= 1.0 and (now == &"Idle" or _stance != null and now == _stance.idle_clip):
+	if is_led and wish.length() > 0.7 and _controller.speed_scale >= 1.0 and _is_standing_clip(now):
 		return &"Jog_Start"
 	if wish.length_squared() < 0.01 and ground_speed > BRAKE_SPEED and LANDINGS.has(_gait):
 		var stop := "Sprint_Stop_" if ground_speed > JOG_LIMIT else "Jog_Stop_"
@@ -513,7 +569,20 @@ func _begin(animation: StringName) -> void:
 
 
 func _has_landings(animation: StringName) -> bool:
-	return LANDINGS.has(animation) or (_stance != null and animation == _stance.run_clip)
+	return LANDINGS.has(_bare_gait(animation))
+
+
+func _is_standing_clip(animation: StringName) -> bool:
+	return animation == &"Idle" or animation == WORN_CLIP or _stance != null and animation == _stance.idle_clip
+
+
+## The gait whose legs a weapon's own run or walk has.
+func _bare_gait(animation: StringName) -> StringName:
+	if _stance != null and animation == _stance.run_clip:
+		return &"Jog_Fwd"
+	if _stance != null and animation == _stance.walk_clip:
+		return &"Walk"
+	return animation
 
 
 ## Holds the picture of a jump to the flight itself, however high it goes or wherever it began.
@@ -533,7 +602,7 @@ func _follow_flight(delta: float) -> void:
 
 ## Tells when a foot lands, so that its sound and dust come with the picture.
 func _feel_steps(animation: StringName) -> void:
-	var gait := &"Jog_Fwd" if _stance != null and animation == _stance.run_clip else animation
+	var gait := _bare_gait(animation)
 	var length := _animation_player.current_animation_length
 	var phase := _animation_player.current_animation_position / length if length > 0.0 else 0.0
 	var before := _phase
@@ -564,7 +633,7 @@ func _update_body() -> void:
 	body_motion.velocity = motion
 	body_motion.is_grounded = is_free and _controller.is_on_floor()
 	body_motion.freedom = 0.0 if is_acting() or is_upper_body_busy or not is_free else 1.0
-	body_motion.effort = 1.0 if is_acting() else clampf((pace - WALK_LIMIT) / (float(GAIT_SPEEDS[&"Sprint"]) - WALK_LIMIT), 0.0, 1.0)
+	body_motion.effort = 1.0 if is_acting() or is_worn else clampf((pace - WALK_LIMIT) / (float(GAIT_SPEEDS[&"Sprint"]) - WALK_LIMIT), 0.0, 1.0)
 	body_motion.may_touch_walls = _stance == null and not is_acting() and pace < WALK_LIMIT
 	if is_acting():
 		body_motion.is_walking = false
@@ -582,7 +651,7 @@ func _update_look() -> void:
 	look_pose.level_pitch = 0.0 if is_raised else _controller.resting_view_pitch()
 	look_pose.ahead = _controller.facing_direction()
 	# Head over heels there is no looking around.
-	look_pose.head_target = 1.0 if is_free and not _controller.is_rolling() and not _controller.is_climbing() and _rest != &"Wait_Look" else 0.0
+	look_pose.head_target = 1.0 if is_free and not _controller.is_rolling() and not _controller.is_climbing() and _rest != &"Wait_Look" and _rest != RAIN_WAIT else 0.0
 	look_pose.chest_target = 0.0 if is_raised else 1.0
 	look_pose.gun_target = 1.0 if is_free and has_gun and not is_raised else 0.0
 
@@ -602,7 +671,7 @@ func _update_arms(animation: StringName) -> void:
 	if _stance == null or is_upper_body_busy:
 		return
 	var holds_weapon := (
-		animation == _stance.idle_clip or animation == _stance.run_clip
+		animation == _stance.idle_clip or animation == _stance.run_clip or animation == _stance.walk_clip
 		or (_action == animation and not animation in ACTIONS_WITHOUT_WEAPON and not HitReaction.is_reaction(animation))
 		or animation == _rest and not animation in ACTIONS_WITHOUT_WEAPON and not HitReaction.is_reaction(animation)
 	)

@@ -239,6 +239,22 @@ func _test_waits() -> void:
 
 func _test_water() -> void:
 	await _reset()
+	_block(2.3)
+	await _wait(2)
+	_player.global_position = Vector3(0, 1.2, -0.45)
+	_player.velocity = Vector3.ZERO
+	_player._is_swimming = true
+	Input.action_press("move_forward")
+	Input.action_press("jump")
+	_player.set_physics_process(false)
+	await _wait(1)
+	_player.set_physics_process(true)
+	_expect(_player._try_climb(_player.wish_direction()) and _player.is_climbing(), "out of the water she climbs onto the edge")
+	Input.action_release("move_forward")
+	Input.action_release("jump")
+	_player._is_swimming = false
+	await _wait(80)
+	await _reset()
 	for case: Array in [[-5.0, true], [0.0, false]]:
 		_animator._was_swimming = false
 		_player.velocity.y = case[0]

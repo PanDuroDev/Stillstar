@@ -44,6 +44,9 @@ const DODGE_ASIDE := 50.0
 const DODGE_BACK := 125.0
 const DODGE_BACK_PACE := 0.8
 
+const AIR_HURT := &"Hit_Air"
+## With less life than this she stands bent and out of breath.
+const WORN_HEALTH := 0.3
 ## A blow that meets the guard this soon after it went up is struck aside.
 const GUARD_PARRY_TIME := 0.2
 ## Only blows from ahead meet it.
@@ -353,8 +356,9 @@ func _physics_process(delta: float) -> void:
 			body.drive(body.velocity.move_toward(Vector3.ZERO, 20.0 * delta))
 			if _action_left <= 0.0:
 				_stop_action()
-				# Whoever does not move sees the reaction to its end.
-				animator.settle_on()
+				# Whoever does not move sees the reaction to its end. One in the air ends with the fall.
+				if not animator.is_showing(AIR_HURT):
+					animator.settle_on()
 		Action.DOWN:
 			body.drive(Vector3.ZERO)
 			if _action_left <= 0.0:
@@ -362,6 +366,7 @@ func _physics_process(delta: float) -> void:
 	if action == Action.FREE and body.is_physics_processing() and not body.is_busy() and not body.is_swimming():
 		_start_next()
 	_update_gun(delta)
+	animator.is_worn = damageable.is_alive() and damageable.health < damageable.maximum_health * WORN_HEALTH
 	_was_trigger_pulled = false
 
 
@@ -673,9 +678,11 @@ func _meet_blow(hit: CombatHit) -> bool:
 	gap.y = 0.0
 	if rad_to_deg(body.facing_direction().angle_to(gap)) > GUARD_ANGLE:
 		return false
-	_action_left = animator.clip(weapon.guard_hit_clip).length
-	_show_guard(weapon.guard_hit_clip, 0.03)
-	if _guard_time <= GUARD_PARRY_TIME:
+	var is_parried := _guard_time <= GUARD_PARRY_TIME
+	var answer := weapon.parry_clip if is_parried else weapon.guard_break_clip if hit.impact > 1 else weapon.guard_hit_clip
+	_action_left = animator.clip(answer).length
+	_show_guard(answer, 0.03)
+	if is_parried:
 		reward_parry(hit.point)
 		var enemy := hit.source as Enemy
 		if enemy != null and enemy.attack != null and enemy.attack.shape != EnemyAttack.Shape.SHOT and not enemy.attack.is_unstoppable:
@@ -936,7 +943,7 @@ func _on_hurt(hit: CombatHit, amount: float) -> void:
 	action = Action.HURT
 	_action_left = HEAVY_HURT_TIME if hit.impact > 1 else HURT_TIME
 	body.velocity = Vector3(hit.knockback.x, body.velocity.y, hit.knockback.z)
-	animator.play_action(HitReaction.of_hit(hit, body.facing_direction()), 0.0, 1.0, 0.05)
+	animator.play_action(HitReaction.of_hit(hit, body.facing_direction()) if body.is_on_floor() else AIR_HURT, 0.0, 1.0, 0.05)
 	animator.set_action_pace(1.0)
 
 

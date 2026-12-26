@@ -72,6 +72,9 @@ const WALL_REACH := 0.6
 const HAND_HALF_LIFE := 0.12
 const PALM := 0.075
 const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Little"]
+## How far a hand goes out for something, and how long it stays there.
+const ARM_REACH := 0.46
+const REACH_SECONDS := 0.45
 ## A resting finger is never quite straight.
 const FINGER_BEND := 8.0
 
@@ -125,6 +128,10 @@ var _blow_speed := Vector3.ZERO
 var _breath: float = 0.0
 var _touch: PackedFloat32Array = [0.0, 0.0]
 var _touch_speed: PackedFloat32Array = [0.0, 0.0]
+## The hand that goes out for something, and for how long.
+var _reach_side: int = 0
+var _reach_left: float = 0.0
+var _reach_at: Vector3
 var _wall_at: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _wall_normal: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 
@@ -423,13 +430,31 @@ func _bend_spine(skeleton: Skeleton3D, here: Transform3D, delta: float) -> void:
 	LookPose.turn_bone(skeleton, skeleton.find_bone(LookPose.HEAD), PoseInertia.turned_by(Vector3(deg_to_rad(-_slope * _freedom * 0.7 - chest), 0.0, 0.0)))
 
 
+## A hand goes out to a place in the world, such as the handle of a door, and comes back. One that is
+## too far away is only pointed at. The left hand goes where the right one holds a weapon.
+func reach_for(point: Vector3, only_left: bool) -> void:
+	_reach_side = 0 if only_left or (global_transform.affine_inverse() * point).x > 0.0 else 1
+	_reach_left = REACH_SECONDS
+	_reach_at = point
+
+
+func is_reaching() -> bool:
+	return _reach_left > 0.0
+
+
 func _touch_walls(skeleton: Skeleton3D, here: Transform3D, size: float, delta: float) -> void:
+	_reach_left = maxf(_reach_left - delta, 0.0)
 	for side in range(2):
 		var arm: Array = ARMS[side]
 		var wanted := 0.0
 		var shoulder := skeleton.get_bone_global_pose(skeleton.find_bone(arm[0])).origin
 		var out := Vector3.RIGHT if side == 0 else Vector3.LEFT
-		if may_touch_walls and is_grounded and _freedom > 0.9:
+		if _reach_left > 0.0 and side == _reach_side:
+			var start := here * shoulder
+			_wall_at[side] = start + (_reach_at - start).limit_length(ARM_REACH * size)
+			_wall_normal[side] = ((start - _reach_at) * Vector3(1.0, 0.0, 1.0)).normalized()
+			wanted = 1.0
+		elif may_touch_walls and is_grounded and _freedom > 0.9:
 			var from := here * (shoulder - Vector3.UP * 0.06)
 			var way := (here.basis.orthonormalized() * (out + Vector3.BACK * 0.45)).normalized()
 			var query := PhysicsRayQueryParameters3D.create(from, from + way * WALL_REACH * size, 1, [body.get_rid()] if body != null else [])

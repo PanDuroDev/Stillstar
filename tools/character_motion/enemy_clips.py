@@ -26,6 +26,7 @@ import library
 import moves as mv
 import rig
 import stage
+import states
 from library import Motion, inv, mul, rotate, turn, unit
 from moves import X, Y, Z
 
@@ -323,9 +324,23 @@ def pole(lib):
     return [clip for clip in made if clip["name"] != "Pole_Finisher"]
 
 
+def manners(lib):
+    """What they do beside the fight. The weapon hangs in the right hand, and the left one speaks."""
+    idle = clips.clips_idle(lib, 151)
+    return [dict(clips.clip(name, make(lib, idle), note=note), hits=[]) for name, make, note in (
+        ("Stretch", states.loosen, "Rolls the head and a shoulder"),
+        ("Chat", states.chat, "Speaks with the free hand"),
+        ("Call", states.call, "Waves the others on"),
+        ("Shrink", states.shrink, "A shot goes past"),
+        ("Taunt", states.beckon, "Come on, then"),
+        ("Taunt_Laugh", states.laugh, "Laughs behind the hand"),
+        ("Taunt_Dismiss", states.wave_off, "Not worth the trouble"),
+    )]
+
+
 def build(lib):
     lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
-    return twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib)
+    return twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib) + manners(lib)
 
 
 def main():
