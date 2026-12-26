@@ -809,6 +809,7 @@ func _test_targets() -> void:
 	for first in range(bars.size()):
 		for second in range(first + 1, bars.size()):
 			_expect(not bars[first].grow_side(SIDE_RIGHT, HudTargets.SPIKE_ROOM).intersects(bars[second]), "bar %d and %d stay apart" % [first, second])
+	_expect(HudGuide.MARGIN.y - 36.0 >= UiStyle.MARGIN + HudWeapons.EXTENT.y + UiStyle.UNIT * 2.0 + HudRack.HIGH, "a sign at the edge stays above the rack, with its distance")
 	targets._taken.clear()
 	targets._find_room(Rect2(400.0, 300.0, 88.0, 6.0), false)
 	_expect(targets._find_room(Rect2(530.0, 300.0, 88.0, 6.0), false).position.y < 300.0, "a bar leaves room for the spike of its neighbour")

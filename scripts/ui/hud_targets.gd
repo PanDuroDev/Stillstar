@@ -204,7 +204,8 @@ func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool, is_leader: boo
 
 ## Moves a bar up until it covers no other; a name needs room above it.
 func _find_room(bar: Rect2, has_name: bool) -> Rect2:
-	var over := 32.0 if has_name else 4.0
+	# A spike stands a little higher than its bar.
+	var over := 32.0 if has_name else 14.0
 	for _step in range(6):
 		var room := Rect2(bar.position - Vector2(STONE_ROOM, over), bar.size + Vector2(STONE_ROOM + SPIKE_ROOM, over + 14.0))
 		var other := _taken.filter(room.intersects)
