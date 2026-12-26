@@ -240,7 +240,9 @@ func show_shot(direction: Vector3, weapon: WeaponData) -> void:
 		_rig.motion.kick(-direction, 0.12)
 		_rig.motion.shake(0.45)
 		_rig.motion.punch(-3.0)
-		_effects().overlay.play(EffectScreen.Moment.SHOT, weapon.tone())
+		# In the scope the dark tube lies where the spikes would be.
+		if not _rig.is_in_scope():
+			_effects().overlay.play(EffectScreen.Moment.SHOT, weapon.tone())
 		return
 	_rig.motion.kick(-direction, 0.018 if weapon.is_automatic else 0.05)
 	_rig.motion.punch(-0.5 if weapon.is_automatic else -1.4)

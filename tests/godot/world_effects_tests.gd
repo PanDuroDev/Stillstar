@@ -4,6 +4,8 @@ extends SceneTree
 const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const WORLD_SCENE := "res://scenes/world/world.tscn"
 const SETTINGS_FILE := "user://test_settings.cfg"
+## Milliseconds that the cutting of a stone may take on a busy machine.
+const CUTTING_TIME := 20000
 
 var _assertion_count := 0
 var _failure_count := 0
@@ -31,6 +33,8 @@ func _run() -> void:
 	await _test_bullets()
 	await _test_slam_breaks_stones()
 	await _test_chunks_rest()
+	await _test_shot_on_the_screen()
+	await _test_low_health_follows()
 	_test_dust_pool()
 	await _test_world()
 	print("World effects tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
@@ -183,6 +187,16 @@ func _reset(weapon: int) -> void:
 func _attack(command: StringName, frames: int = 90) -> void:
 	_combat.request(command)
 	await _wait(frames)
+	await _finish_cuts()
+
+
+## Stones are cut on other threads and take real time, while a headless run hurries through
+## its frames: a second of the game can be over before the first piece is ready.
+func _finish_cuts() -> void:
+	var cuts := StoneBreaker.of(_player)._cuts
+	var latest := Time.get_ticks_msec() + CUTTING_TIME
+	while not cuts._jobs.is_empty() and Time.get_ticks_msec() < latest:
+		await process_frame
 
 
 func _test_stone_rules() -> void:
@@ -286,6 +300,7 @@ func _test_bullets() -> void:
 			await _attack(&"attack", 1)
 			_combat._was_trigger_pulled = true
 			await _wait(30)
+			await _finish_cuts()
 		_expect(not stone.visible and shots > 1, "bullets break a stone, but not the first one")
 		stone.free()
 
@@ -312,6 +327,42 @@ func _test_chunks_rest() -> void:
 			_expect(false, "every piece goes away in time")
 			return
 	_expect(not chunks.is_physics_processing(), "a pool at rest costs nothing")
+
+
+## The beat at the edges belongs to whoever is fighting now.
+func _test_low_health_follows() -> void:
+	await _reset(-1)
+	var party := _player.get_node(^"Party") as Party
+	var screen := CombatEffects.of(_player).overlay
+	var first := party.active
+	var hurt := (first + 1) % party.members.size()
+	while not party._is_ready[hurt]:
+		await process_frame
+	# Little enough that she is still low after what heals her during the test.
+	party._health[hurt] = HudVitals.LOW * 0.2
+	await _wait(30)
+	_expect(screen._low == 0.0, "a wounded friend who waits does not beat on the screen")
+	party.switch_to(hurt)
+	await _wait(30)
+	_expect(party.active == hurt and screen._low == 1.0 and screen._edges.visible, "her low health shows as she comes in")
+	party.switch_to(first)
+	await _wait(30)
+	_expect(party.active == first and screen._low == 0.0, "and leaves with her")
+
+
+## The scope's dark tube would hide the spikes at the edges.
+func _test_shot_on_the_screen() -> void:
+	await _wait(80)
+	var screen := CombatEffects.of(_player).overlay
+	var rig := _combat.camera_rig
+	var sniper := _combat.weapons[4]
+	rig._scope_blend = 1.0
+	_combat._effects.show_shot(Vector3.FORWARD, sniper)
+	_expect(screen._left <= 0.0, "a shot in the scope leaves the edges alone")
+	rig._scope_blend = 0.0
+	_combat._effects.show_shot(Vector3.FORWARD, sniper)
+	_expect(screen._left > 0.0, "a shot from the hip marks them")
+	await _wait(80)
 
 
 func _test_dust_pool() -> void:
