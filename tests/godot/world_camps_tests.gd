@@ -156,7 +156,7 @@ func _test_camp(place: Dictionary) -> void:
 			continue
 		var off := post.enemy.global_position - post.spot
 		_expect(post.enemy.global_basis.is_equal_approx(Basis.IDENTITY), "%s of %s is not turned by her spawner" % [post.group.data.id, id])
-		_expect(post.enemy.aim().dot(place["gate"]) > 0.0, "%s of %s watches the front" % [post.group.data.id, id])
+		_expect(post.enemy.aim().dot(place["posts"][post.index]["look"]) > 0.7, "%s of %s looks where its post looks" % [post.group.data.id, id])
 		_expect(off.length() < 0.8, "%s keeps her place in %s, not %s from it" % [post.group.data.id, id, off.snapped(Vector3.ONE * 0.1)])
 
 
