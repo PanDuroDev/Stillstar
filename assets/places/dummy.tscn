@@ -4,13 +4,13 @@
 [ext_resource type="ArrayMesh" path="res://assets/places/dummy_mesh.res" id="2_3grb8"]
 [ext_resource type="Shape3D" path="res://assets/places/dummy_shape.res" id="3_jam7a"]
 
-[node name="Dummy" type="StaticBody3D" unique_id=294424888 groups=["concrete"]]
+[node name="Dummy" type="StaticBody3D" unique_id=715723909 groups=["concrete"]]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=593592909]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=345022707]
 material_override = ExtResource("1_vixng")
-visibility_range_end = 170.0
+visibility_range_end = 260.0
 mesh = ExtResource("2_3grb8")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=895636481]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=103200585]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = ExtResource("3_jam7a")

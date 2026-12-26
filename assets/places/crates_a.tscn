@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/places/crates_a_mesh.res" id="2_utuca"]
 [ext_resource type="Shape3D" path="res://assets/places/crates_a_shape.res" id="3_cybi7"]
 
-[node name="CratesA" type="StaticBody3D" unique_id=1558442674]
+[node name="CratesA" type="StaticBody3D" unique_id=1223065700]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1346606253]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1305372643]
 material_override = ExtResource("1_7cvqc")
-visibility_range_end = 200.0
+visibility_range_end = 500.0
 mesh = ExtResource("2_utuca")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=346912234]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=786461900]
 shape = ExtResource("3_cybi7")

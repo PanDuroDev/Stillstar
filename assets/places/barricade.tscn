@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/places/barricade_mesh.res" id="2_rixe2"]
 [ext_resource type="Shape3D" path="res://assets/places/barricade_shape.res" id="3_hxg3d"]
 
-[node name="Barricade" type="StaticBody3D" unique_id=1704074505]
+[node name="Barricade" type="StaticBody3D" unique_id=879152391]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=372080582]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1177993050]
 material_override = ExtResource("1_ltuyh")
-visibility_range_end = 220.0
+visibility_range_end = 500.0
 mesh = ExtResource("2_rixe2")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=439932648]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1878431426]
 shape = ExtResource("3_hxg3d")

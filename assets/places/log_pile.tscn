@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_6qvy2"]
+[ext_resource type="ArrayMesh" path="res://assets/places/log_pile_mesh.res" id="2_viyfc"]
+[ext_resource type="Shape3D" path="res://assets/places/log_pile_shape.res" id="3_vonku"]
+
+[node name="LogPile" type="StaticBody3D" unique_id=298791667]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=350939978]
+material_override = ExtResource("1_6qvy2")
+visibility_range_end = 500.0
+mesh = ExtResource("2_viyfc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=627123707]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = ExtResource("3_vonku")

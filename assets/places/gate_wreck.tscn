@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_i6rkt"]
+[ext_resource type="ArrayMesh" path="res://assets/places/gate_wreck_mesh.res" id="2_i7umq"]
+[ext_resource type="Shape3D" path="res://assets/places/gate_wreck_shape.res" id="3_ranqf"]
+
+[node name="GateWreck" type="StaticBody3D" unique_id=2079148457]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=482251620]
+material_override = ExtResource("1_i6rkt")
+visibility_range_end = 500.0
+mesh = ExtResource("2_i7umq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1464377483]
+shape = ExtResource("3_ranqf")

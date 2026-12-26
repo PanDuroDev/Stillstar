@@ -267,14 +267,15 @@ def build_conifer(seed, height, radius, tiers, lod):
         rise = height / tiers * (1.5 - 0.35 * t)
         reach *= rng.uniform(0.93, 1.07)
         lean = Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), 0)) * reach
-        # The dark cone inside the skirt.
+        # The cone inside the skirt: dark, but far away it shows between the few dabs that are left.
+        low = (0.1, 0.12, 0.22, 0.32)[lod]
         core_sides = 9 if lod < 2 else 6
         ring = []
         for side in range(core_sides + 1):
             angle = math.tau * side / core_sides + tier
             out = Vector((math.cos(angle), math.sin(angle), 0))
-            ring.append(shape.raw_vertex(out * reach * (0.74, 0.74, 0.82, 0.92)[lod] + lean + UP * (base + rise * 0.12), out + UP * 0.5, solid_uv, (0, 0), (0.1 + 0.15 * t, 0.5, 0.5, lod / 4)))
-        top = shape.raw_vertex(UP * (base + rise), UP, solid_uv, (0, 0), (0.3 + 0.2 * t, 0.5, 0.5, lod / 4))
+            ring.append(shape.raw_vertex(out * reach * (0.74, 0.74, 0.82, 0.92)[lod] + lean + UP * (base + rise * 0.12), out + UP * 0.5, solid_uv, (0, 0), (low + 0.15 * t, 0.5, 0.5, lod / 4)))
+        top = shape.raw_vertex(UP * (base + rise), UP, solid_uv, (0, 0), (low + 0.15 + 0.2 * t, 0.5, 0.5, lod / 4))
         for side in range(core_sides):
             shape.face((ring[side], ring[side + 1], top), 1)
         for row, (share, up, light) in enumerate(((0.98, 0.0, 0.16), (0.66, 0.36, 0.08), (0.3, 0.72, 0.02))):

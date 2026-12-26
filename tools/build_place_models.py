@@ -41,6 +41,7 @@ br.PAINTS.update({
     "cap": ("4fd0c8", "leaf"), "cap_pink": ("e58ad8", "leaf"), "stem": ("efe6d8", "plain"), "glow_blue": ("6fd4ff", "glow"),
     "sheet": ("7fb2e6", "cloth"), "pillow": ("ffffff", "cloth"), "rug": ("e0785f", "cloth"), "koi_red": ("f0564a", "cloth"),
     "koi_blue": ("4a86e0", "cloth"), "koi_dark": ("3a3d5c", "cloth"), "soil": ("7b5540", "plain"), "steel_blade": ("c3cfe6", "metal"),
+    "clay": ("d99b6a", "plain"), "clay_dark": ("a9674a", "rock"), "drift": ("b9ab98", "wood"), "roof_snow": ("f4f9ff", "plain"), "roof_teal_plain": ("3c8f8a", "wood"),
     "turf": ("7cc04a", "plain"), "turf_dark": ("4f9a48", "plain"), "sand": ("e6d3a4", "plain"), "cliff": ("d2b795", "rock"),
 })
 br.PAINT_NAMES[:] = list(br.PAINTS)
@@ -106,9 +107,9 @@ def gable(width, depth, base, rise, over, paint, lift=0.35, thick=0.16):
     return parts
 
 
-def gable_ends(width, depth, base, rise, paint):
-    """The walls under a gable roof."""
-    curve = [(depth / 2 * v, base + rise * (1 - v) ** 1.45 - 0.2) for v in (1.0, 0.75, 0.5, 0.25, 0)]
+def gable_ends(width, depth, base, rise, paint, lift=0.0):
+    """The walls under a gable roof. `lift` is how far its corners rise, so that no gap is left."""
+    curve = [(depth / 2 * v, base + rise * (1 - v) ** 1.45 - 0.2 + lift * 0.58 * (0.25 + v)) for v in (1.0, 0.75, 0.5, 0.25, 0)]
     shape = [(-a, z) for a, z in curve] + [(a, z) for a, z in reversed(curve[:-1])]
     shape[0], shape[-1] = (-depth / 2, base - 0.12), (depth / 2, base - 0.12)
     return [br.prism(shape[::-1], side * width / 2 - 0.1, side * width / 2 + 0.1, paint, "x") for side in (-1, 1)]
@@ -245,12 +246,10 @@ def mask(center, size, face="armor", trim="stripe"):
 
 
 def fire(center, size):
-    parts = []
-    for index, (reach, high, paint) in enumerate(((0.34, 0.9, "glow_warm"), (0.22, 1.25, "glow_warm"), (0.26, 0.7, "glow_pink"))):
-        angle = index * 2.1
-        at = (center[0] + math.cos(angle) * 0.13 * size, center[1] + math.sin(angle) * 0.13 * size)
-        parts.append(lathe([(0.05 * size, center[2]), (reach * size, center[2] + 0.25 * high * size), (reach * 0.55 * size, center[2] + 0.6 * high * size), (0.01, center[2] + high * size)], paint, 7, at, angle))
-    return parts
+    """The embers. build_place_assets.gd puts the flames over them, which move."""
+    rng = random.Random(6)
+    return [lump((center[0] + math.cos(i * 2.4) * 0.17 * size * (i > 0), center[1] + math.sin(i * 2.4) * 0.17 * size * (i > 0), center[2] + 0.08 * size), 0.15 * size * rng.uniform(0.8, 1.1),
+                 "glow_warm" if i % 2 else "night", i, detail=1) for i in range(5)]
 
 
 # --- Camps ------------------------------------------------------------------
@@ -369,17 +368,126 @@ def palisade(seed, length=4.0):
     return parts
 
 
-def camp_gate():
+GATE_HALF = 2.5  # Half the clear width of a camp's gate.
+
+
+def camp_gate(kind="wood"):
     """Two posts, a beam, and the sign of the Masked. 5 m wide."""
+    body, foot = {"wood": ("armor", "night"), "clay": ("clay", "clay_dark"), "ice": ("armor", "rock_ice"), "drift": ("drift", "plank_dark")}[kind]
     parts = []
     for side in (-1, 1):
         x = side * 3.0
-        parts += [box((x - 0.4, -0.4, -0.8), (x + 0.4, 0.4, 5.2), "armor", True), box((x - 0.46, -0.46, 0), (x + 0.46, 0.46, 0.9), "night", True), box((x - 0.44, -0.44, 3.5), (x + 0.44, 0.44, 4.0), "stripe", True)]
-        parts += place([pagoda(0.9, 0, 0.7, 0.25, "roof_night", 0.12)], (x, 0, 5.2))
-        parts += [cloth(0.75, 2.6, 4.8, "flag", y=-0.5, x=x, sway=0.06)]
-        parts += place(fire((0, 0, 0), 0.8), (side * 3.9, -0.7, 1.15)) + [lathe([(0.1, -0.2), (0.07, 0.9), (0.4, 1.2), (0.36, 1.2), (0.05, 1.0)], "night", 8, (side * 3.9, -0.7))]
-    parts += [box((-3.6, -0.22, 4.3), (3.6, 0.22, 4.75), "night", True), box((-3.2, -0.16, 3.75), (3.2, 0.16, 3.95), "plank_dark", True)]
+        if kind == "clay":
+            rows = [[(x + a * r, c * r, z) for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for r, z in ((0.62, -0.8), (0.5, 2.6), (0.42, 5.0))]
+            parts += [br.loft([[Vector(p) for p in row] for row in rows], body), box((x - 0.52, -0.52, 5.0), (x + 0.52, 0.52, 5.25), foot)]
+            parts += [block((x, y, z), (0.9 if y == 0 else 0.14, 0.14 if y == 0 else 0.9, 0.14), "log", loose=True) for z in (2.9, 4.5) for y in (0,)]
+        elif kind == "drift":
+            parts += [tube([(x, 0, -0.8), (x + side * 0.12, 0.05, 2.4), (x - side * 0.05, 0, 5.4)], 0.36, "drift", 9), lathe([(0.42, 1.4), (0.44, 1.5), (0.42, 1.95), (0.4, 2.0)], "canvas", 9, (x + side * 0.08, 0)), lathe([(0.42, -0.2), (0.62, 0.0), (0.6, 0.35), (0.4, 0.6)], "rock", 9, (x, 0))]
+        else:
+            parts += [box((x - 0.4, -0.4, -0.8), (x + 0.4, 0.4, 5.2), body, True), box((x - 0.46, -0.46, 0), (x + 0.46, 0.46, 0.9), foot, True)]
+            parts += place([pagoda(0.9, 0, 0.7, 0.25, "roof_snow" if kind == "ice" else "roof_night", 0.12)], (x, 0, 5.2))
+        parts += [box((x - 0.44, -0.44, 3.5), (x + 0.44, 0.44, 4.0), "stripe", True), cloth(0.75, 2.6, 4.8, "flag", y=-0.6, x=x, sway=0.06)]
+        parts += [lathe([(0.1, -0.2), (0.07, 0.9), (0.4, 1.2), (0.36, 1.2), (0.05, 1.0)], "night", 8, (side * 3.9, -0.7))] + place(fire((0, 0, 0), 0.8), (side * 3.9, -0.7, 1.1))
+    parts += [box((-3.6, -0.22, 4.3), (3.6, 0.22, 4.75), "drift" if kind == "drift" else "night", True), box((-3.2, -0.16, 3.75), (3.2, 0.16, 3.95), "plank_dark", True)]
+    if kind == "ice":
+        parts += [box((-3.65, -0.27, 4.75), (3.65, 0.27, 4.9), "roof_snow", True)] + [lathe([(0.02, 3.35 - 0.1 * (i % 3)), (0.07, 3.76)], "rock_ice", 5, (-2.2 + i * 0.55, -0.1)) for i in range(9)]
     return parts + mask((0, -0.32, 4.55), 1.7)
+
+
+def leaf(wide, high, kind):
+    """One leaf of a door, with its hinge at the origin. Both of its faces look alike."""
+    if kind == "home":
+        parts = [box((0.02, -0.045, 0.02), (wide - 0.01, 0.045, high), "roof_teal_plain")]
+        for y in (-0.05, 0.05):
+            parts += [block((wide / 2, y, z), (wide - 0.06, 0.05, 0.16), "plank", loose=True) for z in (0.12, high * 0.52, high - 0.1)]
+            parts += [block((x, y, high / 2), (0.13, 0.05, high - 0.04), "plank", loose=True) for x in (0.09, wide - 0.09)]
+            # A round window of warm light, with a cross in it.
+            parts += [lathe([(0.3, -0.012), (0.3, 0.012)], "plank_dark", 16).moved(Matrix.Translation((wide / 2, y * 1.02, high * 0.76)) @ Matrix.Rotation(math.pi / 2, 4, "X")),
+                      lathe([(0.24, -0.02), (0.24, 0.02)], "glow_warm", 16).moved(Matrix.Translation((wide / 2, y * 1.06, high * 0.76)) @ Matrix.Rotation(math.pi / 2, 4, "X")),
+                      block((wide / 2, y * 1.5, high * 0.76), (0.5, 0.03, 0.04), "plank_dark", loose=True), block((wide / 2, y * 1.5, high * 0.76), (0.04, 0.03, 0.5), "plank_dark", loose=True),
+                      block((wide - 0.2, y * 1.9, 1.02), (0.05, 0.06, 0.26), "gold", loose=True)]
+        return parts
+    rng, parts = random.Random(int(wide * 10)), []
+    count = round(wide / 0.42)
+    for i in range(count):
+        x = (i + 0.5) * wide / count
+        top = high + (0.0 if kind == "fort" else rng.uniform(-0.12, 0.12))
+        parts.append(block((x, 0, top / 2 + 0.05), (wide / count - 0.02, 0.1, top - 0.1), ("night", "canvas_dark")[i % 2] if kind == "fort" else ("log", "plank_dark")[i % 3 == 0], loose=True))
+    metal = "gold" if kind == "fort" else "night"
+    for y in (-0.085, 0.085):
+        parts += [block((wide / 2, y, z * high), (wide - 0.04, 0.07, 0.2), metal, loose=True) for z in (0.16, 0.84)]
+        slope = math.atan2(high * 0.62, wide - 0.2)
+        parts.append(block((wide / 2, y, high / 2), (math.hypot(wide - 0.2, high * 0.62), 0.05, 0.16), "plank_dark" if kind != "fort" else metal, Matrix.Rotation(-slope if y < 0 else -slope, 3, "Y"), True))
+        parts += [block((wide / 2, y * 0.95, high * 0.5), (wide - 0.03, 0.045, 0.42), "stripe", loose=True), block((wide - 0.16, y * 1.6, 1.15), (0.08, 0.09, 0.4), metal, loose=True)]
+    return parts
+
+
+def gate_wreck():
+    """What is left of a gate that was broken through: one leaf flat beside the way, one leaning."""
+    parts = place(leaf(2.4, 3.1, "camp"), (2.75, -1.0, 0.1), 0.35, 1.0, (math.pi / 2, 0)) + place(leaf(2.4, 3.1, "camp"), (-3.0, 0.75, 0.0), math.pi * 0.93, 1.0, (0.24, 0))
+    rng = random.Random(9)
+    return parts + [block((side * rng.uniform(2.8, 4.4), rng.uniform(-2.6, 2.4), 0.08), (rng.uniform(0.7, 1.3), 0.16, 0.1), "plank_dark", Matrix.Rotation(rng.uniform(0, 3), 3, "Z"), True) for side in (-1, 1) for _ in range(4)]
+
+
+def camp_wall(kind, seed, length=4.0):
+    """A piece of wall for where logs would not grow: clay, packed snow over stakes, or driftwood."""
+    rng, half = random.Random(seed), length / 2
+    if kind == "clay":
+        parts = [box((-half, -0.42, -0.9), (half, 0.42, 0.7), "clay_dark"), box((-half, -0.32, 0.6), (half, 0.32, 2.7), "clay"), box((-half, -0.36, 1.75), (half, -0.3, 2.1), "stripe", True)]
+        parts += [box((-half + i * length / 4 + 0.12, -0.32, 2.7), (-half + (i + 1) * length / 4 - 0.12, 0.32, rng.uniform(3.05, 3.4)), "clay") for i in range(4)]
+        return parts + [tube([(x, -0.75, 2.4), (x, 0.7, 2.4)], 0.07, "log", 6) for x in (-1.3, 0.1, 1.4)]
+    if kind == "ice":
+        parts = [box((-half, -0.45, -0.9), (half, 0.45, 0.9), "rock_ice")]
+        for i in range(6):
+            x, high = -half + (i + 0.5) * length / 6, rng.uniform(2.8, 3.3)
+            parts += [block((x, 0, high / 2), (length / 6 - 0.03, 0.42, high), "armor" if i % 2 else "rock_ice", loose=True), block((x, 0, high + 0.05), (length / 6 + 0.04, 0.6, 0.2), "roof_snow", loose=True)]
+        return parts + [box((-half, -0.27, 1.75), (half, -0.21, 2.1), "stripe", True), lump((rng.uniform(-1, 1), -0.45, 0.1), 0.75, "roof_snow", seed, squash=(1.6, 0.6, 0.55), detail=2)]
+    parts = [tube([(x, 0.1, -0.9), (x + rng.uniform(-0.1, 0.1), 0.1, 3.3)], 0.13, "log", 6) for x in (-half + 0.1, 0.0, half - 0.1)]
+    for row in range(7):
+        z = 0.25 + row * 0.42
+        parts.append(block((rng.uniform(-0.05, 0.05), -0.04, z), (length + rng.uniform(-0.1, 0.12), 0.12, 0.37), ("drift", "plank_light", "drift", "canvas_dark")[rng.randrange(4)], Matrix.Rotation(rng.uniform(-0.03, 0.03), 3, "Y"), True))
+    parts += [block((0, -0.13, 1.95), (length, 0.05, 0.3), "stripe", loose=True)]
+    return parts + ([lathe([(0.42, -0.06), (0.5, 0), (0.42, 0.06)], "canvas", 14).moved(Matrix.Translation((0.7, -0.2, 1.2)) @ Matrix.Rotation(math.pi / 2, 4, "X"))] if seed % 2 else [])
+
+
+def cover_wall():
+    """A shield wall on two feet: hides who crouches, and may be shot over."""
+    parts = [box((-1.3, -0.1, 0.08), (1.3, 0.05, 1.28), "armor"), box((-1.36, -0.13, 1.18), (1.36, 0.08, 1.32), "night", True), box((-1.36, -0.13, 0.05), (1.36, 0.08, 0.2), "night", True), box((-1.31, -0.13, 0.62), (1.31, -0.08, 0.9), "stripe", True)]
+    for x in (-0.95, 0.95):
+        parts += [block((x, 0.38, 0.55), (0.1, 0.1, 1.25), "plank_dark", Matrix.Rotation(0.62, 3, "X"), True), block((x, 0.3, 0.05), (0.14, 1.1, 0.1), "plank_dark", loose=True)]
+    return parts + mask((0, -0.17, 0.72), 0.62, "armor", "night")
+
+
+def cover_bags(paint):
+    """Bags or blocks in three rows."""
+    rng, parts = random.Random(5), []
+    for row, count in enumerate((6, 5, 4)):
+        for i in range(count):
+            x = (i - (count - 1) / 2) * 0.5
+            parts.append(lump((x, abs(x) * 0.1, 0.17 + row * 0.32), 0.3, paint, row * 7 + i, 0.12, (1.05, 0.8, 0.68), 2))
+    return parts + [block((0, -0.03, 0.03), (3.1, 0.6, 0.08), "plank_dark", loose=True)]
+
+
+def log_pile():
+    parts = [tube([(-1.5, y, z), (1.5, y, z)], 0.24, "log" if i % 2 else "bark", 9) for i, (y, z) in enumerate(((-0.48, 0.24), (0, 0.24), (0.48, 0.24), (-0.24, 0.64), (0.24, 0.64), (0, 1.04)))]
+    return parts + [block((x, s * 0.72, 0.5), (0.1, 0.1, 1.2), "plank_dark", loose=True) for x in (-1.1, 1.1) for s in (-1, 1)]
+
+
+def guard_post():
+    """A roofed stand with a lamp, open to three sides, for whoever watches the gate."""
+    parts = [box((-1.05, -1.05, -0.4), (1.05, 1.05, 0.14), "plank"), box((-1.0, 0.86, 0.14), (1.0, 0.98, 2.3), "armor", True), box((-1.02, 0.8, 1.3), (1.02, 0.86, 1.6), "stripe", True)]
+    parts += [block((x, y, 1.2), (0.13, 0.13, 2.5), "night", loose=True) for x in (-0.95, 0.95) for y in (-0.95, 0.92)]
+    return parts + [pagoda(2.0, 2.45, 0.95, 0.4, "roof_night", 0.2), lathe([(0.03, 1.95), (0.14, 2.0), (0.14, 2.25), (0.03, 2.3)], "glow_warm", 8), tube([(0, 0, 2.3), (0, 0, 2.6)], 0.02, "night", 4)]
+
+
+def supply_cart():
+    """A two-wheeled cart under a cloth."""
+    parts = [box((-0.85, -1.4, 0.75), (0.85, 1.4, 0.87), "plank", True)] + [box((s * 0.85 - 0.04, -1.4, 0.8), (s * 0.85 + 0.04, 1.4, 1.25), "plank_dark", True) for s in (-1, 1)] + [box((-0.85, y - 0.04, 0.8), (0.85, y + 0.04, 1.25), "plank_dark", True) for y in (-1.36, 1.36)]
+    for side in (-1, 1):
+        turn = Matrix.Translation((side * 1.0, 0.1, 0.62)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        parts += [lathe([(0.62, -0.05), (0.62, 0.05)], "plank_dark", 16).moved(turn), lathe([(0.5, -0.06), (0.5, 0.06)], "plank_light", 16).moved(turn), lathe([(0.13, -0.12), (0.13, 0.12)], "night", 8).moved(turn)]
+        parts.append(tube([(side * 0.7, -1.3, 0.8), (side * 0.5, -2.7, 0.5)], 0.06, "log", 6))
+    return parts + [lump((0, 0.1, 1.2), 0.85, "canvas", 4, 0.16, (0.92, 1.45, 0.75), 2), box((-0.86, -0.25, 1.24), (0.86, 0.35, 1.3), "stripe", True)]
 
 
 def barricade(seed):
@@ -503,7 +611,7 @@ def home():
     w, d, h = 11.0, 8.4, 3.3
     parts = room(w, d, h, "plaster", [("front", -1.6, DOOR + 0.2, 0.3, HEAD + 0.3), ("right", -1.6, DOOR + 0.2, 0.3, HEAD + 0.3)],
                  [("front", 2.9, 2.6, 1.1, 2.6), ("left", 0.8, 2.6, 1.1, 2.6), ("back", -2.6, 2.2, 1.3, 2.6), ("back", 2.8, 2.2, 1.3, 2.6), ("right", 2.0, 1.8, 1.1, 2.6)], 0.22, "plank_light", 0.3)
-    parts += gable(w, d, h, 3.0, 1.1, "roof_teal", 0.55, 0.2) + gable_ends(w, d, h, 3.0, "plaster")
+    parts += gable(w, d, h, 3.0, 1.1, "roof_teal", 0.55, 0.2) + gable_ends(w, d, h, 3.0, "plaster", 0.55)
     parts += [box((-w / 2 - 0.15, -d / 2 - 0.15, -0.6), (w / 2 + 0.15, d / 2 + 0.15, 0.24), "rock")]
     for x in (-w / 2, w / 2):
         for y in (-d / 2, d / 2):
@@ -516,7 +624,7 @@ def home():
         parts += frame((x, y), wide, foot, head, "plank", axis)
     # Front steps under a small roof, and the terrace on the sunny side.
     parts += stairs((-1.6, -d / 2 - 1.4, 0), 2.6, 0.15, 0.6, 0.3, "rock")
-    parts += [p.moved(Matrix.Translation((-1.6, -d / 2 - 0.55, 0))) for p in gable(2.4, 1.9, 2.95, 0.7, 0.3, "roof_teal", 0.2, 0.12)]
+    parts += [p.moved(Matrix.Translation((-1.6, -d / 2 - 0.93, 0))) for p in gable(2.4, 1.3, 2.95, 0.7, 0.3, "roof_teal", 0.2, 0.12)]
     parts += [tube([(-1.6 + s * 1.25, -d / 2 - 1.35, 0), (-1.6 + s * 1.25, -d / 2 - 1.35, 3.0)], 0.09, "plank_dark", 7) for s in (-1, 1)]
     e = w / 2
     parts += [box((e, -4.2, -0.4), (e + 4.6, 2.6, 0.26), "plank")] + [box((e + 1.2, -4.8, -0.4), (e + 3.4, -4.2, 0.13), "plank", True)]
@@ -538,6 +646,37 @@ def home():
     parts += shelf((-4.9, -2.7), 2.2) + stove((0.4, 3.35))
     parts += [lathe([(0.03, 2.72), (0.28, 2.78), (0.2, 3.1), (0.03, 3.14)], "glow_warm", 10, (x, y)) for x, y in ((-2.6, 0.5), (1.6, -1.2))]
     parts += [lathe([(0.1, 2.3), (0.13, 2.36), (0.1, 2.62)], "glow_warm", 8, (-3.2, -d / 2 - 0.35)), block((-3.2, -d / 2 - 0.18, 2.66), (0.08, 0.4, 0.06), "night", loose=True)]
+    # The outside: beams on the plaster, brackets under the eaves, shutters, a sill of stone, and a lamp at the door.
+    for x in (-4.2, 0.35):
+        parts.append(block((x, -d / 2 - 0.03, 1.75), (0.16, 0.12, 3.0), "plank_dark", loose=True))
+    for x in (-3.9, -1.3, 1.3, 3.9):
+        parts.append(block((x, d / 2 + 0.03, 1.75), (0.16, 0.12, 3.0), "plank_dark", loose=True))
+    for side in (-1, 1):
+        parts += [block((x, side * (d / 2 + 0.3), 2.95), (0.12, 0.75, 0.12), "plank", Matrix.Rotation(side * 0.5, 3, "X"), True) for x in (-5.3, -3.9, 0.35, 5.3)]
+        parts += [box((2.9 + side * 1.66 - 0.3, -d / 2 - 0.1, 1.06), (2.9 + side * 1.66 + 0.3, -d / 2 - 0.02, 2.64), "roof_teal_plain", True)]
+        parts += [block((2.9 + side * 1.66, -d / 2 - 0.12, z), (0.52, 0.04, 0.07), "plank_light", loose=True) for z in (1.2, 1.5, 1.8, 2.1, 2.4)]
+        parts += [box((-w / 2 - 0.1, 0.8 + side * 1.66 - 0.3, 1.06), (-w / 2 - 0.02, 0.8 + side * 1.66 + 0.3, 2.64), "roof_teal_plain", True)]
+    parts += [box((-w / 2 - 0.02, -d / 2 - 0.06, 0.3), (-2.66, -d / 2, 0.95), "plank", True), box((-0.54, -d / 2 - 0.06, 0.3), (w / 2, -d / 2, 0.95), "plank", True)]
+    parts += [box((-2.3, -d / 2 - 1.05, 0.3), (-0.9, -d / 2 - 0.35, 0.32), "rug", True), lathe([(0.17, 0.28), (0.24, 0.62), (0.2, 0.64)], "clay", 10, (-0.35, -d / 2 - 0.4)), lump((-0.35, -d / 2 - 0.4, 0.86), 0.3, "leaf_green", 7, detail=2), lump((-0.28, -d / 2 - 0.52, 1.06), 0.12, "petal_d", 3, detail=1)]
+    parts += [box((3.0, d / 2 + 0.1, 0.0), (4.6, d / 2 + 0.75, 0.12), "rock", True)] + [tube([(3.1 + (i % 6) * 0.27 + (i // 6) * 0.13, d / 2 + 0.1, 0.26 + (i // 6) * 0.23), (3.1 + (i % 6) * 0.27 + (i // 6) * 0.13, d / 2 + 0.7, 0.26 + (i // 6) * 0.23)], 0.12, "log" if i % 3 else "pale_bark", 7) for i in range(16)]
+    # Inside, along the walls: panels, curtains, pictures, herbs to dry, hooks with a hat, and a basket.
+    inner_x, inner_y = w / 2 - 0.22, d / 2 - 0.22
+    for low, high in ((-inner_x, -2.66), (-0.54, inner_x)):
+        parts += [box((low, -inner_y, 0.3), (high, -inner_y + 0.04, 1.02), "plank_light", True), box((low, -inner_y, 1.0), (high, -inner_y + 0.08, 1.08), "plank", True)]
+    parts += [box((inner_x - 0.04, -0.54, 0.3), (inner_x, 0.85, 1.02), "plank_light", True), box((inner_x - 0.08, -0.54, 1.0), (inner_x, 0.85, 1.08), "plank", True)]
+    for x, y, along, wide in ((2.9, -inner_y + 0.1, "x", 1.5), (inner_x - 0.1, 2.0, "y", 1.1), (2.8, inner_y - 0.1, "x", 1.3)):
+        at = (lambda a: (x + a, y)) if along == "x" else (lambda a: (x, y + a))
+        parts.append(tube([(*at(-wide - 0.12), 2.78), (*at(wide + 0.12), 2.78)], 0.025, "plank_dark", 6))
+        for side in (-1, 1):
+            size = (0.34, 0.07, 1.6) if along == "x" else (0.07, 0.34, 1.6)
+            parts.append(block((*at(side * wide), 1.98), size, "sheet", loose=True))
+    parts += [block((0.35, -inner_y + 0.03, 1.95), (0.72, 0.05, 0.54), "plank_dark", loose=True), block((0.35, -inner_y + 0.06, 1.95), (0.6, 0.03, 0.42), "sky", loose=True), block((0.35, -inner_y + 0.08, 1.83), (0.6, 0.02, 0.17), "leaf_green", loose=True),
+              block((1.2, -inner_y + 0.03, 2.15), (0.4, 0.05, 0.5), "plank_dark", loose=True), block((1.2, -inner_y + 0.06, 2.15), (0.3, 0.03, 0.4), "petal_a", loose=True)]
+    parts += [tube([(-4.3, 2.9, 2.6), (-1.9, 2.9, 2.6)], 0.025, "plank_dark", 6)] + [lump((-4.1 + i * 0.42, 2.9, 2.38), 0.13, ("leaf_green", "petal_c", "leaf_dark", "petal_b")[i % 4], i, 0.3, (0.8, 0.8, 1.7), 1) for i in range(6)]
+    parts += [block((inner_x - 0.03, 0.15, 1.85), (0.05, 1.1, 0.12), "plank_dark", loose=True), lathe([(0.02, 1.62), (0.13, 1.6), (0.24, 1.55), (0.25, 1.53)], "petal_b", 12, (inner_x - 0.2, -0.1)), block((inner_x - 0.1, 0.5, 1.5), (0.1, 0.36, 0.62), "wine", loose=True)]
+    parts += [lathe([(0.22, 0.3), (0.3, 0.62), (0.27, 0.62), (0.2, 0.36)], "plank_light", 12, (1.45, 3.5))] + [tube([(1.3 + i * 0.1, 3.4, 0.36), (1.36 + i * 0.08, 3.6, 0.78)], 0.06, "log", 6) for i in range(3)]
+    parts += [lathe([(0.2, 0.3), (0.28, 0.68), (0.25, 0.7)], "roof_red", 10, (4.75, -3.55)), lump((4.75, -3.55, 1.15), 0.45, "leaf_dark", 9, 0.35, (0.8, 0.8, 1.2), 2)]
+    parts += [box((-4.2, -3.7, 0.3), (-3.95, -3.3, 0.36), "plank_dark", True), box((-3.8, -3.75, 0.3), (-3.65, -3.4, 0.52), "wine", True), box((-3.58, -3.75, 0.3), (-3.43, -3.4, 0.52), "wine", True)]
     # Flower boxes below the windows.
     rng = random.Random(4)
     parts += [box((1.5, -d / 2 - 0.5, 0.7), (4.3, -d / 2 - 0.06, 1.0), "plank_dark", True)] + [lump((1.7 + i * 0.3, -d / 2 - 0.28, 1.1 + rng.uniform(0, 0.08)), 0.2, rng.choice(("petal_a", "petal_b", "petal_d", "leaf_green")), i, detail=2) for i in range(9)]
@@ -567,7 +706,7 @@ def shelf(at, height):
 def stove(at):
     x, y = at
     return [box((x - 0.55, y - 0.4, 0.3), (x + 0.55, y + 0.5, 1.25), "night", True), box((x - 0.62, y - 0.46, 1.25), (x + 0.62, y + 0.55, 1.33), "rock", True), box((x - 0.3, y - 0.42, 0.6), (x + 0.3, y - 0.36, 1.05), "glow_warm", True),
-            tube([(x, y + 0.1, 1.3), (x, y + 0.1, 6.1)], 0.17, "night", 10), box((x - 0.42, y - 0.3, 5.0), (x + 0.42, y + 0.5, 7.0), "rock", True), box((x - 0.5, y - 0.38, 7.0), (x + 0.5, y + 0.58, 7.15), "rock_dark", True)]
+            tube([(x, y + 0.1, 1.3), (x, y + 0.1, 3.3)], 0.17, "night", 10), box((x - 0.42, y - 0.3, 3.2), (x + 0.42, y + 0.5, 7.0), "rock", True), lathe([(0.2, 7.15), (0.16, 7.6), (0.24, 7.66)], "clay_dark", 8, (x, y + 0.1)), box((x - 0.5, y - 0.38, 7.0), (x + 0.5, y + 0.58, 7.15), "rock_dark", True)]
 
 
 def fence():
@@ -1342,7 +1481,11 @@ def lookout(seed):
 MODELS_TO_BUILD = {
     "camp_hut_a": lambda: camp_hut(1), "camp_hut_b": lambda: camp_hut(2), "barracks": lambda: barracks(1),
     "tent_a": lambda: tent(0), "tent_b": lambda: tent(1), "tent_c": lambda: tent(2), "watchtower": lambda: watchtower(1),
-    "palisade_a": lambda: palisade(1), "palisade_b": lambda: palisade(2), "camp_gate": camp_gate, "barricade": lambda: barricade(1),
+    "palisade_a": lambda: palisade(1), "palisade_b": lambda: palisade(2), "camp_gate": camp_gate, "camp_gate_clay": lambda: camp_gate("clay"), "camp_gate_ice": lambda: camp_gate("ice"), "camp_gate_drift": lambda: camp_gate("drift"), "gate_wreck": gate_wreck,
+    **{f"camp_wall_{kind}_{'ab'[i]}": lambda kind=kind, i=i: camp_wall(kind, i + 1) for kind in ("clay", "ice", "drift") for i in range(2)},
+    "cover_wall": cover_wall, "cover_bags": lambda: cover_bags("canvas"), "cover_snow": lambda: cover_bags("roof_snow"), "log_pile": log_pile, "guard_post": guard_post, "supply_cart": supply_cart,
+    "door_home": lambda: leaf(1.78, 2.42, "home"), "door_camp": lambda: leaf(GATE_HALF, 3.3, "camp"), "door_fort": lambda: leaf(3.0, 5.0, "fort"),
+    "barricade": lambda: barricade(1),
     "crates_a": lambda: crates(1), "crates_b": lambda: crates(2), "camp_banner": camp_banner, "leader_banner": lambda: camp_banner(True),
     "camp_fire": camp_fire, "brazier": brazier, "weapon_rack": weapon_rack, "dummy": dummy, "camp_table": lambda: table((0, 0), 2.2, 1.0),
     "fort_wall": fort_wall, "fort_stairs": fort_stairs, "fort_gate": fort_gate, "fort_tower": fort_tower, "fort_hall": fort_hall,

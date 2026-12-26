@@ -1,14 +1,55 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_dbwiq"]
-[ext_resource type="ArrayMesh" path="res://assets/places/camp_gate_mesh.res" id="2_gm2dv"]
-[ext_resource type="Shape3D" path="res://assets/places/camp_gate_shape.res" id="3_x3b8o"]
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_gm2dv"]
+[ext_resource type="ArrayMesh" path="res://assets/places/camp_gate_mesh.res" id="2_x3b8o"]
+[ext_resource type="Shape3D" path="res://assets/places/camp_gate_shape.res" id="3_4caea"]
+[ext_resource type="Shader" path="res://resources/shaders/flame.gdshader" id="4_eoxsi"]
 
-[node name="CampGate" type="StaticBody3D" unique_id=2069408771 groups=["concrete"]]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8mmb2"]
+render_priority = 0
+shader = ExtResource("4_eoxsi")
+shader_parameter/edge_color = null
+shader_parameter/body_color = null
+shader_parameter/heart_color = null
+shader_parameter/brightness = null
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=359632114]
-material_override = ExtResource("1_dbwiq")
-mesh = ExtResource("2_gm2dv")
+[sub_resource type="QuadMesh" id="QuadMesh_y4bs1"]
+material = SubResource("ShaderMaterial_8mmb2")
+custom_aabb = AABB(-0.4, 0, -0.4, 0.8, 1.15, 0.8)
+size = Vector2(0.8, 1.15)
+center_offset = Vector3(0, 0.575, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1610641594]
-shape = ExtResource("3_x3b8o")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eb80y"]
+render_priority = 0
+shader = ExtResource("4_eoxsi")
+shader_parameter/edge_color = null
+shader_parameter/body_color = null
+shader_parameter/heart_color = null
+shader_parameter/brightness = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_uyb55"]
+material = SubResource("ShaderMaterial_eb80y")
+custom_aabb = AABB(-0.4, 0, -0.4, 0.8, 1.15, 0.8)
+size = Vector2(0.8, 1.15)
+center_offset = Vector3(0, 0.575, 0)
+
+[node name="CampGate" type="StaticBody3D" unique_id=1397598851 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=781409074]
+material_override = ExtResource("1_gm2dv")
+mesh = ExtResource("2_x3b8o")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=611271020]
+shape = ExtResource("3_4caea")
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=1258474474]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 1.15, 0.7)
+cast_shadow = 0
+visibility_range_end = 500.0
+mesh = SubResource("QuadMesh_y4bs1")
+
+[node name="Flame2" type="MeshInstance3D" parent="." unique_id=1497872669]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 1.15, 0.7)
+cast_shadow = 0
+visibility_range_end = 500.0
+mesh = SubResource("QuadMesh_uyb55")

@@ -286,11 +286,38 @@ func _build_camp(source: Dictionary, place: Dictionary, turn: float, number: int
 		at.y = _ground(at.x, at.z).y + spot.y
 		points.append(at)
 	place["points"] = points
+	_describe_camp(plan, middle, place)
 	place["gate"] = Vector3(sin(turn), 0.0, cos(turn))
 	# One arrives where the path meets the gate.
 	var before := _ground(place["point"].x + sin(turn) * (float(place["radius"]) + 10.0), place["point"].z + cos(turn) * (float(place["radius"]) + 10.0))
 	if before.y > Landscape.SEA_LEVEL + 1.0 and not _is_wet(before):
 		place["landing"] = before
+
+
+## What enemies need to know about the camp, on the finished ground; see docs/world_places.md.
+func _describe_camp(plan: CampPlan, middle: Transform3D, place: Dictionary) -> void:
+	var gates: Array[Dictionary] = []
+	for gate in plan.gates:
+		gates.append({"point": _grounded(middle, gate["point"]), "out": middle.basis * gate["out"], "width": gate["width"], "state": gate["state"]})
+	var posts: Array[Dictionary] = []
+	for index in range(plan.posts.size()):
+		posts.append({"point": place["points"][index], "look": middle.basis * plan.posts[index]["look"], "duty": plan.posts[index]["duty"]})
+	var cover: Array[Dictionary] = []
+	for one in plan.cover:
+		cover.append({"point": _grounded(middle, one["point"]), "to": middle.basis * one["to"], "high": one["high"], "wide": one["wide"]})
+	place["gates"] = gates
+	place["posts"] = posts
+	place["cover"] = cover
+	for walk: StringName in [&"patrol", &"rounds"]:
+		var line := PackedVector3Array()
+		for spot: Vector3 in plan.get(walk):
+			line.append(_grounded(middle, spot))
+		place[String(walk)] = line
+
+
+func _grounded(middle: Transform3D, spot: Vector3) -> Vector3:
+	var at := middle * spot
+	return Vector3(at.x, _ground(at.x, at.z).y + spot.y, at.z)
 
 
 func _build_home(place: Dictionary) -> void:
@@ -303,6 +330,9 @@ func _build_home(place: Dictionary) -> void:
 			top = maxf(top, _ground(at.x, at.z).y)
 	middle.origin.y = top - 0.12
 	_put("home", middle)
+	# In the middle of the walls, at the front and towards the terrace.
+	_put("door_home", middle * Transform3D(Basis.IDENTITY, Vector3(-1.6, 0.31, 4.09)))
+	_put("door_home", middle * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(5.39, 0.31, 1.6)))
 	var garden := [
 		["flower_bed_a", 2.9, 5.6, 0.0], ["flower_bed_b", -5.6, 6.0, 0.0], ["mailbox", 0.4, 10.2, 0.2], ["stone_lantern", -3.6, 9.0, 0.0],
 		["stone_lantern", 12.4, 5.6, 0.0], ["vegetables", -9.4, -1.0, 0.1], ["garden_bench", 13.2, -4.2, -0.9], ["flower_bed_b", 12.6, 1.0, PI * 0.5],

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_xokv3"]
+[ext_resource type="ArrayMesh" path="res://assets/places/cover_wall_mesh.res" id="2_yrhkb"]
+[ext_resource type="Shape3D" path="res://assets/places/cover_wall_shape.res" id="3_ft827"]
+
+[node name="CoverWall" type="StaticBody3D" unique_id=220856571]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=713476968]
+material_override = ExtResource("1_xokv3")
+visibility_range_end = 500.0
+mesh = ExtResource("2_yrhkb")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=775092394]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+shape = ExtResource("3_ft827")

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_door.gd" id="1_ocnbs"]
+[ext_resource type="ArrayMesh" path="res://assets/places/door_camp_mesh.res" id="2_0ufat"]
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="3_m5smq"]
+
+[node name="DoorCamp" type="Node3D" unique_id=450524592]
+script = ExtResource("1_ocnbs")
+leaf = ExtResource("2_0ufat")
+paint = ExtResource("3_m5smq")
+leaves = 2
+width = 5.0
+height = 3.3
+seconds = 1.2
+is_gate = true
+draw_end = 800.0

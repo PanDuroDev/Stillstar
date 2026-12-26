@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_door.gd" id="1_r2oxs"]
+[ext_resource type="ArrayMesh" path="res://assets/places/door_home_mesh.res" id="2_3ks88"]
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="3_5gpbd"]
+
+[node name="DoorHome" type="Node3D" unique_id=1674263763]
+script = ExtResource("1_r2oxs")
+leaf = ExtResource("2_3ks88")
+paint = ExtResource("3_5gpbd")
+width = 1.78
+height = 2.42
+draw_end = 160.0

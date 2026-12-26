@@ -4,13 +4,13 @@
 [ext_resource type="ArrayMesh" path="res://assets/places/weapon_rack_mesh.res" id="2_h8yv7"]
 [ext_resource type="Shape3D" path="res://assets/places/weapon_rack_shape.res" id="3_dscfd"]
 
-[node name="WeaponRack" type="StaticBody3D" unique_id=319593166]
+[node name="WeaponRack" type="StaticBody3D" unique_id=536411972]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1006082318]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=575137335]
 material_override = ExtResource("1_388cl")
-visibility_range_end = 170.0
+visibility_range_end = 260.0
 mesh = ExtResource("2_h8yv7")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=952424124]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=351042758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = ExtResource("3_dscfd")
