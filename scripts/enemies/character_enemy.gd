@@ -499,7 +499,8 @@ func _glow_when_hurt() -> void:
 func _mind_distance() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var distance := camera.global_position.distance_to(global_position) if camera != null else 0.0
-	_is_near = distance < SMOOTH_RANGE
+	# A scope shows a far body as if it stood near.
+	_is_near = distance < SMOOTH_RANGE * (director.zoom if director != null else 1.0)
 	_is_close = distance < STEP_RANGE
 	var moves := not _cloth.is_empty() and distance < CLOTH_RANGE and _seen.is_on_screen() and _nearer_bodies(camera, distance) < CLOTH_BODIES
 	for part in _cloth:
