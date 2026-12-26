@@ -237,7 +237,12 @@ func _test_flash_guard() -> void:
 	_expect(not screen.is_drawing(), "without flashes the picture never turns into a drawing")
 	EffectScreen.flashes = 1.0
 	await _wait(90)
+	var told: Array[float] = []
+	var listen := func(seconds: float) -> void: told.append(seconds)
+	screen.great_moment.connect(listen)
 	screen.finish(tone, 0.0)
+	screen.great_moment.disconnect(listen)
+	_expect(told.size() == 1 and told[0] >= EffectScreen.SPLIT_TIME, "the interface hears of it and how long it lasts")
 	_expect(screen.is_drawing(), "with them the last blow is a drawing")
 	screen.slow(0.1)
 	await _wait(90)

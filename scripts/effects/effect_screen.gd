@@ -7,6 +7,10 @@ extends CanvasLayer
 ## Two sheets: the edges are only painted over the picture; the drawing in ink, the split, and
 ## the glass of held time read the picture, which costs more. Each is off while it shows nothing.
 
+## The last blow of an ultimate or the fall of a leader fills the picture for this long. The
+## interface may step aside.
+signal great_moment(seconds: float)
+
 ## In the order of their importance.
 enum Moment { DASH, BLAST, LANDING, STRIKE, HEAL, SHOT, GATHER, BREAK, BOSS, PARRY, FINISH, HURT }
 ## How the edges are drawn; screen_edges.gdshader knows the same numbers.
@@ -91,7 +95,10 @@ func play(moment: Moment, tone: EffectTone, side := Vector2.ZERO, power: float =
 
 ## The last blow of an ultimate: ink for an instant, and the picture is cut along the blow.
 func finish(tone: EffectTone, turn: float) -> void:
-	if not play(Moment.FINISH, tone) or flashes <= 0.0:
+	if not play(Moment.FINISH, tone):
+		return
+	great_moment.emit(_seconds)
+	if flashes <= 0.0:
 		return
 	_impact.material.set_shader_parameter(&"turn", turn)
 	_drawing_left = DRAWING_TIME

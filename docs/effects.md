@@ -107,17 +107,18 @@ EffectTone.motif gives the outline of the head, the tail, and the pieces that fl
 | Moment | Form | Seconds |
 | --- | --- | ---: |
 | DASH, BLAST, STRIKE | wedges on the rim that point at the middle | 0.22 to 0.26 |
-| LANDING | needles that fall from the upper edge | 0.28 |
+| LANDING | needles that fall from the upper edge, between the corners | 0.28 |
 | HEAL | slivers that rise at the sides, once as the healing begins | 0.9 |
 | SHOT, the sniper's | one spike from either side | 0.18 |
 | GATHER, before an ultimate | wedges that grow inwards | 0.4 |
-| BREAK, PARRY | a pair of blades from each upper corner | 0.3 |
-| BOSS | two great blades of ink with a line in the boss's colour | 1.1 |
+| BREAK, PARRY | two pairs of blades from either side | 0.3 |
+| BOSS | a great blade of ink from either side with a line in the boss's colour | 1.1 |
 | FINISH | ink for 0.06 s, and the picture is cut along the blow for 0.2 s | 0.34 |
 | HURT | torn splinters, larger on the side of the blow | 0.42 |
 
 - Low health (below HudVitals.LOW) beats at both sides 0.8 times a second. Held time breaks the rim like glass.
-- The middle stays free, and nothing but the ink, the cut, and the glass touches the lower fifth, where hints, health, and weapons are.
+- The middle stays free, and so do the corners, where the signs of the interface are. Only the ink, the cut, and the glass reach them. `side_room` in screen_edges.gdshader holds the free stretch of each side.
+- EffectScreen.great_moment(seconds) tells the interface that a FINISH fills the picture.
 - All moments and the flashes of a storm share three changes a second. Moments below BOSS take at most two of them.
 - The setting FLASHES makes the edges fainter, down to a half. At 0% there is no ink and no cut.
 - screen_edges.gdshader only paints and is cheap. screen_impact.gdshader reads the picture, and is on only for ink, cut, and glass.
