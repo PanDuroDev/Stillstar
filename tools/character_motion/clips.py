@@ -6,6 +6,7 @@ and join clips, and add what this character and each weapon need. See moves.py f
 
 import numpy as np
 
+import body
 import gait
 import hands
 import holds
@@ -278,6 +279,8 @@ def greatsword(lib):
     lead, lead_held = rest(slam, 40, "R")
     risen, risen_held = rest(slam, 130)
     great, great_held = recover(mv.plant(strong.great_ultimate(lib, guard)), "greatsword", ready, 214, 246)
+    # Between the second and the third cut the free arm goes round her front, and not through it.
+    great = joints.round_body(great, "L", 97, 130)
     run, run_held = shoulder_carry(lib)
     strike = lib["Sword_Attack_RM"]
     # Splitting cut: the lunge's legs, the wood chop's back, and both hands on an overhead arc.
@@ -298,6 +301,7 @@ def greatsword(lib):
     # The edge faces the way the blade falls, so it is under the raised blade and not on top.
     split, split_held = mv.wield(split, "greatsword", grip, along, -other, 1.0, poles)
     split = joints.swung(split, "L")
+    combo, combo_held = body.eased_wrist(combo, combo_held, mv.SECOND["greatsword"])
     slam, slam_held = joints.relaxed(slam, "R", slam_held)
     great, great_held = joints.relaxed(great, "R", great_held)
     lead, lead_held = joints.relaxed(lead, "R", lead_held)
@@ -420,6 +424,8 @@ def spear(lib):
     named = {one["name"]: one for one in made}
     m, held = chained(named, [("Spear_Combo", 2, 28, 1.25), ("Spear_Combo", 52, 72, 1.25), ("Spear_Finisher", 12, 66, 1.15), ("Spear_Heavy", 18, 110, 1.0)])
     m, _ = joints.relaxed(joints.swung(joints.swung(m, "L"), "R"), "L")
+    # Where the second thrust runs into the leap, the rear foot passes wide of the knee that rises.
+    m.feet["R"][:, 0] -= travel.bump(len(m), (0, 0), (35, 0), (42, 0.1), (49, 0), (len(m) - 1, 0))
     made.append(clip("Spear_Ultimate", m, "spear", note="Two thrusts, a leaping sweep, and a deep lunge", hits=[], held=held))
     return made
 
@@ -669,4 +675,4 @@ def build(lib):
     """The clips the game uses."""
     lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
     made = movement(lib) + reactions(lib) + between_steps(lib) + unarmed(lib) + sword(lib) + greatsword(lib) + spear(lib) + pistol(lib) + rifle(lib)
-    return made + holds.build(lib, made)
+    return body.free_all(made + holds.build(lib, made))

@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
 
+import body
 import build_motion
 import clips
 import gait
@@ -342,7 +343,7 @@ def manners(lib):
 
 def build(lib):
     lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
-    return twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib) + manners(lib)
+    return body.free_all(twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib) + manners(lib))
 
 
 def main():
