@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_thinned_grass()
 	_test_dabs()
 	_test_meadow_copy()
+	_test_great_crown()
 
 	for tree_name in ["tree_broadleaf_a", "tree_broadleaf_b", "tree_broadleaf_c"]:
 		_expect_shrinking_lods(tree_name, 4)
@@ -69,6 +70,18 @@ func _roots(clump: ArrayMesh) -> Array[Vector3]:
 
 func _has_near(points: Array[Vector3], wanted: Vector3) -> bool:
 	return points.any(func(point: Vector3) -> bool: return point.distance_to(wanted) < 0.002)
+
+
+## A giant tree changes its level of detail much farther away than an ordinary one, so its dabs
+## must not grow before that, and must not be culled by a box that forgets their size.
+func _test_great_crown() -> void:
+	var crown := GreatCrown.new()
+	for level: int in GreatCrown.LEVELS:
+		var leaves := crown._mesh(level)
+		var paint := leaves.surface_get_material(0) as ShaderMaterial
+		_expect(paint.get_shader_parameter("blends_levels") == false, "The dabs of a great crown must keep their size.")
+		_expect(leaves.custom_aabb.has_volume(), "A great crown must be culled by the box of its dabs.")
+	crown.free()
 
 
 ## What one level of detail grows until its end is what the next one begins with: the same

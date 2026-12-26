@@ -60,8 +60,8 @@ func _mesh(level: int) -> Mesh:
 		var paint := mesh.surface_get_material(surface) as ShaderMaterial
 		if paint == null or paint.get_shader_parameter("season_kind") != 1:
 			continue
+		paint = steady(paint)
 		if is_pink:
-			paint = paint.duplicate() as ShaderMaterial
 			paint.set_shader_parameter("palette_dark", PINK_DARK)
 			paint.set_shader_parameter("palette_light", PINK_LIGHT)
 			paint.set_shader_parameter("district_share", 0.0)
@@ -69,4 +69,13 @@ func _mesh(level: int) -> Mesh:
 			Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(surface), [], {}, mesh.surface_get_format(surface) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 		)
 		leaves.surface_set_material(leaves.get_surface_count() - 1, paint)
+	leaves.custom_aabb = mesh.custom_aabb
 	return leaves
+
+
+## The paint of an ordinary tree for one that changes its level of detail elsewhere. Its dabs
+## would otherwise grow at the distances of the ordinary tree.
+static func steady(paint: ShaderMaterial) -> ShaderMaterial:
+	var own := paint.duplicate() as ShaderMaterial
+	own.set_shader_parameter("blends_levels", false)
+	return own

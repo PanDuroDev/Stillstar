@@ -47,7 +47,7 @@ The world has 38 districts. Each gives its forest, green, desert, and snow a nam
 
 ## Plants and trunks
 
-1.4 million plants would not fit in memory at once. PlantStreamer reads one file per tile while the camera moves: trees within 660 m, and grass within 100 m. A file that is missing or broken leaves bare ground. TreeColliders gives trunks their bodies within 200 m. TreeFeller tells the streamer about felled trees, so they stay felled.
+1.4 million plants would not fit in memory at once. PlantStreamer reads one file per tile while the camera moves: trees within 660 m, and grass within 100 m, the nearest first. When the camera jumps, at a start, a journey, or a cut, it lays all that grows within 60 m before the next picture. A file that is missing or broken leaves bare ground. TreeColliders gives trunks their bodies within 200 m. TreeFeller tells the streamer about felled trees, so they stay felled.
 
 ### Leaves
 
