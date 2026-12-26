@@ -299,7 +299,13 @@ func _trace(from: Vector3, to: Vector3, passed: Array[RID] = []) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(
 		from, to, WORLD_AND_TARGETS, passed + [_body.get_rid()] as Array[RID]
 	)
-	return _body.get_world_3d().direct_space_state.intersect_ray(query)
+	var found := _body.get_world_3d().direct_space_state.intersect_ray(query)
+	# Far off the hills have no body that a ray could meet.
+	var enemies := EnemyDirector.of(_body)
+	var ground := enemies.far_ground(from, found.get("position", to))
+	if ground.is_finite():
+		return {"position": ground, "normal": enemies.far_ground_normal(ground), "collider": GroundKind.find_terrain(_body.get_tree()), "rid": RID(), "shape": 0}
+	return found
 
 
 func _hold_up(aim: Vector3) -> void:

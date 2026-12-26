@@ -59,6 +59,8 @@ func _run() -> void:
 		if wanted.is_empty() or "blows" in wanted:
 			await _test_turns()
 			await _test_spacing()
+			await _test_ring()
+			await _test_joining()
 			await _test_keeping_away()
 			await _test_parry()
 			await _test_dodge()
@@ -77,6 +79,7 @@ func _run() -> void:
 			await _test_far_shots()
 			await _test_far_fright()
 			await _test_far_camp()
+			await _test_covered()
 			await _test_scope_wakes()
 		if wanted.is_empty() or "spawning" in wanted:
 			await _test_camp()
@@ -796,6 +799,23 @@ func _test_far_camp() -> void:
 	spawner.free()
 
 
+## Under a covered screen a camp in plain view fills as well.
+func _test_covered() -> void:
+	await _reset()
+	var data := _changed("grunt", {&"patrol_radius": 0.0, &"hearing": 0.0, &"sight_range": 1.0})
+	var place := _player.global_position - _combat.camera_rig.global_basis.z * 40.0
+	_combat.camera_rig._turn_crosshair_to(place + Vector3.UP, 1.0)
+	await _wait(5)
+	var spawner := EnemySpawner.make(_camp([[data, 3]]), place, Vector3.BACK, PackedVector3Array([place, place + Vector3(3, 0, 0), place + Vector3(-3, 0, 0)]))
+	root.add_child(spawner)
+	await _wait(60)
+	_expect(spawner.living() == 0, "nobody appears in plain view: %d" % spawner.living())
+	await EnemySpawner.fill_covered(self)
+	_expect(spawner.living() == 3, "but all do behind a covered screen: %d" % spawner.living())
+	spawner.clear()
+	spawner.free()
+
+
 ## Whoever is watched through a scope lives; the same person beside its view sleeps.
 func _test_scope_wakes() -> void:
 	var place := await _look_through_scope(250.0)
@@ -866,6 +886,60 @@ func _test_spacing() -> void:
 					nearest = minf(nearest, one.global_position.distance_to(other.global_position))
 	_expect(open < deg_to_rad(230.0), "they spread round the player: %.0f degrees are open" % rad_to_deg(open))
 	_expect(nearest > 0.8, "and do not stand in each other: %.2f m" % nearest)
+
+
+## The people of a camp against a player who only stands there, unarmed. Those without a turn
+## stand apart in a ring, on more than one side, and no more than half of them in view.
+func _test_ring() -> void:
+	for is_idle: bool in [true, false]:
+		await _reset()
+		if is_idle:
+			_combat.equip(-1)
+		var crowd: Array[Enemy] = []
+		for index in range(8):
+			crowd.append(_add(_masked("trooper_glaive" if index % 4 == 3 else "trooper_blade", {&"notice_time": 0.0, &"sight_angle": 360.0}), Vector3(index * 1.2 - 4.0, 0.05, -9), Vector3.BACK))
+		await _watch_turns(480)
+		var near := 0.0
+		var together := 0.0
+		var seen := 0.0
+		var waiting := 0.0
+		var open := 0.0
+		var in_ring := 0.0
+		const SAMPLES := 40
+		for _sample in range(SAMPLES):
+			await _watch_turns(15)
+			var idle := crowd.filter(func(one: Enemy) -> bool: return one.is_waiting() and one.state_time > 0.3 and not _director._claims.has(one))
+			waiting += idle.size()
+			open += _widest_gap(crowd) / SAMPLES
+			for one: Enemy in idle:
+				var away := Vector2(one.global_position.x, one.global_position.z).length()
+				in_ring += 1.0 if away > 2.8 and away < 8.5 else 0.0
+				seen += 1.0 if _director._is_way_seen(one.away_from_player()) else 0.0
+				together += 1.0 if idle.any(func(other: Enemy) -> bool: return other != one and other.global_position.distance_to(one.global_position) < 1.5) else 0.0
+			near += crowd.filter(func(one: Enemy) -> bool: return Vector2(one.global_position.x, one.global_position.z).length() < 2.2).size()
+		print("  ring: %.1f wait, %.0f%% in the ring, %.0f%% within 1.5 m of another, %.0f%% in view, %.1f within 2.2 m, %.0f degrees open" % [waiting / SAMPLES, in_ring / waiting * 100.0, together / waiting * 100.0, seen / waiting * 100.0, near / SAMPLES, rad_to_deg(open)])
+		_expect(in_ring / waiting > 0.8, "those who wait keep the ring: %.0f%%" % (in_ring / waiting * 100.0))
+		_expect(together / waiting < 0.15, "each in a place of its own: %.0f%% are too near" % (together / waiting * 100.0))
+		_expect(seen / waiting < 0.6, "about half of them out of view: %.0f%% in it" % (seen / waiting * 100.0))
+		_expect(near / SAMPLES < 3.5, "and no clump at the player: %.1f" % (near / SAMPLES))
+		_expect(open < deg_to_rad(170.0), "nor on one side only: %.0f degrees are open" % rad_to_deg(open))
+
+
+## Whoever stands idle in earshot of a blow comes too, but not from the other end of the world.
+func _test_joining() -> void:
+	await _reset()
+	_add(_masked("trooper_blade", {&"notice_time": 0.0}), Vector3(0, 0.05, -4), Vector3.BACK)
+	var quiet := {&"sight_range": 1.0, &"hearing": 0.0, &"patrol_radius": 0.0}
+	var friend := _add(_masked("trooper_glaive", quiet), Vector3(0, 0.05, -23), Vector3.FORWARD)
+	var far := _add(_masked("trooper_glaive", quiet), Vector3(0, 0.05, -45), Vector3.FORWARD)
+	await _wait(10)
+	_expect(not friend.is_engaged(), "too far for the first call")
+	for _frame in range(600):
+		_combat.damageable.restore()
+		await physics_frame
+		if friend.is_engaged():
+			break
+	_expect(friend.is_engaged() and not far.is_engaged(), "the noise of the fight brings the one near by, and nobody from afar")
 
 
 ## The widest angle round the player with nobody in it.
@@ -1372,7 +1446,12 @@ func _test_world() -> void:
 	_director.random.seed = 3
 	(world.get_node(^"Actors/Wildlife") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	(world.get_node(^"Actors/WorldCamps") as Node).process_mode = Node.PROCESS_MODE_DISABLED
-	_expect(_director.enemies.is_empty(), "no enemy stands near the house")
+	var nearest := INF
+	for enemy in _director.enemies:
+		nearest = minf(nearest, enemy.global_position.distance_to(_player.global_position))
+	_expect(nearest > 200.0, "no enemy stands near the house: %.0f m" % nearest)
+	for enemy: Enemy in _director.enemies.duplicate():
+		_director.give_back(enemy)
 	_expect(EnemySpawner.habitat_at(self, Vector3(90, 0, 1042)) == EnemyData.CITY, "a city is a home of its own")
 	_expect(EnemySpawner.habitat_at(self, Vector3(100, 0, 140)) == EnemyData.TEMPERATE, "the meadow is temperate")
 	_player.set_physics_process(false)
@@ -1421,8 +1500,49 @@ func _test_world() -> void:
 		_expect(wettest < 1.6, "%s: nobody walks into deep water: %.2f m" % [spot, wettest])
 		for one in runners:
 			_director.give_back(one)
+	await _test_far_hill()
 	world.free()
 	await _wait(2)
+
+
+## A shot over land without a body ends where the drawn hill stands, and one in the open flies on.
+func _test_far_hill() -> void:
+	var from := Vector3(100, 0, 140)
+	from.y = _director.terrain_height(from) + 1.6
+	FastTravel._place(_player, from, from + Vector3.FORWARD)
+	await _wait(30)
+	var stopped := 0
+	var missed := 0
+	var wrong := 0
+	for index in range(72):
+		var to := from + Vector3.FORWARD.rotated(Vector3.UP, index * TAU / 72.0) * 440.0
+		to.y = _director.terrain_height(to) + 1.0
+		if not is_finite(to.y):
+			continue
+		# Where the drawn land really begins, metre by metre.
+		var truth := INF
+		for step in range(1, 440):
+			var point := from.lerp(to, step / 440.0)
+			if _director.terrain_height(point) - point.y > 1.0:
+				truth = from.distance_to(point)
+				break
+		if truth < 205.0:
+			continue
+		var found := _combat.gunplay._trace(from, to)
+		if is_finite(truth):
+			stopped += 1
+			missed += 1 if found.is_empty() or from.distance_to(found["position"]) > truth + 6.0 else 0
+		elif not found.is_empty() and found["collider"] == GroundKind.find_terrain(self):
+			var place: Vector3 = found["position"]
+			wrong += 1 if absf(_director.terrain_height(place) - place.y) > 1.0 else 0
+	print("  hills: %d of 72 lines end at one" % stopped)
+	_expect(stopped > 2 and missed == 0 and wrong == 0, "far hills stop shots: %d stopped, %d missed, %d wrong" % [stopped, missed, wrong])
+	var clear := from + Vector3.UP * 300.0
+	_expect(not _director.far_ground(clear, clear + Vector3.FORWARD * 440.0).is_finite(), "the open air does not")
+	var began := Time.get_ticks_usec()
+	for _index in range(200):
+		_director.far_ground(clear, clear + Vector3.FORWARD * 440.0)
+	print("  one look at the far land: %.0f us" % ((Time.get_ticks_usec() - began) / 200.0))
 
 
 func _ground_near(place: Vector3) -> Vector3:

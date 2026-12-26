@@ -11,8 +11,10 @@ const BENDS: Array[float] = [30.0, 60.0, 95.0, 130.0, 165.0]
 ## Ways to try while it goes round that thing, from its present one: first back towards the
 ## thing, to stay close to it, then away from it.
 const FOLLOWS: Array[float] = [-50.0, -25.0, 0.0, 30.0, 60.0, 90.0, 120.0, 150.0]
-## Seconds on one side of a thing before it tries the other.
-const LONGEST_ROUND := 12.0
+## So many metres along a thing it tries the other way round.
+const LONGEST_ROUND := 60.0
+## A goal that jumps farther than this between two looks is another one.
+const GOAL_JUMP := 1.0
 const STEEPEST := 1.0
 ## Lower things are stepped over.
 const STEP := 0.35
@@ -39,9 +41,10 @@ var hover: float = 0.0
 var _enemy: Enemy
 var _bend: float = 0.0
 var _side: float = 1.0
-## How far the goal was when it met the thing it goes round, and for how long it has.
+## How far the goal was when it met the thing it goes round, and how many metres it has since.
 var _met_at: float = 0.0
-var _round_time: float = 0.0
+var _round: float = 0.0
+var _last_goal := Vector3.INF
 var _aside := Vector3.ZERO
 var _until_look: float = 0.0
 var _window: float = 0.0
@@ -156,14 +159,18 @@ func _look_ahead(way: Vector3, speed: float) -> void:
 	if goal.is_finite():
 		left = Vector2(goal.x - _enemy.global_position.x, goal.z - _enemy.global_position.z).length()
 		reach = clampf(left, 0.6, reach)
+	# Whatever stood between it and the last goal need not stand before this one.
+	if goal.is_finite() and goal.distance_to(_last_goal) > GOAL_JUMP:
+		_bend = 0.0
+	_last_goal = goal
 	if _bend != 0.0 and is_finite(left):
-		_follow(way, reach, left)
+		_follow(way, reach, left, speed)
 		return
 	_bend = 0.0
 	if is_clear(way, reach):
 		return
 	_met_at = left
-	_round_time = 0.0
+	_round = 0.0
 	for bend in BENDS:
 		for side: float in [_side, -_side]:
 			if is_clear(way.rotated(Vector3.UP, deg_to_rad(bend * side)), reach):
@@ -174,9 +181,9 @@ func _look_ahead(way: Vector3, speed: float) -> void:
 
 ## Goes round a thing with one hand on it, until the way is clear from a place nearer to the
 ## goal than where it met the thing. Without that last rule it would never leave a pocket.
-func _follow(way: Vector3, reach: float, left: float) -> void:
-	_round_time += LOOK_INTERVAL
-	if _round_time > LONGEST_ROUND:
+func _follow(way: Vector3, reach: float, left: float, speed: float) -> void:
+	_round += LOOK_INTERVAL * speed
+	if _round > LONGEST_ROUND:
 		_side = -_side
 		_bend = 0.0
 		return

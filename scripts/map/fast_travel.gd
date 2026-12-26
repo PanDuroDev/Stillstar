@@ -118,6 +118,7 @@ static func move(player: PlayerController, spot: Vector3, towards: Vector3) -> b
 		await tree.physics_frame
 		if player.is_on_floor() or player.is_swimming():
 			break
+	await EnemySpawner.fill_covered(tree)
 	await _rest_camera(player)
 	BodyEffects.arrive(CombatEffects.of(player), player.global_position, EffectPalette.tone(&"dash"), 0.2)
 	return is_there

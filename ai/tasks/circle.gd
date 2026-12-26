@@ -1,23 +1,13 @@
 extends EnemyAction
-## Goes round the player at the edge of its waiting ring, away from its companions.
+## Goes on to the next free place of the ring, and round the player on the way.
 
-const TIME := Vector2(1.6, 3.4)
-## One that waits makes room for those who have the turn.
-const ROOM := 1.0
-
-var _left: float = 0.0
+const LONGEST := 3.4
 
 
 func _enter() -> void:
-	_left = randf_range(TIME.x, TIME.y)
+	enemy.director.move_in_ring(enemy, 1 if randf() < 0.5 else -1)
 
 
-func _tick(delta: float) -> Status:
+func _tick(_delta: float) -> Status:
 	enemy.show_state(Enemy.State.CIRCLING)
-	enemy.face_player()
-	var way := enemy.sideways()
-	if enemy.distance() < enemy.waiting_room() - ROOM:
-		way -= enemy.aim()
-	enemy.push(way * enemy.data.run_speed * enemy.data.manner.circle_pace)
-	_left -= delta
-	return RUNNING if _left > 0.0 else SUCCESS
+	return SUCCESS if enemy.keep_ring() or elapsed_time > LONGEST else RUNNING
