@@ -185,7 +185,7 @@ Both playable characters share every row. "Arms" means that the arms of the weap
 | Stand | Idle | *_Idle | Rifle_Idle | Pistol_Idle |
 | Stand with less than 30% life | Idle_Hurt | *_Idle, heavy breath | the same | the same |
 | Wait | Wait_Look, _Stretch, _Fold; Wait_Cold where it freezes; talk/Palm_Up in rain or snow without a roof | none | none | none |
-| Walk | Walk | arms/Sword_Walk, Great_Walk, Pole_Walk | arms/Rifle_Walk | Walk + arms |
+| Walk | Walk | arms/Sword_Walk, Great_Walk, Spear_Walk | arms/Rifle_Walk | Walk + arms |
 | Run, sprint | Jog_Fwd, Sprint | *_Run, Sprint + arms of the run | the same | the same |
 | Start, stop, turn, crouch, jump, land, roll | own clips | the same + arms | the same | the same |
 | Draw, stow | none | *_Draw, *_Stow over any legs | the same | the same |

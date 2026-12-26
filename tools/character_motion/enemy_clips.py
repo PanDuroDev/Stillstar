@@ -306,11 +306,13 @@ def walks(lib):
     gun = mv.gaze(lib["Walk"], 9, 0.5)
     rifle, rifle_held = clips.rifle_hold(gun, [(0, -0.13, -0.06, 0.18, 30, -24, 0)])
     pole = clips.clip("Pole_Walk", clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk"), "spear", True, "Carried at the hip", speed=pace)
+    # The player's spear lies in the hand as in her run, and theirs with the bill edge up.
+    spear = {**pole, "name": "Spear_Walk"}
     pole["held"] = mul(mv.held(pole["motion"], "spear")[0], turn(Y, 180))
     return [
         clips.clip("Sword_Walk", clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk"), "sword", True, "Blade held low", speed=pace),
         clips.clip("Great_Walk", great, "greatsword", True, "Blade over the shoulder", held=great_held, speed=pace),
-        clips.clip("Rifle_Walk", rifle, "rifle", True, "Low ready", held=rifle_held, speed=pace), pole]
+        clips.clip("Rifle_Walk", rifle, "rifle", True, "Low ready", held=rifle_held, speed=pace), spear, pole]
 
 
 def pole(lib):
