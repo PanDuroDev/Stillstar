@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/trooper_blade.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/blade.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Chop"]
 script = ExtResource("2_attack")
@@ -63,6 +64,8 @@ sight_range = 20
 call_range = 16
 lose_range = 32
 leash = 40
+patrol_radius = 7.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("Chop"), SubResource("Lunge")])
 model_path = "res://assets/characters/trooper/trooper.scn"
 weapon = ExtResource("7_weapon")

@@ -91,7 +91,7 @@ func _draw_enemy(enemy: Enemy, camera: Camera3D) -> void:
 	var word := "%s %d  %s / %s\n%s %.1f s%s\n%d / %d   daze %d" % [
 		data.id, enemy.level, data.rank.id, data.role.id,
 		"ASLEEP" if enemy.is_asleep else String(Enemy.State.find_key(enemy.state)), enemy.state_time,
-		"  %s" % enemy.attack.id if enemy.is_attacking() else "",
+		"  %s" % enemy.attack.id if enemy.is_attacking() else "  %s" % enemy.gesture if not enemy.gesture.is_empty() else "",
 		ceili(life.health), ceili(life.maximum_health), roundi(life.daze),
 	]
 	_write(camera.unproject_position(above) - Vector2(70.0, 0.0), word, tone)

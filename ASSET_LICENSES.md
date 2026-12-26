@@ -15,6 +15,17 @@ This file records third-party content and tools used by the project.
 - **Repository status:** Platform-specific native binaries are excluded from Git. Only project-authored terrain data and resources are committed.
 - **Derived file:** `resources/shaders/terrain.gdshader` is the shader that Terrain3D generates (MIT), with the climate code of this project added.
 
+### LimboAI
+
+- **Version:** 1.9.0, GDExtension for Godot 4.8.
+- **Creator:** Serhii Snitsaruk and the LimboAI contributors.
+- **Source:** https://github.com/limbonaut/limboai
+- **Release:** https://github.com/limbonaut/limboai/releases/tag/v1.9.0
+- **License:** MIT.
+- **License text:** https://github.com/limbonaut/limboai/blob/v1.9.0/LICENSE.md
+- **Installation:** Downloaded locally by tools/setup_editor_addons.py.
+- **Repository status:** Its native binaries are excluded from Git. An exported game contains its library, so the notice of its license goes with the game.
+
 ### ProtonScatter
 
 - **Pinned commit:** 7198cc00078ebde61307578137c3f35223c6e438.

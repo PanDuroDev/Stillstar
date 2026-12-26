@@ -41,6 +41,7 @@ Third-party editor add-ons and their platform-specific native binaries are downl
 
        python tools/setup_editor_addons.py --only terrain3d
        python tools/setup_editor_addons.py --only phantom-camera
+       python tools/setup_editor_addons.py --only limboai
 
 3. Open the project in Godot 4.8. The World Region Builder, Terrain3D, Phantom Camera, and Procedural Terrain Generator editor plugins are enabled in the project settings.
 4. Confirm the plugins load in Project > Project Settings > Plugins and inspect scenes/world/regions/validation_meadow.tscn.

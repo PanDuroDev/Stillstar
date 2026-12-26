@@ -61,10 +61,11 @@ jobs:
           echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
           "$GODOT_BIN" --version | tee artifacts/godot-version.txt
 
-      - name: Install pinned Terrain3D 1.1.0 and Phantom Camera 0.12.1.1
+      - name: Install pinned Terrain3D 1.1.0, Phantom Camera 0.12.1.1, and LimboAI 1.9.0
         run: |
           python3 tools/setup_editor_addons.py --only terrain3d
           python3 tools/setup_editor_addons.py --only phantom-camera
+          python3 tools/setup_editor_addons.py --only limboai
 
       - name: Run existing Python setup tests
         run: python3 -m unittest discover -s tests -p "test_*.py" -v

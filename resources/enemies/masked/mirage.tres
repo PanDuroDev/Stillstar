@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/skirmisher.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/mirage_ring.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/mirage.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="BehindYou"]
 script = ExtResource("2_attack")
@@ -110,6 +111,8 @@ sight_range = 24
 call_range = 16
 lose_range = 40
 leash = 44
+patrol_radius = 6.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("BehindYou"), SubResource("Orbit"), SubResource("Phase"), SubResource("LatePhase")])
 model_path = "res://assets/characters/mirage/mirage.scn"
 weapon = ExtResource("7_weapon")

@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/vesk_scythe.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/vesk.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Reap"]
 script = ExtResource("2_attack")
@@ -106,6 +107,8 @@ sight_range = 22
 call_range = 16
 lose_range = 36
 leash = 44
+patrol_radius = 7.0
+manner = ExtResource("m_manner")
 memory = 9
 attacks = Array[ExtResource("2_attack")]([SubResource("Reap"), SubResource("Drag"), SubResource("Gallows"), SubResource("Frenzy")])
 model_path = "res://assets/characters/vesk/vesk.scn"

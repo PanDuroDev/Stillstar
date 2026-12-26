@@ -1,11 +1,15 @@
 class_name Enemy
 extends CharacterBody3D
 ## Any enemy: a body whose health, senses, movement, and attacks all come from its EnemyData.
-## This script decides what it does now. EnemySenses knows the player, EnemyMover walks,
-## Damageable counts health and daze, and EnemyDirector hands out turns among all of them.
-## A subclass or a child only shows it: signals and `state` tell a model what to play.
+## EnemyMind decides what it does next, and this script does it: blows given and taken, and
+## the steps that the tasks of the mind ask for. EnemySenses knows the player, EnemyMover
+## walks, Damageable counts health and daze, and EnemyDirector hands out turns among them all.
+## A subclass or a child only shows it: signals, `state`, and `gesture` tell what to play.
 
 signal state_changed(state: State)
+## A small thing to show for some seconds: guard, look_about, stretch, chat, call, duck,
+## shrink, reload, or taunt. An empty name ends it, and so does the next state.
+signal gestured(gesture: StringName, seconds: float)
 ## A blow of the player landed, and how it suited this enemy.
 signal struck(hit: CombatHit, amount: float, answer: Answer)
 signal attack_began(attack: EnemyAttack)
@@ -19,23 +23,19 @@ signal cued(moment: StringName, place: Vector3)
 ## The body has lain long enough and may be taken away.
 signal gone(enemy: Enemy)
 
-## Up to DEAD it leaves the player alone; everything after that is a fight. BROKEN is what
-## a machine calls DEAD.
+## What a body does, for all who show it or ask. Up to DEAD it leaves the player alone;
+## everything after that is a fight. BROKEN is what a machine calls DEAD.
 enum State {
-	RESTING, PATROLLING, NOTICING, RETURNING, DEAD, BROKEN = DEAD,
-	CHASING, CIRCLING, KEEPING_AWAY, WARNING, STRIKING, RECOVERING, STAGGERED, OPEN, FLEEING,
+	RESTING, PATROLLING, NOTICING, SEARCHING, ALARMED, RETURNING, DEAD, BROKEN = DEAD,
+	CHASING, CIRCLING, KEEPING_AWAY, TAKING_COVER, FLANKING, DODGING, TAUNTING,
+	WARNING, STRIKING, RECOVERING, STAGGERED, OPEN, FLEEING,
 }
 enum Answer { NORMAL, WEAK, RESISTED }
 
 const TARGET_LAYER := 4
 const DULL := Color(0.62, 0.62, 0.68)
-## Of its running speed, while it waits for its turn.
-const CIRCLE_SPEED := 0.35
-## It stops this far inside the range of its attack.
-const CLOSE_IN := 0.8
 ## How often it thinks again about which attack comes next.
 const CHOICE_INTERVAL := 0.5
-const NOTICE_LIMIT := 4.0
 ## A shield covers this many degrees to each side.
 const SHIELD_ANGLE := 65.0
 const HOP_TIME := 0.25
@@ -43,16 +43,34 @@ const HOP_TIME := 0.25
 const BODY_DEPTH := 0.2
 const VANISH_AGAIN := 2.0
 const VANISH_GAP := 1.3
-const FLEE_TIME := 6.0
 ## A crowd of blows does not make it cry out more often than this.
 const HURT_REST := 0.55
 ## Moments that its voice carries.
 const VOICED: Array[StringName] = [&"notice", &"hurt", &"fall", &"effort", &"order"]
-const PATROL_REST := Vector2(3.0, 7.0)
-## Seconds without getting anywhere before it gives up, and before it is put home.
+## Seconds without getting anywhere before it gives up a fight.
 const STUCK_GIVES_UP := 5.0
-const STUCK_GOES_HOME := 3.0
-const STUCK_GOES_HOME_SEEN := 12.0
+## A shot from beyond its reach keeps its head down this long.
+const FRIGHT_TIME := Vector2(6.0, 10.0)
+## Cover in a fight, and once in its life when it is badly hurt.
+const COVER_TIME := Vector2(1.5, 2.8)
+const FALL_BACK_TIME := 3.5
+## How often a gun that rests on it may send it into cover, and from how far away.
+const COVER_REST := 4.0
+const AIM_FEAR := 9.0
+const BLOW_TIME := 0.4
+const BLOW_REST := 3.0
+## Courage lets it follow a shooter farther than usual, up to this much of its reach.
+const BRAVE_REACH := 0.6
+## Of the waiting ring's width while the player is busy and it presses.
+const PRESSING := 0.3
+const WEAVE_TIME := 0.6
+const WEAVE_ANGLE := deg_to_rad(32.0)
+## Pushed farther than this from its post, it walks back.
+const POST_SLACK := 1.2
+## A post this far above the ground is a floor that nobody strolls from.
+const RAISED := 1.0
+## How often a stroll follows the camp's round.
+const ROUND_CHANCE := 0.4
 
 @export var data: EnemyData
 @export_range(1, 30) var level: int = 1
@@ -64,6 +82,13 @@ var state_time: float = 0.0
 var director: EnemyDirector
 var senses: EnemySenses
 var mover: EnemyMover
+var mind: EnemyMind
+## What it knows about its camp; null for one that lives nowhere in particular.
+var camp: CampGround
+## It has something to guard and does not stroll.
+var is_sentry: bool = false
+## What it shows beside its state, or empty.
+var gesture: StringName = &""
 ## The attack that is coming or running, and the one that is planned next.
 var attack: EnemyAttack
 var next_attack: EnemyAttack
@@ -74,6 +99,8 @@ var is_asleep: bool = false
 var is_spawned: bool = false
 
 var _home: Vector3
+## Its first way to look.
+var _facing := Vector3.FORWARD
 ## Where its last stroll ended, from its home.
 var _stray := Vector3.ZERO
 var _aim := Vector3.FORWARD
@@ -81,6 +108,17 @@ var _spot := Vector3.ZERO
 ## The way it circles: 1 or -1.
 var _side: float = 1.0
 var _goal := Vector3.INF
+## The level velocity that it wants, until something else is asked of it.
+var _push := Vector3.ZERO
+var _is_facing_player: bool = false
+var _gesture_left: float = 0.0
+## Who shoots at it from where, and how long it stays down.
+var _threat := Vector3.ZERO
+var _cover_until: float = 0.0
+var _cover_again: float = 0.0
+var _has_fallen_back: bool = false
+var _blow_until: float = 0.0
+var _blow_again: float = 0.0
 ## The last blow met its shield.
 var _was_shielded: bool = false
 var _has_struck: bool = false
@@ -93,7 +131,6 @@ var _stop_left: float = 0.0
 var _clock: float = 0.0
 var _choice_left: float = 0.0
 var _steady_until: float = 0.0
-var _rest_until: float = 0.0
 var _ready_at: Dictionary[EnemyAttack, float] = {}
 var _shape: CollisionShape3D
 var _warning: EnemyWarning
@@ -123,6 +160,8 @@ func _ready() -> void:
 		_shape.position.y = data.size.height * 0.5
 	senses = EnemySenses.new(self)
 	mover = EnemyMover.new(self)
+	mind = EnemyMind.new(self)
+	add_child(mind)
 	_warning = EnemyWarning.new(data.size.height)
 	add_child(_warning)
 	damageable.guard = _guard
@@ -154,6 +193,9 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	global_transform = Transform3D(Basis.IDENTITY, place + Vector3.UP * data.role.hover_height)
 	velocity = Vector3.ZERO
 	_aim = facing
+	_facing = facing
+	camp = null
+	is_sentry = false
 	damageable.maximum_health = EnemyScaling.health(data, level)
 	damageable.daze_limit = EnemyScaling.daze_limit(data)
 	damageable.daze_duration = data.rank.daze_seconds
@@ -176,7 +218,11 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	_choice_left = 0.0
 	_steady_until = 0.0
 	_quiet_until = 0.0
-	_rest_until = randf_range(PATROL_REST.x, PATROL_REST.y)
+	_cover_until = 0.0
+	_cover_again = 0.0
+	_has_fallen_back = false
+	_blow_until = 0.0
+	_blow_again = 0.0
 	_ready_at.clear()
 	_shape.set_deferred(&"disabled", false)
 	senses.reset()
@@ -184,6 +230,7 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	visible = true
 	fall_asleep(false)
 	_enter(State.RESTING)
+	mind.follow(State.RESTING, true)
 	reset_physics_interpolation()
 
 
@@ -211,11 +258,14 @@ func home() -> Vector3:
 	return _home
 
 
+## Between two blows, with nothing that it must finish.
+func is_waiting() -> bool:
+	return state >= State.CHASING and state <= State.TAUNTING and state != State.DODGING
+
+
 ## Where it is going, or INF when it only moves about.
 func goal() -> Vector3:
-	if state == State.CHASING:
-		return senses.last_place
-	return _goal if state == State.PATROLLING or state == State.RETURNING or state == State.RESTING else Vector3.INF
+	return senses.last_place if state == State.CHASING and not _goal.is_finite() else _goal
 
 
 func can_be_parried() -> bool:
@@ -245,9 +295,9 @@ func answer_call(place: Vector3) -> void:
 	_enter(State.CHASING)
 
 
-## Far from everyone it does nothing at all, and costs nothing.
+## Far from everyone it neither moves nor thinks. Whatever happens to it wakes it at once.
 func fall_asleep(wanted: bool) -> void:
-	if wanted and not is_asleep and (state == State.RETURNING or state == State.PATROLLING):
+	if wanted and not is_asleep and state != State.RESTING:
 		go_home_at_once()
 	is_asleep = wanted
 	set_physics_process(not wanted)
@@ -255,12 +305,23 @@ func fall_asleep(wanted: bool) -> void:
 	damageable.set_physics_process(not wanted)
 
 
+func _wake() -> void:
+	if is_asleep:
+		fall_asleep(false)
+
+
+## Whether it has nothing to do. One that is on its way first gets there, or out of view.
+func may_sleep(is_shown: bool) -> bool:
+	if senses.has_heard or senses.has_trace or _clock < _cover_until:
+		return false
+	return state == State.RESTING or not is_shown and (state == State.PATROLLING or state == State.RETURNING)
+
+
 func go_home_at_once() -> void:
 	global_position = _home + Vector3.UP * mover.hover
 	velocity = Vector3.ZERO
-	_stray = Vector3.ZERO
 	mover.stuck_for = 0.0
-	_enter(State.RESTING)
+	arrive_home()
 	reset_physics_interpolation()
 
 
@@ -328,10 +389,13 @@ func _is_shielded_from(hit: CombatHit) -> bool:
 
 
 func _on_damaged(hit: CombatHit, amount: float) -> void:
+	_wake()
 	hurt_glow = 1.0
 	_stop_left = maxf(_stop_left, hit.hit_stop)
 	if hit.source != null:
 		senses.learn(hit.source.global_position)
+		if not is_passive and global_position.distance_to(hit.source.global_position) > reach():
+			_keep_down(hit.source.global_position)
 	var openness := damageable.kind_scales[hit.kind]
 	var answer := Answer.NORMAL
 	if openness != 1.0:
@@ -357,7 +421,7 @@ func _on_damaged(hit: CombatHit, amount: float) -> void:
 		_steady_until = _clock + data.stagger_time + data.rank.stagger_rest if data.rank.stagger_rest > 0.0 else 0.0
 		_enter(State.STAGGERED)
 	elif not is_engaged():
-		_enter(State.CHASING)
+		_enter(State.ALARMED if _clock < _cover_until else State.CHASING)
 
 
 ## The impact that staggers it now.
@@ -379,6 +443,7 @@ func _on_dazed() -> void:
 
 
 func _on_died() -> void:
+	_wake()
 	_enter(State.DEAD)
 	_shape.set_deferred(&"disabled", true)
 	EnemyEffects.fall(CombatEffects.of(self), Damageable.middle_of(self), data.size.height / Damageable.USUAL_HEIGHT, data.tone())
@@ -393,11 +458,17 @@ func _enter(next: State) -> void:
 	state = next
 	state_time = 0.0
 	_has_begun = false
+	stand()
+	gesticulate(&"", 0.0)
 	if not is_attacking():
 		if director != null:
 			director.free_turn(self)
 		_warning.stop()
 	mover.hover = _hover_height()
+	# Whoever gives up a fight is whole again.
+	if next == State.RETURNING and not is_passive:
+		damageable.restore()
+	mind.follow(next)
 	state_changed.emit(next)
 	if is_engaged() != was_engaged and director != null:
 		director.note_fight(self, is_engaged())
@@ -424,176 +495,290 @@ func _physics_process(delta: float) -> void:
 		return
 	state_time += delta
 	_clock += delta
+	if _gesture_left > 0.0:
+		_gesture_left -= delta
+		if _gesture_left <= 0.0:
+			gesticulate(&"", 0.0)
 	if not is_passive and state != State.DEAD:
 		senses.advance(delta, director.player)
-	var push := _act(delta)
+	if _is_facing_player:
+		_turn_to(senses.last_place)
+	mind.think(delta)
 	if state != State.DEAD:
-		mover.move(push, delta, state != State.STRIKING, scale)
+		mover.move(_push, delta, state != State.STRIKING and state != State.DODGING, scale)
 
 
-## What this tick's state does; returns the wanted level velocity.
-func _act(delta: float) -> Vector3:
-	match state:
-		State.RESTING:
-			return _rest()
-		State.PATROLLING:
-			return _patrol()
-		State.NOTICING:
-			return _notice()
-		State.RETURNING:
-			return _return()
-		State.CHASING, State.CIRCLING, State.KEEPING_AWAY:
-			return _fight(delta)
-		State.WARNING:
-			return _warn()
-		State.STRIKING:
-			return _strike()
-		State.RECOVERING:
-			if state_time >= attack.recovery:
-				_enter(State.CHASING)
-			elif state_time < HOP_TIME:
-				return -_aim * attack.hop_back
-		State.STAGGERED:
-			if state_time >= data.stagger_time:
-				_enter(State.CHASING)
-		State.FLEEING:
-			return _flee()
-		State.DEAD:
-			_lie_dead()
-	return Vector3.ZERO
+# --- What the tasks of the mind ask -------------------------------------------------
 
 
-## True when it found the player, or a sound to look into, and is in another state now.
-func _looks_up() -> bool:
-	if is_passive or not _is_player_alive():
+# The conditions of a branch are asked again at every thought, so each holds until its
+# branch is done.
+
+
+## Somebody is in sight or was heard, and it may care.
+func senses_somebody() -> bool:
+	if is_passive or not _is_player_alive() or not (senses.sees or senses.has_heard):
 		return false
-	if senses.sees:
-		_enter(State.NOTICING if data.notice_time > 0.0 else State.CHASING)
+	# Without this it would turn round at the leash for ever.
+	return state != State.RETURNING or _is_near_home_again()
+
+
+func is_away_from_post() -> bool:
+	if state == State.PATROLLING or state == State.RETURNING:
+		return state == State.RETURNING
+	var gap := post() - global_position
+	return Vector2(gap.x, gap.z).length() > POST_SLACK
+
+
+## Under fire, badly hurt, or in the sights of a gun, and not brave enough to mind it.
+func needs_cover() -> bool:
+	if _clock < _cover_until:
 		return true
-	if senses.has_heard:
-		_enter(State.NOTICING)
+	if not is_engaged() or is_passive:
+		return false
+	if not _has_fallen_back and damageable.health < damageable.maximum_health * data.manner.falls_back_below:
+		_has_fallen_back = true
+		_cover_until = _clock + FALL_BACK_TIME
 		return true
+	if _clock >= _cover_again and distance() > AIM_FEAR and director.is_aimed_at(self):
+		_consider_cover()
+	return _clock < _cover_until
+
+
+func _consider_cover() -> void:
+	_cover_again = _clock + COVER_REST
+	if randf() < data.manner.covers:
+		_threat = senses.last_place
+		_cover_until = _clock + randf_range(COVER_TIME.x, COVER_TIME.y)
+
+
+## Runs once in its life, when it is nearly dead and of a family that fears death.
+func is_afraid() -> bool:
+	if not _has_fled and damageable.health < damageable.maximum_health * data.family.flee_below:
+		_has_fled = true
+		return true
+	return state == State.FLEEING
+
+
+func expects_blow() -> bool:
+	return _clock < _blow_until
+
+
+func forget_blow() -> void:
+	_blow_until = 0.0
+
+
+## How far away it still fights somebody. The brave go after a shooter.
+func reach() -> float:
+	return data.lose_range * (1.0 + data.manner.courage * BRAVE_REACH)
+
+
+func is_within_leash(place: Vector3) -> bool:
+	return place.distance_to(_home) <= data.leash * data.rank.leash_scale
+
+
+## Level metres to where it believes the player is.
+func distance() -> float:
+	var gap := senses.last_place - global_position
+	return Vector2(gap.x, gap.z).length()
+
+
+func away_from_player() -> Vector3:
+	return _level_way(senses.last_place, global_position)
+
+
+func threat() -> Vector3:
+	return _threat
+
+
+func away_from_threat() -> Vector3:
+	return _level_way(_threat, global_position)
+
+
+func _level_way(from: Vector3, to: Vector3) -> Vector3:
+	var gap := to - from
+	gap.y = 0.0
+	return gap.normalized() if gap.length_squared() > 0.0001 else -_aim
+
+
+## Round the player, away from the nearest companion.
+func sideways() -> Vector3:
+	return _aim.cross(Vector3.UP) * _side
+
+
+## The way ahead, or from side to side while a gun rests on it from afar.
+func weave(ahead: Vector3) -> Vector3:
+	if distance() < AIM_FEAR or not director.is_aimed_at(self):
+		return ahead
+	return ahead.rotated(Vector3.UP, WEAVE_ANGLE if fmod(_clock, WEAVE_TIME * 2.0) < WEAVE_TIME else -WEAVE_ANGLE)
+
+
+## The ring in which it waits for its turn; closer while the player has no hand free.
+func waiting_room() -> float:
+	var is_pressing := data.manner.presses and director.is_player_busy()
+	return data.attack_range() + data.role.wait_gap * (PRESSING if is_pressing else 1.0)
+
+
+## Changes between ways to move without starting the state over each time.
+func show_state(wanted: State) -> void:
+	if state != wanted:
+		_enter(wanted)
+
+
+## Shows a small thing beside the state for some seconds.
+func gesticulate(wanted: StringName, seconds: float) -> void:
+	_gesture_left = seconds
+	if gesture != wanted:
+		gesture = wanted
+		gestured.emit(wanted, seconds)
+
+
+func stand() -> void:
+	push(Vector3.ZERO)
+	_is_facing_player = false
+
+
+func push(level_velocity: Vector3) -> void:
+	_push = level_velocity
+	_goal = Vector3.INF
+
+
+func go(way: Vector3, speed: float) -> void:
+	_is_facing_player = false
+	_aim = way
+	push(way * speed)
+
+
+func turn_to(place: Vector3) -> void:
+	_is_facing_player = false
+	_turn_to(place)
+
+
+## Keeps its eyes on where the player is, whichever way it walks.
+func face_player() -> void:
+	_is_facing_player = true
+	_turn_to(senses.last_place)
+
+
+## Walks to a place, through the gate of its camp if need be. True once it is there.
+func walk_to(place: Vector3, near: float, speed: float) -> bool:
+	var gap := place - global_position
+	gap.y = 0.0
+	if gap.length() < near:
+		stand()
+		return true
+	var next := camp.way_to(global_position, place) if camp != null else place
+	go(_level_way(global_position, next), speed)
+	_goal = next
 	return false
 
 
-func _rest() -> Vector3:
-	if _looks_up():
-		return Vector3.ZERO
-	var push := _walk_to(_home + _stray, 0.4)
-	if push == Vector3.ZERO and data.patrol_radius > 0.0 and state_time > _rest_until:
-		_goal = _home + director.scatter(data.patrol_radius)
-		_enter(State.PATROLLING)
-	elif mover.stuck_for > 1.0:
-		_enter(State.RETURNING)
-	return push
+func post() -> Vector3:
+	return _home + _stray
 
 
-func _patrol() -> Vector3:
-	if _looks_up():
-		return Vector3.ZERO
-	var push := _walk_to(_goal, 0.6)
-	if push == Vector3.ZERO or mover.stuck_for > 1.0:
-		_pause_here()
-	return push
+func may_stroll() -> bool:
+	if is_passive or is_sentry or data.patrol_radius <= 0.0:
+		return false
+	var ground := director.terrain_height(_home)
+	return not is_finite(ground) or _home.y - ground < RAISED
 
 
-## Stands where a stroll ended for a while.
-func _pause_here() -> void:
-	_rest_until = randf_range(PATROL_REST.x, PATROL_REST.y)
+## Picks where the next stroll ends: near its home, or at the next corner of the camp's round.
+func choose_post() -> void:
+	_stray = director.scatter(data.patrol_radius)
+	if camp != null and randf() < ROUND_CHANCE:
+		var corner := camp.next_corner(global_position)
+		if corner.is_finite():
+			_stray = corner - _home
+
+
+## Something was in the way of a stroll; here is as good as there.
+func settle_here() -> void:
 	_stray = global_position - _home
+
+
+func arrive_home() -> void:
+	_stray = Vector3.ZERO
+	_aim = _facing
 	_enter(State.RESTING)
 
 
-## Turns to what it saw or heard. Long enough in sight, and the fight begins.
-func _notice() -> Vector3:
-	senses.has_heard = false
-	_turn_to(senses.last_place)
-	if not _is_player_alive():
-		_enter(State.RETURNING)
-	elif senses.sees and senses.seen_for >= data.notice_time:
-		_enter(State.CHASING)
-		director.call_companions(self)
-	elif not senses.sees and state_time > NOTICE_LIMIT:
-		_enter(State.RETURNING)
-	elif not senses.sees and state_time > 0.6:
-		var gap := senses.last_place - global_position
-		gap.y = 0.0
-		# A sound is looked into, but not beyond the leash.
-		if gap.length() > 2.0 and global_position.distance_to(_home) < _leash():
-			return _aim * data.walk_speed
-	return Vector3.ZERO
-
-
-func _return() -> Vector3:
+func go_back() -> void:
 	_stray = Vector3.ZERO
-	var push := _walk_to(_home, 0.6)
-	if push == Vector3.ZERO:
-		_enter(State.RESTING)
-	elif senses.sees and not is_passive and _is_player_alive() and _is_near_home_again():
-		_enter(State.CHASING)
-	elif mover.stuck_for > STUCK_GOES_HOME:
-		var is_hidden := not director.is_in_view(global_position, data.size.height) and not director.is_in_view(_home, data.size.height)
-		if is_hidden or mover.stuck_for > STUCK_GOES_HOME_SEEN:
-			go_home_at_once()
-			push = Vector3.ZERO
-	return push
+	_enter(State.RETURNING)
 
 
-## Both back within half the leash; without this it would turn round at the leash for ever.
+## It is sure of what it sees: the fight begins, for its companions too.
+func raise_alarm() -> void:
+	_enter(State.CHASING)
+	gesticulate(&"call", 0.8)
+	director.call_companions(self)
+
+
+## A heavy blow of the player begins nearby. Few see it in time.
+func see_blow() -> void:
+	if not is_waiting() or _clock < _blow_again:
+		return
+	_blow_again = _clock + BLOW_REST
+	if randf() < data.manner.dodges:
+		_blow_until = _clock + BLOW_TIME
+		mind.think_soon()
+
+
+## Shot at from beyond its reach, it goes behind cover and looks for the shooter later.
+func take_fright(from: Vector3) -> void:
+	if is_passive or is_engaged() or state == State.DEAD:
+		return
+	fall_asleep(false)
+	_keep_down(from)
+	mind.think_soon()
+
+
+func _keep_down(from: Vector3) -> void:
+	_threat = from
+	_cover_until = _clock + randf_range(FRIGHT_TIME.x, FRIGHT_TIME.y)
+	senses.has_trace = true
+	senses.has_heard = false
+
+
+## A companion fell nearby: the calm look, and in a fight the timid shrink back.
+func witness_fall(place: Vector3) -> void:
+	if is_passive or state == State.DEAD:
+		return
+	if not is_engaged() and _clock >= _cover_until:
+		senses.hear(place, INF)
+	elif is_waiting() and randf() > data.manner.courage:
+		_threat = senses.last_place
+		_cover_until = _clock + COVER_TIME.x
+		show_state(State.TAKING_COVER)
+		gesticulate(&"shrink", 0.8)
+
+
+## Both back within half the leash.
 func _is_near_home_again() -> bool:
-	var half := _leash() * 0.5
+	var half := data.leash * data.rank.leash_scale * 0.5
 	return global_position.distance_to(_home) < half and senses.last_place.distance_to(_home) < half
 
 
-func _fight(delta: float) -> Vector3:
-	if _gives_up():
-		return Vector3.ZERO
-	if not _has_fled and damageable.health < damageable.maximum_health * data.family.flee_below:
-		_has_fled = true
-		_enter(State.FLEEING)
-		return Vector3.ZERO
-	_turn_to(senses.last_place)
-	var gap := senses.last_place - global_position
-	gap.y = 0.0
-	var distance := gap.length()
-	if not senses.sees and not data.sees_through_cover:
-		_show_state(State.CHASING)
-		return _aim * data.run_speed if distance > 1.0 else Vector3.ZERO
+## Thinks about which attack comes next, and about its side of the player.
+func plan_attack(delta: float) -> void:
 	_choice_left -= delta
 	if _choice_left <= 0.0 or next_attack == null:
 		_choice_left = CHOICE_INTERVAL
-		next_attack = _choose(distance)
+		next_attack = _choose(distance())
 		_side = director.open_side(self)
-	var has_turn := next_attack != null and director.has_turn(self)
-	if has_turn and next_attack.suits(distance):
-		if next_attack.vanishes and not _vanish(next_attack):
-			_ready_at[next_attack] = _clock + VANISH_AGAIN
-			next_attack = null
-			return Vector3.ZERO
-		director.take_turn(self)
-		attack = next_attack
+
+
+func begin_attack() -> void:
+	if next_attack.vanishes and not _vanish(next_attack):
+		_ready_at[next_attack] = _clock + VANISH_AGAIN
 		next_attack = null
-		_enter(State.WARNING)
-		return Vector3.ZERO
-	if distance < data.role.keeps_away:
-		_show_state(State.KEEPING_AWAY)
-		return -_aim * data.run_speed
-	# Those who wait keep a step away and circle.
-	var room := data.attack_range() + data.role.wait_gap
-	if has_turn:
-		room = maxf(next_attack.to_range * CLOSE_IN, data.role.keeps_away)
-	if distance > room:
-		_show_state(State.CHASING)
-		return _aim * data.run_speed
-	if has_turn and distance < next_attack.from_range:
-		_show_state(State.KEEPING_AWAY)
-		return -_aim * data.run_speed
-	_show_state(State.CIRCLING)
-	var push := _aim.cross(Vector3.UP) * _side
-	# One that waits makes room for those who have the turn.
-	if not has_turn and distance < room - 1.0:
-		push -= _aim
-	return push * data.run_speed * CIRCLE_SPEED
+		return
+	director.take_turn(self)
+	attack = next_attack
+	next_attack = null
+	_enter(State.WARNING)
 
 
 ## Stands behind the player, or beside them when there is no room. False when there is none.
@@ -622,33 +807,30 @@ func falter() -> void:
 		_enter(State.STAGGERED)
 
 
-## Changes between the ways to move in a fight without starting the state over each tick.
-func _show_state(wanted: State) -> void:
-	if state != wanted:
-		_enter(wanted)
-
-
-func _gives_up() -> bool:
+## Leaves a fight that is over. True when it did.
+func gives_up() -> bool:
 	if is_passive or director.player == null:
 		_enter(State.RESTING)
 		return true
 	if not _is_player_alive():
-		_enter(State.RETURNING)
+		go_back()
 		return true
-	var is_lost := (
-		global_position.distance_to(senses.last_place) > data.lose_range
-		or (not data.sees_through_cover and senses.unseen_for > data.memory)
-		or (data.sees_through_cover and not senses.sees and state_time > EnemySenses.LOOK_INTERVAL * 2.0)
-	)
-	if not is_lost and global_position.distance_to(_home) <= _leash() and mover.stuck_for < STUCK_GIVES_UP:
+	if state == State.FLEEING:
 		return false
-	damageable.restore()
-	_enter(State.RETURNING)
+	var is_far := global_position.distance_to(senses.last_place) > reach()
+	var is_lost := senses.unseen_for > (EnemySenses.LOOK_INTERVAL * 2.0 if data.sees_through_cover else data.memory)
+	var is_held := not is_within_leash(global_position) or mover.stuck_for >= STUCK_GIVES_UP
+	if not (is_far or is_lost or is_held):
+		return false
+	if is_far and _clock < _cover_until:
+		_enter(State.ALARMED)
+	elif is_lost and not is_far and not is_held and not data.sees_through_cover:
+		senses.has_trace = true
+		_enter(State.SEARCHING)
+	else:
+		senses.has_trace = false
+		go_back()
 	return true
-
-
-func _leash() -> float:
-	return data.leash * data.rank.leash_scale
 
 
 func _is_player_alive() -> bool:
@@ -670,7 +852,8 @@ func _choose(distance: float) -> EnemyAttack:
 	return director.pick(best if not best.is_empty() else others)
 
 
-func _warn() -> Vector3:
+## The three parts of a blow, each tick. The mind only calls them; their times are the data's.
+func warn(_delta: float) -> void:
 	if not _has_begun:
 		_has_begun = true
 		_has_glinted = false
@@ -680,7 +863,7 @@ func _warn() -> Vector3:
 		attack_began.emit(attack)
 	if state_time >= attack.warning:
 		_enter(State.STRIKING)
-		return Vector3.ZERO
+		return
 	if state_time < attack.warning - attack.aim_fixed and director.player != null:
 		_turn_to(director.player.global_position)
 		_spot = director.player.global_position
@@ -691,10 +874,10 @@ func _warn() -> Vector3:
 	var travelled := attack.lunge * maxf(state_time - attack.warning + attack.step_time, 0.0)
 	var body := BODY_DEPTH if data.swing_of(attack) != null else 0.0
 	_warning.show_at(attack, state_time, global_position, _aim, _spot, travel, travelled, body)
-	return _aim * attack.lunge if state_time > attack.warning - attack.step_time else Vector3.ZERO
+	push(_aim * attack.lunge if state_time > attack.warning - attack.step_time else Vector3.ZERO)
 
 
-func _strike() -> Vector3:
+func strike(_delta: float) -> void:
 	if not _has_begun:
 		_has_begun = true
 		_warning.stop()
@@ -726,7 +909,31 @@ func _strike() -> Vector3:
 	if state_time >= attack.active:
 		_ready_at[attack] = _clock + attack.recovery + attack.cooldown
 		_enter(State.RECOVERING)
-	return _aim * attack.lunge
+	# A blow that was struck aside has ended in another state.
+	if state != State.STAGGERED:
+		push(_aim * attack.lunge)
+
+
+func recover(_delta: float) -> void:
+	if state_time >= attack.recovery:
+		_enter(State.CHASING)
+		# One who shoots does not wait in the open for the answer.
+		if data.role.pool == EnemyRole.Pool.RANGED and _clock >= _cover_again:
+			_consider_cover()
+	elif attack.hop_back > 0.0 and state_time < HOP_TIME:
+		push(-_aim * attack.hop_back)
+	else:
+		push(Vector3.ZERO)
+		# An opening that can be read: who stands and reloads does not shoot.
+		if not _has_begun and data.role.pool == EnemyRole.Pool.RANGED and attack.shape in [EnemyAttack.Shape.SHOT, EnemyAttack.Shape.SPOT]:
+			_has_begun = true
+			gesticulate(&"reload", attack.recovery - state_time)
+
+
+## Shaken by a blow; the push of the blow carries it.
+func reel(_delta: float) -> void:
+	if state_time >= data.stagger_time:
+		_enter(State.CHASING)
 
 
 ## Only blows on a place of the ground have a picture here; weapons and shots draw their own.
@@ -774,33 +981,13 @@ func singe(damage: float, point: Vector3) -> void:
 	director.player_life.take(hit)
 
 
-func _flee() -> Vector3:
-	var away := global_position - senses.last_place
-	away.y = 0.0
-	if state_time > FLEE_TIME or away.length() > data.lose_range * 0.8 or global_position.distance_to(_home) > _leash():
-		_enter(State.RETURNING)
-		return Vector3.ZERO
-	_aim = away.normalized() if away.length_squared() > 0.01 else _aim
-	return _aim * data.run_speed * 1.1
-
-
-func _lie_dead() -> void:
+func lie_dead(_delta: float) -> void:
 	if state_time >= data.remains_time:
 		visible = false
 		set_physics_process(false)
 		gone.emit(self)
 		if not is_spawned:
 			queue_free()
-
-
-func _walk_to(place: Vector3, near: float) -> Vector3:
-	var gap := place - global_position
-	gap.y = 0.0
-	_goal = place
-	if gap.length() < near:
-		return Vector3.ZERO
-	_aim = gap.normalized()
-	return _aim * data.walk_speed
 
 
 func _turn_to(place: Vector3) -> void:

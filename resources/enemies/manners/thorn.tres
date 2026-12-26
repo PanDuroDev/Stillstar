@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyManner" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_manner.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"thorn"
+circles = 2.0
+holds = 2.0
+feints = 0.0
+flanks = 2.0
+taunts = 0.0
+dodges = 0.3
+covers = 0.85
+courage = 0.2
+falls_back_below = 0.5
+presses = false

@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/ranged.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/trooper_rifle.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/rifle.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Burst"]
 script = ExtResource("2_attack")
@@ -47,6 +48,8 @@ sight_range = 26
 call_range = 16
 lose_range = 38
 leash = 42
+patrol_radius = 5.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("Burst")])
 model_path = "res://assets/characters/trooper/trooper.scn"
 weapon = ExtResource("7_weapon")

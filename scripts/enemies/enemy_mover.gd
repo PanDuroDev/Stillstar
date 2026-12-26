@@ -23,6 +23,12 @@ const FLIGHT_SPEED := 5.0
 const SLOWEST := 0.25
 const STUCK_WINDOW := 1.5
 const CHECK_GROUND := 1.0
+## Where cover is tried: ways round the body, and metres from it.
+const COVER_WAYS := 10
+const COVER_STEPS: Array[float] = [3.5, 7.0, 10.5]
+## The part of a body that cover must hide, and how far along the shot it may stand.
+const COVER_HEIGHT := 1.0
+const COVER_DEPTH := 6.0
 ## A resting body moves only every so many ticks, which keeps it on ground that changes.
 const REST_TICKS := 20
 
@@ -119,10 +125,23 @@ func _carry(push: Vector3, delta: float, scale: float) -> void:
 				_enemy.velocity = velocity
 				return
 	_rest_ticks = 0
+	if not _enemy.director.is_ground_solid(_enemy.global_position):
+		_enemy.velocity = level
+		_carry_far(level, delta)
+		return
 	# move_and_slide always uses the full tick, so a slowed enemy moves with less speed.
 	_enemy.velocity = velocity * scale
 	_enemy.move_and_slide()
 	_enemy.velocity /= scale
+
+
+## Far from the camera the terrain has no body to stand on, and nobody sees a step that slides.
+func _carry_far(level: Vector3, delta: float) -> void:
+	var place := _enemy.global_position + level * delta
+	var floor_place := _ground_at(place, STEP + 0.6)
+	if floor_place.is_finite():
+		place.y = floor_place.y + hover
+	_enemy.global_position = place
 
 
 # --- The way ahead --------------------------------------------------------------
@@ -179,13 +198,9 @@ func is_clear(way: Vector3, reach: float) -> bool:
 	var here := _enemy.global_position
 	var ahead := here + way * reach
 	if not is_flying():
-		_ray.exclude = _enemy.director.player_rids
-		_ray.from = ahead + Vector3.UP * (reach * STEEPEST + STEP)
-		_ray.to = ahead + Vector3.DOWN * (reach * STEEPEST + STEP * 2.0)
-		var found := space.intersect_ray(_ray)
-		if found.is_empty():
+		ahead = _ground_at(ahead, reach * STEEPEST + STEP * 2.0)
+		if not ahead.is_finite():
 			return false
-		ahead = found["position"]
 		if absf(ahead.y - here.y) > reach * STEEPEST:
 			return false
 		var water := _enemy.director.water_level(ahead)
@@ -193,10 +208,52 @@ func is_clear(way: Vector3, reach: float) -> bool:
 		if water - ahead.y > DEEPEST_WADE and ahead.y <= here.y + 0.05:
 			return false
 	var lift := Vector3.UP * (_ball.radius + STEP)
-	_cast.exclude = _enemy.director.player_rids
+	_cast.exclude = _enemy.director.passable
 	_cast.transform = Transform3D(Basis.IDENTITY, here + lift)
 	_cast.motion = ahead - here
 	return space.cast_motion(_cast)[0] >= 1.0
+
+
+## The floor within a height above and below a point, or INF. Where the terrain has no body
+## its height counts.
+func _ground_at(point: Vector3, height: float) -> Vector3:
+	_ray.exclude = _enemy.director.passable
+	_ray.from = point + Vector3.UP * height
+	_ray.to = point + Vector3.DOWN * height
+	var found := _enemy.get_world_3d().direct_space_state.intersect_ray(_ray)
+	if not found.is_empty():
+		return found["position"]
+	if not _enemy.director.is_ground_solid(point):
+		var level := _enemy.director.terrain_height(point)
+		if absf(level - point.y) < height:
+			return Vector3(point.x, level, point.z)
+	return Vector3.INF
+
+
+## The nearest place that something hides from a threat, or INF.
+func cover_from(threat: Vector3, reach: float) -> Vector3:
+	var here := _enemy.global_position
+	if _enemy.camp != null:
+		var known := _enemy.camp.cover_from(here, threat, reach)
+		if known.is_finite():
+			return known
+	var turn := randf() * TAU
+	for step in COVER_STEPS:
+		if step > reach:
+			break
+		for index in range(COVER_WAYS):
+			var place := _ground_at(here + Vector3.FORWARD.rotated(Vector3.UP, turn + index * TAU / COVER_WAYS) * step, step * 0.5 + STEP)
+			if place.is_finite() and _is_hidden(place, threat) and _enemy.is_within_leash(place):
+				return place
+	return Vector3.INF
+
+
+func _is_hidden(place: Vector3, threat: Vector3) -> bool:
+	var chest := place + Vector3.UP * COVER_HEIGHT
+	_ray.exclude = _enemy.director.passable
+	_ray.from = chest
+	_ray.to = chest + (threat + Vector3.UP * COVER_HEIGHT - chest).limit_length(COVER_DEPTH)
+	return not _enemy.get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
 
 
 ## The ground at a place where the body fits, level with `beside` and with nothing between

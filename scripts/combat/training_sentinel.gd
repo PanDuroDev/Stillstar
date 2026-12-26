@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 ## A broken machine lies unseen for a while and then stands at its post again.
-func _lie_dead() -> void:
+func lie_dead(_delta: float) -> void:
 	if state_time >= REPAIR_TIME:
 		start(_home)
 
