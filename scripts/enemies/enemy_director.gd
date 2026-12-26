@@ -35,8 +35,10 @@ const STRIKE_ALARM := 30.0
 const SOLID_RANGE := 200.0
 ## The field of view of a player without a scope.
 const USUAL_VIEW := 70.0
-## A bullet that ends this near alarms, and so does a companion who falls to one.
+## A bullet that ends this near alarms, and so does a companion who falls to one: a camp
+## stands wide apart, and all of it should mind.
 const BULLET_FRIGHT := 9.0
+const SNIPED_RANGE := 35.0
 const WITNESS_RANGE := 18.0
 ## Those this near to a heavy blow of the player may hop away from it.
 const BLOW_RANGE := 4.5
@@ -219,7 +221,7 @@ func _pass_on(hit: CombatHit, amount: float, answer: Enemy.Answer, enemy: Enemy)
 			_sent.erase(other)
 			other.falter()
 		var from := hit.source.global_position if hit.source != null else enemy.global_position
-		_frighten(enemy.global_position, from, WITNESS_RANGE)
+		_frighten(enemy.global_position, from, SNIPED_RANGE)
 		for other in enemies:
 			if other != enemy and not other.is_asleep and _is_near_companion(other, enemy, WITNESS_RANGE):
 				other.witness_fall(enemy.global_position)

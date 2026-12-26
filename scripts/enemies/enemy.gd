@@ -305,6 +305,11 @@ func fall_asleep(wanted: bool) -> void:
 	damageable.set_physics_process(not wanted)
 
 
+func _wake() -> void:
+	if is_asleep:
+		fall_asleep(false)
+
+
 ## Whether it has nothing to do. One that is on its way first gets there, or out of view.
 func may_sleep(is_shown: bool) -> bool:
 	if senses.has_heard or senses.has_trace or _clock < _cover_until:
@@ -384,7 +389,7 @@ func _is_shielded_from(hit: CombatHit) -> bool:
 
 
 func _on_damaged(hit: CombatHit, amount: float) -> void:
-	fall_asleep(false)
+	_wake()
 	hurt_glow = 1.0
 	_stop_left = maxf(_stop_left, hit.hit_stop)
 	if hit.source != null:
@@ -438,7 +443,7 @@ func _on_dazed() -> void:
 
 
 func _on_died() -> void:
-	fall_asleep(false)
+	_wake()
 	_enter(State.DEAD)
 	_shape.set_deferred(&"disabled", true)
 	EnemyEffects.fall(CombatEffects.of(self), Damageable.middle_of(self), data.size.height / Damageable.USUAL_HEIGHT, data.tone())
