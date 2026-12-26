@@ -8,6 +8,8 @@ const ENEMY_FOLDERS: Array[String] = ["res://resources/enemies/masked/", "res://
 const SHADERS := "res://resources/shaders/"
 const EFFECT_SCRIPTS := "res://scripts/effects/"
 const REPEATS := 200
+## Milliseconds that the reading of all sounds may take on a busy machine.
+const READING_TIME := 60000
 ## Metres beside a border in which the check of an area is silent.
 const BORDER := 0.06
 ## Nobody stands closer to an enemy's middle than their two bodies allow.
@@ -68,6 +70,10 @@ func _build() -> void:
 	camera.make_current()
 	_effects = CombatEffects.of(_home)
 	await _wait(2)
+	# Sounds are read on other threads in real time, and would be counted as left behind.
+	var latest := Time.get_ticks_msec() + READING_TIME
+	while not _effects.sounds()._coming.is_empty() and Time.get_ticks_msec() < latest:
+		await process_frame
 
 
 # --- Colours ---------------------------------------------------------------------
@@ -144,6 +150,9 @@ func _all_effects() -> Dictionary[String, Callable]:
 		"a blow from above": func() -> void: EnemyEffects.strike_ground(_effects, Vector3.ZERO, 3.0, tone),
 		"breath": func() -> void: EnemyEffects.breath(_effects, middle, ahead, 5.0, 0.2, tone),
 		"a gust": func() -> void: EnemyEffects.gust(_effects, middle, ahead, 7.0, tone),
+		"a thrust": func() -> void: EnemyEffects.thrust(_effects, middle, ahead, 2.0, tone),
+		"a sickle that falls": func() -> void: EnemyEffects.thrust(_effects, middle, ahead, 2.0, EffectPalette.tone(&"vesk"), true),
+		"a sentence": func() -> void: EnemyEffects.thrust(_effects, middle, ahead, 2.0, EffectPalette.tone(&"sovra"), true),
 		"a projectile that leaves": func() -> void: EnemyEffects.shot_began(_effects, middle, ahead, tone, 0.4),
 		"what a projectile loses": func() -> void: EnemyEffects.shot_shed(_effects, middle, ahead, tone),
 		"a projectile that falls apart": func() -> void: EnemyEffects.shot_faded(_effects, middle, ahead, tone),
@@ -218,6 +227,33 @@ func _test_numbers() -> void:
 	_expect(_effects.get_child_count() == nodes, "damage numbers are used again")
 	var is_any_left := _effects.find_children("*", "Label3D", false, false).any(func(one: Label3D) -> bool: return one.visible)
 	_expect(not is_any_left, "damage numbers leave")
+	await _test_numbers_stand_apart()
+
+
+## Twelve hits in a second on one enemy and on another right beside it.
+func _test_numbers_stand_apart() -> void:
+	var camera := root.get_camera_3d()
+	var covered := 0
+	var seen := 0
+	for hit in range(12):
+		var target := Vector3(0.25 * (hit % 2), 1.7, 0.0)
+		_effects.number(target, 16 + hit * 37, Color.WHITE, hit % 3 == 0)
+		for _frame in range(5):
+			await process_frame
+			var boxes: Array[Rect2] = []
+			for label: Label3D in _effects.find_children("*", "Label3D", false, false):
+				if label.visible:
+					var size := label.font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size)
+					var share := root.get_visible_rect().size.y * 0.5 / tan(deg_to_rad(camera.fov * 0.5)) * label.pixel_size
+					size = Vector2(size.x, label.font_size * 0.7) * share
+					boxes.append(Rect2(camera.unproject_position(label.global_position) - size * 0.5, size))
+			seen = maxi(seen, boxes.size())
+			for one in range(boxes.size()):
+				for other in range(one):
+					covered += int(boxes[one].intersects(boxes[other]))
+	_expect(seen > 5, "quick hits show many numbers at once")
+	_expect(covered == 0, "no number lies on another, but %d times" % covered)
+	await _wait(90)
 
 
 func _test_flash_guard() -> void:

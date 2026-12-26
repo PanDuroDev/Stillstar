@@ -53,16 +53,73 @@ static func breath(effects: CombatEffects, from: Vector3, along: Vector3, reach:
 	effects.stage.shards(piece_of(tone), from, along, tone, 5, reach * 5.0, 0.1, 0.4, spread, -1.0)
 
 
-## One stroke of a blast of wind along a lane: its fronts run down the lane and grow, and it
-## carries what the fighter's motif throws.
+## One stroke of a blast of wind along a lane, called again and again while it blows: half
+## rings whirl down the lane and grow, a ribbon runs among them, and they carry what the
+## fighter's motif throws.
 static func gust(effects: CombatEffects, from: Vector3, along: Vector3, reach: float, tone: EffectTone) -> void:
 	var stage := effects.stage
-	stage.shards(piece_of(tone), from, along, tone, 9, reach * 5.0, 0.24, 0.5, 0.16, 0.6)
-	stage.tracer(from, from + along * reach, tone, 0.14, 0.2, 0.6)
-	var turn := stage.turn_of(along)
+	stage.shards(piece_of(tone), from, along, tone, 14, reach * 3.0, 0.32, 0.55, 0.4, 0.6)
+	stage.tracer(from, from + along * reach + Vector3.UP * randf_range(-0.5, 0.7), tone, 0.16, 0.26, 0.55)
+	var turn := randf() * PI
 	for front in range(2):
-		var share := (front + randf_range(0.4, 1.0)) / 2.0
-		stage.shape(EffectStage.Shape.RING, from + along * reach * share, tone, 0.7 + share * 1.1, 0.18, turn + randf_range(-0.4, 0.4), 0.4, share * 0.1)
+		var share := (front + randf_range(0.3, 1.0)) / 2.0
+		stage.shape(EffectStage.Shape.RING, from + along * reach * share, tone, 1.6 + share * 1.4, 0.26, turn + front * PI, 0.42, share * 0.1)
+	stage.puffs(from + Vector3.DOWN * 0.6, along, tone, 2, reach * 3.0, 0.5, 0.5, 0.3, true, 3.0)
+
+
+## A weapon that is driven forward, at the moment of its cut. `from` is where it starts, `reach`
+## how far it goes, and `is_great` a blow that throws. A sickle hangs over its victim and falls,
+## a crown sends down a blade as tall as a gate, and every other motif pierces the air.
+static func thrust(
+	effects: CombatEffects, from: Vector3, along: Vector3, reach: float, tone: EffectTone, is_great: bool = false
+) -> void:
+	match tone.motif:
+		Motif.SICKLE:
+			_fall_of_sickle(effects.stage, from, along, reach, tone)
+		Motif.CROWN:
+			_fall_of_blade(effects.stage, from + along * reach * 0.6, tone)
+		_:
+			_pierce(effects.stage, from, along, reach, tone, 1.4 if is_great else 1.0)
+
+
+## A needle of light, and the air that it opens: two half rings, the farther one larger.
+static func _pierce(stage: EffectStage, from: Vector3, along: Vector3, reach: float, tone: EffectTone, weight: float) -> void:
+	var turn := stage.turn_of(along)
+	var tip := from + along * reach
+	stage.tracer(from, tip + along * 0.7 * weight, tone, 0.42 * weight, 0.18, 0.95)
+	stage.shape(EffectStage.Shape.BURST, tip, tone, 1.6 * weight, 0.18, turn, 1.0)
+	for front: float in [0.45, 0.95]:
+		stage.shape(EffectStage.Shape.RING, from + along * reach * front, tone, (0.8 + front) * weight, 0.22, turn, 0.45, front * 0.05)
+	stage.shards(piece_of(tone), tip, along, tone, roundi(7 * weight), 8.0 * weight, 0.18, 0.35, 0.35)
+
+
+## The crescent comes over from behind the shoulder and ends in the ground ahead. It leans, so
+## that it is broad for an eye that stands in its way.
+static func _fall_of_sickle(stage: EffectStage, from: Vector3, along: Vector3, reach: float, tone: EffectTone) -> void:
+	var axis := Vector3.UP.cross(along).normalized().rotated(along, 0.9)
+	var grips := PackedVector3Array()
+	var tips := PackedVector3Array()
+	for step in range(6):
+		grips.append(from + along * 0.2)
+		tips.append(from + along * 0.2 + axis.cross(along).rotated(axis, lerpf(-1.0, 1.9, step / 5.0)) * -reach)
+	stage.arc(grips, tips, 1.25, tone, 0.1, 0.24, 1.0, 2)
+	var place := from + along * reach + Vector3.DOWN * 0.9
+	stage.tracer(place + Vector3.UP * 4.5, place, tone, 0.3, 0.16, 0.9)
+	stage.shape(EffectStage.Shape.BURST, place + Vector3.UP * 0.3, tone, 2.0, 0.22, PI * 0.5, 0.7, 0.08)
+	stage.shards(piece_of(tone), place, Vector3.UP, tone, 14, 6.5, 0.2, 0.5, 0.8)
+	stage.ground(EffectStage.Ground.WAVE, place, Vector3.UP, tone, 2.0, 0.36, 0.14, 0.06)
+
+
+## A sentence is carried out: the blade stands for an instant, and crystals answer at its foot.
+static func _fall_of_blade(stage: EffectStage, place: Vector3, tone: EffectTone) -> void:
+	var foot := place + Vector3.DOWN * 0.9
+	stage.tracer(foot + Vector3.UP * 6.0, foot, tone, 0.4, 0.14, 0.95)
+	stage.shape(EffectStage.Shape.CUT, foot + Vector3.UP * 1.8, tone, 4.0, 0.28, PI * 0.5, 0.0, 0.05)
+	stage.shape(EffectStage.Shape.CUT, foot + Vector3.UP * 2.5, tone, 1.6, 0.26, 0.0, 0.0, 0.08)
+	stage.spires(foot, tone, 0.9, 1.5, 0.7)
+	stage.shards(piece_of(tone), foot, Vector3.UP, tone, 16, 7.0, 0.22, 0.55, 0.8)
+	stage.ground(EffectStage.Ground.WAVE, foot, Vector3.UP, tone, 2.4, 0.4, 0.14, 0.06)
+	stage.light(foot + Vector3.UP, tone, 0.9, 4.0, 0.18)
 
 
 ## A projectile leaves its weapon: half a ring opens ahead of it, and pieces fly back.
