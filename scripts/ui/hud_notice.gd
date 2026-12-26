@@ -3,7 +3,7 @@ extends HudPart
 ## One short word about the fight, below the character, where no enemy's bar can be.
 
 const TIME := 0.9
-const EXTENT := Vector2(320.0, 48.0)
+const EXTENT := Vector2(288.0, 48.0)
 
 var _text: String = ""
 var _tone := Color.WHITE
@@ -12,7 +12,7 @@ var _left: float = 0.0
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.5, 0.71), Vector2(-EXTENT.x * 0.5, -EXTENT.y * 0.5), EXTENT)
+	pin(Vector2(0.5, 0.655), Vector2(-EXTENT.x * 0.5, -EXTENT.y * 0.5), EXTENT)
 
 
 func say(text: String, tone: Color) -> void:

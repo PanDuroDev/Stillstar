@@ -11,7 +11,7 @@ const SLIDE := 60.0
 var _picture: Texture2D
 
 
-func _init(words: PackedStringArray = [], size_of_letters: int = 120, path: String = PICTURE) -> void:
+func _init(words: PackedStringArray = [], size_of_letters: int = 148, path: String = PICTURE) -> void:
 	if ResourceLoader.exists(path, "Texture2D"):
 		_picture = load(path) as Texture2D
 	super(words, size_of_letters)

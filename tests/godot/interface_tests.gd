@@ -16,6 +16,7 @@ var _menu: GameMenu
 var _hud: CombatHud
 var _player: PlayerController
 var _combat: PlayerCombat
+var _words: Array[HudPart] = []
 
 
 func _initialize() -> void:
@@ -29,6 +30,7 @@ func _run() -> void:
 	_test_weapon_shapes()
 	_test_glyphs()
 	_test_heading()
+	_test_style()
 	var world := (load(WORLD_SCENE) as PackedScene).instantiate()
 	root.add_child(world)
 	current_scene = world
@@ -53,6 +55,7 @@ func _run() -> void:
 	await _test_sizes()
 	await _test_quiet()
 	await _test_fight()
+	_test_targets()
 	await _test_hints()
 	_menu.settings = GameSettings.new()
 	_menu._apply_settings()
@@ -156,13 +159,42 @@ func _test_glyphs() -> void:
 		if actions[0] != &"weapon_1":
 			_expect(InputGlyph.draw_row(null, Vector2.ZERO, actions, 28.0, true) > 0.0, "%s has a gamepad part" % str(actions))
 	var walk: Array = [&"move_forward", &"move_left", &"move_backward", &"move_right"]
-	_expect(InputGlyph.draw_row(null, Vector2.ZERO, walk, 28.0, true) == 28.0, "one stick is drawn once")
+	_expect(InputGlyph.draw_row(null, Vector2.ZERO, walk, UiStyle.KEY, true) == UiStyle.KEY, "one stick is drawn once")
 
 
 func _test_heading() -> void:
 	_expect(is_equal_approx(HudCompass.heading_of(Vector3.FORWARD), 0.0), "-Z is north")
 	_expect(is_equal_approx(HudCompass.heading_of(Vector3.RIGHT), 90.0), "+X is east")
 	_expect(is_equal_approx(HudCompass.heading_of(Vector3.LEFT), 270.0), "-X is west")
+
+
+## The rules in UiStyle: letters that can be read, colours that can be told apart, and no
+## screen with a size of its own.
+func _test_style() -> void:
+	# 18 pixels on a screen of 1080 lines is the least for a player at a desk; the design has 900.
+	_expect(UiStyle.TYPE_SCALE.min() * 1080.0 / 900.0 >= 18.0, "the smallest letters can be read")
+	for index in range(1, UiStyle.TYPE_SCALE.size()):
+		_expect(UiStyle.TYPE_SCALE[index] >= UiStyle.TYPE_SCALE[index - 1] * 1.2, "each size is told apart from the last")
+	for length: float in [UiStyle.MARGIN, UiStyle.INSET, UiStyle.LEFT, SlantButton.HIGH, MenuRow.HIGH, MapFilter.HIGH, HudHints.ROW, MapPage.CARD, MapPage.CARD_HEAD, ListPage.LIST, WidePage.FIELD, WidePage.TABS]:
+		_expect(fmod(length, UiStyle.UNIT) == 0.0, "%d lies on the grid" % length)
+	# The worst ground for a plate is snow, which shows through it as white.
+	for plate: Color in [UiStyle.INK, UiStyle.SHADE, Color(UiStyle.INK, UiStyle.INK_COVER)]:
+		var ground := Color.WHITE.blend(plate)
+		for tone: Color in [UiStyle.PAPER, UiStyle.LIME, UiStyle.GOLD, UiStyle.VIOLET_LIGHT, UiStyle.GRAY]:
+			_expect(UiStyle.contrast(tone, ground) >= 4.5, "%s on ink over snow: %.1f" % [tone, UiStyle.contrast(tone, ground)])
+		# Red is for bars and for large numbers only, which need less.
+		_expect(UiStyle.contrast(UiStyle.RED, ground) >= 3.0, "red on ink over snow")
+	for tone: Color in [UiStyle.PAPER, UiStyle.LIME, UiStyle.GOLD]:
+		_expect(UiStyle.contrast(UiStyle.INK, tone) >= 4.5, "ink on %s" % tone)
+	_expect(UiStyle.trim("A NAME THAT IS FAR TOO LONG", 120.0, UiStyle.SMALL).ends_with("...") and UiStyle.text_width(UiStyle.trim("A NAME THAT IS FAR TOO LONG", 120.0, UiStyle.SMALL), UiStyle.SMALL) <= 120.0, "a long name ends in its room")
+	var bare := RegEx.create_from_string("UiStyle\\.(write|text_width|trim)\\(.*, (9|[1-9]\\d)(,|\\))|font_size\", \\d")
+	var files: Array[String] = ["res://scripts/combat/scope_view.gd", "res://scripts/story/film_page.gd"]
+	for file in DirAccess.get_files_at("res://scripts/ui"):
+		if file.ends_with(".gd"):
+			files.append("res://scripts/ui/" + file)
+	for file in files:
+		var found := bare.search(FileAccess.get_file_as_string(file))
+		_expect(found == null, "%s takes its letters from UiStyle: %s" % [file.get_file(), found.get_string() if found != null else ""])
 
 
 # --- The menu -------------------------------------------------------------------
@@ -380,7 +412,7 @@ func _test_title() -> void:
 
 
 func _test_new_page() -> void:
-	var page := ListPage.new(["EXTRA"], 100, [["BACK", &"back"]])
+	var page := ListPage.new(["EXTRA"], [["BACK", &"back"]])
 	_menu.add_page(&"extra", page)
 	_menu.open_pause()
 	_menu._page.chosen.emit(&"extra")
@@ -558,15 +590,21 @@ func _test_sizes() -> void:
 
 
 func _check_hud(label: String) -> void:
-	var screen := Rect2(Vector2.ZERO, _hud._banner.size)
+	var screen := Rect2(Vector2.ZERO, _hud._banner.size).grow(-UiStyle.MARGIN)
 	_hud._banner._name = "FALLEN DISTRICT"
-	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap]
+	# These two belong to the conversations and share the same room.
+	if _words.is_empty():
+		_words = [HudRemark.new(), HudPrompt.new()]
+		for part in _words:
+			_hud.add_child(part)
+	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap, _hud._quest]
+	fight.append_array(_words)
 	var boxes: Dictionary[String, Rect2] = {"banner": _hud._banner.bounds()}
 	for part in fight:
 		boxes[(part.get_script() as Script).get_global_name()] = part.get_rect()
 	var names := boxes.keys()
 	for first in range(names.size()):
-		_expect(screen.encloses(boxes[names[first]]), "%s is on the screen, %s" % [names[first], label])
+		_expect(screen.encloses(boxes[names[first]]), "%s keeps to the margin, %s" % [names[first], label])
 		for second in range(first + 1, names.size()):
 			_expect(not boxes[names[first]].intersects(boxes[names[second]]), "%s and %s stay apart, %s" % [names[first], names[second], label])
 
@@ -575,6 +613,8 @@ func _check_menu(label: String) -> void:
 	for page: MenuPage in _menu._pages.values():
 		page._layout()
 		var foot := page.size.y - MenuPage.FOOT
+		var hints := page.write_hints(null, Vector2.ZERO)
+		_expect(hints < page.edge() - page.size.y * 0.5 * UiStyle.SLANT - UiStyle.LEFT or page is MapPage, "the hints stay on the ink, %s" % label)
 		var groups: Array = [page._entries]
 		if page is SettingsPage:
 			groups = (page as SettingsPage)._pages.values()
@@ -585,8 +625,12 @@ func _check_menu(label: String) -> void:
 				_expect(box.position.y >= above and box.end.y <= foot, "%s has room, %s" % [entry.name, label])
 				# The cut leans, so the lower right corner is the narrow one.
 				var cut: float = page.call(&"edge") - (box.end.y - page.size.y * 0.5) * UiStyle.SLANT
-				_expect(box.position.x >= 0.0 and box.end.x <= cut, "%s stays on the ink, %s" % [entry.name, label])
+				_expect((box.position.x >= UiStyle.MARGIN or entry.get_parent() != page) and box.end.x <= cut, "%s stays on the ink, %s" % [entry.name, label])
 				above = box.end.y
+	for page: MenuPage in [_menu._pause, _menu._controls, _menu._options, _menu._pages[&"tasks"], _menu._pages[&"quit"]]:
+		_expect((page.get(&"_word") as CutWord).position == Vector2(UiStyle.LEFT, ListPage.HEAD), "every headline stands at the same place, %s" % label)
+	var task := _menu._pause.task_box()
+	_expect(task.end.y < _menu._pause.size.y - MenuPage.FOOT and task.end.x < _menu._pause.edge() - (task.end.y - _menu._pause.size.y * 0.5) * UiStyle.SLANT, "the task has room on the pause page, %s" % label)
 	var title := _menu._title
 	var word := title._word.get_rect()
 	_expect(word.position.y > 40.0 and word.end.y < title._entries[0].position.y, "the title clears its list, %s" % label)
@@ -595,7 +639,7 @@ func _check_menu(label: String) -> void:
 	var lines := ControlsPage.HEAD * 2.0 + ControlsPage.ROW * 8.0 + 16.0
 	_expect(controls.field().position.y + lines < controls.size.y - MenuPage.FOOT, "all controls fit, %s" % label)
 	var options := _menu._options
-	_expect(options.field().position.y + 7 * SettingsPage.PITCH + 40.0 < options.size.y - MenuPage.FOOT, "the help line fits, %s" % label)
+	_expect(options.field().position.y + 8 * SettingsPage.PITCH + 40.0 < options.size.y - MenuPage.FOOT, "the help line fits, %s" % label)
 
 
 # --- In the world ---------------------------------------------------------------
@@ -669,10 +713,24 @@ func _test_fight() -> void:
 	blow.source = foe
 	_combat.damageable.take(blow)
 	await _settle(0.1)
-	_expect(_hud._edges.visible and _hud._targets._hurt_left > 0.0, "a blow shows danger and its direction")
+	_expect(_hud._targets._hurt_left > 0.0, "a blow shows its direction")
 	_combat.damageable.restore()
 	_combat.equip(-1)
 	foe.queue_free()
+
+
+## Bars make room for each other, and an enemy who only noticed something shows a sign.
+func _test_targets() -> void:
+	var targets := _hud._targets
+	targets._taken.clear()
+	var bars: Array[Rect2] = []
+	for index in range(4):
+		bars.append(targets._find_room(Rect2(400.0 + index * 10.0, 300.0, 88.0, 6.0), index == 0))
+	for first in range(bars.size()):
+		for second in range(first + 1, bars.size()):
+			_expect(not bars[first].grow(4.0).intersects(bars[second]), "bar %d and %d stay apart" % [first, second])
+	_expect(targets._signs.get(Enemy.State.NOTICING) == "?", "somebody who noticed something is marked")
+	_expect(targets._signs.size() == HudTargets.SIGNS.keys().filter(func(state: StringName) -> bool: return Enemy.State.has(state)).size(), "states that do not exist are left out")
 
 
 func _test_hints() -> void:

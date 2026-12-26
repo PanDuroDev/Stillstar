@@ -41,6 +41,8 @@ var _uses_cross: bool = false
 var _time: float = 0.0
 ## Where names already stand in this picture; the next one looks for other room.
 var _taken: Array[Rect2] = []
+## Where plates of the page lie; no name goes under them.
+var blocked: Array[Rect2] = []
 
 
 func _init() -> void:
@@ -232,7 +234,7 @@ func touch(point: Vector2) -> void:
 func _draw() -> void:
 	if atlas == null or atlas.land == null:
 		return
-	_taken.clear()
+	_taken.assign(blocked)
 	_taken.append(Rect2(view.to_screen(MapLand.place_of(atlas.player.global_position)) - Vector2(32.0, 76.0), Vector2(64.0, 92.0)))
 	_draw_areas()
 	var last: MapMark = null
@@ -265,7 +267,9 @@ func _draw_mark(mark: MapMark, lit: float) -> void:
 	if not Rect2(Vector2.ZERO, size).grow(60.0).has_point(at):
 		return
 	var is_found := atlas.is_found(mark)
-	MapIcon.draw(self, mark, at, is_found, lit)
+	# Far away the small places step back behind the cities.
+	var reach := MapIcon.REACH if mark.kind == &"city" or lit > 0.0 else MapIcon.REACH * clampf(0.6 + view.scale * 0.5, 0.65, 1.0)
+	MapIcon.draw(self, mark, at, is_found, lit, reach)
 	if mark == _goal:
 		MapIcon.aim(self, at, 22.0 + sin(_time * 5.0) * 2.0)
 
@@ -302,7 +306,7 @@ func _draw_names(last: MapMark) -> void:
 				first.append(mark)
 	for index in range(first.size()):
 		var mark := first[index]
-		var letters := 20 if index < lit_count or mark.kind == &"city" else 16
+		var letters := UiStyle.TEXT if index < lit_count else UiStyle.SMALL
 		var name := mark.title.to_upper() if atlas.is_found(mark) else "NOT VISITED"
 		var wide := UiStyle.text_width(name, letters)
 		var at := view.to_screen(mark.place())
@@ -313,11 +317,12 @@ func _draw_names(last: MapMark) -> void:
 			if index == 0 and lit_count > 0 or not _taken.any(box.intersects):
 				_taken.append(box)
 				var tone := UiStyle.LIME if mark == last or mark == chosen else UiStyle.PAPER
-				UiStyle.write(self, at + Vector2(-wide * 0.5, down), name, letters, tone, 7)
+				UiStyle.write(self, at + Vector2(-wide * 0.5, down), name, letters, tone, UiStyle.RIM)
 				break
 
 
-## Names of the wide areas stand far apart and fade in a close look.
+## Names of the wide areas are spaced letters that fade in a close look. One that would run
+## into another waits until the map is closer.
 func _draw_areas() -> void:
 	var clear := 0.85 * (1.0 - smoothstep(1.1, 2.0, view.scale))
 	if clear <= 0.0:
@@ -327,13 +332,17 @@ func _draw_areas() -> void:
 		if not atlas.journal.is_open(place):
 			continue
 		var name := atlas.land.area_names[index].to_upper()
-		var letters := 26
-		var gap := 9.0
-		var wide := UiStyle.text_width(name, letters) + gap * (name.length() - 1)
+		var letters := UiStyle.TEXT
+		var gap := UiStyle.UNIT
+		var wide := UiStyle.text_width(name, letters, UiStyle.heavy()) + gap * (name.length() - 1)
 		var at := view.to_screen(place) + Vector2(-wide * 0.5, 8.0)
+		var box := Rect2(at - Vector2(0.0, letters), Vector2(wide, letters + 5.0))
+		if _taken.any(box.grow(UiStyle.UNIT * 1.5).intersects):
+			continue
+		_taken.append(box)
 		for letter in name:
-			UiStyle.write(self, at, letter, letters, Color(UiStyle.PAPER, clear), 6)
-			at.x += UiStyle.text_width(letter, letters) + gap
+			UiStyle.write(self, at, letter, letters, Color(UiStyle.PAPER, clear), UiStyle.RIM, UiStyle.heavy())
+			at.x += UiStyle.text_width(letter, letters, UiStyle.heavy()) + gap
 
 
 ## Her place, the way the view looks, and her face.

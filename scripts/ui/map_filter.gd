@@ -6,8 +6,8 @@ extends Control
 signal switched(group: StringName, is_shown: bool)
 
 const HIGH := 40.0
-const LETTERS := 21
-const SPEED := 11.0
+const WIDE := 288.0
+const SPEED := 1.0 / UiStyle.QUICK
 
 var group: StringName
 var is_shown: bool = true
@@ -29,7 +29,7 @@ func _init(of_group: StringName, label: String, picture: StringName) -> void:
 	_sign = picture
 	name = label.to_pascal_case()
 	focus_mode = Control.FOCUS_ALL
-	size = Vector2(250.0, HIGH)
+	size = Vector2(WIDE, HIGH)
 
 
 func _process(delta: float) -> void:
@@ -55,13 +55,12 @@ func _draw() -> void:
 		UiStyle.slab(self, Rect2(slide, 0.0, size.x * lit, HIGH), UiStyle.PAPER)
 	var tone := UiStyle.PAPER.lerp(UiStyle.INK, _lit)
 	tone.a = 1.0 if is_shown else 0.4
-	var at := Vector2(slide + 32.0, HIGH * 0.5)
+	var at := Vector2(slide + 28.0, HIGH * 0.5)
 	if group == &"pins":
 		MapIcon.pin(self, 0, at, 9.0, Color(MapMark.COLORS[1], tone.a))
 	else:
 		MapIcon.sign_of(self, _sign, at, 9.0, tone)
-	UiStyle.write(self, Vector2(slide + 56.0, 27.0), _label, LETTERS, tone)
-	var wide := UiStyle.text_width(count, 17, UiStyle.plain())
-	UiStyle.write(self, Vector2(slide + size.x - 22.0 - wide, 26.0), count if is_shown else "", 17, tone, 0, UiStyle.plain())
-	if not is_shown:
-		UiStyle.write(self, Vector2(slide + size.x - 22.0 - UiStyle.text_width("OFF", 17), 26.0), "OFF", 17, tone)
+	UiStyle.write(self, Vector2(slide + 52.0, UiStyle.baseline(0.0, HIGH, UiStyle.TEXT)), _label, UiStyle.TEXT, tone)
+	var text := count if is_shown else "OFF"
+	var right := slide + size.x - UiStyle.INSET - UiStyle.text_width(text, UiStyle.SMALL, UiStyle.plain())
+	UiStyle.write(self, Vector2(right, UiStyle.baseline(0.0, HIGH, UiStyle.SMALL)), text, UiStyle.SMALL, tone, 0, UiStyle.plain())

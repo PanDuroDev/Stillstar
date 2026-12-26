@@ -61,7 +61,7 @@ func _draw_value() -> void:
 		]), Color(tone, 1.0 if is_open else 0.25), 4.0, true)
 	var text := options[value] if value >= 0 else _otherwise
 	var middle := box.get_center().x
-	UiStyle.write(self, Vector2(middle - UiStyle.text_width(text, LETTERS) * 0.5, 29.0), text, LETTERS, tone)
+	UiStyle.write(self, Vector2(middle - UiStyle.text_width(text, UiStyle.TEXT) * 0.5, 29.0), text, UiStyle.TEXT, tone)
 	var pitch := 26.0
 	var start := middle - pitch * options.size() * 0.5
 	for index in range(options.size()):

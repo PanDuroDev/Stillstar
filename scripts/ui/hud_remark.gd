@@ -16,7 +16,7 @@ var _lines := TextParagraph.new()
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - UiStyle.MARGIN - HudHints.EXTENT.y - UiStyle.UNIT * 5.0), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - UiStyle.MARGIN - HudHints.EXTENT.y - UiStyle.UNIT * 10.0), EXTENT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 

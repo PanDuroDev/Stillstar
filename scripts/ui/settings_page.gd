@@ -4,7 +4,7 @@ extends WidePage
 
 signal changed
 
-const PITCH := 54.0
+const PITCH := MenuRow.HIGH
 ## A bar would move away from the mouse while it changes the size of everything.
 const SIZES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.2]
 const ON_OFF: PackedStringArray = ["OFF", "ON"]
@@ -152,5 +152,5 @@ func _draw() -> void:
 	super()
 	var focused := get_viewport().gui_get_focus_owner() as MenuRow
 	if focused != null and focused in _entries:
-		var line := field().position.y + _entries.size() * PITCH + 34.0
-		UiStyle.write(self, Vector2(LEFT + 26.0, line), focused.help, 21, UiStyle.PAPER, 0, UiStyle.plain())
+		var line := field().position.y + _entries.size() * PITCH + 36.0
+		UiStyle.write(self, Vector2(UiStyle.LEFT, line), focused.help, UiStyle.TEXT, UiStyle.PAPER, 0, UiStyle.plain())

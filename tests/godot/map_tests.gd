@@ -508,24 +508,22 @@ func _test_sizes() -> void:
 			await _frames(2)
 			var label := "%dx%d at %d%%" % [window_size.x, window_size.y, roundi(scale * 100.0)]
 			var foot := _page.size.y - MenuPage.FOOT - 12.0
+			var panel := _page.panel_box()
 			var above := _page._word.position.y + _page._word.size.y
-			_expect(above < 156.0, "the headline clears the words below, %s" % label)
+			_expect(above < panel.position.y + 68.0, "the headline clears the words below, %s" % label)
 			for filter in _page._filters:
 				var box := filter.get_rect()
-				_expect(box.position.y >= 190.0 and box.end.y < foot, "%s has room, %s" % [filter.name, label])
-				_expect(box.end.x < _page.edge() - (box.end.y - _page.size.y * 0.5) * UiStyle.SLANT, "%s stays on the ink, %s" % [filter.name, label])
+				_expect(box.position.y >= panel.position.y + MapPage.FILTERS and box.end.y < foot, "%s has room, %s" % [filter.name, label])
+				_expect(panel.encloses(box), "%s stays on the plate, %s" % [filter.name, label])
 			_atlas.journal.pins.clear()
 			_page._on_pin_wanted(MapLand.place_of(_player.global_position))
 			var card := _page.card_box()
 			_expect(card.position.y >= 0.0 and card.end.y <= foot and card.end.x <= _page.size.x, "the largest card fits, %s" % label)
-			_expect(card.position.x > _page.edge() + _page.size.y * 0.5 * UiStyle.SLANT, "and clears the legend, %s" % label)
+			_expect(card.position.x > panel.end.x, "and clears the legend, %s" % label)
 			for row in _page._card:
 				_expect(card.encloses(row.get_rect()), "%s stays in the card, %s" % [row.name, label])
 			_page._close_card()
-			var wide := 0.0
-			for hint in _page.hints():
-				wide += InputGlyph.draw_row(null, Vector2.ZERO, hint[0], 26.0) + 40.0 + UiStyle.text_width(hint[1], 20, UiStyle.plain())
-			_expect(MapPage.LEFT + wide < _page.size.x - 270.0, "the hints clear the measure, %s" % label)
+			_expect(_page.hint_box().end.x < _page.size.x - 290.0, "the hints clear the measure, %s" % label)
 	_atlas.journal.pins.clear()
 	root.size = Vector2i(1600, 900)
 	root.content_scale_factor = 1.0
@@ -547,10 +545,8 @@ func _test_minimap() -> void:
 	for land: Dictionary in AreaTracker.NAMES.values():
 		names.append_array(land.values())
 	for name: String in names:
-		var letters := HudMinimap.letters_for(name.to_upper())
-		_expect(letters >= 14 and UiStyle.text_width(name.to_upper(), letters) <= HudMinimap.PLATE.size.x - HudMinimap.LEAN, "%s is readable under the small map, %d" % [name, letters])
-	var endless := "A NAME THAT NOBODY SHOULD EVER GIVE"
-	_expect(UiStyle.text_width(endless, HudMinimap.letters_for(endless)) < HudMinimap.PLATE.size.x + 34.0, "even a very long name stays on the screen")
+		_expect(UiStyle.text_width(name.to_upper(), UiStyle.SMALL) + UiStyle.text_width("9.9 KM", UiStyle.SMALL) + 16.0 <= HudMinimap.EXTENT.x, "%s has room under the small map, with the distance" % name)
+		_expect(UiStyle.text_width(name.to_upper(), UiStyle.TEXT) <= MapPage.PANEL.x - UiStyle.INSET * 2.0, "%s has room on the legend" % name)
 	for place: Dictionary in WorldPlaces.read().places:
 		_expect(str(place["title"]).length() <= 16, "%s is a short name" % place["title"])
 	small.mode = HudMinimap.Mode.TURNING

@@ -13,5 +13,5 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw_value() -> void:
 	if _lit > 0.0 and has_focus():
-		var wide := InputGlyph.draw(null, Vector2.ZERO, &"ui_accept", 26.0)
-		InputGlyph.draw(self, Vector2(field().end.x - wide, 11.0), &"ui_accept", 26.0)
+		var wide := InputGlyph.draw(null, Vector2.ZERO, &"ui_accept")
+		InputGlyph.draw(self, Vector2(field().end.x - wide, (HIGH - UiStyle.KEY) * 0.5), &"ui_accept")

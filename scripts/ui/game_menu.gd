@@ -291,6 +291,8 @@ func _play_on() -> void:
 
 
 func _show(page: MenuPage) -> void:
+	# The cut goes on from where it stands. The map has none.
+	page.came_from = _page.cut() if _page != null and _page != _map else NAN
 	# A page that stays on the way back remembers its entry.
 	_leave_page(_page in _trail)
 	_page = page

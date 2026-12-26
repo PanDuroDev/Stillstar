@@ -4,7 +4,7 @@ extends ColorRect
 ## page and costs nothing while the game is played.
 
 const BLUR := preload("res://resources/shaders/menu_blur.gdshader")
-const TIME := 0.22
+const TIME := UiStyle.LONG
 
 ## 0 is the clear world.
 var amount: float = 0.0

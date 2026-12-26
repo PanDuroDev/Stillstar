@@ -36,7 +36,6 @@ var _hints := HudHints.new()
 var _banner := AreaBanner.new()
 var _quest_banner := QuestBanner.new()
 var _tint := ColorRect.new()
-var _edges := HudEdges.new()
 var _fight_left: float = 0.0
 var _change_left: float = 0.0
 var _rest_left: float = REST_TIME
@@ -77,7 +76,7 @@ func _ready() -> void:
 
 ## Every part, from the back to the front.
 func parts() -> Array[HudPart]:
-	return [_edges, _talk_guide, _quest_guide, _guide, _quest, _targets, _compass, _minimap, _hints, _vitals, _weapons, _rack, _skills, _party, _combo, _notice]
+	return [_talk_guide, _quest_guide, _guide, _quest, _targets, _compass, _minimap, _hints, _vitals, _weapons, _rack, _skills, _party, _combo, _notice]
 
 
 ## A world without named areas has no tracker.
@@ -126,7 +125,6 @@ func set_minimap(mode: HudMinimap.Mode) -> void:
 func _on_hurt(hit: CombatHit, _amount: float) -> void:
 	_fight_left = FIGHT_TIME
 	_vitals.strike()
-	_edges.strike()
 	_targets.mark_hurt(hit.source)
 
 
@@ -161,7 +159,6 @@ func _process(delta: float) -> void:
 	_combo.update(delta)
 	_party.update(delta)
 	_notice.update(delta)
-	_edges.update(delta, life.health / life.maximum_health)
 	_hints.update(delta, _as_share(has_hints and not _banner.visible), is_enemy_near)
 	_update_compass(delta, is_kept)
 	_make_room_for_scope()

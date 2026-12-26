@@ -8,9 +8,10 @@ extends Control
 signal chosen(target: StringName)
 
 const STAGGER := 0.03
-const SLIDE_TIME := 0.18
+const SLIDE_TIME := UiStyle.SHORT
 const SLIDE_FROM := -60.0
-const FOOT := 58.0
+## From the hints to the lower edge of the screen.
+const FOOT := UiStyle.MARGIN + UiStyle.KEY
 const SWEEP := 240.0
 
 ## 0 to 1 while the page opens; drawings may move with it.
@@ -19,6 +20,9 @@ var arrival: float = 1.0:
 		arrival = value
 		_on_arrival()
 		queue_redraw()
+
+## Where the cut of the page before stood, so that one page moves into the next, or NAN.
+var came_from: float = NAN
 
 ## How soft the land behind the character is, 0 to 1.
 var blur: float = 1.0
@@ -54,9 +58,9 @@ func edge() -> float:
 	return size.x
 
 
-## Where it is now: the ink sweeps in from the left.
+## Where it is now: the ink sweeps in from the left, or from the page before.
 func cut() -> float:
-	return edge() - (1.0 - arrival) * SWEEP
+	return lerpf(came_from if is_finite(came_from) else edge() - SWEEP, edge(), arrival)
 
 
 ## The middle of the free room beside the cut, -1 to 1 across the screen. It leans to the
@@ -91,7 +95,7 @@ func open() -> void:
 	_layout()
 	arrival = 0.0
 	_enter_entries()
-	_tween.tween_property(self, ^"arrival", 1.0, SLIDE_TIME * 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(self, ^"arrival", 1.0, UiStyle.LONG).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	take_focus()
 
 
@@ -132,9 +136,17 @@ func hints() -> Array[Array]:
 	return [[[&"ui_accept"], "Select"], [[&"ui_cancel"], "Back"]]
 
 
-func draw_hints(left: float) -> void:
-	var at := Vector2(left, size.y - FOOT)
+func draw_hints(left: float = UiStyle.LEFT) -> void:
+	write_hints(self, Vector2(left, size.y - FOOT))
+
+
+## Draws the hints from a place to the right and returns how wide they are; without a canvas
+## it only measures.
+func write_hints(canvas: CanvasItem, at: Vector2) -> float:
+	var start := at.x
 	for hint in hints():
-		at.x += InputGlyph.draw_row(self, at, hint[0], 26.0) + 10.0
-		UiStyle.write(self, at + Vector2(0.0, 20.0), hint[1], 20, UiStyle.PAPER, 0, UiStyle.plain())
-		at.x += UiStyle.text_width(hint[1], 20, UiStyle.plain()) + 34.0
+		at.x += InputGlyph.draw_row(canvas, at, hint[0]) + UiStyle.UNIT
+		if canvas != null:
+			UiStyle.write(canvas, Vector2(at.x, UiStyle.baseline(at.y, UiStyle.KEY, UiStyle.SMALL)), hint[1], UiStyle.SMALL, UiStyle.PAPER, 0, UiStyle.plain())
+		at.x += UiStyle.text_width(hint[1], UiStyle.SMALL, UiStyle.plain()) + UiStyle.INSET
+	return at.x - start - UiStyle.INSET
