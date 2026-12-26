@@ -18,7 +18,7 @@ scenes/world/world.tscn is the project entry scene. It owns world-wide presentat
 - The Regions container, which instances authored region scenes.
 - The Actors container, which owns spawn markers and actor instances.
 
-Enemies are described by resources and run by scripts/enemies; see [enemies.md](enemies.md). Actors/WorldCamps fills the camps of the world.
+Enemies are described by resources and run by scripts/enemies, and the LimboAI trees in ai decide what they do next; see [enemies.md](enemies.md). Actors/WorldCamps fills the camps of the world.
 
 The world root does not own regional terrain data, props, vegetation, or player movement logic.
 

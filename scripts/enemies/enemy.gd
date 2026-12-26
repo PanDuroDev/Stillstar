@@ -8,7 +8,7 @@ extends CharacterBody3D
 
 signal state_changed(state: State)
 ## A small thing to show for some seconds: guard, look_about, stretch, chat, call, duck,
-## shrink, or taunt. An empty name ends it, and so does the next state.
+## shrink, reload, or taunt. An empty name ends it, and so does the next state.
 signal gestured(gesture: StringName, seconds: float)
 ## A blow of the player landed, and how it suited this enemy.
 signal struck(hit: CombatHit, amount: float, answer: Answer)
@@ -920,8 +920,14 @@ func recover(_delta: float) -> void:
 		# One who shoots does not wait in the open for the answer.
 		if data.role.pool == EnemyRole.Pool.RANGED and _clock >= _cover_again:
 			_consider_cover()
+	elif attack.hop_back > 0.0 and state_time < HOP_TIME:
+		push(-_aim * attack.hop_back)
 	else:
-		push(-_aim * attack.hop_back if state_time < HOP_TIME else Vector3.ZERO)
+		push(Vector3.ZERO)
+		# An opening that can be read: who stands and reloads does not shoot.
+		if not _has_begun and data.role.pool == EnemyRole.Pool.RANGED and attack.shape in [EnemyAttack.Shape.SHOT, EnemyAttack.Shape.SPOT]:
+			_has_begun = true
+			gesticulate(&"reload", attack.recovery - state_time)
 
 
 ## Shaken by a blow; the push of the blow carries it.

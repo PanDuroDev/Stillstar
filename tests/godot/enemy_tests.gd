@@ -52,6 +52,7 @@ func _run() -> void:
 			await _test_cover()
 			await _test_hop()
 			await _test_pressing()
+			await _test_reload()
 			await _test_witness()
 			await _test_bodyguards()
 			await _test_gates()
@@ -605,6 +606,21 @@ func _test_pressing() -> void:
 	enemy.data = _changed("grunt", {&"manner": load(FOLDER + "/manners/rifle.tres")})
 	_expect(enemy.waiting_room() == usual, "if that is its manner")
 	enemy.data = _kind("grunt")
+
+
+## The pause after a volley is told, and only by those who shoot.
+func _test_reload() -> void:
+	for id: String in ["trooper_rifle", "trooper_blade"]:
+		await _reset(3)
+		var data := _masked(id, {&"notice_time": 0.0})
+		var enemy := _add(data, Vector3(0, 0.05, -12 if id == "trooper_rifle" else -3), Vector3.BACK)
+		var told := {}
+		enemy.gestured.connect(func(gesture: StringName, seconds: float) -> void:
+			if gesture == &"reload":
+				told[enemy.state] = seconds)
+		await _until(func() -> bool: return enemy.state == Enemy.State.RECOVERING and enemy.state_time > 0.3, 900)
+		_expect(enemy.state == Enemy.State.RECOVERING, "%s ends a blow" % id)
+		_expect((told.keys() == [Enemy.State.RECOVERING] and told[Enemy.State.RECOVERING] > 0.8) == (id == "trooper_rifle"), "%s tells of a reload: %s" % [id, told])
 
 
 func _test_witness() -> void:
