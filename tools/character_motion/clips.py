@@ -258,8 +258,8 @@ def greatsword(lib):
     # In the turn before the leap the free arm swings from her back to her front.
     slam = joints.round_body(slam, "L", 23, 47)
     # An ordinary blow that nothing follows: her feet come home, and the blade goes round the front.
-    def rest(m, frame, behind=None):
-        still = stage.settle(mv.cut(m, frame, frame), guard, 44)
+    def rest(m, frame, behind=None, first=None):
+        still = stage.settle(mv.cut(m, frame, frame), guard, 44, first)
         # A hand that let go in the blow stays free until the handle is back in front of her.
         q, grip = mv.held(still, "greatsword")
         palm = still.places()["Hand.L"] + rotate(still.rot["Hand.L"], np.array((rig.PALM, -rig.PALM_DEPTH, 0.0)))
@@ -273,7 +273,7 @@ def greatsword(lib):
         return (joints.round_body(m, "L", 0, min(off[-1] + 1, len(m) - 1)) if len(off) else m), turned
 
     first, first_held = rest(combo, 46)
-    second, second_held = rest(combo, 83)
+    second, second_held = rest(combo, 83, "R", "L")
     lead, lead_held = rest(slam, 40, "R")
     risen, risen_held = rest(slam, 130)
     great, great_held = recover(mv.plant(strong.great_ultimate(lib, guard)), "greatsword", ready, 214, 246)
@@ -296,6 +296,11 @@ def greatsword(lib):
         (112, 0.03, -0.12, 0.42, -28, 40), (n - 1, 0.05, -0.08, 0.43, -34, 46)])
     # The edge faces the way the blade falls, so it is under the raised blade and not on top.
     split, split_held = mv.wield(split, "greatsword", grip, along, -other, 1.0, poles)
+    split = joints.swung(split, "L")
+    slam, slam_held = joints.relaxed(slam, "R", slam_held)
+    great, great_held = joints.relaxed(great, "R", great_held)
+    lead, lead_held = joints.relaxed(lead, "R", lead_held)
+    second, second_held = joints.relaxed(second, "R", second_held)
     return [
         clip("Great_Idle", guard, "greatsword", True, "Both hands, blade raised"),
         clip("Great_Run", run, "greatsword", True, "Blade over the shoulder", held=run_held, speed=SPEEDS["Jog_Fwd"]),
@@ -408,8 +413,12 @@ def spear(lib):
     leap = mv.join(mv.cut(leap, 0, 76), mv.hold(made[0]["motion"], 0, 50), 36)
     leap, held = recover(leap, "spear", ready, 66, 106, into=16)
     made.append(clip("Spear_Finisher", leap, "spear", note="Leaping turn and sweep", hits=[43], held=held))
+    for one in made:
+        if one["name"] != "Spear_Run":
+            one["motion"] = joints.swung(joints.swung(one["motion"], "L"), "R")
     named = {one["name"]: one for one in made}
     m, held = chained(named, [("Spear_Combo", 2, 28, 1.25), ("Spear_Combo", 52, 72, 1.25), ("Spear_Finisher", 12, 66, 1.15), ("Spear_Heavy", 18, 110, 1.0)])
+    m, _ = joints.relaxed(joints.swung(joints.swung(m, "L"), "R"), "L")
     made.append(clip("Spear_Ultimate", m, "spear", note="Two thrusts, a leaping sweep, and a deep lunge", hits=[], held=held))
     return made
 
