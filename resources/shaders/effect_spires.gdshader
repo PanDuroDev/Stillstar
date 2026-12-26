@@ -29,7 +29,9 @@ void vertex() {
 
 void fragment() {
 	vec3 paint = v_shade > 0.3 ? tone_base.rgb : v_shade > -0.3 ? tone_core.rgb : tone_edge.rgb;
-	ALBEDO = mix(tone_dark.rgb, paint, step(0.1, v_up));
+	// It cools from its foot upwards, and ink runs along its edges.
+	paint = mix(paint, tone_edge.rgb, step(v_up, smoothstep(0.15, 0.8, play.x) * 1.1));
+	ALBEDO = effect_inked(mix(tone_dark.rgb, paint, step(0.1, v_up)), UV);
 	if (texture(wear_map, vec2(v_up * 0.7, v_shade + play.y)).r < smoothstep(0.4, 1.0, play.x)) {
 		discard;
 	}

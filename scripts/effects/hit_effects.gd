@@ -4,14 +4,15 @@ class_name HitEffects
 
 enum Weight { LIGHT, MEDIUM, HEAVY, ULTIMATE }
 
-const BURST_SIZES: Array[float] = [0.95, 1.35, 1.7, 2.0]
-const CUT_SIZES: Array[float] = [1.7, 2.6, 3.6, 4.4]
-const TIMES: Array[float] = [0.16, 0.2, 0.26, 0.36]
+const BURST_SIZES: Array[float] = [1.5, 1.9, 2.4, 2.9]
+const CUT_SIZES: Array[float] = [2.2, 3.0, 4.0, 5.0]
+const TIMES: Array[float] = [0.18, 0.22, 0.28, 0.38]
 const SHARDS: Array[int] = [7, 12, 20, 32]
 const LIGHTS: Array[float] = [0.0, 0.5, 0.9, 1.3]
 
 
-## A blade meets a body: a burst that leans along the blow, a cut through it, and splinters.
+## A blade meets a body: a burst that leans along the blow, a cut through it, and splinters. From
+## a medium blow on, a thin needle stands across the cut and outlives the burst.
 static func blow(effects: CombatEffects, point: Vector3, along: Vector3, tone: EffectTone, weight: Weight) -> void:
 	var stage := effects.stage
 	var turn := stage.turn_of(along)
@@ -22,9 +23,11 @@ static func blow(effects: CombatEffects, point: Vector3, along: Vector3, tone: E
 	if weight >= Weight.MEDIUM:
 		# Half a ring runs ahead of the blow instead of a whole one around the target.
 		stage.shape(EffectStage.Shape.RING, point, tone, BURST_SIZES[weight] * 1.5, seconds * 1.2, turn, 0.42)
+		stage.cut(point, along, tone, CUT_SIZES[weight] * 0.65, seconds * 1.6, 1.25 + randf_range(-0.15, 0.15), 0.03)
 		stage.light(point, tone, LIGHTS[weight], 3.0 + weight * 0.5, 0.12)
 	if weight >= Weight.HEAVY:
-		stage.cut(point, along, tone, CUT_SIZES[weight] * 0.6, seconds, 1.15, 0.03)
+		# The burst cools into a little dark smoke that drifts the way of the blow.
+		stage.puffs(point, along, tone, 4 + weight, 5.0, 0.4, 0.4, 0.5)
 		stage.shards(EffectStage.Piece.TILE, point, Vector3.UP, tone, 8 + weight * 4, 3.5, 0.1, 0.55, 1.0)
 	if weight == Weight.ULTIMATE:
 		stage.cut(point, along, tone, CUT_SIZES[weight] * 0.7, seconds, -0.7, 0.06)
@@ -33,12 +36,16 @@ static func blow(effects: CombatEffects, point: Vector3, along: Vector3, tone: E
 ## A bullet meets a body. A weak point rings.
 static func shot_landed(effects: CombatEffects, point: Vector3, along: Vector3, tone: EffectTone, is_weak_point: bool) -> void:
 	var stage := effects.stage
-	var size := 1.25 if is_weak_point else 0.9
+	# Far away it keeps its size on the screen, or nobody would know that the shot was good.
+	var size := stage.grown(point, 1.9 if is_weak_point else 1.4, 0.085)
 	# The shot ends within the outline of the body, and its picture must lie before it.
-	stage.shape(EffectStage.Shape.BURST, point - along.normalized() * 0.45, tone, size, 0.12, stage.turn_of(-along), 0.5)
-	stage.shards(EffectStage.Piece.SPLINTER, point, -along, tone, 12 if is_weak_point else 7, 8.0, 0.2, 0.28, 0.6)
+	var before := point - along.normalized() * 0.45
+	stage.shape(EffectStage.Shape.BURST, before, tone, size, 0.16, randf() * TAU)
+	# What goes through the body comes out behind it.
+	stage.shards(EffectStage.Piece.SPLINTER, point, along, tone, 14 if is_weak_point else 8, 8.0, 0.22, 0.3, 0.6)
 	if is_weak_point:
-		stage.shape(EffectStage.Shape.RING, point, tone, 1.5, 0.22)
+		stage.shape(EffectStage.Shape.GLINT, before, tone, size * 1.5, 0.24)
+		stage.shape(EffectStage.Shape.RING, before, tone, size * 1.1, 0.26)
 
 
 ## An enemy reaches the player. It is kept small, for the player must see what comes next.
@@ -57,12 +64,14 @@ static func shot(effects: CombatEffects, from: Vector3, to: Vector3, tone: Effec
 	var length := from.distance_to(to)
 	if does_show_fire:
 		var size: float = [0.85, 1.0, 1.5][variant]
-		stage.fire(from, way, tone, size * randf_range(0.9, 1.1), variant, [0.07, 0.05, 0.12][variant])
+		stage.fire(from, way, tone, size * randf_range(0.9, 1.1), variant, [0.11, 0.07, 0.15][variant])
+		# The camera stands behind the gun, where the flame along the barrel is short.
+		stage.shape(EffectStage.Shape.BURST, from + way * 0.15, tone, [0.75, 0.6, 1.3][variant], [0.12, 0.08, 0.16][variant], stage.turn_of(way))
 		stage.light(from + way * 0.3, tone, [0.6, 0.35, 1.0][variant], 2.6, 0.06)
 	if variant == 2:
 		return
 	# A fast stroke with a gap to the muzzle; far shots do not take longer.
-	stage.tracer(from + way * minf(0.5, length * 0.3), to, tone, 0.05 if variant == 0 else 0.04, 0.07, minf(5.0 / maxf(length, 1.0), 0.8))
+	stage.tracer(from + way * minf(0.5, length * 0.3), to, tone, 0.08 if variant == 0 else 0.06, 0.09, minf(5.0 / maxf(length, 1.0), 0.8))
 
 
 ## The way of a sniper's shot stays in the air: a thin core, a sheath that frays, and arcs.
@@ -72,8 +81,8 @@ static func lance(effects: CombatEffects, from: Vector3, to: Vector3, tone: Effe
 	var length := from.distance_to(to)
 	# Seen through the scope it starts further out, or it would fill the glass.
 	var start := from + way * minf(6.0 if is_scoped else 0.6, length * 0.5)
-	stage.tracer(start, to, tone, 0.05 if is_scoped else 0.14, 0.3, 2.2)
-	stage.shape(EffectStage.Shape.GLINT, to, tone, 1.3, 0.16)
+	stage.tracer(start, to, tone, 0.05 if is_scoped else 0.16, 0.34, 2.2)
+	stage.shape(EffectStage.Shape.GLINT, to, tone, stage.grown(to, 1.6, 0.09), 0.2)
 	if not is_scoped:
 		for ring in range(2):
 			if 0.8 + ring * 1.4 < length:
@@ -83,7 +92,8 @@ static func lance(effects: CombatEffects, from: Vector3, to: Vector3, tone: Effe
 ## A bullet meets the world: a glint, a few sparks, and on hard ground a mark that wears off.
 static func shot_struck(effects: CombatEffects, point: Vector3, normal: Vector3, tone: EffectTone, is_hard: bool) -> void:
 	var stage := effects.stage
-	stage.shape(EffectStage.Shape.GLINT, point + normal * 0.03, tone, 0.4, 0.1)
+	var before := point + normal * 0.1
+	stage.shape(EffectStage.Shape.GLINT, before, tone, stage.grown(before, 0.7, 0.045), 0.13)
 	if is_hard:
 		stage.shards(EffectStage.Piece.SPLINTER, point, normal, tone, 5, 4.0, 0.1, 0.25, 0.8)
 		stage.ground(EffectStage.Ground.MARK, point, normal, tone, 0.1, 7.0)
@@ -104,9 +114,9 @@ static func slam(effects: CombatEffects, point: Vector3, normal: Vector3, tone: 
 static func parry(effects: CombatEffects, point: Vector3) -> void:
 	var stage := effects.stage
 	var tone := EffectPalette.tone(&"parry")
-	stage.shape(EffectStage.Shape.GLINT, point, tone, 2.4, 0.24, 0.5)
-	stage.shape(EffectStage.Shape.BURST, point, tone, 1.3, 0.16, randf() * TAU)
-	stage.shape(EffectStage.Shape.RING, point, tone, 2.2, 0.26)
+	stage.shape(EffectStage.Shape.GLINT, point, tone, 3.0, 0.3, 0.5)
+	stage.shape(EffectStage.Shape.BURST, point, tone, 2.1, 0.2, randf() * TAU)
+	stage.shape(EffectStage.Shape.RING, point, tone, 2.4, 0.3)
 	stage.shards(EffectStage.Piece.SPLINTER, point, Vector3.UP, tone, 22, 7.0, 0.2, 0.45, 1.0)
 	stage.light(point, tone, 1.1, 3.5, 0.14)
 

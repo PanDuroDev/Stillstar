@@ -7,7 +7,7 @@ extends Node
 const SWORD_SIZES: Array[float] = [1.3, 1.7, 2.6]
 const GREAT_SIZES: Array[float] = [1.12, 1.4, 2.0]
 ## How much of the crescent is filled, thin for the sword and broad for the greatsword.
-const SWORD_FILLS: Array[float] = [0.42, 0.55, 0.62]
+const SWORD_FILLS: Array[float] = [0.56, 0.64, 0.7]
 const GREAT_FILLS: Array[float] = [0.72, 0.82, 0.8]
 const IMAGE_GAP := 0.065
 const GATHER_GAP := 0.09

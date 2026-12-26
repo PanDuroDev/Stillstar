@@ -5,7 +5,7 @@ extends Node3D
 
 const BITE_TIME := 0.5
 const QUIET := -60.0
-## Flames rise from it this often.
+## Flames or smoke rise from it this often.
 const FLAME_GAP := 0.28
 
 var enemy: Enemy
@@ -70,7 +70,7 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 		_flame_left = FLAME_GAP
 		var turn := randf() * TAU
 		var place := Vector3(cos(turn), 0.0, sin(turn)) * sqrt(randf()) * attack.reach * 0.8
-		CombatEffects.of(self).stage.puffs(global_position + place, Vector3.UP, _tone, 3, 1.6, 0.26, 0.6, 0.25)
+		EnemyEffects.patch_breathed(CombatEffects.of(self), global_position + place, _tone)
 	if _bite_left <= 0.0:
 		_bite_left += BITE_TIME
 		# No perfect dodge can be won from ground that bites all the time.
@@ -83,5 +83,5 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 
 
 func _show() -> void:
-	_sheet.set_instance_shader_parameter(&"play", Vector4(attack.lingers - _left, _seed, 0.0, 0.0))
+	_sheet.set_instance_shader_parameter(&"play", Vector4(attack.lingers - _left, _seed, 0.0, _tone.motif))
 	_sheet.set_instance_shader_parameter(&"form", Vector4(clampf(_left / 0.8, 0.0, 1.0), 0.0, 0.0, 0.0))

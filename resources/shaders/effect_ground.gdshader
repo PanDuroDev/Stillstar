@@ -51,8 +51,8 @@ void fragment() {
 	vec2 at = metres.xz / reach;
 	float d = length(at);
 	float height = 1.0 - smoothstep(0.75, 1.0, abs(metres.y) / sizes.y);
-	// Grass carries a danger area, but legs that stand in it stay clear.
-	if (kind >= 2 && kind <= 5) {
+	// Grass carries a picture, but legs and crystals that stand in it stay clear.
+	if (kind <= 5) {
 		height *= 1.0 - 0.85 * smoothstep(0.35, 0.55, metres.y);
 	}
 	if (height <= 0.0 || d > 1.45) {
@@ -114,12 +114,17 @@ void fragment() {
 		paint = mix(paint, mix(tone_base.rgb, tone_core.rgb, 0.45 * play.w * step(inside, BORDER * 0.5)), rim);
 		alpha = max(alpha, rim) * within * smoothstep(0.0, 0.08, progress);
 	} else if (kind == 5) {
-		// Seconds since it began run in play.x and what is left of it in form.x.
+		// Seconds since it began run in play.x and what is left of it in form.x. play.w is the
+		// EffectTone.Motif: fire lies in lumps, and a shade turns in long arms about its middle.
 		float inside = reach * (1.0 - d);
 		float soft = max(fwidth(inside), 0.002);
 		vec2 drift = metres.xz * 0.16;
 		float lumps = texture(wear_map, drift + vec2(progress * 0.05, play.y)).g * 0.6
 			+ texture(wear_map, drift * 1.9 - vec2(play.y, progress * 0.09)).g * 0.4;
+		if (play.w == 6.0) {
+			float wound = atan(at.y, at.x) / TAU * 3.0 + d * 1.6 - progress * 0.35;
+			lumps = 0.62 * (1.0 - abs(fract(wound) * 2.0 - 1.0)) + 0.38 * texture(wear_map, vec2(wound * 0.5, d * 0.7 + play.y)).r;
+		}
 		float level = (1.0 - form.x) * 1.1 + 0.52 + 0.1 * d;
 		float pool = (lumps - level) * 3.0;
 		vec4 fire = effect_paint(pool, 0.12, 0.98, step(pool, 0.42));

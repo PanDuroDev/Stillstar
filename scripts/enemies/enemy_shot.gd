@@ -1,9 +1,17 @@
 class_name EnemyShot
 extends Node3D
 ## One projectile of an enemy. EnemyDirector moves it, slows it with the enemies, and uses it
-## again. It ends on cover, on the player, or at the end of its reach.
+## again. It ends on cover, on the player, or at the end of its reach. Its picture takes the
+## motif and the colours of its shooter's tone; a weapon that is thrown flies within it.
 
 const WORLD_MASK := 1
+## The head is as wide as the place where it strikes, but never too small to be seen.
+const LEAST_RADIUS := 0.4
+## Seconds of flight that the tail covers, within these lengths.
+const TAIL_TIME := 0.12
+const TAIL_LENGTHS := Vector2(1.8, 3.6)
+## A piece falls off after this many metres.
+const SHED_GAP := 2.2
 
 ## Null once its shooter is gone; then it flies on without harm.
 var enemy: Enemy
@@ -13,9 +21,16 @@ var _blast: StringName
 var _along := Vector3.FORWARD
 var _left: float = 0.0
 var _has_passed: bool = false
+var _bolt := EffectStage.bolt()
 var _look: Node3D
-var _look_scene: String = "none"
+var _look_scene: String
 var _tone: EffectTone
+var _play := Vector4.ZERO
+var _shed_left: float = 0.0
+
+
+func _init() -> void:
+	add_child(_bolt)
 
 
 func begin(from_enemy: Enemy, by_attack: EnemyAttack, from: Vector3, along: Vector3) -> void:
@@ -31,6 +46,7 @@ func begin(from_enemy: Enemy, by_attack: EnemyAttack, from: Vector3, along: Vect
 	_dress()
 	visible = true
 	reset_physics_interpolation()
+	EnemyEffects.shot_began(CombatEffects.of(self), from, along, _tone, radius_of(attack))
 
 
 func end() -> void:
@@ -58,9 +74,27 @@ func advance(delta: float, director: EnemyDirector) -> bool:
 		_hear_end(to)
 		return false
 	global_position = to
-	_look.rotate_object_local(Vector3.RIGHT, attack.shot_spin * TAU * delta)
+	_fly(delta, step)
 	_left -= step
+	if _left <= 0.0:
+		EnemyEffects.shot_faded(CombatEffects.of(self), to, _along, _tone)
 	return _left > 0.0
+
+
+## Metres from the middle of its drawn head to the rim.
+static func radius_of(by_attack: EnemyAttack) -> float:
+	return maxf(by_attack.width * 0.75, LEAST_RADIUS)
+
+
+func _fly(delta: float, step: float) -> void:
+	if _look != null:
+		_look.rotate_object_local(Vector3.RIGHT, attack.shot_spin * TAU * delta)
+	_play.x += delta
+	_bolt.set_instance_shader_parameter(&"play", _play)
+	_shed_left -= step
+	if _shed_left <= 0.0:
+		_shed_left = SHED_GAP
+		EnemyEffects.shot_shed(CombatEffects.of(self), global_position, _along, _tone)
 
 
 func _hear_end(place: Vector3) -> void:
@@ -78,21 +112,25 @@ func _dress() -> void:
 	if _look_scene != attack.shot_scene:
 		if _look != null:
 			_look.free()
+			_look = null
 		_look_scene = attack.shot_scene
-		_look = (load(_look_scene) as PackedScene).instantiate() as Node3D if not _look_scene.is_empty() else _ball()
-		add_child(_look)
-		if _look_scene.ends_with(".glb"):
-			EnemyWeapon.dress(_look)
-			_centre()
-	if _look_scene.is_empty():
-		# A quick shot is drawn out, a slow one round.
-		_look.scale = Vector3(1.0, 1.0, maxf(attack.shot_speed / 5.0, 1.0)) * attack.width * 0.6
-		_tone.give(_look as MeshInstance3D)
-	elif attack.shot_spin > 0.0:
+		if not _look_scene.is_empty():
+			_look = (load(_look_scene) as PackedScene).instantiate() as Node3D
+			add_child(_look)
+			if _look_scene.ends_with(".glb"):
+				EnemyWeapon.dress(_look)
+				_centre()
+	if _look != null and attack.shot_spin > 0.0:
 		# A thrown ring lies flat and turns about its own middle.
 		_look.rotation = Vector3(0.0, 0.0, PI * 0.5)
 	if absf(_along.y) < 0.99:
 		look_at(global_position + _along)
+	_tone.give(_bolt)
+	_play = Vector4(0.0, randf() * 20.0, 0.0, _tone.motif)
+	_shed_left = SHED_GAP
+	var tail := clampf(attack.shot_speed * TAIL_TIME, TAIL_LENGTHS.x, TAIL_LENGTHS.y)
+	_bolt.set_instance_shader_parameter(&"play", _play)
+	_bolt.set_instance_shader_parameter(&"form", Vector4(radius_of(attack), minf(tail, attack.reach * 0.5), 0.0, 0.0))
 
 
 ## A weapon's origin is its grip; in the air it turns about its middle.
@@ -105,11 +143,3 @@ func _centre() -> void:
 	for part: MeshInstance3D in weapon.find_children("*", "MeshInstance3D", true, false):
 		box = box.merge(part.mesh.get_aabb())
 	weapon.position = -box.get_center()
-
-
-func _ball() -> MeshInstance3D:
-	var ball := MeshInstance3D.new()
-	ball.mesh = SphereMesh.new()
-	ball.material_override = EffectStage.solid_material()
-	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return ball

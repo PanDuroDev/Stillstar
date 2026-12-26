@@ -28,6 +28,9 @@ func _run() -> void:
 	_test_one_place_for_colours()
 	_test_shaders()
 	_test_areas_match_blows()
+	_test_motifs()
+	_test_projectile_picture()
+	_test_thin_trail()
 	await _build()
 	await _test_each_begins_and_ends()
 	await _test_nothing_piles_up()
@@ -36,6 +39,7 @@ func _run() -> void:
 	await _test_flash_guard()
 	await _test_warning_signs()
 	await _test_far_effects()
+	await _test_far_hit_in_a_scope()
 	_test_setting()
 	print("Effects tests: %d assertions, %d failures." % [_assertion_count, _failure_count])
 	quit(0 if _failure_count == 0 else 1)
@@ -139,6 +143,12 @@ func _all_effects() -> Dictionary[String, Callable]:
 		"a blow from above": func() -> void: EnemyEffects.strike_ground(_effects, Vector3.ZERO, 3.0, tone),
 		"breath": func() -> void: EnemyEffects.breath(_effects, middle, ahead, 5.0, 0.2, tone),
 		"a gust": func() -> void: EnemyEffects.gust(_effects, middle, ahead, 7.0, tone),
+		"a projectile that leaves": func() -> void: EnemyEffects.shot_began(_effects, middle, ahead, tone, 0.4),
+		"what a projectile loses": func() -> void: EnemyEffects.shot_shed(_effects, middle, ahead, tone),
+		"a projectile that falls apart": func() -> void: EnemyEffects.shot_faded(_effects, middle, ahead, tone),
+		"burning ground": func() -> void: EnemyEffects.patch_breathed(_effects, middle, tone),
+		"a shade on the ground": func() -> void: EnemyEffects.patch_breathed(_effects, middle, EffectPalette.tone(&"noct")),
+		"fire from above": func() -> void: EnemyEffects.strike_ground(_effects, Vector3.ZERO, 3.0, EffectPalette.tone(&"cinder")),
 		"a spent projectile": func() -> void: EnemyEffects.shot_ended(_effects, middle, ahead, tone),
 		"vanishing": func() -> void: EnemyEffects.vanish(_effects, middle, tone, true),
 		"a daze": func() -> void: EnemyEffects.daze(_effects, middle),
@@ -239,6 +249,59 @@ func _test_far_effects() -> void:
 	HitEffects.blow(_effects, Vector3.UP, Vector3.RIGHT, EffectPalette.tone(&"sword"), HitEffects.Weight.HEAVY)
 	_expect(far_count > 0 and far_count < _effects.stage.playing(), "a far blow has fewer layers")
 	await _wait(90)
+
+
+## The eye is 420 m away and looks through a scope of four.
+func _test_far_hit_in_a_scope() -> void:
+	var camera := root.get_camera_3d()
+	var usual := camera.fov
+	var far := Vector3(0.0, 0.0, -414.0)
+	camera.fov = ThirdPersonCameraRig.magnified_fov(usual, 4.0)
+	HitEffects.shot_landed(_effects, far, Vector3.FORWARD, EffectPalette.tone(&"sniper"), false)
+	_expect(_effects.stage.playing() > 0, "a hit at 420 m is drawn in the scope")
+	var widest := 0.0
+	for sheet: GeometryInstance3D in _effects.stage.find_children("*", "GeometryInstance3D", true, false):
+		if sheet.visible:
+			widest = maxf(widest, sheet.global_basis.get_scale().x)
+	var share := widest / (2.0 * 420.0 * tan(deg_to_rad(camera.fov * 0.5)))
+	_expect(share > 0.04, "it covers more than a twenty-fifth of the picture's height, but %.3f" % share)
+	camera.fov = usual
+	await _wait(90)
+
+
+# --- Projectiles -----------------------------------------------------------------
+
+
+## Fighters who throw or carry fire, glass, and shade must be told apart without their colour.
+func _test_motifs() -> void:
+	var seen: Dictionary[EffectTone.Motif, StringName] = {}
+	for id: StringName in [&"thorn", &"cinder", &"mirage", &"wisp", &"vesk", &"noct", &"sovra", &"rook", &"machine", &"trooper"]:
+		var motif := EffectPalette.tone(id).motif
+		_expect(not seen.has(motif), "%s has a motif of its own" % id)
+		seen[motif] = id
+	_expect(seen.size() == EffectTone.Motif.size(), "every motif is in use")
+
+
+func _test_projectile_picture() -> void:
+	var shots := 0
+	for data in _enemies():
+		for attack in data.attacks:
+			if attack.shape != EnemyAttack.Shape.SHOT:
+				continue
+			shots += 1
+			_expect(EnemyShot.radius_of(attack) >= EnemyShot.LEAST_RADIUS, "%s of %s can be seen" % [attack.id, data.resource_path])
+			_expect(EnemyShot.radius_of(attack) >= attack.width * 0.5, "%s of %s is drawn as wide as it strikes" % [attack.id, data.resource_path])
+	_expect(shots > 3, "the shots were found")
+
+
+## The trail of a blade that points along its own way still has a width.
+func _test_thin_trail() -> void:
+	var middle := Vector3(0.0, 1.0, 0.0)
+	var outer := Vector3(1.0, 1.0, 0.0)
+	var inner := SlashTrail.widened(outer, outer, Vector3.BACK, middle, 0.4)
+	_expect(is_equal_approx(inner.distance_to(outer), 0.4), "a thin sheet is widened")
+	_expect(inner.distance_to(middle) < outer.distance_to(middle), "towards the middle of the swing")
+	_expect(SlashTrail.widened(middle, outer, Vector3.BACK, middle, 0.4) == middle, "a broad sheet stays as it is")
 
 
 func _test_setting() -> void:

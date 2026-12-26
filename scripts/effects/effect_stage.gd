@@ -5,13 +5,14 @@ extends Node3D
 ## is a shape with a tone: docs/effects.md says which to take.
 
 enum Shape { BURST, CUT, RING, GLINT, TRACER, MUZZLE }
-enum Piece { SPLINTER, TILE, DROP }
+enum Piece { SPLINTER, TILE, DROP, PETAL }
 enum Ground { SHOCK, WAVE, CIRCLE, SLICE, LANE, PATCH, MARK, RIPPLE }
 
 const SHAPE_SHADER := preload("res://resources/shaders/effect_shape.gdshader")
 const SHARD_SHADER := preload("res://resources/shaders/effect_shards.gdshader")
 const PUFF_SHADER := preload("res://resources/shaders/effect_puffs.gdshader")
 const GROUND_SHADER := preload("res://resources/shaders/effect_ground.gdshader")
+const BOLT_SHADER := preload("res://resources/shaders/effect_bolt.gdshader")
 const SPIRE_SHADER := preload("res://resources/shaders/effect_spires.gdshader")
 const SOLID_SHADER := preload("res://resources/shaders/effect_solid.gdshader")
 const ARC_SHADER := preload("res://resources/shaders/swing_arc.gdshader")
@@ -20,7 +21,7 @@ const WEAR := preload("res://assets/effects/wear.png")
 
 ## How many of each may be seen at once.
 const SHAPE_COUNTS: Array[int] = [16, 20, 14, 10, 36, 8]
-const SHARD_COUNTS: Array[int] = [18, 14, 6]
+const SHARD_COUNTS: Array[int] = [18, 14, 6, 8]
 const PUFF_COUNT := 14
 ## Warnings and burning ground belong to their enemies; these are the shocks, waves, and marks.
 const GROUND_COUNTS: Dictionary[Ground, int] = { Ground.SHOCK: 6, Ground.WAVE: 8, Ground.MARK: 24, Ground.RIPPLE: 4 }
@@ -35,6 +36,9 @@ const MOST_PUFFS := 14
 ## largest of them. A scope brings both closer.
 const DETAIL_RANGE := 25.0
 const SHAPE_RANGE := 55.0
+## A shape that covers this share of its distance is drawn however far away it is: the hit of a
+## sniper must be seen through the scope.
+const LEAST_SHARE := 0.03
 ## Above and below a picture on the ground, in which it still finds ground.
 const GROUND_DEPTH := 0.7
 ## Below this share of its length a direction points at the camera.
@@ -63,6 +67,7 @@ class Casing:
 
 
 static var _materials: Dictionary[String, ShaderMaterial] = {}
+static var _bolt_mesh: ArrayMesh
 
 var _pools: Dictionary[StringName, Array] = {}
 var _next: Dictionary[StringName, int] = {}
@@ -83,7 +88,7 @@ func _ready() -> void:
 	var quad := QuadMesh.new()
 	for kind: Shape in Shape.values():
 		_fill(&"shape%d" % kind, SHAPE_COUNTS[kind], quad, shape_material(kind))
-	var pieces: Array[Mesh] = [_splinter(), _tile(), _drop()]
+	var pieces: Array[Mesh] = [_splinter(), _tile(), _drop(), _petal()]
 	for piece: Piece in Piece.values():
 		var burst := _burst_of(pieces[piece], MOST_SHARDS)
 		_fill(&"shard%d" % piece, SHARD_COUNTS[piece], burst, _material(SHARD_SHADER))
@@ -128,7 +133,8 @@ func shape(
 	kind: Shape, point: Vector3, tone: EffectTone, size: float, seconds: float,
 	turn: float = 0.0, lean: float = 0.0, delay: float = 0.0
 ) -> void:
-	if detail_at(point) > (1 if size > 0.6 else 0):
+	var away := seen_distance(point)
+	if away > (SHAPE_RANGE if size > 0.6 else DETAIL_RANGE) and size < away * LEAST_SHARE:
 		return
 	var slot := _take(&"shape%d" % kind, tone, seconds, delay)
 	slot.play.z = turn
@@ -174,7 +180,7 @@ func shards(
 	if detail_at(point) > 0 or count <= 0:
 		return
 	var slot := _take(&"shard%d" % piece, tone, seconds, 0.0)
-	var is_tumbling := 1.0 if piece == Piece.TILE else 0.0
+	var is_tumbling := 1.0 if piece == Piece.TILE or piece == Piece.PETAL else 0.0
 	slot.sheet.global_transform = Transform3D(Basis.IDENTITY, point)
 	slot.sheet.set_instance_shader_parameter(
 		&"form", Vector4(size, clampf(float(count) / MOST_SHARDS, 0.0, 1.0), -floor_below, is_tumbling)
@@ -283,8 +289,17 @@ static func ground_material(kind: Ground) -> ShaderMaterial:
 	return material
 
 
-static func solid_material() -> ShaderMaterial:
-	return _material(SOLID_SHADER)
+## The picture of a projectile. Its owner moves it and sets `play` and `form`; -z is its way.
+static func bolt() -> MeshInstance3D:
+	if _bolt_mesh == null:
+		_bolt_mesh = _burst_of(QuadMesh.new(), 2)
+		_bolt_mesh.custom_aabb = AABB(Vector3(-1.0, -1.0, -1.0), Vector3(2.0, 2.0, 5.0))
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = _bolt_mesh
+	sheet.material_override = _material(BOLT_SHADER)
+	sheet.material_override.render_priority = 3
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return sheet
 
 
 static func arc_material(layer: int) -> ShaderMaterial:
@@ -310,11 +325,21 @@ static func ground_place(
 
 ## 0 near, 1 far, and 2 too far for all but the largest shapes.
 func detail_at(point: Vector3) -> int:
+	var away := seen_distance(point)
+	return 0 if away < DETAIL_RANGE else 1 if away < SHAPE_RANGE else 2
+
+
+## Metres to the eye; a scope brings a place closer.
+func seen_distance(point: Vector3) -> float:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
-		return 0
-	var away := camera.global_position.distance_to(point) * minf(tan(deg_to_rad(camera.fov * 0.5)) / 0.7, 1.0)
-	return 0 if away < DETAIL_RANGE else 1 if away < SHAPE_RANGE else 2
+		return 0.0
+	return camera.global_position.distance_to(point) * minf(tan(deg_to_rad(camera.fov * 0.5)) / 0.7, 1.0)
+
+
+## A size that is at least this share of the distance, for what must be seen from anywhere.
+func grown(point: Vector3, size: float, share: float) -> float:
+	return maxf(size, seen_distance(point) * maxf(share, LEAST_SHARE))
 
 
 ## How a direction in the world lies on the screen.
@@ -364,6 +389,12 @@ func warm_up(place: Vector3) -> void:
 		line.append(place + Vector3.RIGHT * step * 0.002)
 		tips.append(line[step] + Vector3.UP * 0.002)
 	arc(line, tips, 1.0, tone, 0.05, 0.1, 1.0)
+	var shot := bolt()
+	add_child(shot)
+	shot.global_position = place
+	shot.scale = Vector3.ONE * 0.002
+	tone.give(shot)
+	get_tree().create_timer(0.1).timeout.connect(shot.queue_free)
 
 
 # --- The pools --------------------------------------------------------------------
@@ -529,19 +560,42 @@ static func _spire() -> Mesh:
 
 
 static func _tile() -> Mesh:
-	var tile := PrismMesh.new()
-	tile.size = Vector3(0.6, 0.6, 0.12)
-	return tile
+	return _faces([
+		[Vector3(0, 0.45, 0), Vector3(-0.3, 0.05, 0), Vector3(0.3, 0.05, 0)],
+		[Vector3(0, -0.3, 0), Vector3(0.3, 0.05, 0), Vector3(-0.3, 0.05, 0)],
+	])
+
+
+## A leaf that is folded along its middle.
+static func _petal() -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1.0, 1.0]:
+		var corners: Array[Vector3] = [Vector3(0, -0.5, 0), Vector3(0, 0.36, 0), Vector3(side * 0.34, 0.12, 0.16)]
+		tool.set_normal((corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized() * side)
+		# No ink along the fold.
+		for index in range(3):
+			tool.set_uv([Vector2(0.4, 0.3), Vector2(0.6, 0.3), Vector2(0.0, 0.0)][index])
+			tool.add_vertex(corners[index])
+	return tool.commit()
 
 
 static func _crystal(top: float, foot: float, waist: float, width: float) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := []
 	for index in range(4):
 		var from := Vector3(cos(TAU * index / 4) * width, waist, sin(TAU * index / 4) * width)
 		var to := Vector3(cos(TAU * (index + 1) / 4) * width, waist, sin(TAU * (index + 1) / 4) * width)
-		for side: Array in [[Vector3.UP * top, to, from], [Vector3.UP * foot, from, to]]:
-			tool.set_normal(((side[1] as Vector3) - side[0]).cross((side[2] as Vector3) - side[0]).normalized() * -1.0)
-			for corner: Vector3 in side:
-				tool.add_vertex(corner)
+		faces.append_array([[Vector3.UP * top, to, from], [Vector3.UP * foot, from, to]])
+	return _faces(faces)
+
+
+## Triangles that each know their edges, for the ink; see effect_inked in the shaders.
+static func _faces(faces: Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for face: Array in faces:
+		tool.set_normal(((face[1] as Vector3) - face[0]).cross((face[2] as Vector3) - face[0]).normalized() * -1.0)
+		for index in range(3):
+			tool.set_uv([Vector2(0.5, 1.0), Vector2(0.0, 0.0), Vector2(1.0, 0.0)][index])
+			tool.add_vertex(face[index])
 	return tool.commit()

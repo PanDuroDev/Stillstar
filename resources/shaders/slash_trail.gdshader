@@ -13,7 +13,9 @@ void fragment() {
 	float inside = min((thick - depth) * 1.5, (fibre + UV.x * 0.9 - 0.55 - (1.0 - left)) * 1.2);
 	vec4 paint = effect_paint(inside, 0.09, 9.0, smoothstep(0.4, 0.5, depth / thick));
 	float soft = max(fwidth(depth), 0.001);
-	paint.rgb = mix(paint.rgb, tone_core.rgb, 1.0 - smoothstep(0.09 - soft, 0.09 + soft, depth));
+	// Nearly white right behind the blade, then only along the rim.
+	float hot = 0.09 + 0.4 * smoothstep(0.72, 0.95, UV.x);
+	paint.rgb = mix(paint.rgb, tone_core.rgb, 1.0 - smoothstep(hot - soft, hot + soft, depth));
 	ALBEDO = paint.rgb;
 	ALPHA = paint.a;
 }

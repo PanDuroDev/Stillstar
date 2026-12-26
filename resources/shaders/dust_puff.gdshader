@@ -39,6 +39,9 @@ void fragment() {
 	float shape = smoothstep(1.0, 0.94, d) * smoothstep(1.0 - left, 1.04 - left, hole + 0.02);
 	// The light comes from above, so the shade is a crescent along the lower edge.
 	float lit = 1.0 - smoothstep(0.74, 0.82, length(at - vec2(-0.12, -0.3)) / edge);
-	ALBEDO = (paint * mix(pow(shade.rgb, vec3(2.2)), vec3(1.0), lit)) * sky_tint.rgb;
+	// A thin line of its own darker colour holds it together before ground of the same colour.
+	float rim = smoothstep(0.85, 0.89, d) * lumps;
+	vec3 body = paint * mix(pow(shade.rgb, vec3(2.2)), vec3(1.0), lit) * mix(1.0, 0.5, rim);
+	ALBEDO = body * sky_tint.rgb;
 	ALPHA = shape * min(left * 2.0, 1.0) * opacity;
 }

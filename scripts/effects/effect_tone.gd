@@ -1,6 +1,10 @@
 class_name EffectTone
 extends Resource
-## The colours of one fighter's effects. Every shape is drawn with these four and nothing else.
+## The colours of one fighter's effects, and the motif that its shots and pieces are drawn with.
+## Every shape is drawn with these four colours and nothing else.
+
+## effect_bolt.gdshader draws a projectile for each, and EnemyEffects.PIECES says what flies off.
+enum Motif { PLAIN, THORN, FLAME, GLASS, PETAL, SICKLE, SHADE, CROWN, IRON, SPARK }
 
 ## The body of a shape; it decides which colour the effect "has".
 @export var base := Color(0.8, 0.8, 0.8)
@@ -10,6 +14,7 @@ extends Resource
 @export var edge := Color(0.5, 0.5, 0.55)
 ## The ink around a shape, which keeps it readable on bright ground.
 @export var dark := Color(0.08, 0.08, 0.1)
+@export var motif := Motif.PLAIN
 
 
 ## Shapes read these by instance, so one material serves all fighters.

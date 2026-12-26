@@ -2,31 +2,98 @@ class_name EnemyEffects
 ## The pictures of enemies: their fire and wind, blows on the ground, tricks, and their end.
 
 
+const Motif := EffectTone.Motif
+const Piece := EffectStage.Piece
+## What flies off the shots and blows of each motif; splinters for the others.
+const PIECES: Dictionary[Motif, Piece] = {
+	Motif.FLAME: Piece.DROP, Motif.GLASS: Piece.TILE, Motif.PETAL: Piece.PETAL, Motif.IRON: Piece.TILE,
+}
+
+
+static func piece_of(tone: EffectTone) -> Piece:
+	return PIECES.get(tone.motif, Piece.SPLINTER)
+
+
 ## The place that a blow struck from above. The shock is as wide as the danger was.
 static func strike_ground(effects: CombatEffects, point: Vector3, reach: float, tone: EffectTone) -> void:
 	var stage := effects.stage
 	stage.ground(EffectStage.Ground.SHOCK, point, Vector3.UP, tone, reach, 1.0)
-	stage.puffs(point + Vector3.UP * 0.2, Vector3.UP, tone, 10, reach * 2.6, 0.45 + reach * 0.12, 0.5, 0.9, false, 5.0)
-	stage.shards(EffectStage.Piece.SPLINTER, point + Vector3.UP * 0.2, Vector3.UP, tone, 18, 5.0 + reach, 0.22, 0.5, 0.8)
+	stage.shards(piece_of(tone), point + Vector3.UP * 0.2, Vector3.UP, tone, 22, 6.0 + reach, 0.24, 0.6, 0.8)
 	stage.light(point + Vector3.UP * 0.8, tone, 1.1, reach + 1.5, 0.2)
+	match tone.motif:
+		Motif.FLAME:
+			# The charge comes down, and tongues of fire stand up from it and lie down outwards.
+			stage.tracer(point + Vector3(0.6, 7.0, 0.3), point, tone, 0.5, 0.1, 0.9)
+			stage.shape(EffectStage.Shape.BURST, point + Vector3.UP * 0.7, tone, 1.1 + reach * 0.35, 0.18)
+			stage.puffs(point + Vector3.UP * 0.2, Vector3.UP, tone, 12, 6.0 + reach, 0.6 + reach * 0.12, 0.6, 0.35, false, 4.0)
+			stage.puffs(point + Vector3.UP * 0.25, Vector3.UP, tone, 12, reach * 4.0, 0.4 + reach * 0.1, 0.45, 1.0, false, 5.0)
+		Motif.SHADE:
+			# It rises slowly and without fire.
+			stage.puffs(point + Vector3.UP * 0.1, Vector3.UP, tone, 12, reach * 2.4, 0.5 + reach * 0.12, 0.8, 0.9, true, 3.0)
+			stage.ground(EffectStage.Ground.WAVE, point, Vector3.UP, tone, reach, 0.5, 0.16, 0.08)
+		_:
+			stage.cut(point + Vector3.UP * 1.1, Vector3.UP, tone, 3.0 + reach * 0.3, 0.26)
+			stage.spires(point, tone, reach * 0.62, 0.7 + reach * 0.22, 0.5)
+			stage.puffs(point + Vector3.UP * 0.2, Vector3.UP, tone, 9, reach * 3.0, 0.4 + reach * 0.1, 0.45, 1.0, false, 5.0)
 
 
-## One breath of fire. Its puffs come to rest at the end of the danger area.
+## One breath of fire. It leaves the mouth narrow, and its tongues come to rest at the end of the
+## danger area, larger the farther they are.
 static func breath(effects: CombatEffects, from: Vector3, along: Vector3, reach: float, half_angle: float, tone: EffectTone) -> void:
 	var spread := clampf(half_angle / (PI * 0.5), 0.05, 1.0) * 0.8
-	effects.stage.puffs(from, along, tone, 9, reach * 5.0, 0.22 + reach * 0.07, 0.34, spread, false, 5.0)
+	effects.stage.puffs(from, along, tone, 8, reach * 3.5, 0.45, 0.3, spread * 0.7, false, 5.0)
+	for share: float in [0.4, 0.75]:
+		var place := from + along * reach * share + Vector3.DOWN * share * 0.7
+		effects.stage.puffs(place, along, tone, 6, reach * 1.8, 0.5 + share * 0.6, 0.42, 0.6, false, 5.0)
+	effects.stage.shards(piece_of(tone), from, along, tone, 5, reach * 5.0, 0.1, 0.4, spread, -1.0)
 
 
-## One stroke of a blast of wind along a lane.
+## One stroke of a blast of wind along a lane: its fronts run down the lane and grow, and it
+## carries what the fighter's motif throws.
 static func gust(effects: CombatEffects, from: Vector3, along: Vector3, reach: float, tone: EffectTone) -> void:
-	effects.stage.tracer(from, from + along * reach, tone, 0.2, 0.2, 0.7)
-	effects.stage.shards(EffectStage.Piece.TILE, from, along, tone, 7, reach * 5.0, 0.13, 0.4, 0.12, 1.0)
-	effects.stage.shape(EffectStage.Shape.RING, from + along * reach * randf_range(0.2, 0.8), tone, 0.9, 0.2, effects.stage.turn_of(along), 0.4)
+	var stage := effects.stage
+	stage.shards(piece_of(tone), from, along, tone, 9, reach * 5.0, 0.24, 0.5, 0.16, 0.6)
+	stage.tracer(from, from + along * reach, tone, 0.14, 0.2, 0.6)
+	var turn := stage.turn_of(along)
+	for front in range(2):
+		var share := (front + randf_range(0.4, 1.0)) / 2.0
+		stage.shape(EffectStage.Shape.RING, from + along * reach * share, tone, 0.7 + share * 1.1, 0.18, turn + randf_range(-0.4, 0.4), 0.4, share * 0.1)
 
 
+## A projectile leaves its weapon: half a ring opens ahead of it, and pieces fly back.
+static func shot_began(effects: CombatEffects, from: Vector3, along: Vector3, tone: EffectTone, radius: float) -> void:
+	var stage := effects.stage
+	stage.shape(EffectStage.Shape.BURST, from, tone, 0.7 + radius, 0.14, stage.turn_of(along), 0.7)
+	stage.shape(EffectStage.Shape.RING, from + along * 0.5, tone, 0.9 + radius * 1.6, 0.22, stage.turn_of(along), 0.55)
+	stage.shards(piece_of(tone), from, along, tone, 5, 5.0, 0.14, 0.3, 0.7)
+
+
+## What a projectile loses on its way.
+static func shot_shed(effects: CombatEffects, point: Vector3, along: Vector3, tone: EffectTone) -> void:
+	effects.stage.shards(piece_of(tone), point, along, tone, 2, 2.0, 0.13, 0.4, 0.9, 3.0)
+
+
+## A projectile meets cover.
 static func shot_ended(effects: CombatEffects, point: Vector3, along: Vector3, tone: EffectTone) -> void:
-	effects.stage.shape(EffectStage.Shape.BURST, point, tone, 0.6, 0.12, effects.stage.turn_of(-along), 0.6)
-	effects.stage.shards(EffectStage.Piece.SPLINTER, point, -along, tone, 5, 4.0, 0.12, 0.25, 0.8)
+	var stage := effects.stage
+	var turn := stage.turn_of(-along)
+	var before := point - along * 0.15
+	stage.shape(EffectStage.Shape.BURST, before, tone, 1.1, 0.16, turn, 0.6)
+	stage.shape(EffectStage.Shape.RING, before, tone, 1.3, 0.24, turn, 0.5)
+	stage.shards(piece_of(tone), before, -along, tone, 9, 5.5, 0.17, 0.4, 0.8)
+
+
+## A projectile comes to the end of its reach and falls apart.
+static func shot_faded(effects: CombatEffects, point: Vector3, along: Vector3, tone: EffectTone) -> void:
+	effects.stage.shards(piece_of(tone), point, along, tone, 7, 4.0, 0.14, 0.4, 0.8, 5.0)
+
+
+## Ground that goes on hurting sends up fire, or the slow smoke of a shade.
+static func patch_breathed(effects: CombatEffects, point: Vector3, tone: EffectTone) -> void:
+	if tone.motif == Motif.SHADE:
+		effects.stage.puffs(point, Vector3.UP, tone, 2, 1.1, 0.42, 0.9, 0.3, true)
+	else:
+		effects.stage.puffs(point, Vector3.UP, tone, 4, 2.4, 0.42, 0.6, 0.2)
 
 
 ## It breaks into tiles where it was, or comes together where it will be.

@@ -38,6 +38,7 @@ void vertex() {
 
 void fragment() {
 	vec3 paint = v_shade < 0.3 ? tone_core.rgb : v_shade < 0.72 ? tone_base.rgb : tone_edge.rgb;
-	// One side of a splinter lies in its own shade.
-	ALBEDO = mix(paint, tone_dark.rgb, 0.45 * step(NORMAL.y, -0.05));
+	// One side of a piece lies in its own shade, and ink runs along its edges.
+	paint = mix(paint, tone_dark.rgb, 0.45 * step(NORMAL.y, -0.05));
+	ALBEDO = effect_inked(paint, UV);
 }
