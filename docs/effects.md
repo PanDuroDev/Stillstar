@@ -7,7 +7,7 @@ How blows, shots, warnings, and the quiet moments of the world are drawn. Everyt
 | resources/effects/palette.tres | Every colour. EffectPalette.tone(id) gives an EffectTone |
 | EffectStage | Plays shapes, pieces, ground pictures, lights, and casings from pools |
 | HitEffects, EnemyEffects, BodyEffects | Compose them: blows and shots, enemies' tricks, water and healing |
-| EffectScreen | Speed strokes, the drawing in ink, the cool rim of slowed time, and the guard of flashes |
+| EffectScreen | What great moments, low health, and held time do to the whole picture, and the guard of flashes |
 | EnemyShot | One projectile of an enemy; effect_bolt.gdshader draws its head and tail in one draw |
 | EnemyWarning | The sign before a blow and the place where it will strike |
 | GroundDust | Dust and bits of each ground; see [architecture.md](architecture.md) |
@@ -51,6 +51,7 @@ A tone has four colours: the body, the core (nearly white, small), the edge (wha
 
 - Gold (tone `parry`) means: this can be struck aside. It is only used by that warning and by the parry that answers it.
 - Red (tone `dodge`) means: this must be dodged. Nothing else uses it.
+- Tone `wound` is the red of the player's own health. It lies only at the edges of the screen, never in the world, where red is a danger sign.
 - Tone `storm` is the lightning of the weather: white, blue, and violet. See [weather.md](weather.md).
 - EffectPalette.is_reserved holds the two bands of hues, and the tests refuse any other tone in them.
 - Colour is never the only sign. Gold is a whole ring that closes onto a second one; red is four broken blades that point inwards.
@@ -98,9 +99,32 @@ EffectTone.motif gives the outline of the head, the tail, and the pieces that fl
 - A shot is 0.07 to 0.15 s of fire, a stroke of 0.09 s, and a casing. A mark on hard ground stays 7 s.
 - A sword draws thin crescents and a greatsword broad ones. Both follow the blade's real path. The trail of an enemy's blade is at least 0.42 m wide.
 
+## The screen
+
+`CombatEffects.of(node).overlay.play(EffectScreen.Moment.X, tone, side, power)` shows a moment at the edges. One shows at a time; a greater one replaces a smaller, in this order:
+
+| Moment | Form | Seconds |
+| --- | --- | ---: |
+| DASH, BLAST, STRIKE | wedges on the rim that point at the middle | 0.22 to 0.26 |
+| LANDING | needles that fall from the upper edge | 0.28 |
+| HEAL | slivers that rise at the sides, once as the healing begins | 0.9 |
+| SHOT, the sniper's | one spike from either side | 0.18 |
+| GATHER, before an ultimate | wedges that grow inwards | 0.4 |
+| BREAK, PARRY | a pair of blades from each upper corner | 0.3 |
+| BOSS | two great blades of ink with a line in the boss's colour | 1.1 |
+| FINISH | ink for 0.06 s, and the picture is cut along the blow for 0.2 s | 0.34 |
+| HURT | torn splinters, larger on the side of the blow | 0.42 |
+
+- Low health (below HudVitals.LOW) beats at both sides 0.8 times a second. Held time breaks the rim like glass.
+- The middle stays free, and nothing but the ink, the cut, and the glass touches the lower fifth, where hints, health, and weapons are.
+- All moments and the flashes of a storm share three changes a second. Moments below BOSS take at most two of them.
+- The setting FLASHES makes the edges fainter, down to a half. At 0% there is no ink and no cut.
+- screen_edges.gdshader only paints and is cheap. screen_impact.gdshader reads the picture, and is on only for ink, cut, and glass.
+- A new moment is a value in Moment and a line in MOMENTS. Only a new form needs a branch in the shader.
+
 ## Limits
 
-- At most three large flashes a second. EffectScreen.may_flash counts them. The setting FLASHES lowers this, dims the lights, and at 0% turns the drawing off.
+- At most three large flashes a second. EffectScreen.may_flash counts them. The setting FLASHES lowers this and dims the lights.
 - Lights are half white, reach 3 to 5 m, and there are six. A coloured light on grass turns the whole field into that colour.
 - Pools are made once; a full pool gives up its oldest picture. A burst has at most 32 pieces, moved by the shader.
 - Beyond 25 m only shapes, strokes, and ground shocks are drawn, beyond 55 m nothing. A scope brings both closer.

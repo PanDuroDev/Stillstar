@@ -42,6 +42,7 @@ var _gather_left: float = 0.0
 var _sprint_left: float = 0.0
 var _healing_left: float = 0.0
 var _has_gleamed: bool = false
+var _has_gathered: bool = false
 ## The attack whose first cut was drawn already; before it, an ultimate gathers.
 var _released: AttackData
 
@@ -57,8 +58,6 @@ func setup(
 	strike.cut_began.connect(_show_cut)
 	strike.slammed.connect(_show_slam)
 	body.landed.connect(_show_landing)
-
-
 	_warm_up.call_deferred()
 
 
@@ -72,6 +71,9 @@ func _warm_up() -> void:
 	var atlas := WorldAtlas.of(self)
 	if atlas != null:
 		atlas.found.connect(_on_found)
+	var director := EnemyDirector.of(self)
+	director.boss_engaged.connect(_on_boss_engaged)
+	director.enemy_fell.connect(_on_enemy_fell)
 	var view := _rig.motion.steady_transform()
 	var place := view.origin - view.basis.z * 1.5
 	GroundDust.of(self).warm_up(place)
@@ -79,7 +81,7 @@ func _warm_up() -> void:
 	TreeFeller.of(self).warm_up(place)
 	var effects := _effects()
 	effects.stage.warm_up(place)
-	effects.overlay.strokes(0.001, 0.2)
+	effects.overlay.warm_up()
 	_images.leave(EffectPalette.tone(&"dash"), 0.05)
 	var trail := SlashTrail.new(EffectPalette.tone(&"plain"))
 	effects.add_child(trail)
@@ -131,7 +133,8 @@ func _show_cut(cut: int) -> void:
 		_rig.motion.punch(-RELEASE_WIDENING - attack.power * 2.0)
 	else:
 		_rig.motion.punch(2.0 + attack.power * 2.0 + _strike.charge * 2.0)
-	_effects().overlay.strokes(0.85 if is_strong else 0.4, 0.3 if is_strong else 0.16)
+	if is_strong:
+		_effects().overlay.play(EffectScreen.Moment.STRIKE, tone)
 
 
 ## The blade meets the ground: cracks, dust, stones, light, and for the greatest a pillar.
@@ -149,8 +152,7 @@ func _show_slam(point: Vector3, power: float) -> void:
 	_rig.motion.kick(Vector3.DOWN, 0.06 + power * 0.14)
 	_rig.motion.punch(3.0 + power * 6.0)
 	if power > 0.8:
-		effects.overlay.strokes(1.0, 0.32)
-		effects.overlay.drawing()
+		effects.overlay.finish(_strike.weapon.tone(), PI * 0.5)
 	effects.play_sound(&"slam", middle, lerpf(-6.0, 0.0, power), SoundBank.Rank.PLAYER)
 
 
@@ -162,8 +164,7 @@ func show_hit(hit: CombatHit, attack: AttackData, charge: float) -> void:
 	var weight := _weight_of(attack, hit)
 	HitEffects.blow(effects, hit.point, hit.sweep, _strike.weapon.tone(), weight)
 	if weight == HitEffects.Weight.ULTIMATE or charge > 0.9:
-		effects.overlay.strokes(1.0, 0.28)
-		effects.overlay.drawing()
+		effects.overlay.finish(_strike.weapon.tone(), effects.stage.turn_of(hit.sweep))
 
 
 static func _weight_of(attack: AttackData, hit: CombatHit) -> HitEffects.Weight:
@@ -201,9 +202,12 @@ func show_fire(from: Vector3, to: Vector3, weapon: WeaponData, is_scoped: bool) 
 		effects.stage.casing(port, speed, 1.3 if weapon.has_scope() else 0.85)
 
 
+## Called while her wounds close. The screen shows only how it begins.
 func show_healing(life: Damageable, delta: float) -> void:
 	_healing_left -= delta
 	if life.health < life.maximum_health and _healing_left <= 0.0:
+		if _healing_left < -HEALING_GAP:
+			_effects().overlay.play(EffectScreen.Moment.HEAL, EffectPalette.tone(&"heal"))
 		_healing_left = HEALING_GAP
 		BodyEffects.mend(_effects(), _body.global_position + Vector3.UP)
 
@@ -211,6 +215,15 @@ func show_healing(life: Damageable, delta: float) -> void:
 func _on_found(_mark: MapMark) -> void:
 	if _body.is_on_floor():
 		BodyEffects.discover(_effects(), _body.global_position)
+
+
+func _on_boss_engaged(enemy: Enemy) -> void:
+	_effects().overlay.play(EffectScreen.Moment.BOSS, enemy.data.tone())
+
+
+func _on_enemy_fell(enemy: Enemy) -> void:
+	if enemy.data.rank.has_boss_bar:
+		_effects().overlay.finish(enemy.data.tone(), 0.6)
 
 
 ## A stone gives way under the blow: a push for every hit, and a tremor when it breaks.
@@ -227,6 +240,7 @@ func show_shot(direction: Vector3, weapon: WeaponData) -> void:
 		_rig.motion.kick(-direction, 0.12)
 		_rig.motion.shake(0.45)
 		_rig.motion.punch(-3.0)
+		_effects().overlay.play(EffectScreen.Moment.SHOT, weapon.tone())
 		return
 	_rig.motion.kick(-direction, 0.018 if weapon.is_automatic else 0.05)
 	_rig.motion.punch(-0.5 if weapon.is_automatic else -1.4)
@@ -237,7 +251,9 @@ func show_hurt(hit: CombatHit, share: float) -> void:
 	var weight := clampf(share * 3.0, 0.0, 1.0)
 	_rig.motion.shake(lerpf(0.45, 0.85, weight))
 	_rig.motion.kick(hit.sweep, lerpf(0.07, 0.18, weight))
-	_effects().overlay.strokes(0.35 + weight * 0.4, 0.2)
+	var overlay := _effects().overlay
+	var from := hit.source.global_position if is_instance_valid(hit.source) else hit.point
+	overlay.play(EffectScreen.Moment.HURT, EffectPalette.tone(EffectPalette.WOUND), overlay.side_of(from), 0.35 + weight * 0.65)
 
 
 func show_parry(point: Vector3) -> void:
@@ -245,6 +261,7 @@ func show_parry(point: Vector3) -> void:
 	_rig.motion.shake(0.55)
 	_rig.motion.kick(point.direction_to(_body.global_position + Vector3.UP), 0.1)
 	_rig.motion.punch(7.0)
+	_effects().overlay.play(EffectScreen.Moment.PARRY, EffectPalette.tone(&"parry"))
 
 
 ## Time slows, so the view closes in calmly instead of shaking.
@@ -266,6 +283,7 @@ func _show_landing(speed: float) -> void:
 		)
 	if hardness > 0.0:
 		_rig.motion.shake(0.35 + hardness * 0.5)
+		_effects().overlay.play(EffectScreen.Moment.LANDING, EffectPalette.tone(&"plain"), Vector2.ZERO, hardness)
 
 
 func start_dash(direction: Vector3, seconds: float) -> void:
@@ -276,7 +294,7 @@ func start_dash(direction: Vector3, seconds: float) -> void:
 	GroundDust.of(self).stir_below(middle, (Vector3.UP - direction).normalized(), 0.7, 6)
 	_rig.motion.punch(-7.0)
 	_rig.motion.kick(-direction, 0.07)
-	_effects().overlay.strokes(0.45, 0.22)
+	_effects().overlay.play(EffectScreen.Moment.DASH, EffectPalette.tone(&"dash"), Vector2.ZERO, 0.4)
 
 
 func stop_dash() -> void:
@@ -286,6 +304,9 @@ func stop_dash() -> void:
 func _physics_process(delta: float) -> void:
 	if _body == null:
 		return
+	var life := Damageable.of(_body)
+	if life != null:
+		_effects().overlay.life = life.health / life.maximum_health
 	if _dash_left > 0.0:
 		_dash_left -= delta
 		_image_left -= delta
@@ -320,8 +341,12 @@ func _show_charge(delta: float) -> void:
 		_released = null
 	if not _strike.is_charging() and not is_gathering:
 		_has_gleamed = false
+		_has_gathered = false
 		return
 	var share := 1.0 if is_gathering else _strike.charge
+	if is_gathering and not _has_gathered:
+		_has_gathered = true
+		_effects().overlay.play(EffectScreen.Moment.GATHER, _strike.weapon.tone())
 	if _strike.is_charging():
 		_rig.motion.rumble(0.12 + share * 0.2)
 	_gather_left -= delta

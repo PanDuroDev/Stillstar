@@ -9,6 +9,8 @@ const GOLD_HUES := Vector2(20.0, 62.0)
 const RED_HUES := Vector2(338.0, 380.0)
 const LEAST_SATURATION := 0.45
 const WARNINGS: Array[StringName] = [&"parry", &"dodge"]
+## The red of the player's own health. It lies only at the edges of the screen, never in the world.
+const WOUND := &"wound"
 
 static var _shared: EffectPalette
 
@@ -47,9 +49,9 @@ func problems() -> PackedStringArray:
 			continue
 		for problem in tones[id].problems():
 			found.append("%s: %s" % [id, problem])
-		if id not in WARNINGS and (is_reserved(tones[id].base) or is_reserved(tones[id].edge)):
+		if id not in WARNINGS and id != WOUND and (is_reserved(tones[id].base) or is_reserved(tones[id].edge)):
 			found.append("%s wears the colour of a warning" % id)
-	for id in WARNINGS + [&"plain"] as Array[StringName]:
+	for id in WARNINGS + [&"plain", WOUND] as Array[StringName]:
 		if not tones.has(id):
 			found.append("%s is missing" % id)
 	return found

@@ -4,6 +4,8 @@ class_name EnemyEffects
 
 const Motif := EffectTone.Motif
 const Piece := EffectStage.Piece
+## Metres from its rim within which a blow on the ground is felt on the screen.
+const NEAR_BLAST := 7.0
 ## What flies off the shots and blows of each motif; splinters for the others.
 const PIECES: Dictionary[Motif, Piece] = {
 	Motif.FLAME: Piece.DROP, Motif.GLASS: Piece.TILE, Motif.PETAL: Piece.PETAL, Motif.IRON: Piece.TILE,
@@ -20,6 +22,9 @@ static func strike_ground(effects: CombatEffects, point: Vector3, reach: float, 
 	stage.ground(EffectStage.Ground.SHOCK, point, Vector3.UP, tone, reach, 1.0)
 	stage.shards(piece_of(tone), point + Vector3.UP * 0.2, Vector3.UP, tone, 22, 6.0 + reach, 0.24, 0.6, 0.8)
 	stage.light(point + Vector3.UP * 0.8, tone, 1.1, reach + 1.5, 0.2)
+	var away := stage.seen_distance(point)
+	if away < NEAR_BLAST + reach:
+		effects.overlay.play(EffectScreen.Moment.BLAST, tone, effects.overlay.side_of(point), 1.0 - away / (NEAR_BLAST + reach))
 	match tone.motif:
 		Motif.FLAME:
 			# The charge comes down, and tongues of fire stand up from it and lie down outwards.
@@ -113,6 +118,8 @@ static func daze(effects: CombatEffects, middle: Vector3) -> void:
 	stage.shape(EffectStage.Shape.RING, middle, tone, 2.8, 0.36)
 	stage.shards(EffectStage.Piece.TILE, middle, Vector3.UP, tone, 20, 4.0, 0.14, 0.7, 2.0)
 	stage.light(middle, tone, 0.9, 3.5, 0.18)
+	if stage.detail_at(middle) == 0:
+		effects.overlay.play(EffectScreen.Moment.BREAK, tone, Vector2.ZERO, 0.7)
 
 
 ## An enemy goes: it falls apart into ink and light, never into anything of a body.

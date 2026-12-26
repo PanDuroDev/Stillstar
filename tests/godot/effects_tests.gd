@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_pools_have_an_end()
 	await _test_numbers()
 	await _test_flash_guard()
+	await _test_screen_moments()
 	await _test_warning_signs()
 	await _test_far_effects()
 	await _test_far_hit_in_a_scope()
@@ -224,19 +225,58 @@ func _test_flash_guard() -> void:
 	var screen := _effects.overlay
 	var allowed := 0
 	for _frame in range(60):
-		allowed += int(screen.drawing())
+		allowed += int(screen.may_flash())
 		await process_frame
 	_expect(allowed == EffectScreen.MOST_FLASHES, "no more than three large flashes in a second, but %d" % allowed)
 	await _wait(90)
 	_expect(screen.may_flash(), "a second later it may flash again")
 	EffectScreen.flashes = 0.0
 	await _wait(90)
-	_expect(not screen.drawing(), "without flashes the picture never turns into a drawing")
+	var tone := EffectPalette.tone(&"sword")
+	screen.finish(tone, 0.0)
+	_expect(not screen.is_drawing(), "without flashes the picture never turns into a drawing")
 	EffectScreen.flashes = 1.0
-	screen.strokes(1.0, 0.1)
+	await _wait(90)
+	screen.finish(tone, 0.0)
+	_expect(screen.is_drawing(), "with them the last blow is a drawing")
 	screen.slow(0.1)
-	await _wait(60)
+	await _wait(90)
 	_expect(not screen.is_playing(), "the picture is itself again")
+
+
+## One moment at a time, the greater first, and never too many.
+func _test_screen_moments() -> void:
+	var screen := _effects.overlay
+	var tone := EffectPalette.tone(&"sword")
+	for moment: EffectScreen.Moment in EffectScreen.Moment.values():
+		_expect(EffectScreen.MOMENTS.has(moment), "moment %d has a form" % moment)
+		await _wait(70)
+		_expect(screen.play(moment, tone), "moment %d is shown" % moment)
+		await _wait(80)
+		_expect(not screen.is_playing(), "moment %d leaves nothing on the screen" % moment)
+	_expect(screen.play(EffectScreen.Moment.HURT, tone), "a wound is shown")
+	_expect(not screen.play(EffectScreen.Moment.DASH, tone), "a dodge does not wipe a wound away")
+	await _wait(80)
+	_expect(screen.play(EffectScreen.Moment.DASH, tone), "a dodge is shown")
+	_expect(screen.play(EffectScreen.Moment.HURT, tone), "a wound takes its place")
+	await _wait(80)
+	var small := 0
+	var great := 0
+	for _frame in range(50):
+		small += int(screen.play(EffectScreen.Moment.DASH, tone))
+		await process_frame
+	for _frame in range(4):
+		great += int(screen.play(EffectScreen.Moment.HURT, tone))
+	_expect(small == EffectScreen.MOST_FLASHES - 1, "small moments leave room for a great one")
+	_expect(great == 1, "and all together keep the limit")
+	await _wait(80)
+	screen.life = HudVitals.LOW * 0.5
+	await _wait(60)
+	_expect(screen.is_playing(), "a low health stays on the screen")
+	screen.life = 0.0
+	await _wait(60)
+	_expect(not screen.is_playing(), "and leaves with the last of it")
+	screen.life = 1.0
 
 
 func _test_far_effects() -> void:
