@@ -181,6 +181,43 @@ class AddonSetupTests(unittest.TestCase):
         installed = self.addons_dir / "phantom_camera"
         self.assertTrue((installed / "scripts/phantom_camera/phantom_camera_3d.gd").is_file())
 
+    def test_limboai_install_needs_the_pinned_digest_and_its_libraries(self) -> None:
+        binaries = "addons/limboai/bin/"
+        members = {
+            binaries + "limboai.gdextension": "[configuration]",
+            binaries + "liblimboai.windows.template_release.x86_64.dll": "library",
+            binaries + "liblimboai.linux.editor.x86_64.so": "library",
+        }
+        archive_path = self.root / "limboai.zip"
+
+        def copy_archive(_url: str, destination: Path) -> None:
+            destination.write_bytes(archive_path.read_bytes())
+
+        def install(digest: str) -> None:
+            with (
+                mock.patch.object(setup, "ADDONS_DIR", self.addons_dir),
+                mock.patch.object(setup, "LIMBOAI_SHA256", digest),
+                mock.patch.object(setup, "download_file", side_effect=copy_archive),
+                tempfile.TemporaryDirectory() as download_directory,
+            ):
+                setup.install_limboai(Path(download_directory))
+
+        self._write_zip(archive_path, members)
+        with self.assertRaisesRegex(RuntimeError, "SHA-256 mismatch"):
+            install("0" * 64)
+        installed = self.addons_dir / "limboai"
+        self.assertFalse(installed.exists())
+        install(hashlib.sha256(archive_path.read_bytes()).hexdigest())
+        self.assertTrue((installed / "bin/limboai.gdextension").is_file())
+
+        del members[binaries + "liblimboai.windows.template_release.x86_64.dll"]
+        self._write_zip(archive_path, members)
+        with self.assertRaisesRegex(RuntimeError, "Could not locate LimboAI"):
+            install(hashlib.sha256(archive_path.read_bytes()).hexdigest())
+        self.assertTrue(
+            (installed / "bin/liblimboai.windows.template_release.x86_64.dll").is_file()
+        )
+
     def test_terrain3d_godot_48_editor_settings_patch_is_idempotent(self) -> None:
         addon = self.addons_dir / "terrain_3d"
         slider = addon / "src" / "double_slider.gd"

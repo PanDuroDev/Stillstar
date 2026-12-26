@@ -21,6 +21,7 @@ __pycache__/
 /addons/terrain_3d/
 /addons/proton_scatter/
 /addons/phantom_camera/
+/addons/limboai/
 
 # Raw terrain and character sources downloaded by tools/fetch_free_assets.py.
 /.asset_cache/

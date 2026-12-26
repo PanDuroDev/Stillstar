@@ -39,6 +39,14 @@ PHANTOM_CAMERA_URL = (
 PHANTOM_CAMERA_SHA256 = (
     "d92384b7d40e12e838a132dca2ab7bf462c8ac65cadca00156a8a2ca92c011d4"
 )
+LIMBOAI_VERSION = "1.9.0"
+LIMBOAI_URL = (
+    "https://github.com/limbonaut/limboai/releases/download/"
+    "v1.9.0/limboai%2Bv1.9.0.gdextension-4.8.zip"
+)
+LIMBOAI_SHA256 = (
+    "c518d61e2d9e4e8a1224eb2f92181af6ad3f4f407948db5b584e9c1cc435da53"
+)
 PROTON_SCATTER_COMMIT = "7198cc00078ebde61307578137c3f35223c6e438"
 PROTON_SCATTER_URL = (
     "https://codeload.github.com/HungryProton/scatter/zip/"
@@ -321,6 +329,33 @@ def install_phantom_camera(temp_root: Path) -> None:
     print(f"Installed Phantom Camera {PHANTOM_CAMERA_VERSION}.")
 
 
+def install_limboai(temp_root: Path) -> None:
+    archive_path = temp_root / "limboai.zip"
+    extract_root = temp_root / "limboai_release"
+
+    download_file(LIMBOAI_URL, archive_path)
+    verify_sha256(archive_path, LIMBOAI_SHA256)
+    safe_extract(archive_path, extract_root)
+
+    addon_source = find_addon_folder(
+        extract_root,
+        "limboai",
+        (
+            "bin/limboai.gdextension",
+            "bin/liblimboai.windows.template_release.x86_64.dll",
+            "bin/liblimboai.linux.editor.x86_64.so",
+        ),
+    )
+    if addon_source is None:
+        raise RuntimeError(
+            "Could not locate LimboAI's limboai add-on folder "
+            "with its GDExtension and its Windows and Linux libraries."
+        )
+
+    replace_directory(addon_source, ADDONS_DIR / "limboai")
+    print(f"Installed LimboAI {LIMBOAI_VERSION}.")
+
+
 def install_proton_scatter(temp_root: Path) -> None:
     archive_path = temp_root / "proton_scatter.zip"
     extract_root = temp_root / "proton_scatter"
@@ -349,7 +384,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--only",
-        choices=("all", "terrain3d", "phantom-camera", "proton-scatter"),
+        choices=("all", "terrain3d", "phantom-camera", "limboai", "proton-scatter"),
         default="all",
         help="Install all add-ons or only one selected add-on.",
     )
@@ -370,12 +405,16 @@ def main() -> int:
             if args.only in ("all", "phantom-camera"):
                 install_phantom_camera(temp_root)
 
+            if args.only in ("all", "limboai"):
+                install_limboai(temp_root)
+
             if args.only in ("all", "proton-scatter"):
                 install_proton_scatter(temp_root)
 
         print()
         print("Add-on installation completed.")
         print("Terrain3D and Phantom Camera are enabled by project.godot. Review Project > Project Settings > Plugins.")
+        print("LimboAI is a native extension without a plugin to enable; restart an open editor to load it.")
         print("ProtonScatter remains optional; enable it only after validating it locally.")
         return 0
     except (OSError, RuntimeError, urllib.error.URLError, zipfile.BadZipFile) as error:

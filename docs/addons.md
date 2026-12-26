@@ -42,6 +42,20 @@ Phantom Camera replaces SpringArm3D for third-person framing: `PhantomCamera3D` 
 
 The `--import` pass must run once after installation so Godot writes the Phantom Camera classes into the global script class cache; headless test runs load scripts by path and cannot resolve `PhantomCamera3D`/`PhantomCameraHost` types before that import.
 
+## LimboAI
+
+- **Version:** 1.9.0, the GDExtension build for Godot 4.8.
+- **Source:** https://github.com/limbonaut/limboai
+- **Release:** https://github.com/limbonaut/limboai/releases/tag/v1.9.0
+- **License:** MIT.
+- **Status:** Required; the minds of the enemies run on it ([enemies.md](enemies.md)).
+
+Install the pinned package before opening the project:
+
+    python tools/setup_editor_addons.py --only limboai
+
+It brings behaviour trees, blackboards, and state machines, with an editor for trees (the LimboAI tab) and a view of running trees in the debugger. It is a native extension without a plugin.cfg, so there is nothing to enable. An export takes the library of its platform along by itself; for Windows that is liblimboai.windows.template_release.x86_64.dll beside the game. The setup script verifies the SHA-256 of the archive and that the libraries for Windows and Linux are in it. Run the `--import` pass once after installation.
+
 ## ProtonScatter (Optional)
 
 - **Pinned commit:** 7198cc00078ebde61307578137c3f35223c6e438.
@@ -69,7 +83,7 @@ Run the Godot headless checks:
     godot --headless --path . --script res://tests/godot/terrain3d_extension_tests.gd
     godot --headless --path . --script res://tests/godot/terrain3d_region_tests.gd
 
-GitHub Actions performs the native Terrain3D class/version check, enabled-plugin editor import, region data test, main-scene startup, and separate optional ProtonScatter compatibility evaluation.
+GitHub Actions installs Terrain3D, Phantom Camera, and LimboAI, and performs the native Terrain3D class/version check, enabled-plugin editor import, region data test, main-scene startup, and separate optional ProtonScatter compatibility evaluation.
 
 ## Physics
 
