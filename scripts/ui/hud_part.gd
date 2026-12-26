@@ -3,8 +3,8 @@ extends Control
 ## One piece of the interface in the world. It fades by itself and is drawn again only when
 ## what it shows has changed, so a quiet interface costs almost nothing.
 
-const APPEAR_SPEED := 8.0
-const LEAVE_SPEED := 2.2
+const APPEAR_SPEED := 1.0 / UiStyle.SHORT
+const LEAVE_SPEED := 1.0 / (UiStyle.LONG * 1.5)
 
 var combat: PlayerCombat
 ## How much of the part is there, 0 to 1.

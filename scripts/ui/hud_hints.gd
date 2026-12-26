@@ -3,9 +3,9 @@ extends HudPart
 ## What the player could do here, with the right button, in the lower left corner. A hint that
 ## teaches goes away for good once its action has been used a few times.
 
-const ROW := 38.0
+const ROW := 40.0
 const MOST := 4
-const EXTENT := Vector2(330.0, ROW * MOST)
+const EXTENT := Vector2(336.0, ROW * MOST)
 const USES_TO_LEARN := 2
 
 ## Each hint: its name, what it says, and its actions.
@@ -29,7 +29,7 @@ var _shown: Array[StringName] = []
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(44.0, -EXTENT.y - 26.0), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - UiStyle.MARGIN), EXTENT)
 
 
 ## `is_enemy_near` and `can_lock` come from the interface, which already knows the enemies.
@@ -70,10 +70,10 @@ func update(delta: float, wanted: float, is_enemy_near: bool) -> void:
 func _draw() -> void:
 	for index in range(mini(_shown.size(), MOST)):
 		var hint: Array = HINTS[_shown[index]]
-		var y := EXTENT.y - ROW * (mini(_shown.size(), MOST) - index)
+		var y := EXTENT.y - ROW * (mini(_shown.size(), MOST) - index) + ROW - UiStyle.KEY
 		var actions: Array = hint[1]
 		# On a keyboard one key draws a weapon; the gamepad goes through them.
 		if _shown[index] == &"draw":
 			actions = [&"next_weapon"] if InputGlyph.is_gamepad else [&"weapon_1"]
-		var wide := InputGlyph.draw_row(self, Vector2(0.0, y), actions, 28.0)
-		UiStyle.write(self, Vector2(wide + 12.0, y + 21.0), hint[0], 20, UiStyle.PAPER, 8, UiStyle.plain())
+		var wide := InputGlyph.draw_row(self, Vector2(0.0, y), actions)
+		UiStyle.write(self, Vector2(wide + 12.0, UiStyle.baseline(y, UiStyle.KEY, UiStyle.TEXT)), hint[0], UiStyle.TEXT, UiStyle.PAPER, UiStyle.RIM, UiStyle.plain())

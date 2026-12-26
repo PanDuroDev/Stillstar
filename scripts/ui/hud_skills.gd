@@ -3,17 +3,17 @@ extends HudPart
 ## The two skills that have to be waited for, in the lower right corner: the ultimate and
 ## the dodge. Attacks are always there, so they need no picture; HudHints teaches them.
 
-const GREAT := Vector2(62.0, 52.0)
-const HELPER := Vector2(44.0, 38.0)
-const GAP := 8.0
-const HINT := 22.0
-const HINT_GAP := 6.0
-const EXTENT := Vector2(106.0, GREAT.y + HINT_GAP + HINT)
+## Every tile of this corner, the weapon's too, is as high as this, with its button below.
+const TILE := Vector2(72.0, 60.0)
+const HINT_GAP := 8.0
+## From one tile to the next: they lean into each other with one unit between them.
+const PITCH := TILE.x - TILE.y * UiStyle.SLANT + UiStyle.UNIT
+const EXTENT := Vector2(PITCH + TILE.x, TILE.y + HINT_GAP + UiStyle.KEY)
 
 
 func _init() -> void:
 	super()
-	pin(Vector2.ONE, Vector2(-EXTENT.x - 40.0, -EXTENT.y - 26.0), EXTENT)
+	pin(Vector2.ONE, Vector2(-EXTENT.x, -EXTENT.y) - Vector2.ONE * UiStyle.MARGIN, EXTENT)
 
 
 func update(delta: float, wanted: float) -> void:
@@ -29,20 +29,19 @@ func is_ultimate_ready() -> bool:
 
 ## Both stand on one line, each with its button below.
 func _draw() -> void:
-	var lean := GREAT.y * UiStyle.SLANT
-	var great := Rect2(EXTENT.x - GREAT.x, 0.0, GREAT.x, GREAT.y)
+	var great := Rect2(Vector2(PITCH, 0.0), TILE)
 	_draw_ultimate(great)
-	_draw_hint(&"ultimate", great)
-	var foot := EXTENT.x - GREAT.x - GAP
-	var helper := Rect2(foot - (HELPER.x - HELPER.y * UiStyle.SLANT), GREAT.y - HELPER.y, HELPER.x, HELPER.y)
+	hint(self, &"ultimate", great)
+	var helper := Rect2(Vector2.ZERO, TILE)
 	_draw_dodge(helper)
-	_draw_hint(&"sprint", helper)
+	hint(self, &"sprint", helper)
 
 
-func _draw_hint(action: StringName, box: Rect2) -> void:
-	var wide := InputGlyph.draw(null, Vector2.ZERO, action, HINT)
+## The button of a tile, below the middle of its foot.
+static func hint(canvas: CanvasItem, action: StringName, box: Rect2) -> void:
+	var wide := InputGlyph.draw(null, Vector2.ZERO, action)
 	var middle := box.get_center().x - box.size.y * UiStyle.SLANT * 0.5
-	InputGlyph.draw(self, Vector2(middle - wide * 0.5, GREAT.y + HINT_GAP), action, HINT)
+	InputGlyph.draw(canvas, Vector2(middle - wide * 0.5, box.end.y + HINT_GAP), action)
 
 
 ## Dark when it cannot be used, while the rest runs out from the foot of the tile.

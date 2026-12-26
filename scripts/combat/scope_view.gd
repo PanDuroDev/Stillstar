@@ -6,7 +6,7 @@ extends CanvasLayer
 
 const PIECES := 96
 ## Radius of the round view against half the height of the screen.
-const REACH := 0.86
+const REACH := 0.78
 const HIT_TIME := 0.16
 
 var _combat: PlayerCombat
@@ -150,11 +150,11 @@ func _draw_focus(middle: Vector2, radius: float) -> void:
 func _draw_words(middle: Vector2, radius: float) -> void:
 	var gun := _combat.gunplay
 	var far := "%d M" % roundi(gun.aim_distance) if gun.aim_distance < _combat.weapon.shot_range - 1.0 else "--- M"
-	UiStyle.write(_canvas, middle + Vector2(radius * 0.12, radius * 0.3), far, 26, UiStyle.PAPER, 8)
+	UiStyle.write(_canvas, middle + Vector2(radius * 0.12, radius * 0.3), far, UiStyle.LEAD, UiStyle.PAPER, UiStyle.RIM, UiStyle.heavy())
 	var zoom := "x%d" % roundi(_combat.camera_rig.scope_zoom())
-	UiStyle.write(_canvas, middle + Vector2(-radius * 0.12 - UiStyle.text_width(zoom, 26), radius * 0.3), zoom, 26, UiStyle.LIME, 8)
+	UiStyle.write(_canvas, middle + Vector2(-radius * 0.12 - UiStyle.text_width(zoom, UiStyle.LEAD, UiStyle.heavy()), radius * 0.3), zoom, UiStyle.LEAD, UiStyle.LIME, UiStyle.RIM, UiStyle.heavy())
 	if gun.focus >= 1.0:
-		UiStyle.write(_canvas, middle + Vector2(-UiStyle.text_width("FOCUSED", 20) * 0.5, -radius * 0.26), "FOCUSED", 20, UiStyle.LIME, 7)
+		UiStyle.write(_canvas, middle + Vector2(-UiStyle.text_width("FOCUSED", UiStyle.SMALL) * 0.5, -radius * 0.26), "FOCUSED", UiStyle.SMALL, UiStyle.LIME, UiStyle.RIM)
 	var count := _combat.weapon.magazine_size
 	for index in range(count):
 		var pip := Rect2(middle + Vector2((index - count * 0.5) * 24.0, radius * 0.82), Vector2(24.0, 12.0))

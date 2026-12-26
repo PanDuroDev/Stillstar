@@ -1,9 +1,9 @@
 class_name HudEdges
 extends HudPart
 ## Danger at the sides of the screen: red cuts that flash with a blow and beat while the
-## health is low. The middle of the picture stays clear.
+## health is low. They stay in the margin, where nothing else ever stands.
 
-const WIDTH := 96.0
+const WIDTH := UiStyle.MARGIN - UiStyle.UNIT
 
 var _struck: float = 0.0
 var _clock: float = 0.0
@@ -32,16 +32,9 @@ func update(delta: float, health: float) -> void:
 
 
 func _draw() -> void:
-	var lean := size.y * UiStyle.SLANT * 0.34
 	for side in range(2):
 		var edge := size.x * side
-		var inwards := 1.0 - 2.0 * side
-		# Two splinters, a wide one at the corner and a thin one inside it.
 		var tall := size.y if side == 0 else 0.0
 		draw_colored_polygon(PackedVector2Array([
-			Vector2(edge, tall), Vector2(edge + inwards * WIDTH, tall), Vector2(edge, absf(tall - lean * 2.6))
-		]), UiStyle.RED)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(edge + inwards * (WIDTH + 16.0), tall), Vector2(edge + inwards * (WIDTH + 26.0), tall),
-			Vector2(edge, absf(tall - lean * 3.6)), Vector2(edge, absf(tall - lean * 3.2)),
+			Vector2(edge, tall), Vector2(edge + WIDTH * (1.0 - 2.0 * side), tall), Vector2(edge, absf(tall - size.y * 0.7))
 		]), UiStyle.RED)

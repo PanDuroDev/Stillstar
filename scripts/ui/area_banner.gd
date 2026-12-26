@@ -1,13 +1,12 @@
 class_name AreaBanner
 extends Control
-## The name of an area as the player enters it: a stroke crosses the upper left, the name
-## opens along it, and both are gone after a moment.
+## The name of an area as the player enters it: a slab opens from the middle of the
+## upper third, the name on it, and both are gone after a moment.
 
 const SHOW_TIME := 3.2
-const ENTER_TIME := 0.3
-const LEAVE_TIME := 0.25
-const LETTERS := 48
-const LEFT := 64.0
+const ENTER_TIME := UiStyle.LONG
+const LEAVE_TIME := UiStyle.SHORT
+const HIGH := 64.0
 
 var _name: String = ""
 var _age: float = SHOW_TIME
@@ -37,24 +36,20 @@ func _process(delta: float) -> void:
 
 ## Where the banner is drawn while it is whole.
 func bounds() -> Rect2:
-	return Rect2(0.0, size.y * 0.15, LEFT + UiStyle.text_width(_name, LETTERS) + 70.0, 72.0)
+	var wide := UiStyle.text_width(_name, UiStyle.TITLE, UiStyle.heavy()) + 112.0
+	return Rect2((size.x - wide) * 0.5, size.y * 0.15, wide, HIGH)
 
 
 func _draw() -> void:
 	var enter := 1.0 - pow(1.0 - clampf(_age / ENTER_TIME, 0.0, 1.0), 4.0)
-	var follow := 1.0 - pow(1.0 - clampf((_age - 0.08) / ENTER_TIME, 0.0, 1.0), 4.0)
 	var leave := pow(clampf((_age - SHOW_TIME + LEAVE_TIME) / LEAVE_TIME, 0.0, 1.0), 2.0)
 	var box := bounds()
-	var high := box.size.y * (1.0 - leave)
-	var lean := high * UiStyle.SLANT
-	var wide := box.size.x * enter
-	var top := box.get_center().y - high * 0.5
-	if high < 4.0:
+	var slab := Rect2(box.get_center() - box.size * Vector2(enter, 1.0 - leave) * 0.5, box.size * Vector2(enter, 1.0 - leave))
+	if slab.size.y < 4.0 or slab.size.x < slab.size.y:
 		return
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(0.0, top), Vector2(maxf(wide, lean + 1.0), top), Vector2(maxf(wide - lean, 1.0), top + high), Vector2(0.0, top + high)
-	]), Color(UiStyle.INK, 0.9))
-	UiStyle.stroke(self, Vector2(wide + 14.0, top), Vector2(wide + 14.0 - lean, top + high), 5.0, UiStyle.LIME)
-	if leave <= 0.0:
-		var place := Vector2(LEFT - (1.0 - follow) * 90.0, box.position.y + 53.0)
-		UiStyle.write(self, place, _name, LETTERS, Color(UiStyle.PAPER, follow))
+	UiStyle.slab(self, slab, UiStyle.SHADE)
+	UiStyle.blade(self, slab, false, UiStyle.LIME)
+	if leave <= 0.0 and enter > 0.6:
+		# The name comes to rest a little after the slab that carries it.
+		var place := Vector2(box.position.x + 56.0 - (1.0 - enter) * 80.0, UiStyle.baseline(box.position.y, HIGH, UiStyle.TITLE))
+		UiStyle.write(self, place, _name, UiStyle.TITLE, Color(UiStyle.PAPER, (enter - 0.6) * 2.5), 0, UiStyle.heavy())

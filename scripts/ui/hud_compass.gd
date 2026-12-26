@@ -19,7 +19,7 @@ var _place := Vector3.ZERO
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.5, 0.0), Vector2(-EXTENT.x * 0.5, 18.0), EXTENT)
+	pin(Vector2(0.5, 0.0), Vector2(-EXTENT.x * 0.5, UiStyle.MARGIN), EXTENT)
 
 
 ## Degrees clockwise from north, which is -Z.
@@ -35,7 +35,7 @@ func update(delta: float, wanted: float, heading: float, place: Vector3) -> void
 
 func _draw() -> void:
 	var middle := EXTENT.x * 0.5
-	UiStyle.slab(self, Rect2(0.0, 0.0, EXTENT.x, 32.0), Color(UiStyle.INK, 0.55))
+	UiStyle.slab(self, Rect2(0.0, 0.0, EXTENT.x, 32.0), UiStyle.SHADE)
 	for step in range(24):
 		var angle := step * 15
 		var x := _x_of(angle)
@@ -45,7 +45,7 @@ func _draw() -> void:
 		if angle in LETTERS:
 			var letter: String = LETTERS[angle]
 			var tone := UiStyle.LIME if angle == 0 else UiStyle.PAPER
-			UiStyle.write(self, Vector2(x - UiStyle.text_width(letter, 22) * 0.5, 24.0), letter, 22, Color(tone, fade))
+			UiStyle.write(self, Vector2(x - UiStyle.text_width(letter, UiStyle.TEXT) * 0.5, 24.0), letter, UiStyle.TEXT, Color(tone, fade))
 		else:
 			var high := 11.0 if angle % 45 == 0 else 6.0
 			draw_line(Vector2(x, 16.0 - high * 0.5), Vector2(x, 16.0 + high * 0.5), Color(UiStyle.PAPER, 0.75 * fade), 2.0)
@@ -66,7 +66,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(middle, 9.0), Vector2(middle - 6.0, -2.0), Vector2(middle + 6.0, -2.0)
 	]), UiStyle.LIME)
-	UiStyle.write(self, Vector2(middle - UiStyle.text_width(below, 20) * 0.5, 62.0), below, 20, UiStyle.PAPER, 8)
+	UiStyle.write(self, Vector2(middle - UiStyle.text_width(below, UiStyle.SMALL) * 0.5, 62.0), below, UiStyle.SMALL, UiStyle.PAPER, UiStyle.RIM)
 
 
 ## The target stays at the end of the strip while it lies outside.

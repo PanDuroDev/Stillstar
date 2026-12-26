@@ -1,13 +1,13 @@
 class_name HudVitals
 extends HudPart
-## Health in the upper left corner, and below it the energy that pays for the ultimate, with
-## the same star. Two thin bars and no plate: the world shows through. The number comes only
-## when health is not full, which is when it matters.
+## Health low in the middle, close to the character, where a glance is short; below it the
+## energy that pays for the ultimate, with the same star. The number comes only when health is
+## not full, which is when it matters.
 
-const EXTENT := Vector2(330.0, 52.0)
-const BAR := Rect2(4.0, 8.0, 260.0, 12.0)
-const ENERGY := Rect2(24.0, 31.0, 150.0, 6.0)
-const LETTERS := 26
+const SIDE := 56.0
+const EXTENT := Vector2(360.0 + SIDE * 2.0, 40.0)
+const BAR := Rect2(SIDE, 4.0, 360.0, 16.0)
+const ENERGY := Rect2(SIDE, 30.0, 352.0, 6.0)
 const LOW := 0.3
 
 ## What the last blow took stays pale for a moment, then runs out.
@@ -18,7 +18,7 @@ var _struck: float = 0.0
 
 func _init() -> void:
 	super()
-	pin(Vector2.ZERO, Vector2(40.0, 30.0), EXTENT)
+	pin(Vector2(0.5, 1.0), Vector2(-EXTENT.x * 0.5, -EXTENT.y - UiStyle.MARGIN), EXTENT)
 
 
 func strike() -> void:
@@ -58,12 +58,13 @@ func _draw() -> void:
 	UiStyle.fill(self, BAR, _late_health, UiStyle.RED.lerp(UiStyle.PAPER, 0.3 if not is_low else 0.65))
 	UiStyle.fill(self, BAR, share, tone.lerp(Color.WHITE, _struck))
 	if share < 1.0:
-		UiStyle.write(self, Vector2(BAR.end.x + 12.0, 24.0), str(ceili(life.health)), LETTERS, tone, 8)
+		UiStyle.write(self, Vector2(BAR.end.x + 12.0, UiStyle.baseline(BAR.position.y, BAR.size.y, UiStyle.LEAD)), str(ceili(life.health)), UiStyle.LEAD, tone, UiStyle.RIM, UiStyle.heavy())
 
 	var energy := combat.energy / PlayerCombat.MAXIMUM_ENERGY
 	var glow := UiStyle.LIME if energy >= 1.0 else UiStyle.VIOLET_LIGHT
-	HudIcon.draw(self, &"ultimate", Vector2(10.0, ENERGY.get_center().y), 10.0, UiStyle.INK)
-	HudIcon.draw(self, &"ultimate", Vector2(10.0, ENERGY.get_center().y), 7.5, glow)
+	var star := Vector2(ENERGY.position.x - 16.0, ENERGY.get_center().y - 2.0)
+	HudIcon.draw(self, &"ultimate", star, 12.0, UiStyle.INK)
+	HudIcon.draw(self, &"ultimate", star, 9.0, glow)
 	UiStyle.meter(self, ENERGY, 1.0, Color(UiStyle.INK, 0.9), 3.0)
 	UiStyle.fill(self, ENERGY, energy, glow)
 	draw_set_transform(Vector2.ZERO)
