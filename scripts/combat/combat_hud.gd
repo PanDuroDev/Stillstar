@@ -172,7 +172,9 @@ func _process(delta: float) -> void:
 	_fight_left = maxf(_fight_left - delta, 0.0)
 	_change_left = maxf(_change_left - delta, 0.0)
 	_charge_left = maxf(_charge_left - delta, 0.0)
-	_aside_left = maxf(_aside_left - delta, 0.0)
+	# An ultimate may have several great moments: the corners come back once, after the last.
+	if not _combat.is_in_ultimate():
+		_aside_left = maxf(_aside_left - delta, 0.0)
 	# The targets come first, because they find the leader.
 	_targets.update(delta)
 	_update_groups(delta, is_armed, is_enemy_near)

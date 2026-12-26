@@ -470,6 +470,10 @@ func _begin_strike(attack: AttackData, damage_scale: float = 1.0, is_in_air: boo
 	strike.begin(weapon, attack, _strike_direction(), target, damage_scale, is_in_air)
 
 
+func is_in_ultimate() -> bool:
+	return _is_ultimate and action == Action.STRIKING
+
+
 func _begin_ultimate() -> void:
 	if energy < MAXIMUM_ENERGY:
 		return

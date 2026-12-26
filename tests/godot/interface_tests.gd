@@ -769,6 +769,15 @@ func _test_groups() -> void:
 	# Without a real frame: her body stands still for these tests, and then her hands are emptied.
 	for _step in range(20):
 		_hud._process(0.05)
+	var action := _combat.action
+	_combat.action = PlayerCombat.Action.STRIKING
+	_combat._is_ultimate = true
+	_hud.step_aside(0.3)
+	_hud._process(0.5)
+	_hud._process(0.05)
+	_expect(corners.keys().all(func(group: HudGroup) -> bool: return not group.visible), "the corners wait for the end of an ultimate")
+	_combat._is_ultimate = false
+	_combat.action = action
 	_hud.step_aside(1.0)
 	_hud._process(0.01)
 	_expect(corners.keys().all(func(group: HudGroup) -> bool: return not group.visible), "all corners step aside")
