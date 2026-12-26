@@ -1446,7 +1446,12 @@ func _test_world() -> void:
 	_director.random.seed = 3
 	(world.get_node(^"Actors/Wildlife") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	(world.get_node(^"Actors/WorldCamps") as Node).process_mode = Node.PROCESS_MODE_DISABLED
-	_expect(_director.enemies.is_empty(), "no enemy stands near the house")
+	var nearest := INF
+	for enemy in _director.enemies:
+		nearest = minf(nearest, enemy.global_position.distance_to(_player.global_position))
+	_expect(nearest > 200.0, "no enemy stands near the house: %.0f m" % nearest)
+	for enemy: Enemy in _director.enemies.duplicate():
+		_director.give_back(enemy)
 	_expect(EnemySpawner.habitat_at(self, Vector3(90, 0, 1042)) == EnemyData.CITY, "a city is a home of its own")
 	_expect(EnemySpawner.habitat_at(self, Vector3(100, 0, 140)) == EnemyData.TEMPERATE, "the meadow is temperate")
 	_player.set_physics_process(false)

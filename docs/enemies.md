@@ -76,6 +76,9 @@ Enemy.state names what others may see. state_changed tells of it, and gestured(g
 
 DODGING is a hop away from the blow. On DEAD the body falls the way it was pushed, at any distance.
 
+- Those without a turn stand in a ring round the player: twelve places, blades 3.8 to 6 m away, shooters at the range of their shots, and a second row 1.8 m behind. Each takes the free place nearest to it, with a gap beside it while there is room, and at most half of them in the view. EnemyDirector.ring_place gives the places, and Enemy.keep_ring walks there, round the player and never through the middle.
+- Whoever sets out for a blow holds its turn from then on, nobody sets out while three blades stand within 2.2 m, and one that struck lets those go first who had no turn.
+- Each blow of an enemy draws in the nearest of its camp who is idle within 28 m, until eight fight. Those at the other end of a large camp stay at their posts.
 - At most two search, two flank, and two guard a leader at a time; one mocks every five seconds.
 - An enemy that needs two turns is let in after four seconds of asking, or a crowd of light ones would keep it out for ever.
 - They come closer while the player reloads or heals, unless their manner says no.
@@ -87,7 +90,8 @@ DODGING is a hop away from the blow. On DEAD the body falls the way it was pushe
 - Camps fill within 440 m of their edge, which is as far as the longest scope shows a person, and empty beyond 480 m.
 - Calm enemies beyond 75 m sleep: they stand, and neither think nor play a clip. A scope counts as nearness, so those it shows are awake.
 - A hit or a death wakes at once, at any distance. A shot that ends within 9 m of an enemy or fells a companion within 35 m alarms it when the shooter is beyond its reach.
-- The terrain has collision only some 256 m round the camera. Beyond 200 m enemies stand on the terrain's height data instead of a physics body.
+- After fast travel all camps in reach fill before the screen opens again, even in plain view.
+- The terrain has collision only some 256 m round the camera. Beyond 200 m EnemyDirector.far_ground feels for hills along a shot, which takes about 0.08 ms, and enemies stand on the terrain's height data instead of a physics body.
 
 ## Fair fights
 
@@ -169,7 +173,7 @@ Physics tick with enemies fighting in the meadow of the open world, headless, me
 | 10 | 4.34 ms | 3.70, 3.96 ms |
 | 28 | 7.13 ms | 6.17, 7.88 ms |
 
-Camps now fill from 440 m instead of 150 m. Their people sleep there; what drawing them costs was not measured.
+Camps fill from 440 m instead of 150 m, and their people sleep there, with every loop of their nodes switched off. The 17 of the stronghold, all in view from 250 m, add 0.2 ms to a frame at 1600 x 900 on a GTX 1660 SUPER; before their skeletons and minds slept too it was 2.6 to 2.9 ms. Two smaller camps, six people, add 0.05 ms of drawing.
 
 Frame at 1600 x 900 on a GTX 1660 SUPER, 5 m away in the world, all fighting. Another program used the graphics card, so compare only with the empty view, 21.6 to 22.3 ms:
 
@@ -201,6 +205,4 @@ placeholders/hound.tres was made this way.
 ## Known gaps
 
 - No clip yet for side steps.
-- Beyond some 256 m the terrain has no collision, so a far shot can pass through a hill.
-- Fast travel lands a few steps before a camp's gate. Those who would stand in view appear only once the player looks away, so the camp is half empty at first.
 - The fallen come back after their rank's time, Sovra and the elites too: the game does not remember who was beaten.

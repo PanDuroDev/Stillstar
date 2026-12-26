@@ -154,6 +154,8 @@ func _ready() -> void:
 		set_process(false)
 		return
 	add_to_group(PlayerCombat.TARGET_GROUP)
+	# A sleeper can still be shot.
+	disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	collision_layer = TARGET_LAYER
 	collision_mask = 1 | TARGET_LAYER
 	floor_snap_length = 0.3
@@ -311,6 +313,8 @@ func fall_asleep(wanted: bool) -> void:
 	set_physics_process(not wanted)
 	set_process(not wanted)
 	damageable.set_physics_process(not wanted)
+	# The skeleton and the nodes of the mind have loops of their own.
+	process_mode = Node.PROCESS_MODE_DISABLED if wanted else Node.PROCESS_MODE_INHERIT
 
 
 func _wake() -> void:
