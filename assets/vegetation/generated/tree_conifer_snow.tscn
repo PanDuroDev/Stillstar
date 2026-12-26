@@ -5,16 +5,16 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_snow_lod2.res" id="3_grekw"]
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_snow_lod3.res" id="4_01tkk"]
 
-[node name="TreeConiferSnow" type="Node3D" unique_id=958895872]
+[node name="TreeConiferSnow" type="Node3D" unique_id=850220002]
 
-[node name="TreeConiferSnowLOD0" type="MeshInstance3D" parent="." unique_id=2078886163]
+[node name="TreeConiferSnowLOD0" type="MeshInstance3D" parent="." unique_id=395701096]
 mesh = ExtResource("1_5ysg7")
 
-[node name="TreeConiferSnowLOD1" type="MeshInstance3D" parent="." unique_id=1741944193]
+[node name="TreeConiferSnowLOD1" type="MeshInstance3D" parent="." unique_id=495760628]
 mesh = ExtResource("2_7mffb")
 
-[node name="TreeConiferSnowLOD2" type="MeshInstance3D" parent="." unique_id=2090307751]
+[node name="TreeConiferSnowLOD2" type="MeshInstance3D" parent="." unique_id=1037652675]
 mesh = ExtResource("3_grekw")
 
-[node name="TreeConiferSnowLOD3" type="MeshInstance3D" parent="." unique_id=516558155]
+[node name="TreeConiferSnowLOD3" type="MeshInstance3D" parent="." unique_id=1930089432]
 mesh = ExtResource("4_01tkk")

@@ -49,4 +49,14 @@ The world has 38 districts. Each gives its forest, green, desert, and snow a nam
 
 1.4 million plants would not fit in memory at once. PlantStreamer reads one file per tile while the camera moves: trees within 660 m, and grass within 100 m. A file that is missing or broken leaves bare ground. TreeColliders gives trunks their bodies within 200 m. TreeFeller tells the streamer about felled trees, so they stay felled.
 
+### Leaves
+
+A crown is a few puffs. Each has a dark core, so that no sky shows through it, and a skin of dabs: cards of a few large leaves that turn to the camera, or to the sun when they cast their shadow. All four corners of a dab share one normal, half of its puff and half of the crown, so the sun paints whole masses in light, middle, and shade.
+
+Terrain3D swaps the levels of detail of a cell of 32 m at once. That does not show, because the shader has already changed the dabs by then: over the last part of a level those that the next one lacks shrink away, and the others grow to the size they will have there. tools/build_blender_assets.py describes the vertex data. lod_ends in the material must match the ranges of the mesh in resources/terrain/validation_meadow/assets.tres.
+
+### Meadow
+
+Grass and ground take their colours, their masses of light and shade, and the waves of wind from meadow.gdshaderinc. terrain.gdshader holds a copy, and vegetation_tests.gd compares the two. The blades sink into the ground towards the end of their reach, so there is no ring where the grass ends. Flowers and seed heads are part of every tuft and show only in drifts, never in snow or desert. Low plants bend away from the player and the nearest three others, which PlantStreamer tells the materials.
+
 The ground itself is solid only around the camera (Terrain3D collision mode 1).

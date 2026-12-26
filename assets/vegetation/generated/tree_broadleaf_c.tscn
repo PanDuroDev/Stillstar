@@ -5,16 +5,16 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod2.res" id="3_lvwda"]
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_c_lod3.res" id="4_v468a"]
 
-[node name="TreeBroadleafC" type="Node3D" unique_id=1471029224]
+[node name="TreeBroadleafC" type="Node3D" unique_id=763636584]
 
-[node name="TreeBroadleafCLOD0" type="MeshInstance3D" parent="." unique_id=1477888717]
+[node name="TreeBroadleafCLOD0" type="MeshInstance3D" parent="." unique_id=912854785]
 mesh = ExtResource("1_l8jii")
 
-[node name="TreeBroadleafCLOD1" type="MeshInstance3D" parent="." unique_id=1507168964]
+[node name="TreeBroadleafCLOD1" type="MeshInstance3D" parent="." unique_id=919167283]
 mesh = ExtResource("2_de6sr")
 
-[node name="TreeBroadleafCLOD2" type="MeshInstance3D" parent="." unique_id=2067195752]
+[node name="TreeBroadleafCLOD2" type="MeshInstance3D" parent="." unique_id=324866699]
 mesh = ExtResource("3_lvwda")
 
-[node name="TreeBroadleafCLOD3" type="MeshInstance3D" parent="." unique_id=1768240891]
+[node name="TreeBroadleafCLOD3" type="MeshInstance3D" parent="." unique_id=820562155]
 mesh = ExtResource("4_v468a")

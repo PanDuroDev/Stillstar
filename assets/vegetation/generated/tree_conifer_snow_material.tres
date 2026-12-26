@@ -1,31 +1,23 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://resources/shaders/tree_leaves.gdshader" id="1_uu4tr"]
-[ext_resource type="Texture2D" path="res://assets/models/textures/fir_atlas.png" id="2_dducd"]
+[ext_resource type="Texture2D" path="res://assets/models/textures/dab_atlas.png" id="2_dducd"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_uu4tr")
-shader_parameter/use_albedo_texture = true
-shader_parameter/albedo_texture = ExtResource("2_dducd")
-shader_parameter/albedo_tint = null
-shader_parameter/palette_strength = 1.0
-shader_parameter/palette_dark = Color(0.24313726, 0.43529412, 0.50980395, 1)
-shader_parameter/palette_light = Color(0.96862745, 0.9843137, 1, 1)
-shader_parameter/palette_range = Vector2(0, 1)
-shader_parameter/height_shade = null
-shader_parameter/use_vertex_gradient = null
-shader_parameter/root_color = null
-shader_parameter/tip_color = null
-shader_parameter/use_painted_shade = true
-shader_parameter/use_normal_texture = null
-shader_parameter/alpha_scissor = null
 shader_parameter/shade_tint = null
-shader_parameter/volume_normals = null
 shader_parameter/color_variation = 0.22
+shader_parameter/district_share = null
+shader_parameter/dab_atlas = ExtResource("2_dducd")
+shader_parameter/palette_dark = Color(0.20784314, 0.39607844, 0.4862745, 1)
+shader_parameter/palette_light = Color(0.96862745, 0.9843137, 1, 1)
+shader_parameter/alpha_scissor = null
 shader_parameter/season_kind = 3
+shader_parameter/lod_ends = null
+shader_parameter/blends_levels = null
+shader_parameter/shadow_reach = null
 shader_parameter/wind_strength = 0.16
 shader_parameter/wind_speed = null
-shader_parameter/wind_direction = null
 shader_parameter/sway_height = 9.0
-shader_parameter/flutter = 0.012
+shader_parameter/flutter = 0.035

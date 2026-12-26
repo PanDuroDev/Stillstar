@@ -1,12 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod0.res" id="1_0aq6n"]
-[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod1.res" id="2_mxmgq"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod0.res" id="1_mxmgq"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod1.res" id="2_fo5u3"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/grass_clump_lod2.res" id="3_c1hsy"]
 
-[node name="GrassClump" type="Node3D" unique_id=971681115]
+[node name="GrassClump" type="Node3D" unique_id=1652644869]
 
-[node name="GrassClumpLOD0" type="MeshInstance3D" parent="." unique_id=1608248500]
-mesh = ExtResource("1_0aq6n")
+[node name="GrassClumpLOD0" type="MeshInstance3D" parent="." unique_id=361279325]
+mesh = ExtResource("1_mxmgq")
 
-[node name="GrassClumpLOD1" type="MeshInstance3D" parent="." unique_id=414044688]
-mesh = ExtResource("2_mxmgq")
+[node name="GrassClumpLOD1" type="MeshInstance3D" parent="." unique_id=2005892687]
+mesh = ExtResource("2_fo5u3")
+
+[node name="GrassClumpLOD2" type="MeshInstance3D" parent="." unique_id=408475363]
+mesh = ExtResource("3_c1hsy")

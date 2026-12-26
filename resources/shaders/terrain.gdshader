@@ -108,6 +108,50 @@ float rain_rings(vec2 place, float time, float rain) {
 	return rings;
 }
 // --- end of the copy ---
+// --- a copy of meadow.gdshaderinc ---
+const vec3 MEADOW_DEEP = vec3(0.040, 0.190, 0.062);
+const vec3 MEADOW_MIDDLE = vec3(0.150, 0.400, 0.075);
+const vec3 MEADOW_TIP = vec3(0.400, 0.640, 0.130);
+// The masses in shade, as a share of the light, and those that face the sun.
+const vec3 MEADOW_SHADE = vec3(0.50, 0.66, 0.76);
+const vec3 MEADOW_LIT = vec3(1.10, 1.06, 0.94);
+const vec2 MEADOW_WIND = vec2(0.8, 0.6);
+
+// Wide drifts of warm and cool green, -1 to 1.
+float meadow_drift(vec2 p) {
+	return sin(p.x * 0.043 + sin(p.y * 0.031) * 2.0) * sin(p.y * 0.051 + sin(p.x * 0.027) * 2.0) * 0.65
+		+ sin(p.x * 0.19 + sin(p.y * 0.13) * 1.7) * sin(p.y * 0.17 + sin(p.x * 0.11) * 1.9) * 0.35;
+}
+
+// Colour from the shade between the roots, 0, to the tips, 1.
+vec3 meadow_paint(vec2 place, float light) {
+	vec3 paint = mix(mix(MEADOW_DEEP, MEADOW_MIDDLE, smoothstep(0.0, 0.5, light)), MEADOW_TIP, smoothstep(0.4, 1.0, light));
+	float drift = meadow_drift(place);
+	return paint * (vec3(1.0) + drift * vec3(0.24, 0.05, -0.12));
+}
+
+// Which way the tufts lean out of soft domes a few metres wide; x and z, up to about 1 long.
+vec2 meadow_lean(vec2 p) {
+	p += vec2(sin(p.y * 0.23 + 1.3), sin(p.x * 0.19)) * 2.4;
+	vec2 a = vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) * 0.42;
+	vec2 b = vec2(p.x * 0.5 - p.y * 0.87, p.y * 0.5 + p.x * 0.87) * 1.05 + sin(a.yx) * 0.8;
+	return vec2(cos(a.x) * sin(a.y), sin(a.x) * cos(a.y)) * 0.8 + vec2(cos(b.x) * sin(b.y), sin(b.x) * cos(b.y)) * 0.42;
+}
+
+// 0 on the side of a dome away from the light, 1 on the side towards it.
+float meadow_mass(vec2 lean, vec3 to_light) {
+	return smoothstep(-0.2, 0.06, dot(lean, normalize(to_light.xz + vec2(0.0001))) + 0.08);
+}
+
+// Long bright waves that travel with the wind, 0 to 1.
+float meadow_gust(vec2 p, float time) {
+	float along = dot(p, MEADOW_WIND);
+	float across = dot(p, vec2(-MEADOW_WIND.y, MEADOW_WIND.x));
+	float wave = sin(along * 0.15 - time * 1.25 + sin(across * 0.06 + time * 0.11) * 2.0);
+	wave += 0.55 * sin(along * 0.37 - time * 2.3 + sin(across * 0.14 - 1.0) * 2.1);
+	return smoothstep(0.45, 1.35, wave);
+}
+// --- end of the meadow ---
 
 group_uniforms private;
 uniform vec3 _target_pos = vec3(0.f);
@@ -645,6 +689,13 @@ void fragment() {
 	Climate here = climate_at(v_vertex);
 	vec4 kinds = mat.kinds * weight_inv;
 	vec3 paint = mat.albedo_height.rgb * color_map.rgb;
+	// Far away the ground alone is the meadow, so it takes the colours of the grass, and near the
+	// eye the shade between the blades.
+	float open_grass = smoothstep(8.0, 60.0, v_vertex_xz_dist);
+	vec3 meadow = meadow_paint(v_vertex.xz, mix(0.44, 0.63, open_grass) + (mat.albedo_height.g - 0.3) * 0.25);
+	paint = mix(paint, meadow, kinds.x * mix(0.85, 1.0, open_grass));
+	// The bumps of the ground's picture turn into stripes where it is seen at a flat angle.
+	mat.normal_map_depth *= 1.0 - kinds.x * open_grass;
 	float blotch = climate_blotch(v_vertex.xz * 0.23) * 0.65 + climate_blotch(v_vertex.xz * 0.031 + 4.0) * 0.35;
 	float tone = clamp(dot(paint, vec3(0.3, 0.6, 0.1)) * 3.2, 0.0, 1.4);
 	vec3 straw = mix(vec3(0.66, 0.46, 0.15), vec3(0.47, 0.42, 0.31), season_share.w);
@@ -662,6 +713,9 @@ void fragment() {
 	paint = mix(paint, alpine * (0.75 + 0.4 * mat.albedo_height.g), open_ground);
 	// Snow settles in patches that grow together, and never on a cliff.
 	float cover = smoothstep(blotch * 0.62 + 0.28, blotch * 0.62 + 0.36, here.snow) * smoothstep(0.62, 0.78, w_normal.y);
+	float meadow_here = kinds.x * (1.0 - cover) * smoothstep(0.55, 0.8, w_normal.y);
+	paint *= mix(vec3(1.0), mix(MEADOW_SHADE, MEADOW_LIT, meadow_mass(meadow_lean(v_vertex.xz), _light_direction)), meadow_here * (1.0 - 0.75 * smoothstep(60.0, 200.0, v_vertex_xz_dist)));
+	paint *= 1.0 + meadow_gust(v_vertex.xz, TIME) * (1.0 + weather_now.z * 1.6) * vec3(0.24, 0.20, 0.16) * meadow_here * open_grass;
 	paint = mix(paint, SNOW_LIT * (0.94 + 0.06 * blotch), cover);
 	mat.normal_map_depth *= 1.0 - cover * 0.8;
 	float wet = here.wet * (1.0 - cover) * (1.0 - kinds.z * 0.8);

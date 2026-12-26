@@ -5,16 +5,16 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_a_lod2.res" id="3_gixwi"]
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_broadleaf_a_lod3.res" id="4_bqxo5"]
 
-[node name="TreeBroadleafA" type="Node3D" unique_id=1987722808]
+[node name="TreeBroadleafA" type="Node3D" unique_id=1147460530]
 
-[node name="TreeBroadleafALOD0" type="MeshInstance3D" parent="." unique_id=918660155]
+[node name="TreeBroadleafALOD0" type="MeshInstance3D" parent="." unique_id=164991286]
 mesh = ExtResource("1_yw23p")
 
-[node name="TreeBroadleafALOD1" type="MeshInstance3D" parent="." unique_id=938009492]
+[node name="TreeBroadleafALOD1" type="MeshInstance3D" parent="." unique_id=117449723]
 mesh = ExtResource("2_2rsjb")
 
-[node name="TreeBroadleafALOD2" type="MeshInstance3D" parent="." unique_id=1993579341]
+[node name="TreeBroadleafALOD2" type="MeshInstance3D" parent="." unique_id=402646862]
 mesh = ExtResource("3_gixwi")
 
-[node name="TreeBroadleafALOD3" type="MeshInstance3D" parent="." unique_id=685842472]
+[node name="TreeBroadleafALOD3" type="MeshInstance3D" parent="." unique_id=738117966]
 mesh = ExtResource("4_bqxo5")

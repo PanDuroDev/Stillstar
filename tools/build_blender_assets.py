@@ -1,14 +1,21 @@
 """Models the project's own trees, rocks, cactus, and bridge in Blender, and paints their textures.
 
-Run: blender --background --factory-startup --python tools/build_blender_assets.py
+Run: blender --background --factory-startup --python tools/build_blender_assets.py [-- name ...]
 Then import the project and run tools/build_vegetation_assets.gd, which adds the materials.
 
 Meshes carry a painted shade (0 dark to 1 light) in the X of their second UV channel.
 Rocks also carry their worn edges (0 to 1) in its Y, as Godot reads it.
+
+Leaves are dabs, as a brush leaves them: cards that foliage.gdshaderinc turns to the camera.
+All four corners of a dab lie at its middle; the second UV channel is the way from there to
+the corner, in metres. The colour is the painted shade, a random number, how much the dab has
+grown (halved) by the end of its level of detail, where 0 means that it shrinks away, and the
+level itself in quarters. So one level ends with exactly the dabs that the next one begins with.
 """
 
 import math
 import random
+import sys
 from pathlib import Path
 
 import bmesh
@@ -36,14 +43,18 @@ class Shape:
 
     def __init__(self):
         self.points, self.normals, self.uvs, self.shades, self.edges = [], [], [], [], []
-        self.faces, self.materials = [], []
+        self.faces, self.materials, self.colors = [], [], []
 
     def vertex(self, point, normal, uv, shade=1.0, edge=0.0):
+        return self.raw_vertex(point, normal, uv, (min(max(shade, 0.0), 1.0), min(max(edge, 0.0), 1.0)))
+
+    def raw_vertex(self, point, normal, uv, second_uv, color=(1.0, 1.0, 1.0, 1.0)):
         self.points.append(tuple(point))
         self.normals.append(tuple(Vector(normal).normalized()))
         self.uvs.append(tuple(uv))
-        self.shades.append(min(max(shade, 0.0), 1.0))
-        self.edges.append(min(max(edge, 0.0), 1.0))
+        self.shades.append(second_uv[0])
+        self.edges.append(second_uv[1])
+        self.colors.append(color)
         return len(self.points) - 1
 
     def face(self, indices, material=0):
@@ -67,6 +78,10 @@ class Shape:
         # The glTF exporter flips V.
         shade[:, 1] = 1.0 - np.array(self.edges, dtype=np.float32)[loops]
         mesh.uv_layers.new(name="Shade").data.foreach_set("uv", shade.ravel())
+        if any(color != (1.0, 1.0, 1.0, 1.0) for color in self.colors):
+            layer = mesh.color_attributes.new("Dab", "FLOAT_COLOR", "CORNER")
+            layer.data.foreach_set("color", np.array(self.colors, dtype=np.float32)[loops].ravel())
+            mesh.color_attributes.active_color = layer
         mesh.normals_split_custom_set_from_vertices(self.normals)
         mesh.update()
         obj = bpy.data.objects.new(name, mesh)
@@ -117,163 +132,197 @@ def curve(start, end, sag, steps):
 
 # --- Trees ------------------------------------------------------------------
 
-# Name -> trunk height, trunk radius, and crown puffs as x, y, z, radius.
+# Cells of the dab atlas, from the lower left: broad leaves, loose broad leaves, fir, small leaves.
+BROAD, LOOSE, FIR, SMALL = (0, 0), (1, 0), (0, 1), (1, 1)
+# Which dabs a level of detail keeps (one in ...), and how large it draws them.
+DAB_LODS = [(1, 1.0), (2, 1.36), (4, 1.8), (12, 2.5)]
+
+
+class Tree:
+    """What stands: a trunk with its foot and limbs, and a crown of puffs.
+
+    A puff is x, y, z, radius, and how flat it is. Limbs lead to the puffs named in them."""
+
+    def __init__(self, height, radius, lean, puffs, limbs, dab, cell, count=46):
+        self.height, self.radius, self.lean, self.limbs = height, radius, Vector(lean), limbs
+        self.puffs = [(Vector(p[:3]), p[3], p[4]) for p in puffs]
+        self.dab, self.cell, self.count = dab, cell, count
+
+
 BROADLEAF_TREES = {
-    "tree_broadleaf_a": (5.0, 0.32, [
-        (0.0, 0.0, 6.6, 2.5), (2.0, 0.5, 5.7, 1.75), (-1.0, 1.9, 5.9, 1.8), (-1.9, -0.7, 5.5, 1.7),
-        (0.6, -2.0, 5.8, 1.8), (0.4, 0.3, 8.5, 1.7),
-    ]),
-    "tree_broadleaf_b": (4.2, 0.24, [
-        (0.0, 0.0, 5.3, 1.9), (1.3, 0.4, 4.6, 1.3), (-1.1, 0.9, 4.9, 1.35), (-0.4, -1.4, 4.7, 1.35),
-        (0.1, 0.1, 6.9, 1.35),
-    ]),
-    # Separate leaf pads at different heights.
-    "tree_broadleaf_c": (7.4, 0.38, [
-        (0.2, 0.0, 9.6, 2.3), (2.5, 0.8, 7.7, 1.8), (-2.4, 0.6, 7.0, 1.8), (-0.4, -2.3, 7.9, 1.75),
-        (0.6, 2.2, 8.6, 1.6), (-0.4, 0.2, 11.4, 1.5),
-    ]),
+    # An old oak: wide, with a crown of many domes on a short forked trunk.
+    "tree_broadleaf_a": Tree(3.9, 0.34, (0.25, 0.1, 0), [
+        (0.1, 0.0, 7.5, 2.5, 0.85), (2.6, 0.5, 6.1, 1.85, 0.8), (-2.5, 0.9, 6.3, 1.9, 0.8), (0.5, 2.7, 6.0, 1.75, 0.8),
+        (-0.5, -2.6, 6.0, 1.9, 0.8), (1.7, -1.9, 6.9, 1.6, 0.85), (-1.7, 2.3, 7.2, 1.5, 0.85), (0.5, 0.4, 9.0, 1.6, 0.8), (-2.0, -1.5, 7.2, 1.5, 0.85),
+    ], (1, 2, 3, 4, 0), 1.75, BROAD),
+    # A slender one, taller than wide, with a pointed crown.
+    "tree_broadleaf_b": Tree(3.0, 0.24, (-0.2, 0.15, 0), [
+        (0.0, 0.0, 4.6, 1.75, 0.95), (0.95, 0.5, 4.2, 1.2, 0.9), (-0.8, -0.8, 4.0, 1.25, 0.9), (0.2, -0.2, 6.3, 1.5, 1.0),
+        (-0.5, 0.6, 5.5, 1.25, 0.95), (0.1, 0.1, 7.9, 1.05, 1.15), (0.1, 0.1, 9.0, 0.6, 1.4),
+    ], (1, 2, 4, 3), 1.35, SMALL),
+    # An umbrella: flat pads of leaves on long limbs, with sky between them.
+    "tree_broadleaf_c": Tree(7.6, 0.36, (0.9, -0.3, 0), [
+        (0.9, -0.2, 11.0, 2.6, 0.5), (3.2, 1.0, 9.1, 1.9, 0.48), (-2.7, 0.9, 8.0, 2.0, 0.46), (0.1, -2.9, 8.6, 1.8, 0.48),
+        (1.3, 2.7, 10.2, 1.6, 0.5), (-1.1, 0.4, 10.1, 1.7, 0.5), (0.7, 0.0, 12.1, 1.6, 0.6),
+    ], (1, 2, 3, 4, 5, 0), 1.55, LOOSE, 54),
 }
-# Leaf cards on a puff of 2 m radius, card size, trunk sides, core subdivisions.
-BROADLEAF_LODS = [(78, 1.0, 10, 2), (34, 1.4, 6, 2), (12, 2.0, 5, 1), (0, 0.0, 3, 1)]
-PUFF_SQUASH = 0.82
 
 
-def add_leaf_card(shape, center, facing, up_hint, size, normal, shade):
-    """One card on the leaf cluster half of the foliage atlas, slightly cupped."""
-    facing = facing.normalized()
-    side = facing.cross(up_hint)
-    side = side.normalized() if side.length > 0.01 else frame_for(facing)[0]
-    up = side.cross(facing)
-    corners = [
-        shape.vertex(
-            center + (side * x + up * y) * size * 0.5, normal, (0.25 + x * 0.24, 0.5 + y * 0.48), shade
-        )
-        for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))
-    ]
-    middle = shape.vertex(center + facing * size * 0.14, normal, (0.25, 0.5), shade)
-    for index in range(4):
-        shape.face((corners[index], corners[(index + 1) % 4], middle), 1)
+def add_dab(shape, center, normal, size, turn, cell, shade, chance, lod, index):
+    """One brush dab, or nothing if this level of detail leaves it out."""
+    step, scale = DAB_LODS[lod]
+    if index % step:
+        return
+    grown = 0.0
+    if lod + 1 < len(DAB_LODS):
+        following, larger = DAB_LODS[lod + 1]
+        grown = larger / scale / 2 if index % following == 0 else 0.0
+    half = size * scale / 2
+    color = (min(max(shade, 0.0), 1.0), chance, grown, lod / 4)
+    corners = []
+    for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        out = (half * (x * math.cos(turn) - y * math.sin(turn)), half * (x * math.sin(turn) + y * math.cos(turn)))
+        uv = ((cell[0] + 0.5 + x * 0.492) / 2, (cell[1] + 0.5 + y * 0.492) / 2)
+        corners.append(shape.raw_vertex(center, normal, uv, out, color))
+    shape.face(tuple(corners), 1)
 
 
-def add_core(shape, center, radius, squash, subdivisions, crown_center, rng, shade):
-    """An opaque leafy ball that fills a puff, so no sky shows through it."""
+def add_core(shape, center, radius, squash, subdivisions, cell, shade, lod):
+    """The dark inside of a puff, so that no sky shows through it."""
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=1.0)
+    uv = ((cell[0] + 0.5) / 2, (cell[1] + 0.5) / 2)
+    first = len(shape.points)
+    for vert in bm.verts:
+        n = vert.co.normalized()
+        color = (max(shade + 0.12 * n.z, 0.0), 0.5, 0.5, lod / 4)
+        shape.raw_vertex(center + Vector((n.x, n.y, n.z * squash)) * radius, n, uv, (0.0, 0.0), color)
     for face in bm.faces:
-        u, v = rng.uniform(0.53, 0.77), rng.uniform(0.03, 0.57)
-        uvs = ((u, v), (u + 0.2, v), (u + 0.1, v + 0.38))
-        indices = []
-        for vert, uv in zip(face.verts, uvs):
-            n = vert.co.normalized()
-            point = center + Vector((n.x, n.y, n.z * squash)) * radius
-            normal = n * 0.75 + (point - crown_center).normalized() * 0.25
-            indices.append(shape.vertex(point, normal, uv, shade + 0.25 * n.z))
-        shape.face(tuple(indices), 1)
+        shape.face(tuple(first + v.index for v in face.verts), 1)
     bm.free()
 
 
-def build_broadleaf(seed, height, radius, puffs, lod):
-    cards, card_size, sides, core = lod
-    rng = random.Random(seed)
-    shape = Shape()
-    centers = [Vector(puff[:3]) for puff in puffs]
-    crown = sum(centers, Vector()) / len(centers)
-    lowest = min(c.z - p[3] for c, p in zip(centers, puffs))
-    highest = max(c.z + p[3] for c, p in zip(centers, puffs))
-
-    steps = 8 if sides > 6 else 4
-    lean = Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0))
-    trunk = curve(Vector((0, 0, -0.4)), Vector((centers[0].x, centers[0].y, height * 1.1)), lean, steps)
-    add_tube(shape, trunk, [radius * (1 - 0.6 * i / steps) for i in range(steps + 1)], sides, flare=0.5)
-    if sides > 4:
-        for center in centers[1:]:
-            start = trunk[-1].lerp(trunk[steps // 2], rng.uniform(0.2, 0.9))
-            branch = curve(start, center, Vector((0, 0, -0.4)), 4)
-            add_tube(shape, branch, [radius * k for k in (0.42, 0.34, 0.26, 0.2, 0.12)], max(sides - 4, 3))
-
-    for center, puff in zip(centers, puffs):
-        puff_radius = puff[3]
-        height_share = (center.z - lowest) / (highest - lowest)
-        full = 1.0 if cards == 0 else 0.86
-        add_core(shape, center, puff_radius * full, PUFF_SQUASH, core, crown, rng, 0.2 + 0.3 * height_share)
-        count = round(cards * (puff_radius / 2.0) ** 2)
-        for index in range(count):
-            z = 1 - 2 * (index + 0.5) / count
-            angle = index * GOLDEN_ANGLE
+def add_crown(shape, rng, puffs, dab, cell, count, lod):
+    """Puffs of dabs. Each dab has one normal, half of its puff and half of the whole crown,
+    so that the sun paints it in one tone, and whole masses in light, middle, and shade."""
+    crown = sum((c for c, _, _ in puffs), Vector()) / len(puffs)
+    lowest = min(c.z - r * s for c, r, s in puffs)
+    highest = max(c.z + r * s for c, r, s in puffs)
+    for center, radius, squash in puffs:
+        middle = 0.02 + 0.16 * (center.z - lowest) / (highest - lowest)
+        add_core(shape, center, radius * (0.68, 0.68, 0.72, 0.8)[lod], squash, (2, 2, 1, 1)[lod] if radius > 1 else 1, cell, middle, lod)
+        amount = round(count * (radius / 2.0) ** 2 * (0.55 + 0.45 * squash))
+        for index in range(amount):
+            z = 1 - 2 * (index + 0.5) / amount
+            angle = index * GOLDEN_ANGLE + rng.uniform(-0.2, 0.2)
             flat = math.sqrt(1 - z * z)
             n = Vector((math.cos(angle) * flat, math.sin(angle) * flat, z))
-            point = center + Vector((n.x, n.y, n.z * PUFF_SQUASH)) * puff_radius * rng.uniform(0.9, 1.02)
-            # Cards buried inside a neighbouring puff would only cost fill rate.
-            if any(
-                (point - other).length < other_puff[3] * 0.78
-                for other, other_puff in zip(centers, puffs) if other is not center
-            ):
+            point = center + Vector((n.x, n.y, n.z * squash)) * radius * rng.uniform(0.84, 0.98)
+            size, turn, chance, jitter = dab * rng.uniform(0.8, 1.15), rng.uniform(-0.6, 0.6), rng.random(), rng.uniform(-0.09, 0.09)
+            # A dab buried in a neighbouring puff would only cost fill rate.
+            deep = min((point - other).length / other_radius if other is not center else 9.0 for other, other_radius, _ in puffs)
+            if deep < 0.72:
                 continue
-            wobble = Vector([rng.uniform(-1, 1) for _ in range(3)])
-            shade = 0.42 + 0.3 * (n.z * 0.5 + 0.5) + 0.28 * height_share + rng.uniform(-0.11, 0.11)
-            normal = n * 0.75 + (point - crown).normalized() * 0.25
-            add_leaf_card(
-                shape, point, n + wobble * 0.75, UP + wobble * 0.35,
-                card_size * rng.uniform(0.85, 1.15), normal, shade
-            )
+            high = (point.z - lowest) / (highest - lowest)
+            shade = 0.3 + 0.24 * (n.z * 0.5 + 0.5) + 0.36 * high + jitter - 0.28 * max(1.05 - deep, 0) / 0.33
+            normal = n * 0.62 + (point - crown).normalized() * 0.38
+            add_dab(shape, point, normal, size, turn, cell, shade, chance, lod, index)
+
+
+def build_broadleaf(seed, tree, lod):
+    rng = random.Random(seed)
+    shape = Shape()
+    sides = (12, 8, 6, 4)[lod]
+    steps = 6 if lod < 2 else 3
+    fork = Vector((tree.lean.x, tree.lean.y, tree.height))
+    trunk = curve(Vector((0, 0, -0.4)), fork, tree.lean * -0.6, steps)
+    add_tube(shape, trunk, [tree.radius * (1 - 0.32 * i / steps) for i in range(steps + 1)], sides, flare=0.6)
+    if lod < 3:
+        for index in tree.limbs:
+            center, radius, squash = tree.puffs[index]
+            goal = center - Vector((0, 0, radius * squash * 0.35))
+            limb = curve(fork - UP * 0.25, goal, Vector(((goal.x - fork.x) * 0.22, (goal.y - fork.y) * 0.22, -0.12 * (goal.z - fork.z))), 5 if lod < 2 else 3)
+            wide = tree.radius * (0.62 if index == tree.limbs[-1] else 0.5)
+            add_tube(shape, limb, [wide * (1 - 0.72 * i / (len(limb) - 1)) for i in range(len(limb))], max(sides - 4, 3), shades=(0.75, 0.3))
+    add_crown(shape, rng, tree.puffs, tree.dab, tree.cell, tree.count, lod)
     return shape
 
 
-CONIFERS = {"tree_conifer_a": (15.0, 0.27), "tree_conifer_b": (11.0, 0.21)}
-# Tiers, boughs on the lowest tier, segments along a bough, trunk sides.
-CONIFER_LODS = [(13, 11, 3, 8), (10, 9, 2, 6), (7, 7, 1, 4), (5, 5, 1, 3)]
+CONIFERS = {"tree_conifer_a": (15.0, 0.27, 9), "tree_conifer_b": (11.0, 0.21, 7)}
 
 
-def build_conifer(seed, height, radius, lod):
-    tiers, boughs, segments, sides = lod
+def build_conifer(seed, height, radius, tiers, lod):
+    """Skirts of drooping boughs, each narrower than the one below, with shade between them."""
     rng = random.Random(seed)
     shape = Shape()
+    sides = (9, 7, 5, 3)[lod]
     trunk = [Vector((0, 0, -0.4)), Vector((0, 0, height * 0.12)), Vector((0, 0, height * 0.5)), Vector((0, 0, height * 0.96))]
     add_tube(shape, trunk, [radius * 1.15, radius, radius * 0.6, 0.03], sides, flare=0.4)
-    spin = rng.uniform(0, math.tau)
+    solid_uv = ((FIR[0] + 0.5) / 2, (FIR[1] + 0.62) / 2)
     for tier in range(tiers):
         t = tier / (tiers - 1)
-        reach = height * 0.24 * (1 - t) ** 0.85 + 0.2
-        base = height * (0.18 + 0.78 * t ** 0.92)
-        count = max(round(boughs * (1 - 0.55 * t)), 4)
-        spin += 0.7
-        width = math.tau * reach / count * 1.05 + 0.35
-        drop = reach * (0.42 - 0.12 * t)
-        for index in range(count):
-            angle = spin + math.tau * (index + rng.uniform(-0.12, 0.12)) / count
+        reach = height * 0.215 * (1 - t) ** 0.9 + 0.28
+        # The tiers stand closer towards the top, and no two are quite alike.
+        base = height * (0.17 + 0.76 * t ** 0.9)
+        rise = height / tiers * (1.5 - 0.35 * t)
+        reach *= rng.uniform(0.93, 1.07)
+        lean = Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), 0)) * reach
+        # The dark cone inside the skirt.
+        core_sides = 9 if lod < 2 else 6
+        ring = []
+        for side in range(core_sides + 1):
+            angle = math.tau * side / core_sides + tier
             out = Vector((math.cos(angle), math.sin(angle), 0))
-            side = Vector((-out.y, out.x, 0))
-            length = reach * rng.uniform(0.9, 1.08)
-            lift = rng.uniform(-0.04, 0.04) * height / tiers
-            rows = []
-            for segment in range(segments + 1):
-                s = segment / segments
-                # A bough arches down and lifts at its tip, with drooping edges.
-                spine = out * length * s + UP * (base + lift + height / tiers * 0.55 - drop * s ** 1.4)
-                if segment == segments and segments > 1:
-                    spine += UP * drop * 0.12
-                half = width * 0.5
-                row = []
-                for across in (-1, 0, 1):
-                    point = spine + side * across * half * (0.25 + 0.75 * s) - UP * abs(across) * half * 0.42
-                    normal = out * 0.75 + UP * 0.7 + side * across * 0.45
-                    shade = 0.3 + 0.45 * s + 0.25 * t - 0.12 * abs(across)
-                    row.append(shape.vertex(point, normal, (0.25 + across * 0.235, 0.02 + 0.96 * s), shade))
-                rows.append(row)
-            for low, high in zip(rows, rows[1:]):
-                for column in (0, 1):
-                    shape.face((low[column], high[column], high[column + 1], low[column + 1]), 1)
-    # A dark leafy cone closes the gaps between the boughs.
-    core_sides = 7 if sides > 4 else 5
-    top = shape.vertex((0, 0, height * 1.0), UP, (0.75, 0.95), 0.6)
-    ring = []
-    for index in range(core_sides + 1):
-        angle = math.tau * index / core_sides
-        out = Vector((math.cos(angle), math.sin(angle), 0))
-        reach = height * 0.075
-        ring.append(shape.vertex(out * reach + UP * height * 0.24, out + UP * 0.4, (0.54 + 0.42 * index / core_sides, 0.05), 0.12))
-    for index in range(core_sides):
-        shape.face((ring[index], ring[index + 1], top), 1)
+            ring.append(shape.raw_vertex(out * reach * (0.74, 0.74, 0.82, 0.92)[lod] + lean + UP * (base + rise * 0.12), out + UP * 0.5, solid_uv, (0, 0), (0.1 + 0.15 * t, 0.5, 0.5, lod / 4)))
+        top = shape.raw_vertex(UP * (base + rise), UP, solid_uv, (0, 0), (0.3 + 0.2 * t, 0.5, 0.5, lod / 4))
+        for side in range(core_sides):
+            shape.face((ring[side], ring[side + 1], top), 1)
+        for row, (share, up, light) in enumerate(((0.98, 0.0, 0.16), (0.66, 0.36, 0.08), (0.3, 0.72, 0.02))):
+            size = (0.75 + 0.42 * reach) * (1 - 0.14 * row)
+            # In twelves, so that what the last level of detail keeps still goes all the way around.
+            count = max(round(math.tau * reach * share / (size * 0.42) / 12), 1) * 12
+            for step in range(count):
+                angle = math.tau * (step + rng.uniform(-0.25, 0.25)) / count + tier * GOLDEN_ANGLE + row
+                out = Vector((math.cos(angle), math.sin(angle), 0))
+                far = share * rng.uniform(0.9, 1.08)
+                point = out * reach * far + lean + UP * (base + rise * up + rng.uniform(-0.06, 0.06) * rise)
+                shade = 0.3 + light + 0.36 * t + rng.uniform(-0.09, 0.09)
+                add_dab(shape, point, out * 0.75 + UP * 0.6, size, rng.uniform(-0.25, 0.25), FIR, shade, rng.random(), lod, step)
+    for step in range(12):
+        add_dab(shape, UP * height * (0.955 + 0.004 * step), UP + Vector((math.cos(step), math.sin(step), 0)) * 0.6, 0.75, 0.0, FIR, 0.8, rng.random(), lod, step)
+    return shape
+
+
+def build_bush(seed, lod):
+    """A low crown without a trunk."""
+    rng = random.Random(seed)
+    shape = Shape()
+    puffs = [(Vector(p[:3]), p[3], p[4]) for p in ((0, 0, 0.42, 0.62, 0.85), (0.55, 0.2, 0.3, 0.46, 0.85), (-0.42, 0.36, 0.28, 0.44, 0.85), (-0.12, -0.5, 0.3, 0.45, 0.85), (0.1, 0.12, 0.85, 0.4, 0.9))]
+    add_crown(shape, rng, puffs, 0.62, SMALL, 210, lod)
+    return shape
+
+
+def build_fern(fronds, leaflets):
+    """Arching fronds that open from one point."""
+    rng = random.Random(31)
+    shape = Shape()
+    for index in range(fronds):
+        angle = index * GOLDEN_ANGLE
+        forward = Vector((math.cos(angle), math.sin(angle), 0))
+        side = Vector((-forward.y, forward.x, 0))
+        length, rise = rng.uniform(0.62, 0.9), rng.uniform(0.8, 1.25)
+
+        def spine(t):
+            return forward * length * t + UP * length * (rise * t - 0.95 * t * t)
+
+        for leaflet in range(leaflets):
+            t0, t1 = 0.12 + 0.88 * leaflet / leaflets, 0.12 + 0.88 * (leaflet + 1.12) / leaflets
+            reach = 0.25 * math.sin(math.pi * min(t0 * 0.8 + 0.2, 1.0)) ** 0.8
+            for sign in (-1, 1):
+                tip = spine(min(t0 + 0.17, 1.05)) + side * sign * reach - UP * reach * 0.25
+                normal = UP + side * sign * 0.35 + forward * 0.3
+                row = [(spine(t0), 0.35 + 0.35 * t0), (spine(min(t1, 1.0)), 0.35 + 0.35 * t0), (tip, 0.75 + 0.25 * t0)]
+                shape.face(tuple(shape.raw_vertex(point, normal, (0.5, 0.5), (0, 0), (light, 0, index / fronds, 1)) for point, light in row), 0)
     return shape
 
 
@@ -595,71 +644,52 @@ class Canvas:
         image.save()
 
 
-def paint_leaf_atlas(size=1024):
-    """Left half: a leaf cluster with alpha. Right half: a solid wall of leaves."""
+def paint_dab_atlas(size=512):
+    """Four dabs of leaves in one picture, each a few large strokes with a ragged rim. Large, few,
+    and nearly even in tone: the light paints the crown, not the picture."""
     rng = random.Random(11)
-    canvas = Canvas(size * 2, size)
-    half = size
-    canvas.tone[:, half:] = 0.3
-    canvas.alpha[:, half:] = 1.0
-    for index in range(700):
-        x, y = rng.uniform(half, half * 2), rng.uniform(0, size)
-        length = rng.uniform(95, 130)
-        canvas.leaf(x, y, rng.uniform(0, math.tau), length, length * 0.27, rng.uniform(0.42, 0.72), (half, half * 2))
-    count = 130
-    for index in range(count):
-        t = index / (count - 1)
-        angle = index * GOLDEN_ANGLE
-        spread = math.sqrt(1 - 0.93 * t)
-        x = half * 0.5 + math.cos(angle) * half * 0.32 * spread
-        y = half * 0.5 + math.sin(angle) * half * 0.32 * spread
-        length = rng.uniform(115, 165)
-        # Mostly drooping leaves in mixed directions, so cards do not read as flowers.
-        direction = -math.pi / 2 + rng.gauss(0, 0.95) if t > 0.25 else angle + rng.uniform(-0.6, 0.6)
-        # Leaves near the middle start on its far side, so they cover it.
-        x -= math.cos(direction) * length * 0.45 * t
-        y -= math.sin(direction) * length * 0.45 * t
-        canvas.leaf(x, y, direction, length, length * 0.27, 0.5 + 0.1 * t + rng.uniform(-0.13, 0.13), (4, half - 4))
-    canvas.save("leaf_atlas")
+    canvas = Canvas(size * 2, size * 2, tone=0.5)
 
+    def cell(place):
+        x, y = place[0] * size, place[1] * size
+        return x, y, (x + 5, x + size - 5)
 
-def paint_fir_atlas(size=1024):
-    """Left half: one fir bough, stem at the bottom. Right half: a solid needle wall."""
-    rng = random.Random(23)
-    canvas = Canvas(size, size)
-    half = size // 2
-    canvas.tone[:, half:] = 0.24
-    canvas.alpha[:, half:] = 1.0
-    for index in range(1500):
-        length = rng.uniform(55, 85)
-        canvas.leaf(
-            rng.uniform(half, size), rng.uniform(0, size), -math.pi / 2 + rng.uniform(-0.6, 0.6), length,
-            length * 0.1, rng.uniform(0.35, 0.66), (half, size)
-        )
-    middle = half / 2
+    def cluster(place, count, length, wide, spread, droop, power=0.8):
+        x0, y0, bounds = cell(place)
+        for index in range(count):
+            t = index / (count - 1)
+            # From the rim inwards, so that the middle covers the stems.
+            around = index * GOLDEN_ANGLE
+            # Lobes: a round dab would read as a flower.
+            away = math.sqrt(1 - t) * spread * (0.8 + 0.2 * math.sin(around * 3 + place[0] * 2 + place[1]) + rng.uniform(-0.12, 0.08))
+            long = length * rng.uniform(0.85, 1.15) * (1 - 0.1 * t)
+            direction = around + rng.uniform(-0.5, 0.5)
+            if t > 0.3:
+                direction = -math.pi / 2 + rng.gauss(0, droop)
+            x = x0 + size / 2 + math.cos(around) * away - math.cos(direction) * long * 0.35
+            y = y0 + size / 2 + math.sin(around) * away - math.sin(direction) * long * 0.35
+            canvas.leaf(x, y, direction, long, long * wide, 0.5 + 0.07 * t + rng.uniform(-0.09, 0.09), bounds, power)
 
-    def twig(x, y, angle, length, tone):
-        needles = max(int(length / 7), 5)
-        for index in range(needles):
-            t = index / needles
-            px, py = x + math.cos(angle) * length * t, y + math.sin(angle) * length * t
-            needle = (52 - 22 * t) * rng.uniform(0.85, 1.15)
-            for sign in (-1, 1):
-                canvas.leaf(
-                    px, py, angle + sign * (0.75 - 0.35 * t), needle, needle * 0.12,
-                    tone + 0.22 * t + rng.uniform(-0.04, 0.04), (4, half - 4), 0.7
-                )
-
-    # Side twigs from the stem to the tip; later ones overlap earlier ones.
-    rows = 17
-    for row in range(rows):
-        t = row / rows
-        y = size * (0.0 + 0.84 * t)
-        length = half * (0.52 - 0.3 * t ** 1.6) * rng.uniform(0.9, 1.05)
-        for sign in (-1, 1):
-            twig(middle, y, math.pi / 2 - sign * (1.05 - 0.4 * t), length, 0.36 + 0.14 * t)
-    twig(middle, size * 0.02, math.pi / 2, size * 0.88, 0.5)
-    canvas.save("fir_atlas")
+    cluster(BROAD, 46, 132, 0.3, size * 0.31, 1.1)
+    cluster(LOOSE, 40, 112, 0.26, size * 0.33, 1.3)
+    cluster(SMALL, 76, 88, 0.33, size * 0.35, 1.2)
+    # Fir: boughs that fan out from the top and hang, with a comb of needles below.
+    x0, y0, bounds = cell(FIR)
+    for row in range(3):
+        for index in range(13):
+            angle = -math.pi / 2 + (index / 12 - 0.5) * (2.2 - 0.4 * row)
+            long = size * (0.68 - 0.15 * row) * (1 - 0.3 * abs(index / 12 - 0.5) * 2) * rng.uniform(0.86, 1.08)
+            x, y = x0 + size / 2, y0 + size * 0.8
+            tone = 0.42 + 0.08 * row + rng.uniform(-0.05, 0.05)
+            canvas.leaf(x, y, angle, long, size * 0.062, tone, bounds, 1.2)
+            for needle in range(11):
+                t = 0.24 + 0.72 * needle / 11
+                for sign in (-1, 1):
+                    canvas.leaf(
+                        x + math.cos(angle) * long * t, y + math.sin(angle) * long * t, angle + sign * 0.55, size * 0.12,
+                        size * 0.017, tone + 0.12 * t, bounds, 0.7,
+                    )
+    canvas.save("dab_atlas")
 
 
 def periodic_cells(size, count, stretch, seed):
@@ -737,7 +767,7 @@ def export(name, objects):
         obj.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=str(MODELS / f"{name}.glb"), export_format="GLB", use_selection=True,
-        export_animations=False, export_materials="EXPORT",
+        export_animations=False, export_materials="EXPORT", export_vertex_color="ACTIVE",
     )
     print("MODEL", name, [sum(len(p.vertices) - 2 for p in obj.data.polygons) for obj in objects])
 
@@ -748,32 +778,28 @@ def main():
         bpy.data.objects.remove(obj)
 
     foliage = ["Bark", "Leaves"]
+    jobs = {}
     for seed, (name, tree) in enumerate(BROADLEAF_TREES.items()):
-        export(name, [
-            build_broadleaf(40 + seed, *tree, lod).build(f"{name}_LOD{index}", foliage)
-            for index, lod in enumerate(BROADLEAF_LODS)
-        ])
-    for seed, (name, (height, radius)) in enumerate(CONIFERS.items()):
-        export(name, [
-            build_conifer(60 + seed, height, radius, lod).build(f"{name}_LOD{index}", foliage)
-            for index, lod in enumerate(CONIFER_LODS)
-        ])
-    export("tree_palm", [
-        build_palm(*lod).build(f"tree_palm_LOD{index}", foliage)
-        for index, lod in enumerate([(9, 16, 13, 18), (6, 7, 11, 8), (4, 3, 8, 4)])
-    ])
-    export("cactus", [
-        build_cactus(*lod).build(f"cactus_LOD{index}", ["Skin"])
-        for index, lod in enumerate([(16, 6), (8, 2)])
-    ])
+        jobs[name] = lambda name, seed=seed, tree=tree: [build_broadleaf(40 + seed, tree, lod).build(f"{name}_LOD{lod}", foliage) for lod in range(4)]
+    for seed, (name, size) in enumerate(CONIFERS.items()):
+        jobs[name] = lambda name, seed=seed, size=size: [build_conifer(60 + seed, *size, lod).build(f"{name}_LOD{lod}", foliage) for lod in range(4)]
+    jobs["bush"] = lambda name: [build_bush(70, lod).build(f"{name}_LOD{lod}", foliage) for lod in range(3)]
+    jobs["fern"] = lambda name: [build_fern(*lod).build(f"{name}_LOD{index}", ["Leaves"]) for index, lod in enumerate([(11, 7), (8, 3)])]
+    jobs["tree_palm"] = lambda name: [
+        build_palm(*lod).build(f"{name}_LOD{index}", foliage) for index, lod in enumerate([(9, 16, 13, 18), (6, 7, 11, 8), (4, 3, 8, 4)])
+    ]
+    jobs["cactus"] = lambda name: [build_cactus(*lod).build(f"{name}_LOD{index}", ["Skin"]) for index, lod in enumerate([(16, 6), (8, 2)])]
     for seed, (name, chunks) in enumerate(ROCKS.items()):
-        export(name, [build_rock(80 + seed, chunks, 600 if name == "rock_pebbles" else 2000).build(name, ["Rock"])])
-    export("wooden_bridge", [build_bridge().build("wooden_bridge", ["Wood"])])
+        jobs[name] = lambda name, seed=seed, chunks=chunks: [build_rock(80 + seed, chunks, 600 if name == "rock_pebbles" else 2000).build(name, ["Rock"])]
+    jobs["wooden_bridge"] = lambda name: [build_bridge().build(name, ["Wood"])]
+    paintings = {"dab_atlas": paint_dab_atlas, "bark": paint_bark, "rock": paint_rock}
 
-    paint_leaf_atlas()
-    paint_fir_atlas()
-    paint_bark()
-    paint_rock()
+    wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [*jobs, *paintings]
+    for name in wanted:
+        if name in jobs:
+            export(name, jobs[name](name))
+        else:
+            paintings[name]()
 
 
 if __name__ == "__main__":

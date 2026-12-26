@@ -8,6 +8,11 @@ const GROUP := &"plant_streamer"
 const PLAN_INTERVAL := 0.2
 ## Metres past which a group is let go again, beyond where it is asked for.
 const SPARE := 90.0
+## Low plants bend away from the player, and from the nearest others that walk this near to the eye.
+const WALKERS := 4
+const WALKER_REACH := 26.0
+const WALKER_GROUPS: Array[StringName] = [&"player", PlayerCombat.TARGET_GROUP]
+const BEND_RADIUS := 0.85
 
 ## One set of meshes that come and go together.
 class Layer:
@@ -31,6 +36,8 @@ var _tasks: Dictionary[int, Array] = {}
 var _kept: Dictionary[Vector2i, Dictionary] = {}
 var _touched: Dictionary[Vector2i, bool] = {}
 var _reading := Mutex.new()
+var _low_paints: Array[ShaderMaterial] = []
+var _walkers: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -45,6 +52,20 @@ func _ready() -> void:
 		layer.meshes = pair[0]
 		layer.reach = pair[1]
 		_layers.append(layer)
+	_low_paints = _find_low_paints()
+
+
+## The materials of the low plants, each once.
+func _find_low_paints() -> Array[ShaderMaterial]:
+	var paints: Array[ShaderMaterial] = []
+	var assets: Object = _terrain.get("assets")
+	for mesh in low_meshes:
+		var kind: Object = assets.call("get_mesh_asset", mesh) if assets != null else null
+		var model := kind.call("get_mesh", 0) as Mesh if kind != null else null
+		var paint := model.surface_get_material(0) as ShaderMaterial if model != null else null
+		if paint != null and paint.shader.resource_path.ends_with("foliage_wind.gdshader") and not paints.has(paint):
+			paints.append(paint)
+	return paints
 
 
 ## Marks the trees of a tile as changed by the player.
@@ -60,6 +81,7 @@ func path_of(tile: Vector2i) -> String:
 
 func _process(delta: float) -> void:
 	_finish_one()
+	_bend_plants()
 	_until_plan -= delta
 	if _until_plan > 0.0:
 		return
@@ -67,6 +89,29 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		_plan(camera.global_position)
+		_walkers = _find_walkers(camera.global_position)
+
+
+func _find_walkers(eye: Vector3) -> Array[Node3D]:
+	var near: Array[Node3D] = []
+	for group in WALKER_GROUPS:
+		for node in get_tree().get_nodes_in_group(group):
+			var walker := node as Node3D
+			if walker != null and walker.global_position.distance_squared_to(eye) < WALKER_REACH * WALKER_REACH:
+				near.append(walker)
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
+	return near.slice(0, WALKERS)
+
+
+func _bend_plants() -> void:
+	var spots := PackedVector4Array()
+	for walker in _walkers:
+		if is_instance_valid(walker) and walker.is_inside_tree():
+			var at := walker.global_position
+			spots.append(Vector4(at.x, at.y, at.z, BEND_RADIUS))
+	spots.resize(WALKERS)
+	for paint in _low_paints:
+		paint.set_shader_parameter("walkers", spots)
 
 
 func _plan(eye: Vector3) -> void:
