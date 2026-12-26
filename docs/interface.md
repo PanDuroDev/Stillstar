@@ -60,7 +60,7 @@ The title page shows the logo in place of a cut headline (`TitleLogo`). Without 
 
 ## Characters to switch between
 
-`Party` in the player scene holds the list. All characters share the player's skeleton and clips, so a switch exchanges only the meshes, hair springs, cloth, and face on it; the controller and the energy stay. Each character has her own weapons (`weapon_ids`): the heroine has the sword and the greatsword, and Maren has the pistol, the rifle, and the sniper. The keys count within her own weapons, and an armed character hands over to an armed one. A lone character has every weapon. Each also has her own health, which heals slowly while she waits. A press during an attack waits a moment for its end.
+`Party` in the player scene holds the list. All characters share the player's skeleton and clips, so a switch exchanges only the meshes, hair springs, cloth, and face on it; the controller and the energy stay. Each character has her own weapons (`weapon_ids`): the heroine has the sword, the greatsword, and the spear, and Maren has the pistol, the rifle, and the sniper. The keys count within her own weapons, and an armed character hands over to an armed one. A lone character has every weapon. Each also has her own health, which heals slowly while she waits. A press during an attack waits a moment for its end.
 
 To add a character, make a `PartyMember` in `resources/party/` with an id, the path of her scene, and her weapons, and add it to `members` in `scenes/player/player.tscn`. A member whose scene is missing is left out. `PortraitStudio` takes the pictures from the scenes when the game opens, so there are no picture files.
 

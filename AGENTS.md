@@ -7,7 +7,7 @@
 ## Project Stage
 - The initial world-authoring foundation and first Terrain3D validation region are complete.
 - The baseline player controller and third-person camera are complete.
-- Combat with a sword, a greatsword, a pistol, a rifle, and a sniper is in scope; docs/combat.md describes it. The enemy system in docs/enemies.md is in scope too; enemies live in the test ground and in the camps that resources/world/camp_enemies.json fills. The story films in docs/films.md and the tasks of the story in docs/quests.md are in scope. The world map in docs/world_map.md saves pins, the target, and discovered land, and the story saves its tasks; nothing else of the game is saved. Do not add a spear for the player, an inventory, NPCs outside the story, character progression, multiplayer, or other save systems.
+- Combat with a sword, a greatsword, a spear, a pistol, a rifle, a sniper, and bare hands is in scope; docs/combat.md describes it. The enemy system in docs/enemies.md is in scope too; enemies live in the test ground and in the camps that resources/world/camp_enemies.json fills. The story films in docs/films.md and the tasks of the story in docs/quests.md are in scope. The world map in docs/world_map.md saves pins, the target, and discovered land, and the story saves its tasks; nothing else of the game is saved. Do not add an inventory, NPCs outside the story, character progression, multiplayer, or other save systems.
 - Named Input Map actions are already defined in project.godot. Gameplay scripts must use these action names instead of hard-coded physical keys.
 
 ## Engine and Dependencies
