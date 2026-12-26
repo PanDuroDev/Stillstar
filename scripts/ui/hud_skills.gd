@@ -34,7 +34,8 @@ func _draw() -> void:
 	hint(self, &"ultimate", great)
 	var helper := Rect2(Vector2.ZERO, TILE)
 	_draw_dodge(helper)
-	hint(self, &"sprint", helper)
+	# Its button is wide and keeps clear of the one beside it.
+	hint(self, &"sprint", Rect2(helper.position - Vector2(UiStyle.UNIT, 0.0), TILE))
 
 
 ## The button of a tile, below the middle of its foot.

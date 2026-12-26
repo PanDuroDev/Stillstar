@@ -42,14 +42,16 @@ What lasts stands in the four corners, one subject in each, so that a glance has
 
 | Group | Standing still | Walking, looking around | Fight | Scope | Dialogue, menu |
 |---|---|---|---|---|---|
-| The way | no; a new goal for 10 s | yes | yes | no | no |
+| The way | no; a new goal for 10 s | yes | the map without the task | no | no |
 | Yourself | while health is not full or a hint is wanted | yes | yes | yes | no |
 | The weapon | armed, after a change, while the charge moves, the rounds run low, or it is reloaded | the same | yes | yes | no |
 | The foe | no | no | with a leader | with a leader | no |
 
-Every blow, shot, or enemy nearby keeps the fight going for `FIGHT_TIME`; standing still ends after `REST_TIME`. After any reason has ended a group waits for `HudGroup.LINGER`, so a quick change back shows nothing. The setting that keeps the interface on counts as a fight. `CombatHud.step_aside(seconds)` clears all corners for a great moment and brings them back together.
+Every blow, shot, or enemy nearby keeps the fight going for `FIGHT_TIME`; standing still ends after `REST_TIME`. After any reason has ended a group waits for `HudGroup.LINGER`, so a quick change back shows nothing. The setting that keeps the interface on counts as a fight. `CombatHud.step_aside(seconds)` clears the whole interface at once for a great moment and brings the corners back together; the signal `great_moment` of `EffectScreen` calls it.
 
 On a screen wider than `HudGroup.WIDEST` the corners move in; at 21:9 they are the real corners.
+
+A hint goes for good once its action has been used twice; `GameSettings.learned_hints` keeps that, and RESTORE THIS PAGE forgets it. In a fight there are two hints at most.
 
 These come for a moment or belong to a place in the world, and stand elsewhere:
 

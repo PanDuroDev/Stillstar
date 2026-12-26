@@ -375,6 +375,9 @@ func _draw_hints() -> void:
 	for hint in list:
 		room += InputGlyph.draw(null, Vector2.ZERO, hint[0]) + UiStyle.UNIT + UiStyle.text_width(hint[1], UiStyle.SMALL, UiStyle.plain()) + UiStyle.INSET
 	var at := Vector2((size.x - room + UiStyle.INSET) * 0.5, size.y - MenuPage.FOOT)
+	if not _is_log_open:
+		# On bright ground the outline of the letters alone is not enough.
+		UiStyle.slab(self, Rect2(at.x - UiStyle.INSET, at.y - UiStyle.UNIT * 0.5, room + UiStyle.INSET, UiStyle.KEY + UiStyle.UNIT), UiStyle.SHADE)
 	if _is_log_open:
 		at.x = size.x - UiStyle.LEFT - room + UiStyle.INSET if _is_mirrored() else UiStyle.LEFT
 	for hint in list:

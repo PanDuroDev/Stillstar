@@ -12,7 +12,7 @@ var _left: float = 0.0
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.5, 0.68), Vector2(-EXTENT.x * 0.5, -EXTENT.y * 0.5), EXTENT)
+	pin(Vector2(0.5, 0.73), Vector2(-EXTENT.x * 0.5, -EXTENT.y * 0.5), EXTENT)
 
 
 func say(text: String, tone: Color) -> void:

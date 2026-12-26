@@ -43,6 +43,8 @@ var _time: float = 0.0
 var _taken: Array[Rect2] = []
 ## Where plates of the page lie; no name goes under them.
 var blocked: Array[Rect2] = []
+## Where signs stand; names of wide areas keep off them.
+var _icons: Array[Rect2] = []
 
 
 func _init() -> void:
@@ -236,6 +238,14 @@ func _draw() -> void:
 		return
 	_taken.assign(blocked)
 	_taken.append(Rect2(view.to_screen(MapLand.place_of(atlas.player.global_position)) - Vector2(32.0, 76.0), Vector2(64.0, 92.0)))
+	_icons.clear()
+	for mark in _marks:
+		if _is_drawn(mark):
+			var sign_box := Rect2(view.to_screen(mark.place()), Vector2.ZERO).grow(MapIcon.REACH + 4.0)
+			if mark.kind == &"city":
+				# Its name stands below or above it.
+				sign_box = sign_box.grow_individual(48.0, 28.0, 48.0, 28.0)
+			_icons.append(sign_box)
 	_draw_areas()
 	var last: MapMark = null
 	for mark in _marks:
@@ -335,14 +345,24 @@ func _draw_areas() -> void:
 		var letters := UiStyle.TEXT
 		var gap := UiStyle.UNIT
 		var wide := UiStyle.text_width(name, letters, UiStyle.heavy()) + gap * (name.length() - 1)
-		var at := view.to_screen(place) + Vector2(-wide * 0.5, 8.0)
-		var box := Rect2(at - Vector2(0.0, letters), Vector2(wide, letters + 5.0))
-		if _taken.any(box.grow(UiStyle.UNIT * 1.5).intersects):
+		var box := _find_area_room(view.to_screen(place), Vector2(wide, letters + 5.0))
+		if not box.has_area():
 			continue
 		_taken.append(box)
+		var at := box.position + Vector2(0.0, letters)
 		for letter in name:
 			UiStyle.write(self, at, letter, letters, Color(UiStyle.PAPER, clear), UiStyle.RIM, UiStyle.heavy())
 			at.x += UiStyle.text_width(letter, letters, UiStyle.heavy()) + gap
+
+
+## A free box for a name near its place, whole on the screen, or an empty one.
+func _find_area_room(at: Vector2, extent: Vector2) -> Rect2:
+	var screen := Rect2(Vector2.ZERO, size).grow(-UiStyle.UNIT)
+	for down: float in [0.0, 28.0, -28.0, 56.0, -56.0]:
+		var box := Rect2(at + Vector2(-extent.x * 0.5, down - extent.y * 0.5), extent)
+		if screen.encloses(box) and not _icons.any(box.intersects) and not _taken.any(box.grow(UiStyle.UNIT * 1.5).intersects):
+			return box
+	return Rect2()
 
 
 ## Her place, the way the view looks, and her face.

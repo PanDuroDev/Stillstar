@@ -49,7 +49,8 @@ func has_news() -> bool:
 	return _news_left > 0.0
 
 
-func update(delta: float, is_map_off: bool) -> void:
+## In a fight the task steps back and the map stays.
+func update(delta: float, is_map_off: bool, is_quiet: bool) -> void:
 	if story == null:
 		story = StoryDirector.of(self)
 	if story == null:
@@ -63,9 +64,9 @@ func update(delta: float, is_map_off: bool) -> void:
 		_goal.width = EXTENT.x - INDENT
 		_goal.max_lines_visible = 2
 		_goal.add_string(words[1], UiStyle.plain(), UiStyle.TEXT)
-	_news_left = maxf(_news_left - delta, 0.0)
-	show_facts([_title, words[1], is_map_off])
-	visible = not words[1].is_empty()
+	if is_quiet:
+		_news_left = maxf(_news_left - delta, 0.0)
+	refresh(delta, 1.0 if is_quiet and not words[1].is_empty() else 0.0, [_title, words[1], is_map_off])
 
 
 func _draw() -> void:

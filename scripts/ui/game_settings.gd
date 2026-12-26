@@ -67,6 +67,8 @@ var interface_size: float = 1.0
 var minimap: int = HudMinimap.Mode.TURNING
 var does_hud_fade: bool = true
 var has_hints: bool = true
+## Hints the player has learned. They come back with the page's own values.
+var learned_hints := PackedStringArray()
 ## How fast words appear in a conversation, as in DialoguePage.Speed.
 var text_speed: int = DialoguePage.Speed.NORMAL
 ## The characters say a few words while the game goes on.
@@ -97,6 +99,9 @@ func restore(path: String = FILE) -> void:
 		var found: Variant = file.get_value(SECTION, key, get(key))
 		if typeof(found) == typeof(get(key)):
 			set(key, found)
+	var hints: Variant = file.get_value(SECTION, "learned_hints", learned_hints)
+	if hints is PackedStringArray:
+		learned_hints = hints
 	for key in LIMITS:
 		var limit := LIMITS[key]
 		if get(key) is int:
@@ -110,6 +115,7 @@ func save(path: String = FILE) -> Error:
 	var file := ConfigFile.new()
 	for key in keys():
 		file.set_value(SECTION, key, get(key))
+	file.set_value(SECTION, "learned_hints", learned_hints)
 	return file.save(path)
 
 
@@ -118,6 +124,8 @@ func reset(group: StringName) -> void:
 	var fresh := GameSettings.new()
 	for key: StringName in GROUPS[group]:
 		set(key, fresh.get(key))
+	if group == &"interface":
+		learned_hints.clear()
 
 
 ## The preset that fits the three picture settings, or CUSTOM.
@@ -146,6 +154,7 @@ func apply(window: Window, rig: ThirdPersonCameraRig, hud: CombatHud = null) -> 
 	if hud != null:
 		hud.does_fade = does_hud_fade
 		hud.has_hints = has_hints
+		hud.remember_hints(learned_hints)
 		hud.set_minimap(minimap as HudMinimap.Mode)
 	DialoguePage.text_speed = text_speed
 	DialogueRemarks.is_on = has_remarks

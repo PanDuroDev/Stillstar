@@ -9,6 +9,10 @@ const RANGE := 28.0
 const NEAR := 14.0
 const PLATE := 160.0
 const SMALL_PLATE := 88.0
+## The stone before a bar, and the spike behind it. Always kept, so that no bar jumps when a
+## warning begins.
+const STONE_ROOM := 24.0
+const SPIKE_ROOM := 28.0
 const HIT_TIME := 0.16
 const HURT_TIME := 1.0
 ## An enemy who has noticed something, or looks for the player, shows it this far.
@@ -202,7 +206,7 @@ func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool, is_leader: boo
 func _find_room(bar: Rect2, has_name: bool) -> Rect2:
 	var over := 32.0 if has_name else 4.0
 	for _step in range(6):
-		var room := Rect2(bar.position - Vector2(20.0, over), bar.size + Vector2(40.0, over + 14.0))
+		var room := Rect2(bar.position - Vector2(STONE_ROOM, over), bar.size + Vector2(STONE_ROOM + SPIKE_ROOM, over + 14.0))
 		var other := _taken.filter(room.intersects)
 		if other.is_empty():
 			_taken.append(room)

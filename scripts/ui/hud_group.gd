@@ -31,9 +31,12 @@ static func inset_of(screen: Vector2) -> float:
 	return maxf((screen.x - screen.y * WIDEST) * 0.5, 0.0)
 
 
-## `must_leave` ends it without the wait.
-func update(delta: float, is_wanted: bool, must_leave: bool = false) -> void:
-	_linger = 0.0 if must_leave else LINGER if is_wanted else maxf(_linger - delta, 0.0)
+## `is_aside` takes it away at once, whatever is wanted.
+func update(delta: float, is_wanted: bool, is_aside: bool = false) -> void:
+	if is_aside:
+		hide_now()
+		return
+	_linger = LINGER if is_wanted else maxf(_linger - delta, 0.0)
 	var goal := 1.0 if _linger > 0.0 else 0.0
 	presence = move_toward(presence, goal, delta * (HudPart.APPEAR_SPEED if goal > presence else HudPart.LEAVE_SPEED))
 	_apply()

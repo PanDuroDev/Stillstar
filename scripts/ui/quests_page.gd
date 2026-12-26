@@ -109,7 +109,11 @@ func _draw() -> void:
 	var book := DialogueBook.shared()
 	var at := box.position + Vector2(box.size.x * LIST + GAP, 0.0)
 	var wide := box.end.x - at.x
-	at.y += _write_text(at, book.text(quest.about()), wide, tone) + 22.0
+	var title := book.text(quest.title()).to_upper()
+	var letters := UiStyle.size_for(title, wide, [UiStyle.TITLE, UiStyle.LEAD], UiStyle.heavy())
+	UiStyle.write(self, at + Vector2(0.0, UiStyle.TITLE - 4.0), UiStyle.trim(title, wide, letters, UiStyle.heavy()), letters, Color(UiStyle.GOLD, arrival), 0, UiStyle.heavy())
+	at.y += UiStyle.UNIT * 7.0
+	at.y += _write_text(at, book.text(quest.about()), wide, tone) + UiStyle.INSET
 	for line in goals(story, quest):
 		var mark := Vector2(at.x + 8.0, at.y + 16.0)
 		if line[1]:

@@ -104,9 +104,11 @@ func _test_settings_file() -> void:
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:
 		settings.set(key, odd[key])
+	settings.learned_hints = ["move"]
 	_expect(settings.save(SETTINGS_FILE) == OK, "settings are written")
 	var again := GameSettings.new()
 	again.restore(SETTINGS_FILE)
+	_expect(again.learned_hints == PackedStringArray(["move"]), "what the player learned is kept")
 	for key: StringName in odd:
 		_expect(is_equal_approx(float(again.get(key)), float(odd[key])), "%s comes back" % key)
 	again.reset(&"sound")
@@ -647,7 +649,7 @@ func _check_menu(label: String) -> void:
 	var lines := ControlsPage.HEAD * 2.0 + ControlsPage.ROW * 8.0 + 16.0
 	_expect(controls.field().position.y + lines < controls.size.y - MenuPage.FOOT, "all controls fit, %s" % label)
 	var options := _menu._options
-	_expect(options.field().position.y + 8 * SettingsPage.PITCH + 40.0 < options.size.y - MenuPage.FOOT, "the help line fits, %s" % label)
+	_expect(options.field().position.y + 8 * options.pitch() + 40.0 < options.size.y - MenuPage.FOOT, "the help line fits, %s" % label)
 
 
 # --- In the world ---------------------------------------------------------------
@@ -735,7 +737,7 @@ func _test_groups() -> void:
 	_hud._quest._news_left = 0.0
 	_hud._hints._uses.clear()
 	var corners: Dictionary[HudGroup, Array] = {
-		_hud._way: [_hud._minimap, _hud._quest], _hud._self: [_hud._vitals, _hud._party], _hud._arms: [_hud._weapons, _hud._skills],
+		_hud._way: [_hud._minimap], _hud._self: [_hud._vitals, _hud._party], _hud._arms: [_hud._weapons, _hud._skills],
 	}
 	# In and out again, and back in the middle of leaving.
 	for order: Array in [[0, 6.0], [-1, 5.0], [0, 0.3], [-1, 9.0]]:
@@ -764,14 +766,24 @@ func _test_groups() -> void:
 	# For a great moment all of them leave, whatever they show, and come back in step.
 	_hud.does_fade = false
 	_combat.equip(0)
-	await _settle(1.0)
+	# Without a real frame: her body stands still for these tests, and then her hands are emptied.
+	for _step in range(20):
+		_hud._process(0.05)
 	_hud.step_aside(1.0)
-	await _settle(0.9)
+	_hud._process(0.01)
 	_expect(corners.keys().all(func(group: HudGroup) -> bool: return not group.visible), "all corners step aside")
-	await _settle(0.2)
+	_hud._process(0.99)
+	_hud._process(0.05)
 	var back := corners.keys().map(func(group: HudGroup) -> float: return group.presence)
 	_expect(back[0] > 0.0 and back.min() == back.max(), "and come back together: %s" % [back])
 	_hud.does_fade = true
+	# The task leaves a fight to the map, and comes back after it.
+	_hud._quest._facts = []
+	_hud._quest.presence = 1.0
+	_hud._fight_left = 5.0
+	for _step in range(20):
+		_hud._process(0.05)
+	_expect(not _hud._quest.visible and _hud._minimap.is_visible_in_tree(), "in a fight the map stays without the task")
 	# What still matters stays: a charge that moves, and few rounds.
 	_combat.equip(3)
 	_hud._change_left = 0.0
@@ -796,7 +808,10 @@ func _test_targets() -> void:
 		bars.append(targets._find_room(Rect2(400.0 + index * 10.0, 300.0, 88.0, 6.0), index == 0))
 	for first in range(bars.size()):
 		for second in range(first + 1, bars.size()):
-			_expect(not bars[first].grow(4.0).intersects(bars[second]), "bar %d and %d stay apart" % [first, second])
+			_expect(not bars[first].grow_side(SIDE_RIGHT, HudTargets.SPIKE_ROOM).intersects(bars[second]), "bar %d and %d stay apart" % [first, second])
+	targets._taken.clear()
+	targets._find_room(Rect2(400.0, 300.0, 88.0, 6.0), false)
+	_expect(targets._find_room(Rect2(530.0, 300.0, 88.0, 6.0), false).position.y < 300.0, "a bar leaves room for the spike of its neighbour")
 	_expect(targets._signs.get(Enemy.State.NOTICING) == "?", "somebody who noticed something is marked")
 	_expect(targets._signs.size() == HudTargets.SIGNS.keys().filter(func(state: StringName) -> bool: return Enemy.State.has(state)).size(), "states that do not exist are left out")
 
@@ -807,6 +822,11 @@ func _test_hints() -> void:
 	_expect(&"move" in _hud._hints.wanted_hints(false), "a new player is told how to walk")
 	_hud._hints._uses[&"move"] = HudHints.USES_TO_LEARN
 	_expect(&"move" not in _hud._hints.wanted_hints(false), "what is known is no longer said")
+	_combat.equip(0)
+	_expect(_hud._hints.wanted_hints(true).size() == HudHints.MOST_IN_FIGHT, "two hints at most in a fight")
+	_hud._hints.remember(["attack", "heavy"])
+	_expect(not &"attack" in _hud._hints.wanted_hints(true) and _hud._hints.wanted_hints(true).size() == 2, "what was learned makes room for the next")
+	_hud._hints.remember([])
 	_combat.equip(3)
 	_combat.gunplay._rounds[&"rifle"] = 0
 	_expect(_hud._hints.wanted_hints(true) == ([&"reload"] as Array[StringName]), "an empty gun says how to reload")

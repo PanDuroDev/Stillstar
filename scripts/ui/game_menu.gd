@@ -67,6 +67,10 @@ func _ready() -> void:
 	_map.travel_wanted.connect(_travel)
 	add_child(_wipe)
 	_options.changed.connect(_on_settings_changed)
+	_hud.hint_learned.connect(func(id: StringName) -> void:
+		settings.learned_hints.append(id)
+		_save_settings()
+	)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_give_atlas.call_deferred()
 	_is_launched = is_launched(owner)

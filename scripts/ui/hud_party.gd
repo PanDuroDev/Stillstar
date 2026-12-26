@@ -56,7 +56,8 @@ func _draw_member(index: int, lit: float) -> void:
 		var letter := String(party.members[index].id).left(1).to_upper()
 		UiStyle.write(self, box.get_center() + Vector2(-UiStyle.text_width(letter, UiStyle.LEAD) * 0.5, 10.0), letter, UiStyle.LEAD, UiStyle.PAPER)
 	var share := party.health_of(index)
-	if share < 1.0:
+	# The bar below is already hers who is in play.
+	if share < 1.0 and index != party.active:
 		var bar := Rect2(box.position.x + 2.0, box.end.y - 5.0, TILE.x - TILE.y * UiStyle.SLANT - 2.0, 4.0)
 		UiStyle.meter(self, bar, 1.0, UiStyle.SHADE)
 		UiStyle.fill(self, bar, share, UiStyle.RED if share < HudVitals.LOW else UiStyle.PAPER)

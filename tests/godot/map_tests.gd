@@ -50,6 +50,7 @@ func _run() -> void:
 	await _test_gamepad()
 	await _test_sizes()
 	await _test_minimap()
+	_test_area_names()
 	await _test_guide()
 	await _test_landings()
 	await _test_travel()
@@ -575,6 +576,18 @@ func _test_minimap() -> void:
 	_expect(_hud._compass.is_visible_in_tree(), "and the compass returns")
 	_menu.settings.minimap = HudMinimap.Mode.TURNING
 	_menu._apply_settings()
+
+
+## Names of wide areas stay off the signs and inside the picture.
+func _test_area_names() -> void:
+	var board := _page.board
+	var middle := board.size * 0.5
+	var extent := Vector2(200.0, 27.0)
+	board._taken.clear()
+	board._icons.assign([Rect2(middle, Vector2.ZERO).grow(20.0)])
+	var box := board._find_area_room(middle, extent)
+	_expect(box.has_area() and not box.intersects(board._icons[0]), "a name makes room for a sign")
+	_expect(not board._find_area_room(Vector2(40.0, middle.y), extent).has_area(), "a name that would be cut off waits")
 
 
 func _test_guide() -> void:

@@ -50,11 +50,12 @@ func _draw() -> void:
 	var life := combat.damageable
 	var share := life.health / life.maximum_health
 	var is_low := share < LOW
-	var tone := UiStyle.RED.lerp(UiStyle.PAPER, _beat() * 0.35) if is_low else UiStyle.PAPER
+	var tone := UiStyle.RED.lerp(UiStyle.PAPER, _beat() * 0.15) if is_low else UiStyle.PAPER
 	draw_set_transform(Vector2(sin(_struck * 22.0) * 5.0 * _struck, 0.0))
 	UiStyle.meter(self, BAR, 1.0, Color(UiStyle.INK, 0.9), 4.0)
-	UiStyle.fill(self, BAR, _late_health, UiStyle.RED.lerp(UiStyle.PAPER, 0.3 if not is_low else 0.65))
-	UiStyle.fill(self, BAR, share, tone.lerp(Color.WHITE, _struck))
+	# Dark when little is left, or the bar would look full just after a great blow.
+	UiStyle.fill(self, BAR, _late_health, UiStyle.GRAY.darkened(0.45) if is_low else UiStyle.RED.lerp(UiStyle.PAPER, 0.3))
+	UiStyle.fill(self, BAR, share, tone.lerp(Color.WHITE, _struck * (0.3 if is_low else 1.0)))
 	if share < 1.0:
 		UiStyle.write(self, Vector2(BAR.end.x + 12.0, EXTENT.y), str(ceili(life.health)), UiStyle.LEAD, tone, UiStyle.RIM, UiStyle.heavy())
 	draw_set_transform(Vector2.ZERO)

@@ -14,6 +14,8 @@ const REST_TIME := 5.0
 const CHARGE_TIME := 3.0
 const SLOW_TINT := 0.14
 
+signal hint_learned(id: StringName)
+
 @export var combat_path: NodePath = ^"../Combat"
 @export var party_path: NodePath = ^"../Party"
 
@@ -69,6 +71,7 @@ func _ready() -> void:
 	add_child(_banner)
 	add_child(_quest_banner)
 	_talk_guide.is_nearby = true
+	_hints.learned.connect(hint_learned.emit)
 	_combat.dodged_perfectly.connect(func() -> void: _notice.say("PERFECT DODGE", UiStyle.VIOLET_LIGHT))
 	_combat.parried.connect(func() -> void: _notice.say("PARRY", UiStyle.GOLD))
 	_combat.fell.connect(func() -> void:
@@ -99,6 +102,10 @@ func _watch_area() -> void:
 	var atlas := WorldAtlas.of(self)
 	if atlas != null:
 		atlas.found.connect(_on_found)
+	# The effects say when a great moment begins and how long it lasts.
+	var overlay := CombatEffects.of(self).overlay
+	if overlay.has_signal(&"great_moment"):
+		overlay.connect(&"great_moment", step_aside)
 	var story := StoryDirector.of(self)
 	if story != null:
 		story.opened.connect(_tell_quest.bind("NEW TASK", &"map_found"))
@@ -142,6 +149,10 @@ func _mark_hit(hit: CombatHit, result: Damageable.Result) -> void:
 		_targets.mark_hit(hit.is_weak_point)
 
 
+func remember_hints(ids: PackedStringArray) -> void:
+	_hints.remember(ids)
+
+
 ## Leaves the picture to a great moment. All corners go at once and come back together.
 func step_aside(seconds: float) -> void:
 	_aside_left = maxf(_aside_left, seconds)
@@ -165,9 +176,14 @@ func _process(delta: float) -> void:
 	# The targets come first, because they find the leader.
 	_targets.update(delta)
 	_update_groups(delta, is_armed, is_enemy_near)
-	_rack.update(delta, 1.0 if not _is_aside() and (_change_left > 0.0 or is_enemy_near and not is_armed) else 0.0)
+	_rack.update(delta, 1.0 if _change_left > 0.0 or is_enemy_near and not is_armed else 0.0)
 	_combo.update(delta, _foe.visible)
 	_notice.update(delta)
+	if _is_aside():
+		_rack.hide_now()
+		_combo.hide_now()
+		_targets.visible = false
+		_notice.visible = false
 	_make_room_for_scope()
 	var tint := 1.0 if CombatClock.enemy_scale() < 1.0 else 0.0
 	_tint.color.a = move_toward(_tint.color.a, tint * SLOW_TINT, delta * 0.7)
@@ -193,7 +209,7 @@ func _update_groups(delta: float, is_armed: bool, is_enemy_near: bool) -> void:
 	_arms.update(delta, is_armed and (is_busy or is_weapon_changing), is_aside)
 	_foe.update(delta, _targets.leader != null, is_aside)
 	_minimap.update(delta, heading)
-	_quest.update(delta, _minimap.is_off())
+	_quest.update(delta, _minimap.is_off(), not is_fighting())
 	if _minimap.is_off():
 		_compass.goal = _guide._goal if _guide._goal != null else _quest_guide._goal
 		_compass.update(heading, _combat.body.global_position)

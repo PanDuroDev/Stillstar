@@ -4,10 +4,15 @@ extends HudPart
 ## teaches goes away for good once its action has been used a few times.
 
 const ROW := 36.0
-const MOST := 4
+const MOST := 3
+## Between enemies there is little time to read.
+const MOST_IN_FIGHT := 2
 const EXTENT := Vector2(336.0, ROW * MOST)
 const ABOVE := HudParty.ABOVE + HudParty.TILE.y + UiStyle.UNIT * 2.0
 const USES_TO_LEARN := 2
+
+## An action was used often enough; its hint does not come again.
+signal learned(id: StringName)
 
 ## Each hint: its name, what it says, and its actions.
 const HINTS: Dictionary[StringName, Array] = {
@@ -54,7 +59,15 @@ func wanted_hints(is_enemy_near: bool) -> Array[StringName]:
 				found.append(&"guard")
 			if combat.lock_target == null:
 				found.append(&"lock")
-	return found.filter(func(id: StringName) -> bool: return _uses.get(id, 0) < USES_TO_LEARN)
+	found = found.filter(func(id: StringName) -> bool: return _uses.get(id, 0) < USES_TO_LEARN)
+	return found.slice(0, MOST_IN_FIGHT if is_enemy_near else MOST)
+
+
+## The hints that were learned in earlier games; all others start anew.
+func remember(ids: PackedStringArray) -> void:
+	_uses.clear()
+	for id in ids:
+		_uses[StringName(id)] = USES_TO_LEARN
 
 
 ## True while there is something to teach.
@@ -64,6 +77,8 @@ func update(delta: float, is_allowed: bool, is_enemy_near: bool) -> bool:
 		var actions: Array = HINTS[id][1]
 		if actions.any(func(action: StringName) -> bool: return Input.is_action_just_pressed(action)):
 			_uses[id] = _uses.get(id, 0) + 1
+			if _uses[id] == USES_TO_LEARN:
+				learned.emit(id)
 	if not now.is_empty():
 		_shown = now
 	refresh(delta, 0.0 if now.is_empty() else 1.0, [_shown.duplicate(), InputGlyph.is_gamepad])
