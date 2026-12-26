@@ -622,8 +622,10 @@ def home():
     for x, y, wide, foot, head, axis in ((-1.6, -d / 2 + 0.11, DOOR + 0.2, 0.3, HEAD + 0.3, "x"), (w / 2 - 0.11, -1.6, DOOR + 0.2, 0.3, HEAD + 0.3, "y"), (2.9, -d / 2 + 0.11, 2.6, 1.1, 2.6, "x"),
                                          (-w / 2 + 0.11, 0.8, 2.6, 1.1, 2.6, "y"), (-2.6, d / 2 - 0.11, 2.2, 1.3, 2.6, "x"), (2.8, d / 2 - 0.11, 2.2, 1.3, 2.6, "x"), (w / 2 - 0.11, 2.0, 1.8, 1.1, 2.6, "y")):
         parts += frame((x, y), wide, foot, head, "plank", axis)
-    # Front steps under a small roof, and the terrace on the sunny side.
-    parts += stairs((-1.6, -d / 2 - 1.4, 0), 2.6, 0.15, 0.6, 0.3, "rock")
+    # Front steps under a small roof, and the terrace on the sunny side. The steps are so low
+    # that one walks up them from a standstill too.
+    parts += stairs((-1.6, -d / 2 - 1.8, 0), 2.6, 0.075, 0.28, 0.3, "rock")
+    parts += [box((-2.9, -d / 2 - 0.98, -0.4), (-0.3, -d / 2, 0.3), "rock", True)]
     parts += [p.moved(Matrix.Translation((-1.6, -d / 2 - 0.93, 0))) for p in gable(2.4, 1.3, 2.95, 0.7, 0.3, "roof_teal", 0.2, 0.12)]
     parts += [tube([(-1.6 + s * 1.25, -d / 2 - 1.35, 0), (-1.6 + s * 1.25, -d / 2 - 1.35, 3.0)], 0.09, "plank_dark", 7) for s in (-1, 1)]
     e = w / 2
@@ -657,7 +659,7 @@ def home():
         parts += [block((2.9 + side * 1.66, -d / 2 - 0.12, z), (0.52, 0.04, 0.07), "plank_light", loose=True) for z in (1.2, 1.5, 1.8, 2.1, 2.4)]
         parts += [box((-w / 2 - 0.1, 0.8 + side * 1.66 - 0.3, 1.06), (-w / 2 - 0.02, 0.8 + side * 1.66 + 0.3, 2.64), "roof_teal_plain", True)]
     parts += [box((-w / 2 - 0.02, -d / 2 - 0.06, 0.3), (-2.66, -d / 2, 0.95), "plank", True), box((-0.54, -d / 2 - 0.06, 0.3), (w / 2, -d / 2, 0.95), "plank", True)]
-    parts += [box((-2.3, -d / 2 - 1.05, 0.3), (-0.9, -d / 2 - 0.35, 0.32), "rug", True), lathe([(0.17, 0.28), (0.24, 0.62), (0.2, 0.64)], "clay", 10, (-0.35, -d / 2 - 0.4)), lump((-0.35, -d / 2 - 0.4, 0.86), 0.3, "leaf_green", 7, detail=2), lump((-0.28, -d / 2 - 0.52, 1.06), 0.12, "petal_d", 3, detail=1)]
+    parts += [box((-2.3, -d / 2 - 0.9, 0.3), (-0.9, -d / 2 - 0.3, 0.32), "rug", True), lathe([(0.17, 0.28), (0.24, 0.62), (0.2, 0.64)], "clay", 10, (-0.35, -d / 2 - 0.4)), lump((-0.35, -d / 2 - 0.4, 0.86), 0.3, "leaf_green", 7, detail=2), lump((-0.28, -d / 2 - 0.52, 1.06), 0.12, "petal_d", 3, detail=1)]
     parts += [box((3.0, d / 2 + 0.1, 0.0), (4.6, d / 2 + 0.75, 0.12), "rock", True)] + [tube([(3.1 + (i % 6) * 0.27 + (i // 6) * 0.13, d / 2 + 0.1, 0.26 + (i // 6) * 0.23), (3.1 + (i % 6) * 0.27 + (i // 6) * 0.13, d / 2 + 0.7, 0.26 + (i // 6) * 0.23)], 0.12, "log" if i % 3 else "pale_bark", 7) for i in range(16)]
     # Inside, along the walls: panels, curtains, pictures, herbs to dry, hooks with a hat, and a basket.
     inner_x, inner_y = w / 2 - 0.22, d / 2 - 0.22

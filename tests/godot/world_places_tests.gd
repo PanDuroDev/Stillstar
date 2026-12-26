@@ -221,6 +221,18 @@ func _test_plants() -> void:
 	streamer.folder = folder
 	streamer.fill(Vector3(131, 0, 146))
 	_expect((region.get("instances") as Dictionary).has(0), "the grass comes back")
+	# After a jump the ground must not stay bare while trees far away are read.
+	var own := root.get_camera_3d()
+	var eye := Camera3D.new()
+	_world.add_child(eye)
+	eye.make_current()
+	for spot: Vector3 in [Vector3(700, 60, 90), Vector3(-280, 60, 480)]:
+		eye.global_position = spot
+		streamer._process(0.0)
+		var tile := Vector2i((Vector2(spot.x, spot.z) / streamer._tile_size).floor())
+		_expect(streamer._layers.all(func(layer: PlantStreamer.Layer) -> bool: return layer.tiles.get(tile, false)), "trees and grass stand in the first picture after a jump to %s" % spot)
+	own.make_current()
+	eye.free()
 	streamer.set_process(true)
 
 
@@ -284,6 +296,15 @@ func _test_house() -> void:
 	_use_near_door()
 	_expect(await _walk(inside, 6.0) < 0.6, "one can walk in through the front door")
 	_expect(_player.global_position.y > house.global_position.y + 0.2, "she stands on the floor of the house")
+	# The steps must carry her from a standstill anywhere on them, as when she has just knocked.
+	var stuck: Array[float] = []
+	for tenth in range(50, 66):
+		var at := house.global_transform * Vector3(-1.6, 0.0, tenth * 0.1)
+		at.y = house.global_position.y + 0.5
+		await _put(at)
+		if await _walk(inside, 3.0) > 0.6:
+			stuck.append(tenth * 0.1)
+	_expect(stuck.is_empty(), "she walks in from every spot on the steps, not from %s" % [stuck])
 	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
 	_expect(rig.get_view_basis().determinant() > 0.5, "the camera keeps working inside")
 	_expect(await _walk(house.global_transform * Vector3(3.6, 0.4, 1.6), 5.0) < 0.6, "there is room to walk inside")
@@ -348,7 +369,15 @@ func _test_door() -> void:
 	walker.global_position = door.to_global(Vector3(0.0, 0.0, 9.0))
 	await _frames(330)
 	_expect(not door.is_open, "and shuts behind her")
-	walker.queue_free()
+	# Without a place in the world she would seem to walk from its middle.
+	walker.global_position = door.to_global(Vector3(0.0, 0.0, -2.8))
+	walker.velocity = Vector3.ZERO
+	await _frames(10)
+	walker.velocity = (door.global_position * Vector3(1, 0, 1)).normalized() * 2.0
+	_world.remove_child(walker)
+	door._let_enemies_through(0.0)
+	_expect(not door.is_open, "whoever has just left the world opens nothing")
+	walker.free()
 
 
 func _frames(count: int) -> void:

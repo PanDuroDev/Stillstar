@@ -169,7 +169,8 @@ func _let_enemies_through(delta: float) -> void:
 	var is_needed := false
 	for body in _notice.get_overlapping_bodies():
 		var walker := body as CharacterBody3D
-		if walker == null:
+		# Whoever was just taken out of the world is still counted for a moment.
+		if walker == null or not walker.is_inside_tree():
 			continue
 		var way := (global_position - walker.global_position) * Vector3(1, 0, 1)
 		if walker.velocity.dot(way.normalized()) > WALK:
