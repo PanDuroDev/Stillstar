@@ -5,16 +5,16 @@
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_b_lod2.res" id="3_v7bcs"]
 [ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/tree_conifer_b_lod3.res" id="4_kxang"]
 
-[node name="TreeConiferB" type="Node3D" unique_id=442335787]
+[node name="TreeConiferB" type="Node3D" unique_id=565236552]
 
-[node name="TreeConiferBLOD0" type="MeshInstance3D" parent="." unique_id=1815989674]
+[node name="TreeConiferBLOD0" type="MeshInstance3D" parent="." unique_id=1095923153]
 mesh = ExtResource("1_65d3u")
 
-[node name="TreeConiferBLOD1" type="MeshInstance3D" parent="." unique_id=1464957536]
+[node name="TreeConiferBLOD1" type="MeshInstance3D" parent="." unique_id=1299145995]
 mesh = ExtResource("2_my54c")
 
-[node name="TreeConiferBLOD2" type="MeshInstance3D" parent="." unique_id=666066236]
+[node name="TreeConiferBLOD2" type="MeshInstance3D" parent="." unique_id=2011557196]
 mesh = ExtResource("3_v7bcs")
 
-[node name="TreeConiferBLOD3" type="MeshInstance3D" parent="." unique_id=1931713277]
+[node name="TreeConiferBLOD3" type="MeshInstance3D" parent="." unique_id=1507093003]
 mesh = ExtResource("4_kxang")

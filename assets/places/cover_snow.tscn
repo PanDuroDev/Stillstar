@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_elpnd"]
+[ext_resource type="ArrayMesh" path="res://assets/places/cover_snow_mesh.res" id="2_65ji3"]
+[ext_resource type="Shape3D" path="res://assets/places/cover_snow_shape.res" id="3_t8o1c"]
+
+[node name="CoverSnow" type="StaticBody3D" unique_id=287209294 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=816059304]
+material_override = ExtResource("1_elpnd")
+visibility_range_end = 500.0
+mesh = ExtResource("2_65ji3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1382464754]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = ExtResource("3_t8o1c")

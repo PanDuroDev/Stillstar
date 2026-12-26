@@ -20,6 +20,10 @@
 		"auto": "Auto",
 		"auto_on": "Auto is on",
 		"log": "Log",
+		"open_door": "Open the door",
+		"shut_door": "Shut the door",
+		"open_gate": "Open the gate",
+		"shut_gate": "Shut the gate",
 		"log_close": "Close the log",
 		"skip": "Hold to skip",
 		"quest_begin": "There is something to talk about"

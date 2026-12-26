@@ -44,6 +44,27 @@ GeForce GTX 1660 SUPER, 1600 x 900, vsync off, 9 in the morning, clear. Two runs
 
 The new world is slower in most views, by 1 to 3 ms, and by 6 to 7 ms from high above, where there is more to see. Its slowest view, the blossom wood, just misses 60 frames per second in the second run. Loading and main memory went down; video memory went up by 130 MB.
 
+## Painted plants and new camps (2026-12-26)
+
+GeForce GTX 1660 SUPER, 1600 x 900, vsync off, clear, 9 in the morning. Median time of the graphics card in milliseconds, before and after the plants of painted dabs, the new meadow, the doors, and the camps. Both are runs without other work on the card. While other programs used it, the same views took up to twice as long.
+
+| | Before | After |
+|---|---:|---:|
+| At the start | 12.3 ms | 8.6 ms |
+| Home | 10.5 ms | 8.6 ms |
+| Inside a forest | 13.8 ms | 7.4 ms |
+| Dense forest | 25.4 ms | 9.6 ms |
+| Blossom wood | 14.6 ms | 7.7 ms |
+| Snow | 6.6 ms | 6.2 ms |
+| Desert | 15.1 ms | 6.7 ms |
+| Coast | 13.6 ms | 6.4 ms |
+| From high above | 6.1 ms | 5.4 ms |
+| Camp | 8.8 ms | 6.3 ms |
+| The start at night | 11.4 ms | 7.2 ms |
+| Video memory | 830 to 840 MB | 801 to 818 MB |
+
+After a jump of the camera the near grass now stands within 3 to 5 frames; before it took 31 to 88 frames, up to 2.4 s.
+
 ## Player Prototype
 
 The player uses a single CharacterBody3D and one Phantom Camera rig. The character has 36.5k triangles in three skinned meshes, drawn again for its outlines, plus 22 spring-bone chains.

@@ -67,7 +67,7 @@ The thunder follows after 0.05 s (nearest) to 1.4 s (farthest), counted from the
 
 Broadleaf trees blossom in spring and turn gold and red in autumn, one after the other. In winter many stand bare, and a light snow lies on the land. The desert hardly changes. The snow line of the mountains comes down in winter and goes up in summer.
 
-`foliage_wind.gdshader` (grass, ferns, shrubs) and `tree_leaves.gdshader` (trees, flowers) share `foliage.gdshaderinc`. Grass covers the screen in many layers, so its variant hands only a few numbers from vertex to pixel. One shader for both cost 1.6 ms more in the start meadow.
+`foliage_wind.gdshader` (grass, ferns, flowers) and `tree_leaves.gdshader` (trees, bushes) share `foliage.gdshaderinc`. Grass covers the screen in many layers, so its variant hands only a few numbers from vertex to pixel. One shader for both cost 1.6 ms more in the start meadow.
 
 ## Keys
 

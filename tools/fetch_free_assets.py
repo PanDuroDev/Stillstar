@@ -2,8 +2,7 @@
 """Download the pinned free art used by the validation world.
 
 Sources:
-- Poly Haven (https://polyhaven.com, CC0): terrain textures
-  and small vegetation models.
+- Poly Haven (https://polyhaven.com, CC0): terrain textures.
 - Quaternius Universal Animation Library, free Standard edition (CC0),
   through a pinned mirror commit: the character animations.
 - pixiv's VRM1_Constraint_Twist_Sample avatar (VRM Public License 1.0, which
@@ -11,9 +10,9 @@ Sources:
 
 Every Poly Haven file is checked against the MD5 published by the Poly Haven
 API, and every mirror file against a pinned SHA-256, before it is written.
-Vegetation files go straight into assets/. Terrain and character sources go into
-the ignored .asset_cache/ folder; tools/pack_terrain_textures.gd and
-tools/build_character_assets.gd turn them into the files that are committed.
+Terrain and character sources go into the ignored .asset_cache/ folder;
+tools/pack_terrain_textures.gd and tools/build_character_assets.gd turn them
+into the files that are committed.
 
 Usage:
     python tools/fetch_free_assets.py            # everything
@@ -37,14 +36,6 @@ RESOLUTION = "1k"
 # Terrain layers: Poly Haven texture id -> map names to cache for packing.
 TERRAIN_TEXTURES = ("rocky_terrain_02", "forest_ground_04", "rock_face_03")
 TERRAIN_MAPS = {"Diffuse": "jpg", "nor_gl": "jpg", "Displacement": "png"}
-
-# Small Poly Haven models used as sparse detail.
-VEGETATION_MODELS = (
-    "grass_medium_02",
-    "fern_02",
-    "shrub_03",
-    "celandine_01",
-)
 
 UAL_COMMIT = "e24c23cf2a1323488a3faa226ea7ea21f644b73e"
 UAL_BASE = (
@@ -93,14 +84,6 @@ def fetch_texture_maps(asset_id: str, maps: dict[str, str], target: Path) -> Non
         write_verified(entry["url"], target / f"{asset_id}_{suffix}.{extension}", entry["md5"])
 
 
-def fetch_model(asset_id: str, target: Path) -> None:
-    files = fetch_json(f"https://api.polyhaven.com/files/{asset_id}")
-    gltf = files["gltf"][RESOLUTION]["gltf"]
-    write_verified(gltf["url"], target / f"{asset_id}.gltf", gltf["md5"])
-    for relative_path, entry in gltf.get("include", {}).items():
-        write_verified(entry["url"], target / relative_path, entry["md5"])
-
-
 def prepare_cache() -> None:
     # Keep Godot from importing the raw sources.
     CACHE.mkdir(exist_ok=True)
@@ -112,12 +95,6 @@ def fetch_terrain() -> None:
     print("Terrain textures (Poly Haven, CC0):")
     for asset_id in TERRAIN_TEXTURES:
         fetch_texture_maps(asset_id, TERRAIN_MAPS, CACHE / "terrain" / asset_id)
-
-
-def fetch_vegetation() -> None:
-    print("Vegetation models (Poly Haven, CC0):")
-    for asset_id in VEGETATION_MODELS:
-        fetch_model(asset_id, ROOT / "assets/vegetation/polyhaven" / asset_id)
 
 
 def fetch_character() -> None:
@@ -136,14 +113,12 @@ def fetch_character() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--only", choices=("all", "terrain", "vegetation", "character"), default="all"
+        "--only", choices=("all", "terrain", "character"), default="all"
     )
     args = parser.parse_args()
     try:
         if args.only in ("all", "terrain"):
             fetch_terrain()
-        if args.only in ("all", "vegetation"):
-            fetch_vegetation()
         if args.only in ("all", "character"):
             fetch_character()
     except (OSError, RuntimeError, KeyError, ValueError) as error:

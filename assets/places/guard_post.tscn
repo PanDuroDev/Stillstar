@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_qvjwq"]
+[ext_resource type="ArrayMesh" path="res://assets/places/guard_post_mesh.res" id="2_tnwk6"]
+[ext_resource type="Shape3D" path="res://assets/places/guard_post_shape.res" id="3_hs3vn"]
+[ext_resource type="Script" path="res://scripts/world/night_lamp.gd" id="4_8e7v8"]
+
+[node name="GuardPost" type="StaticBody3D" unique_id=1200731803]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=941436798]
+material_override = ExtResource("1_qvjwq")
+visibility_range_end = 700.0
+mesh = ExtResource("2_tnwk6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=529129368]
+shape = ExtResource("3_hs3vn")
+
+[node name="Lamp" type="OmniLight3D" parent="." unique_id=1886340894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+light_color = Color(1, 0.7, 0.4, 1)
+distance_fade_enabled = true
+distance_fade_begin = 60.0
+distance_fade_length = 20.0
+omni_range = 8.0
+script = ExtResource("4_8e7v8")

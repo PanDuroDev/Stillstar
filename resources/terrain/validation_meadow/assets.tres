@@ -4,10 +4,10 @@
 [ext_resource type="PackedScene" path="res://assets/vegetation/generated/tree_broadleaf_a.tscn" id="2_gk2ia"]
 [ext_resource type="PackedScene" path="res://assets/vegetation/generated/tree_broadleaf_b.tscn" id="3_v8iij"]
 [ext_resource type="PackedScene" path="res://assets/vegetation/generated/tree_broadleaf_c.tscn" id="4_0nj67"]
-[ext_resource type="PackedScene" path="res://assets/vegetation/generated/grass_medium_02.tscn" id="5_yoigm"]
-[ext_resource type="PackedScene" path="res://assets/vegetation/generated/fern_02.tscn" id="6_dnhf5"]
-[ext_resource type="PackedScene" path="res://assets/vegetation/generated/shrub_03.tscn" id="7_j5mhd"]
-[ext_resource type="PackedScene" path="res://assets/vegetation/generated/celandine_01.tscn" id="8_qm4he"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/grass_tall.tscn" id="5_yoigm"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/fern.tscn" id="6_dnhf5"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/bush.tscn" id="7_j5mhd"]
+[ext_resource type="PackedScene" path="res://assets/vegetation/generated/flowers.tscn" id="8_qm4he"]
 [ext_resource type="PackedScene" path="res://assets/vegetation/generated/tree_conifer_a.tscn" id="9_wslsa"]
 [ext_resource type="PackedScene" path="res://assets/vegetation/generated/tree_conifer_b.tscn" id="10_vbg7f"]
 [ext_resource type="PackedScene" path="res://assets/vegetation/generated/tree_conifer_snow.tscn" id="11_8xyef"]
@@ -31,10 +31,11 @@ name = "grass_clump"
 scene_file = ExtResource("1_a6js8")
 density = 9.304804
 cast_shadows = 0
-last_lod = 1
-last_shadow_lod = 1
-lod0_range = 18.0
-lod1_range = 75.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 16.0
+lod1_range = 38.0
+lod2_range = 75.0
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_ea2h6"]
 name = "tree_broadleaf_a"
@@ -73,42 +74,48 @@ lod2_range = 130.0
 lod3_range = 650.0
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_hwera"]
-name = "grass_medium_02"
+name = "grass_tall"
 id = 4
 scene_file = ExtResource("5_yoigm")
 density = 10.0
 cast_shadows = 0
-last_lod = 0
-last_shadow_lod = 0
-lod0_range = 40.0
+last_lod = 1
+last_shadow_lod = 1
+lod0_range = 24.0
+lod1_range = 70.0
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_voria"]
-name = "fern_02"
+name = "fern"
 id = 5
 scene_file = ExtResource("6_dnhf5")
 density = 10.0
-last_lod = 0
-last_shadow_lod = 0
-lod0_range = 60.0
+cast_shadows = 0
+last_lod = 1
+last_shadow_lod = 1
+lod0_range = 22.0
+lod1_range = 60.0
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_5e5oe"]
-name = "shrub_03"
+name = "bush"
 id = 6
 scene_file = ExtResource("7_j5mhd")
 density = 10.0
-last_lod = 0
-last_shadow_lod = 0
-lod0_range = 60.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 18.0
+lod1_range = 42.0
+lod2_range = 90.0
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_up7b2"]
-name = "celandine_01"
+name = "flowers"
 id = 7
 scene_file = ExtResource("8_qm4he")
 density = 10.0
 cast_shadows = 0
-last_lod = 0
-last_shadow_lod = 0
-lod0_range = 30.0
+last_lod = 1
+last_shadow_lod = 1
+lod0_range = 20.0
+lod1_range = 60.0
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_cssmg"]
 name = "tree_conifer_a"

@@ -44,6 +44,9 @@ func _run() -> void:
 	_test_sky_lands()
 	_test_world_tree()
 	await _test_house()
+	await _test_door()
+	_test_camp_data()
+	_test_stronghold_stairs()
 	await _test_camps()
 	await _test_enemies_fit()
 	await _test_border()
@@ -218,6 +221,18 @@ func _test_plants() -> void:
 	streamer.folder = folder
 	streamer.fill(Vector3(131, 0, 146))
 	_expect((region.get("instances") as Dictionary).has(0), "the grass comes back")
+	# After a jump the ground must not stay bare while trees far away are read.
+	var own := root.get_camera_3d()
+	var eye := Camera3D.new()
+	_world.add_child(eye)
+	eye.make_current()
+	for spot: Vector3 in [Vector3(700, 60, 90), Vector3(-280, 60, 480)]:
+		eye.global_position = spot
+		streamer._process(0.0)
+		var tile := Vector2i((Vector2(spot.x, spot.z) / streamer._tile_size).floor())
+		_expect(streamer._layers.all(func(layer: PlantStreamer.Layer) -> bool: return layer.tiles.get(tile, false)), "trees and grass stand in the first picture after a jump to %s" % spot)
+	own.make_current()
+	eye.free()
 	streamer.set_process(true)
 
 
@@ -277,12 +292,179 @@ func _test_house() -> void:
 	var house := _world.find_child("Home", true, false) as Node3D
 	var inside := house.global_transform * Vector3(-1.6, 0.4, 1.9)
 	await _put(home["landing"] + Vector3.UP * 0.1)
+	_expect(await _walk(inside, 5.0) > 1.0, "a shut door keeps one out")
+	_use_near_door()
 	_expect(await _walk(inside, 6.0) < 0.6, "one can walk in through the front door")
 	_expect(_player.global_position.y > house.global_position.y + 0.2, "she stands on the floor of the house")
+	# The steps must carry her from a standstill anywhere on them, as when she has just knocked.
+	var stuck: Array[float] = []
+	for tenth in range(50, 66):
+		var at := house.global_transform * Vector3(-1.6, 0.0, tenth * 0.1)
+		at.y = house.global_position.y + 0.5
+		await _put(at)
+		if await _walk(inside, 3.0) > 0.6:
+			stuck.append(tenth * 0.1)
+	_expect(stuck.is_empty(), "she walks in from every spot on the steps, not from %s" % [stuck])
 	var rig := _player.get_node(^"CameraRig") as ThirdPersonCameraRig
 	_expect(rig.get_view_basis().determinant() > 0.5, "the camera keeps working inside")
 	_expect(await _walk(house.global_transform * Vector3(3.6, 0.4, 1.6), 5.0) < 0.6, "there is room to walk inside")
+	await _walk(house.global_transform * Vector3(4.4, 0.4, 1.6), 3.0)
+	_use_near_door()
 	_expect(await _walk(house.global_transform * Vector3(7.6, 0.4, 2.0), 5.0) < 0.6, "the side door leads to the terrace")
+
+
+func _use_near_door() -> void:
+	var door := WorldDoor.offered_to(_player)
+	_expect(door != null and door.use(_player), "a door is offered at %s" % _player.global_position)
+
+
+## The front door from both sides: away from her, never through her, and by itself for enemies.
+func _test_door() -> void:
+	var house := _world.find_child("Home", true, false) as Node3D
+	var front := house.global_transform * Vector3(-1.6, 0.4, 4.1)
+	var doors := get_nodes_in_group(WorldDoor.GROUP)
+	doors.sort_custom(func(a: WorldDoor, b: WorldDoor) -> bool: return a.global_position.distance_to(front) < b.global_position.distance_to(front))
+	var door := doors[0] as WorldDoor
+	var uses: Array = []
+	door.used.connect(func(by: Node3D, is_opening: bool, handle: Vector3) -> void: uses.append([by, is_opening, handle]))
+	if door.is_open:
+		door.shut()
+		await _frames(90)
+	for side: float in [1.0, -1.0]:
+		await _put(door.to_global(Vector3(0.0, 0.05, side * 1.2)))
+		_expect(door.use(_player), "she can open the door")
+		var hinge := door.get_child(0) as Node3D
+		await _frames(12)
+		_expect(absf(door._swing) > 0.05 and absf(door._swing) < 1.0, "the door swings and does not jump")
+		await _frames(60)
+		_expect(door.to_local(hinge.to_global(Vector3.RIGHT)).z * side < -0.5, "the door opens away from her")
+		await _put(door.to_global(Vector3(0.0, 0.05, 0.0)))
+		_expect(not door.use(_player) and door.is_open, "it does not shut on her")
+		await _put(door.to_global(Vector3(0.0, 0.05, side * 1.4)))
+		_expect(door.use(_player), "she can shut it")
+		await _frames(90)
+		_expect(not door.is_open and is_zero_approx(door._swing), "the door is shut again")
+		_expect(_player.global_position.distance_to(door.to_global(Vector3(0.0, 0.05, side * 1.4))) < 0.3, "it does not push her")
+	_expect(uses.size() == 4 and uses[0][0] == _player and uses[0][1] and not uses[1][1], "used tells who opened and who shut")
+	_expect(uses.all(func(row: Array) -> bool: return (row[2] as Vector3).distance_to(door.middle()) < 1.5), "the hand finds the handle")
+	# Somebody on the enemies' layer walks through.
+	var walker := CharacterBody3D.new()
+	walker.collision_layer = WorldDoor.ENEMY_LAYER
+	walker.collision_mask = 0
+	var body := CollisionShape3D.new()
+	body.shape = CapsuleShape3D.new()
+	body.position.y = 1.0
+	walker.add_child(body)
+	_world.add_child(walker)
+	await _put(door.to_global(Vector3(6.0, 0.05, 6.0)))
+	var way := door.global_basis.z
+	walker.global_position = door.to_global(Vector3(0.0, 0.0, -2.8))
+	await _frames(30)
+	_expect(not door.is_open, "an enemy who only stands there opens nothing")
+	for _frame in range(150):
+		walker.velocity = way * 2.0
+		walker.move_and_slide()
+		await physics_frame
+	_expect(door.is_open, "the door opens for an enemy who walks towards it")
+	walker.global_position = door.to_global(Vector3(0.0, 0.0, 9.0))
+	await _frames(330)
+	_expect(not door.is_open, "and shuts behind her")
+	# Without a place in the world she would seem to walk from its middle.
+	walker.global_position = door.to_global(Vector3(0.0, 0.0, -2.8))
+	walker.velocity = Vector3.ZERO
+	await _frames(10)
+	walker.velocity = (door.global_position * Vector3(1, 0, 1)).normalized() * 2.0
+	_world.remove_child(walker)
+	door._let_enemies_through(0.0)
+	_expect(not door.is_open, "whoever has just left the world opens nothing")
+	walker.free()
+
+
+func _frames(count: int) -> void:
+	for _frame in range(count):
+		await physics_frame
+
+
+## What enemies read about a camp is true: ways in, free walks, and things that give cover.
+func _test_camp_data() -> void:
+	for camp in _places.of_kind(&"camp") + _places.of_kind(&"leader"):
+		var id: String = camp["id"]
+		var gates: Array = camp["gates"]
+		_expect(gates.size() >= 2, "%s has two ways in" % id)
+		_expect((gates[0]["out"] as Vector3).dot(camp["gate"]) > 0.99, "%s names its main gate first" % id)
+		for gate: Dictionary in gates:
+			_expect(gate["width"] >= 3.0, "%s has wide gates" % id)
+			for side: float in [-3.0, -1.5, 1.5, 3.0]:
+				_expect(_hit_at(gate["point"] + gate["out"] * side).is_empty(), "%s: the way through a gate is free %.1f m from it (%s)" % [id, side, _hit_at(gate["point"] + gate["out"] * side)])
+			var door := _door_at(gate["point"])
+			_expect((door != null) == (gate["state"] == &"door"), "%s: a door stands where the data says so" % id)
+			_expect(door == null or door.clear_width() >= 3.0, "%s: its door is wide enough" % id)
+		var posts: Array = camp["posts"]
+		_expect(posts.size() == (camp["points"] as PackedVector3Array).size(), "%s has a duty for each point" % id)
+		_expect(posts[0]["duty"] == &"leader", "%s: the first point is the leader's" % id)
+		for index in range(posts.size()):
+			_expect(posts[index]["point"] == camp["points"][index] and is_equal_approx((posts[index]["look"] as Vector3).length(), 1.0), "%s: post %d fits its point" % [id, index])
+			var stand: Vector3 = posts[index]["point"]
+			if absf(stand.y - _height(stand.x, stand.z)) < 0.1:
+				_expect(_hit_at(stand).is_empty(), "%s: nothing stands on post %d (%s)" % [id, index, _hit_at(stand)])
+		for walk: String in ["patrol", "rounds"]:
+			_test_walk(id, walk, camp[walk])
+		var cover: Array = camp["cover"]
+		_expect(cover.size() >= 4, "%s has places to fight behind (%d)" % [id, cover.size()])
+		for spot: Dictionary in cover:
+			var at: Vector3 = spot["point"]
+			_expect(_hit_at(at).is_empty(), "%s: one can stand behind cover (%s)" % [id, _hit_at(at)])
+			var low := at + Vector3.UP * 0.7
+			var shot := PhysicsRayQueryParameters3D.create(low + spot["to"] * 5.0, low, 1)
+			_expect(not _player.get_world_3d().direct_space_state.intersect_ray(shot).is_empty(), "%s: cover stops a shot" % id)
+
+
+## The stairs of the stronghold begin in its yard and end on the walk of its wall.
+func _test_stronghold_stairs() -> void:
+	var middle: Vector3 = _places.of_kind(&"leader")[0]["point"]
+	var stairs := _world.find_children("FortStairs*", "StaticBody3D", true, false)
+	_expect(stairs.size() == 2, "the stronghold has two stairs")
+	for flight: Node3D in stairs:
+		var foot := flight.global_position - middle
+		var head := flight.to_global(Vector3(0.0, 0.0, -9.0)) - middle
+		_expect(foot.length() < head.length() and head.length() < 46.0, "the stairs lead from the yard up to the wall")
+
+
+func _test_walk(id: String, walk: String, line: PackedVector3Array) -> void:
+	_expect(line.size() >= 4, "%s has its %s" % [id, walk])
+	var blocked := ""
+	for index in range(line.size()):
+		var from := line[index]
+		var to := line[(index + 1) % line.size()]
+		var steps := ceili(from.distance_to(to))
+		for step in range(steps):
+			var hit := _hit_at(from.lerp(to, float(step) / steps))
+			if not hit.is_empty():
+				blocked = "%s on leg %d" % [hit, index]
+	_expect(blocked.is_empty(), "%s: the %s are free (%s)" % [id, walk, blocked])
+
+
+func _door_at(point: Vector3) -> WorldDoor:
+	for door: WorldDoor in get_nodes_in_group(WorldDoor.GROUP):
+		if Vector2(door.global_position.x - point.x, door.global_position.z - point.z).length() < 0.5:
+			return door
+	return null
+
+
+## Name of a built thing that a person at this place would touch, or "".
+func _hit_at(point: Vector3) -> String:
+	var body := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.5
+	body.shape = capsule
+	body.transform.origin = Vector3(point.x, _height(point.x, point.z) + 1.15, point.z)
+	body.collision_mask = 1
+	for hit: Dictionary in _player.get_world_3d().direct_space_state.intersect_shape(body):
+		var thing := hit["collider"] as Node
+		if thing is StaticBody3D:
+			return String(thing.name)
+	return ""
 
 
 func _test_camps() -> void:
@@ -293,6 +475,9 @@ func _test_camps() -> void:
 		var start := point + gate * out
 		start.y = _height(start.x, start.z) + 0.1
 		await _put(start)
+		var door := _door_at(camp["gates"][0]["point"])
+		if door != null:
+			door.open(start)
 		var goal := point + gate * 5.0
 		var near := await _walk(goal, out / 6.0 + 4.0, true)
 		_expect(near < 0.8, "%s can be entered by its gate (%.1f m left)" % [camp["id"], near])

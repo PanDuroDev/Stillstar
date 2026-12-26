@@ -45,7 +45,6 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - **Source:** https://polyhaven.com (each asset at https://polyhaven.com/a/ID).
 - **License:** CC0 1.0, https://polyhaven.com/license.
 - **Terrain textures:** rocky_terrain_02, forest_ground_04, rock_face_03. The snow, sand, and red-rock layers are repaints of the first and last; the two rock layers take their colours from the brush strokes of the project's own rock texture and only their relief from rock_face_03. Repainted and packed by tools/pack_terrain_textures.gd into assets/terrain/.
-- **Models:** grass_medium_02, fern_02, shrub_03, celandine_01, in assets/vegetation/polyhaven/. They are recoloured by the shaders in resources/shaders/.
 
 ### Quaternius Universal Animation Library (Standard edition)
 
@@ -71,7 +70,7 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 
 ## Original Project Assets
 
-- Trees, palms, cacti, rocks, the wooden bridge, and the leaf, fir, bark, and rock textures from tools/build_blender_assets.py, in assets/models/ and, with materials, assets/vegetation/generated/.
+- Trees, palms, cacti, bushes, ferns, rocks, the wooden bridge, and the leaf, bark, and rock textures from tools/build_blender_assets.py, in assets/models/ and, with materials, assets/vegetation/generated/.
 - Grass tufts from scripts/vegetation/procedural_vegetation_builder.gd, in assets/vegetation/generated/.
 - The foliage, rock and bark, water, underwater, waterfall, ice, sky/cloud, and anime character shaders in resources/shaders/.
 - The ruined cities: buildings, streets, cars, and props from tools/build_ruins.py, in assets/models/ruins/ and, with materials, assets/ruins/.

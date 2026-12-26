@@ -33,8 +33,58 @@ A landmark also has model, the shape that stands there, such as windmill or ship
 | suits | PackedStringArray | Files of resources/enemies/masked that would suit it |
 | points | PackedVector3Array | Where enemies may stand, the leader first, in camps and forts at the gate; some are on tower floors and in huts |
 | gate | Vector3 | From the middle to the main entrance, one metre long |
+| gates | Array[Dictionary] | Every way in, the main one first: see below |
+| posts | Array[Dictionary] | One for each of points, in the same order: which way to look there, and what for |
+| patrol | PackedVector3Array | A round inside the walls. From each point to the next, and from the last to the first, the way is straight and free |
+| rounds | PackedVector3Array | The same outside the walls |
+| cover | Array[Dictionary] | Spots behind something that stops shots |
+
+All points lie on the ground or on a floor, and all directions are level and one metre long.
+
+| Entry of gates | Type | Meaning |
+|---|---|---|
+| point | Vector3 | The middle of the opening |
+| out | Vector3 | From the opening out of the camp. point + out * 3 and point - out * 3 are free to stand on |
+| width | float | Clear width in metres, at least 3 |
+| state | StringName | open: nothing shuts it. door: a WorldDoor stands in it. broken: its leaves lie beside it, and it is open for good |
+
+| Entry of posts | Type | Meaning |
+|---|---|---|
+| point | Vector3 | The same as in points |
+| look | Vector3 | Where one who stands there looks |
+| duty | StringName | leader, gate, tower, hearth, home, or yard |
+
+| Entry of cover | Type | Meaning |
+|---|---|---|
+| point | Vector3 | Where to stand or crouch, 0.6 m behind the thing |
+| to | Vector3 | From there over the thing. It shelters from shots that come from this side |
+| high | float | How high the thing is. Up to 1.3 m one can shoot over it standing |
+| wide | float | How wide it is. To shoot past it, step half of this and 0.5 m to a side |
 
 resources/world/camp_enemies.json says who lives in each camp; see [enemies.md](enemies.md). Its rows use the ids of this list, so check it after the places were built again.
+
+## Shape of a camp
+
+scripts/world/camp_plan.gd lays every camp out. Its wall, gate, and low cover follow the setting: logs in forest and green land, clay in the desert, ice and snow, and driftwood at the coast.
+
+| Size | Ways in |
+|---|---|
+| outpost | An open gate, and a gap where the wall was broken |
+| camp | A main gate, shut in every second camp, and a gate at the side that was broken through |
+| fort | Shut gates in front and at one side, and a broken one at the back |
+| stronghold | The great gate, and a smaller one behind the hall |
+
+Walls, tents, towers, and banners are drawn up to 800 m, because one sees them through the sniper's scope.
+
+## Doors
+
+scripts/world/world_door.gd is every door and gate that opens: one leaf or two, away from whoever opens it. All of them are in the group world_door.
+
+- The player opens and shuts one with interact; HudPrompt says so.
+- An enemy needs to know nothing. A door opens for a body on the enemies' layer that walks towards it within 3 m, and shuts 4 s after the last one has passed. Steer for the point of the gate as if the way were free.
+- tools/build_place_assets.gd makes the kinds: door_home, door_camp, and door_fort in assets/places. A new one needs the model of one leaf, with its hinge at the origin, and a line in DOORS.
+- is_open, clear_width(), and middle() answer questions. open(from) opens it away from a point, and shut() shuts it, unless somebody stands in the way.
+- The signal used(by, is_opening, handle) is for the hand that reaches for it.
 
 ## Kinds
 

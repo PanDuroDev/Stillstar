@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/fern_lod0.res" id="1_ur544"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/fern_lod1.res" id="2_55ddk"]
+
+[node name="Fern" type="Node3D" unique_id=247336721]
+
+[node name="FernLOD0" type="MeshInstance3D" parent="." unique_id=2126004631]
+mesh = ExtResource("1_ur544")
+
+[node name="FernLOD1" type="MeshInstance3D" parent="." unique_id=161283325]
+mesh = ExtResource("2_55ddk")

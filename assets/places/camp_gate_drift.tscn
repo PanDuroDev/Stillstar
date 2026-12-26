@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_sa67j"]
+[ext_resource type="ArrayMesh" path="res://assets/places/camp_gate_drift_mesh.res" id="2_omj3h"]
+[ext_resource type="Shape3D" path="res://assets/places/camp_gate_drift_shape.res" id="3_dgv6n"]
+[ext_resource type="Shader" path="res://resources/shaders/flame.gdshader" id="4_paa8p"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_l36b6"]
+render_priority = 0
+shader = ExtResource("4_paa8p")
+shader_parameter/edge_color = null
+shader_parameter/body_color = null
+shader_parameter/heart_color = null
+shader_parameter/brightness = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_ergt0"]
+material = SubResource("ShaderMaterial_l36b6")
+custom_aabb = AABB(-0.4, 0, -0.4, 0.8, 1.15, 0.8)
+size = Vector2(0.8, 1.15)
+center_offset = Vector3(0, 0.575, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ouk2d"]
+render_priority = 0
+shader = ExtResource("4_paa8p")
+shader_parameter/edge_color = null
+shader_parameter/body_color = null
+shader_parameter/heart_color = null
+shader_parameter/brightness = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_00su5"]
+material = SubResource("ShaderMaterial_ouk2d")
+custom_aabb = AABB(-0.4, 0, -0.4, 0.8, 1.15, 0.8)
+size = Vector2(0.8, 1.15)
+center_offset = Vector3(0, 0.575, 0)
+
+[node name="CampGateDrift" type="StaticBody3D" unique_id=129257444 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1124727903]
+material_override = ExtResource("1_sa67j")
+mesh = ExtResource("2_omj3h")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=733701355]
+shape = ExtResource("3_dgv6n")
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=1278186508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 1.15, 0.7)
+cast_shadow = 0
+visibility_range_end = 500.0
+mesh = SubResource("QuadMesh_ergt0")
+
+[node name="Flame2" type="MeshInstance3D" parent="." unique_id=1230775725]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 1.15, 0.7)
+cast_shadow = 0
+visibility_range_end = 500.0
+mesh = SubResource("QuadMesh_00su5")

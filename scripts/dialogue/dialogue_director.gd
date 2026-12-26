@@ -59,6 +59,8 @@ var _remark_part := HudRemark.new()
 var _guest: Node3D
 var _offer: StringName
 var _offer_spot: DialogueSpot
+## A door within reach. It goes before a talk, because one is about to walk through it.
+var _door: WorldDoor
 var _until_offer: float = 0.0
 var _still: float = 0.0
 var _pending: DialogueStep
@@ -214,6 +216,7 @@ func _member(speaker: StringName) -> PartyMember:
 func _look_for_offer() -> void:
 	_offer = &""
 	_offer_spot = null
+	_door = WorldDoor.offered_to(_player)
 	if not refusal().is_empty():
 		_still = 0.0
 		return
@@ -241,6 +244,8 @@ func _look_for_offer() -> void:
 
 
 func offer_text() -> String:
+	if is_instance_valid(_door) and not is_talking():
+		return book.text(_door.offer())
 	if _offer.is_empty() or is_talking():
 		return ""
 	var talk := book.talks[_offer]
@@ -601,7 +606,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_talking() and event.is_action_pressed(&"interact") and not _offer.is_empty() and _accept_offer():
+	if is_talking() or not event.is_action_pressed(&"interact"):
+		return
+	if is_instance_valid(_door):
+		_door.use(_player)
+		get_viewport().set_input_as_handled()
+	elif not _offer.is_empty() and _accept_offer():
 		get_viewport().set_input_as_handled()
 
 

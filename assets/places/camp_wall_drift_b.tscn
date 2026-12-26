@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_3xuis"]
+[ext_resource type="ArrayMesh" path="res://assets/places/camp_wall_drift_b_mesh.res" id="2_d5k52"]
+[ext_resource type="Shape3D" path="res://assets/places/camp_wall_drift_b_shape.res" id="3_ilvc7"]
+
+[node name="CampWallDriftB" type="StaticBody3D" unique_id=1677288969]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2086581697]
+material_override = ExtResource("1_3xuis")
+visibility_range_end = 800.0
+mesh = ExtResource("2_d5k52")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=489618374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0)
+shape = ExtResource("3_ilvc7")

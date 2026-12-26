@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_door.gd" id="1_bslfs"]
+[ext_resource type="ArrayMesh" path="res://assets/places/door_fort_mesh.res" id="2_nbjfo"]
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="3_n56gy"]
+
+[node name="DoorFort" type="Node3D" unique_id=1883753971]
+script = ExtResource("1_bslfs")
+leaf = ExtResource("2_nbjfo")
+paint = ExtResource("3_n56gy")
+leaves = 2
+width = 6.0
+height = 5.0
+seconds = 1.8
+is_gate = true

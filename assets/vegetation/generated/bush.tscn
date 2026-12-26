@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/bush_lod0.res" id="1_myms8"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/bush_lod1.res" id="2_fvq2d"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/bush_lod2.res" id="3_he46n"]
+
+[node name="Bush" type="Node3D" unique_id=1927893300]
+
+[node name="BushLOD0" type="MeshInstance3D" parent="." unique_id=1532772697]
+mesh = ExtResource("1_myms8")
+
+[node name="BushLOD1" type="MeshInstance3D" parent="." unique_id=1456938630]
+mesh = ExtResource("2_fvq2d")
+
+[node name="BushLOD2" type="MeshInstance3D" parent="." unique_id=1877754964]
+mesh = ExtResource("3_he46n")

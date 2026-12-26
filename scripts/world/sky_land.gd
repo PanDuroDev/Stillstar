@@ -201,7 +201,7 @@ func _add_trees(spots: Array) -> void:
 		for level: int in LEVELS:
 			var trees := MultiMesh.new()
 			trees.transform_format = MultiMesh.TRANSFORM_3D
-			trees.mesh = load(TREES[kind] % level)
+			trees.mesh = _steady(load(TREES[kind] % level))
 			trees.instance_count = places.size()
 			for index in range(places.size()):
 				trees.set_instance_transform(index, places[index])
@@ -210,6 +210,16 @@ func _add_trees(spots: Array) -> void:
 			grown.visibility_range_begin = LEVELS[level].x
 			grown.visibility_range_end = LEVELS[level].y
 			add_child(grown)
+
+
+## The same tree with leaves that do not grow with distance; see GreatCrown.
+func _steady(tree: Mesh) -> Mesh:
+	var own := tree.duplicate() as Mesh
+	for surface in range(own.get_surface_count()):
+		var paint := own.surface_get_material(surface) as ShaderMaterial
+		if paint != null and paint.get_shader_parameter("season_kind") != null:
+			own.surface_set_material(surface, GreatCrown.steady(paint))
+	return own
 
 
 ## The young tree at the top blossoms like the World Tree, whose roots it grows from.

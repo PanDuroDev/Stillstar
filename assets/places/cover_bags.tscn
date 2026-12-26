@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_vygvh"]
+[ext_resource type="ArrayMesh" path="res://assets/places/cover_bags_mesh.res" id="2_ixo2k"]
+[ext_resource type="Shape3D" path="res://assets/places/cover_bags_shape.res" id="3_bl1uk"]
+
+[node name="CoverBags" type="StaticBody3D" unique_id=970173248 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1207651183]
+material_override = ExtResource("1_vygvh")
+visibility_range_end = 500.0
+mesh = ExtResource("2_ixo2k")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1818853772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = ExtResource("3_bl1uk")

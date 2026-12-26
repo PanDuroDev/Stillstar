@@ -39,14 +39,14 @@ const MESH_CACTUS := 11
 const MESH_PALM := 12
 const TREE_RANGES := [24.0, 58.0, 130.0, 650.0]
 const MESH_ASSETS := [
-	["grass_clump", [18.0, 75.0], false],
+	["grass_clump", [16.0, 38.0, 75.0], false],
 	["tree_broadleaf_a", TREE_RANGES, true],
 	["tree_broadleaf_b", TREE_RANGES, true],
 	["tree_broadleaf_c", TREE_RANGES, true],
-	["grass_medium_02", [40.0], false],
-	["fern_02", [60.0], true],
-	["shrub_03", [60.0], true],
-	["celandine_01", [30.0], false],
+	["grass_tall", [24.0, 70.0], false],
+	["fern", [22.0, 60.0], false],
+	["bush", [18.0, 42.0, 90.0], true],
+	["flowers", [20.0, 60.0], false],
 	["tree_conifer_a", TREE_RANGES, true],
 	["tree_conifer_b", TREE_RANGES, true],
 	["tree_conifer_snow", TREE_RANGES, true],

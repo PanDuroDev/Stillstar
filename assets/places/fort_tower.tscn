@@ -1,14 +1,35 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_lk77c"]
-[ext_resource type="ArrayMesh" path="res://assets/places/fort_tower_mesh.res" id="2_rxq5f"]
-[ext_resource type="Shape3D" path="res://assets/places/fort_tower_shape.res" id="3_p7g48"]
+[ext_resource type="Material" path="res://assets/places/places_material.tres" id="1_rxq5f"]
+[ext_resource type="ArrayMesh" path="res://assets/places/fort_tower_mesh.res" id="2_p7g48"]
+[ext_resource type="Shape3D" path="res://assets/places/fort_tower_shape.res" id="3_sfybs"]
+[ext_resource type="Shader" path="res://resources/shaders/flame.gdshader" id="4_o3c6s"]
 
-[node name="FortTower" type="StaticBody3D" unique_id=1919101541 groups=["concrete"]]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jmggj"]
+render_priority = 0
+shader = ExtResource("4_o3c6s")
+shader_parameter/edge_color = null
+shader_parameter/body_color = null
+shader_parameter/heart_color = null
+shader_parameter/brightness = null
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1979009904]
-material_override = ExtResource("1_lk77c")
-mesh = ExtResource("2_rxq5f")
+[sub_resource type="QuadMesh" id="QuadMesh_2qa3e"]
+material = SubResource("ShaderMaterial_jmggj")
+custom_aabb = AABB(-0.8, 0, -0.8, 1.6, 2.2, 1.6)
+size = Vector2(1.6, 2.2)
+center_offset = Vector3(0, 1.1, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=277245663]
-shape = ExtResource("3_p7g48")
+[node name="FortTower" type="StaticBody3D" unique_id=632418612 groups=["concrete"]]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1854344347]
+material_override = ExtResource("1_rxq5f")
+mesh = ExtResource("2_p7g48")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1196446720]
+shape = ExtResource("3_sfybs")
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=1110959127]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, 0)
+cast_shadow = 0
+visibility_range_end = 500.0
+mesh = SubResource("QuadMesh_2qa3e")

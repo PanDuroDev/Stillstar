@@ -4,12 +4,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/places/tent_a_mesh.res" id="2_xnjry"]
 [ext_resource type="Shape3D" path="res://assets/places/tent_a_shape.res" id="3_54rbj"]
 
-[node name="TentA" type="StaticBody3D" unique_id=1641462868]
+[node name="TentA" type="StaticBody3D" unique_id=515207641]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=272948987]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1870569020]
 material_override = ExtResource("1_0b062")
-visibility_range_end = 420.0
+visibility_range_end = 800.0
 mesh = ExtResource("2_xnjry")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=978431949]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1590151571]
 shape = ExtResource("3_54rbj")

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/flowers_lod0.res" id="1_wcdwo"]
+[ext_resource type="ArrayMesh" path="res://assets/vegetation/generated/flowers_lod1.res" id="2_24c2r"]
+
+[node name="Flowers" type="Node3D" unique_id=1651567194]
+
+[node name="FlowersLOD0" type="MeshInstance3D" parent="." unique_id=2055293679]
+mesh = ExtResource("1_wcdwo")
+
+[node name="FlowersLOD1" type="MeshInstance3D" parent="." unique_id=901713551]
+mesh = ExtResource("2_24c2r")
