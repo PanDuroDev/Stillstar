@@ -442,18 +442,18 @@ func _test_door() -> void:
 		await _wait(70)
 		var ahead := _player.facing_direction()
 		var handle := _player.global_position + ahead * 0.5 + Vector3.UP * 1.0
-		# Only while it is drawn does the skeleton hold what the modifiers did.
+		# The fingers are 8 cm long, and this measures to the knuckle. Only while it is drawn does the skeleton hold what the modifiers did.
 		var gaps := PackedFloat32Array()
 		var measure := func() -> void:
 			for side: String in ["L"] if weapon >= 0 else ["L", "R"]:
-				gaps.append((_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("J_Bip_%s_Hand" % side)).origin).distance_to(handle))
+				gaps.append((_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("J_Bip_%s_Middle1" % side)).origin).distance_to(handle))
 		_skeleton.skeleton_updated.connect(measure)
 		door.emit_signal("used", _player, true, handle)
 		await _wait(26)
 		_skeleton.skeleton_updated.disconnect(measure)
 		gaps.sort()
 		var nearest := gaps[0]
-		_expect(nearest < 0.23, "a hand goes to the handle with weapon %d: %.2f m" % [weapon, nearest])
+		_expect(nearest < 0.09, "a hand goes round the handle with weapon %d: %.2f m" % [weapon, nearest])
 		door.emit_signal("used", null, true, handle)
 		await _wait(60)
 		_expect(not _combat.animator.body_motion.is_reaching(), "somebody else's door leaves her alone")
@@ -476,6 +476,23 @@ func _test_enemies() -> void:
 			_expect(enemy._clips.has_animation(enemy._gesture_clip) and enemy._clips.current_animation == enemy._gesture_clip, "%s shows %s" % [name, gesture])
 			enemy._on_gestured(&"", 0.0)
 			_expect(enemy._gesture_clip.is_empty(), "%s stops %s" % [name, gesture])
+		enemy._on_gestured(&"guard", 1.0)
+		_expect(enemy._gesture_clip.is_empty(), "%s keeps its stance on guard" % name)
+		enemy._on_gestured(&"call", 0.8)
+		enemy.velocity = Vector3.RIGHT * 4.0
+		_expect(not enemy._is_gesturing() and (enemy._arms._animation == enemy._clips.get_animation(&"arms/Call")) != enemy._has_full_hands(), "%s calls on while it runs, with a free hand" % name)
+		enemy._on_gestured(&"duck", 5.0)
+		_expect(not enemy._is_gesturing(), "%s does not duck in a run" % name)
+		enemy.velocity = Vector3.ZERO
+		_expect(enemy._is_gesturing() and enemy._clips.current_animation == &"Crouch_Idle", "%s ducks as soon as it stands" % name)
+		enemy.velocity = Vector3.RIGHT * 4.0
+		_expect(not enemy._is_gesturing() and enemy._gesture_clip.is_empty(), "%s gets up to run on" % name)
+		enemy.velocity = Vector3.ZERO
+		enemy._on_gestured(&"", 0.0)
+		if not data.weapon.reload_clip.is_empty():
+			enemy.gesticulate(&"reload", 1.4)
+			_expect(enemy._is_gesturing() and enemy._clips.current_animation == data.weapon.reload_clip, "%s reloads" % name)
+			enemy.gesticulate(&"", 0.0)
 		enemy._on_gestured(&"no such gesture", 1.0)
 		_expect(enemy._gesture_clip.is_empty(), "an unknown gesture is not shown")
 		var side := Vector3(enemy._aim.z, 0.0, -enemy._aim.x)

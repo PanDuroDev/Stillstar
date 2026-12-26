@@ -168,6 +168,7 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - A blow or a hit that nothing follows returns to the guard by a clip of its own (rest_clip); her next step ends it.
 - The game then fits each clip to the ground, to walls, and to the forces on the body: see docs/body_motion.md.
 - PlayerAnimator.LANDINGS says where in each gait a foot lands. The step sound and its dust come at that moment. After a change to GAITS or LANDING in gait.py, update GAIT_SPEEDS and LANDINGS too; the tests check that no planted foot slides.
+- body.py keeps arms and legs outside the body. It holds the shape of her torso with its jacket and shorts, measured on her mesh, and moves the elbow or the grip a little where a clip would push a limb in; the blade keeps its turn. body_depth.gd holds the same shape, and the combat tests ("limbs") fail when a clip puts a limb more than 3 cm in.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - weapon_designs.py builds original anime-style designs (four weapons in three styles, and a sniper on the rifle's grips) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
@@ -193,7 +194,7 @@ Both playable characters share every row. "Arms" means that the arms of the weap
 | Guard, parry, blow on it, heavy blow on it | none | *_Guard, *_Parry, *_Guard_Hit, *_Guard_Break | none | none |
 | Aim, fire, reload | none | none | over any legs | the same |
 | A door | the nearer hand goes to the handle (BodyMotion.reach_for) | the left hand | the left hand | the left hand |
-| Swim, climb, sit | own clips; an edge near the water is climbed with jump | the weapon goes away | the same | the same |
+| Swim, climb, sit | own clips; an edge up to 85 cm above the water is climbed with jump | the weapon goes away | the same | the same |
 
 | State of a Masked enemy | Clip |
 |---|---|
@@ -205,7 +206,7 @@ Both playable characters share every row. "Arms" means that the arms of the weap
 | Struck, dazed | Hit and Hit_Heavy by direction; arms/Dazed |
 | Fall | Death; Death_Front when struck from behind; Knockdown by a heavy blow. The body turns so that it falls the way it was pushed |
 
-States and gestures go by name. One that is missing, or that has no clip, shows the idle or the walk. A reload is shown only when a mind asks for it.
+States and gestures go by name. One that is missing, or that has no clip, shows the idle or the walk. A gesture that is asked for in the last steps of a run waits until the body stands; a call and a shrink are shown by the arms while it runs. "guard" has no clip of its own, since whoever waits stands in the stance.
 
 ### After any change to a clip
 

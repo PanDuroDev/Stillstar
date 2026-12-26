@@ -241,7 +241,8 @@ func _test_water() -> void:
 	await _reset()
 	_block(2.3)
 	await _wait(2)
-	_player.global_position = Vector3(0, 1.2, -0.45)
+	# As deep as she floats, with the edge 40 cm above the water.
+	_player.global_position = Vector3(0, 0.55, -0.45)
 	_player.velocity = Vector3.ZERO
 	_player._is_swimming = true
 	Input.action_press("move_forward")

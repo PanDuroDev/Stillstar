@@ -12,14 +12,17 @@ const DEATH_THROWN_CLIP := &"Knockdown"
 ## States in which a body that stands holds its weapon ready, beside every state of a fight. They go
 ## by name, so that a state may be missing.
 const READY_STATES: Array[StringName] = [&"NOTICING", &"SEARCHING", &"ALARMED", &"TAKING_COVER", &"FLANKING"]
-## What a standing body shows for each gesture that its mind asks for.
+## What a standing body shows for each gesture that its mind asks for. "guard" is not among them,
+## since whoever waits for its turn stands in its weapon's stance anyway.
 const GESTURES: Dictionary[StringName, StringName] = {
-	&"guard": &"Idle", &"look_about": &"Wait_Look", &"stretch": &"arms/Stretch", &"chat": &"arms/Chat",
+	&"look_about": &"Wait_Look", &"stretch": &"arms/Stretch", &"chat": &"arms/Chat",
 	&"call": &"arms/Call", &"duck": &"Crouch_Idle", &"shrink": &"arms/Shrink", &"taunt": &"arms/Taunt",
 }
 const STATE_GESTURES: Dictionary[StringName, StringName] = {&"TAUNTING": &"taunt"}
 ## These keep the weapon in its stance while the body does something else.
 const READY_GESTURES: Array[StringName] = [&"duck"]
+## The arms finish these while the legs already run.
+const RUNNING_CLIPS: Array[StringName] = [&"arms/Call", &"arms/Shrink"]
 ## Whoever has a name mocks in a manner of their own.
 const TAUNTS: Dictionary[StringName, StringName] = {
 	&"sovra": &"arms/Taunt_Dismiss", &"thorn": &"arms/Taunt_Dismiss", &"vesk": &"arms/Taunt_Laugh", &"noct": &"arms/Taunt_Laugh",
@@ -83,6 +86,8 @@ var _blow_taken: CombatHit
 var _fall_heading: float = 0.0
 var _gesture_clip: StringName
 var _gesture_clip_left: float = 0.0
+var _keeps_arms: bool = false
+var _has_shown_gesture: bool = false
 ## The way back to the guard after its own blow was shown.
 var _has_rested: bool = false
 ## A blow that the shield took is shown until this has run out.
@@ -216,6 +221,8 @@ func _process(delta: float) -> void:
 			# A light flinch fills the stagger; a heavy one runs on into the next walk.
 			var is_heavy := _clips.current_animation.begins_with(HitReaction.HEAVY)
 			_clips.speed_scale = _clips.current_animation_length / data.stagger_time if _clips.is_playing() and not is_heavy else 1.2
+		State.RECOVERING when _is_gesturing():
+			_gesture_clip_left -= _behind
 		State.RECOVERING:
 			_clips.speed_scale = 1.0
 			if not _is_catching() and _is_blow_over() and not _is_resting():
@@ -315,21 +322,54 @@ func _on_gestured(gesture: StringName, seconds: float) -> void:
 	_gesture_clip = clip
 	var animation := _clips.get_animation(clip)
 	_gesture_clip_left = seconds if seconds > 0.0 else animation.length
-	_change(clip, 0.25)
+	_has_shown_gesture = false
+	# A second weapon or a shield takes the hand that would speak.
+	_keeps_arms = data.weapon != null and (gesture in READY_GESTURES or _has_full_hands())
+	_arms.time = 0.0
+	if _is_standing():
+		_begin_gesture()
+
+
+func _begin_gesture() -> void:
+	_has_shown_gesture = true
+	var animation := _clips.get_animation(_gesture_clip)
+	_change(_gesture_clip, 0.25)
 	var is_loop := animation.loop_mode != Animation.LOOP_NONE
 	_clips.speed_scale = 1.0 if is_loop else clampf(animation.length / _gesture_clip_left, GESTURE_PACE.x, GESTURE_PACE.y)
-	# A second weapon or a shield takes the hand that would speak.
-	if data.weapon != null and (gesture in READY_GESTURES or data.weapon.hands in [EnemyWeapon.Hands.PAIR, EnemyWeapon.Hands.SHIELD]):
+	if _keeps_arms:
 		_arms.active = true
 		_arms.show_clip(_clips.get_animation(data.weapon.idle_clip), PoseOverlay.Part.ARMS, 0.2)
 
 
-## A step, the end of its time, or the end of its clip ends it.
+func _is_standing() -> bool:
+	return Vector2(velocity.x, velocity.z).length() <= PlayerAnimator.IDLE_LIMIT
+
+
+## Two weapons, or one and a shield.
+func _has_full_hands() -> bool:
+	return data.weapon != null and data.weapon.hands in [EnemyWeapon.Hands.PAIR, EnemyWeapon.Hands.SHIELD]
+
+
+## Whether the whole body shows a gesture. One that is asked for in the last steps of a run waits
+## until the body stands. A step, the end of its time, or the end of its clip ends it.
 func _is_gesturing() -> bool:
 	if _gesture_clip.is_empty():
 		return false
-	if _gesture_clip_left > 0.0 and _clips.is_playing() and Vector2(velocity.x, velocity.z).length() <= PlayerAnimator.IDLE_LIMIT:
-		return true
+	var is_running_on := _gesture_clip in RUNNING_CLIPS and not _has_full_hands()
+	if _gesture_clip_left > 0.0 and not _is_standing() and (is_running_on or not _has_shown_gesture):
+		if is_running_on:
+			_arms.active = true
+			_arms.show_clip(_clips.get_animation(_gesture_clip), PoseOverlay.Part.ARMS, 0.15)
+			_arms.time += _behind
+		_gesture_clip_left -= _behind
+		return false
+	if _gesture_clip_left > 0.0 and _is_standing():
+		if not _has_shown_gesture:
+			_begin_gesture()
+		if _clips.is_playing() and _clips.current_animation == _gesture_clip:
+			if is_running_on:
+				_arms.time = _clips.current_animation_position
+			return true
 	_end_gesture()
 	return false
 
