@@ -31,29 +31,41 @@ The font of the engine is used until another is chosen: put three files, for rea
 
 ## In the world
 
-`scripts/combat/combat_hud.gd` decides when each part is wanted. The parts extend `HudPart`, fade by themselves, and are drawn again only when their facts change. The rule for a part: it stays away until the player needs it. The left side is for the way, the middle for the own life, and the right for people and weapons.
+What lasts stands in the four corners, one subject in each, so that a glance has one place to go and the middle stays free. `scripts/combat/combat_hud.gd` holds the only rule for when a corner is seen. A `HudGroup` fades and moves its parts as one, towards its own corner; a part in a group never fades by itself. Parts extend `HudPart` and are drawn again only when their facts change.
+
+| Corner | Group | Parts | Why there |
+|---|---|---|---|
+| Upper left | The way | `HudMinimap`, or `HudCompass` in its place; `HudQuest` | Where most open-world games of this kind keep map and task |
+| Lower left | Yourself | `HudParty`, `HudVitals`, `HudHints` while there is something to learn | Health and characters are one question: who can go on? |
+| Lower right | The weapon | `HudWeapons` with rounds and charge, `HudSkills` | Where the skills are in most games, and near the hand that uses them |
+| Upper right | The foe | `HudLeader` | Far from the own health, so the two bars are never mixed up |
+
+| Group | Standing still | Walking, looking around | Fight | Scope | Dialogue, menu |
+|---|---|---|---|---|---|
+| The way | no; a new goal for 10 s | yes | yes | no | no |
+| Yourself | while health is not full or a hint is wanted | yes | yes | yes | no |
+| The weapon | armed, after a change, while the charge moves, the rounds run low, or it is reloaded | the same | yes | yes | no |
+| The foe | no | no | with a leader | with a leader | no |
+
+Every blow, shot, or enemy nearby keeps the fight going for `FIGHT_TIME`; standing still ends after `REST_TIME`. After any reason has ended a group waits for `HudGroup.LINGER`, so a quick change back shows nothing. The setting that keeps the interface on counts as a fight. `CombatHud.step_aside(seconds)` clears all corners for a great moment and brings them back together.
+
+On a screen wider than `HudGroup.WIDEST` the corners move in; at 21:9 they are the real corners.
+
+These come for a moment or belong to a place in the world, and stand elsewhere:
 
 | Part | Place | When it is seen |
 |---|---|---|
-| `HudVitals` | Low in the middle, near the character | In a fight, or while health is not full. The number comes only below full health |
-| `HudWeapons` | Lower right, on a tile with the rounds in it | With a weapon in hand, in a fight or just after a change. The reload button comes when the magazine runs low |
-| `HudSkills` | Lower right corner | With the weapon. Dodge and ultimate only, because they have to be waited for |
 | `HudRack` | Above the weapon | While the player changes weapons, or stands unarmed near an enemy |
-| `HudParty` | Middle of the right edge | Always, with two or more characters: a picture of each, health when it is not full, and the button beside the next one |
-| `HudHints` | Lower left | Until an action has been used twice |
+| `HudCombo` | Upper right, below a leader's life | During a row of blows |
 | `HudRemark` | Left, above the hints | Somebody says a few words; [dialogue.md](dialogue.md) |
-| `HudPrompt` | Below the character | A talk is offered |
-| `HudMinimap` | Upper left | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
-| `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
-| `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
-| `HudQuest` | Below the small map, or in its corner | While walking or looking around, and for a moment when the goal is new: the followed task and what to do next; [quests.md](quests.md) |
-| `HudQuestGuide` | At the goal of the followed task, and at a talk that waits nearby | Outside a fight |
+| `HudPrompt`, `HudNotice` | Below the character | A talk is offered; one word about the fight |
 | `AreaBanner`, `QuestBanner` | Upper middle | An area is entered; a task opens or ends |
-| `HudTargets`, `HudCombo`, `HudNotice` | At enemies, upper right, below the character | When something happens |
+| `HudGuide`, `HudQuestGuide` | At the target or goal, or at the edge of the screen | A target is chosen; a task is followed, outside a fight |
+| `HudTargets` | At enemies | Bars, marks, the crosshair, and arrows to dangers |
 
-On an enemy's bar `HudTargets` also shows a stone for an elite, and a spike that fills during a warning: gold can be parried, red only dodged. Arrows point to a warning outside the view and to where a blow came from; what a blow does to the whole picture belongs to [effects.md](effects.md). Bars that would cover each other move up. A leader has a wide bar at the top of the screen that does not move. An enemy who has noticed something (`NOTICING`, `SEARCHING`: a question mark; `ALARMED`: an exclamation mark) shows it over the head within 60 m. `HudTargets.SIGNS` looks the states up by name, so one that `Enemy.State` does not have is left out.
+On an enemy's bar `HudTargets` also shows a stone for an elite, and a spike that fills during a warning: gold can be parried, red only dodged. Arrows point to a warning outside the view and to where a blow came from; what a blow does to the whole picture belongs to [effects.md](effects.md). Bars that would cover each other move up. An enemy who has noticed something (`NOTICING`, `SEARCHING`: a question mark; `ALARMED`: an exclamation mark) shows it over the head within 60 m. `HudTargets.SIGNS` looks the states up by name, so one that `Enemy.State` does not have is left out.
 
-While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, characters, small map, compass, target, and hints leave at once, because a scope brings its own picture.
+While `Gunplay.is_scoped()` is true, the crosshair, rack, the way, targets, and hints leave at once, because a scope brings its own picture.
 
 The first design of the lower corners, with plates and all skills, is kept on the branch `ui-hud-plates`.
 
@@ -100,4 +112,4 @@ godot --headless --path . --script res://tests/godot/interface_tests.gd
 godot --headless --path . --script res://tests/godot/map_tests.gd
 ```
 
-The first opens every page, follows the focus, changes settings, switches devices, checks the rules above, and checks that no parts overlap or leave the margin at six window sizes and three interface sizes. It never writes the player's own settings.
+The first opens every page, follows the focus, changes settings, switches devices, checks the rules above, that the parts of a corner have one opacity at every moment, and that no parts overlap or leave the margin at six window sizes and three interface sizes. It never writes the player's own settings.

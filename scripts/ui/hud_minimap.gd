@@ -6,8 +6,8 @@ extends HudPart
 ## The land is a finished picture that a shader moves; nothing of the world is drawn again.
 ## The signs above it are drawn again only when one of them has moved by a pixel.
 
-const EXTENT := Vector2(336.0, 160.0)
-const PLATE := Rect2(0.0, 0.0, 176.0, 128.0)
+const EXTENT := Vector2(336.0, 144.0)
+const PLATE := Rect2(0.0, 0.0, 160.0, 112.0)
 ## Pixels for each metre.
 const SCALE := 0.8
 const LEAN := PLATE.size.y * UiStyle.SLANT
@@ -62,7 +62,7 @@ func is_off() -> bool:
 
 
 ## `heading` is where the view looks, in degrees from north.
-func update(delta: float, wanted: float, heading: float) -> void:
+func update(delta: float, heading: float) -> void:
 	if atlas == null:
 		_find_atlas()
 	if atlas == null or is_off():
@@ -70,7 +70,8 @@ func update(delta: float, wanted: float, heading: float) -> void:
 		return
 	_heading = deg_to_rad(heading)
 	_here = MapLand.place_of(atlas.player.global_position)
-	if wanted > 0.0 or presence > 0.0:
+	visible = true
+	if is_visible_in_tree():
 		var paint := _land.material as ShaderMaterial
 		paint.set_shader_parameter(&"middle", _here)
 		paint.set_shader_parameter(&"turn", _turn())
@@ -86,7 +87,7 @@ func update(delta: float, wanted: float, heading: float) -> void:
 	if _goal != null:
 		facts.append(roundi(_here.distance_to(_goal.place())))
 	facts.append_array([Vector2i(_quest_at.round()) if _quest_at.is_finite() else Vector2i.ZERO, _talks.map(func(at: Vector2) -> Vector2i: return Vector2i(at.round()))])
-	refresh(delta, wanted, facts)
+	show_facts(facts)
 
 
 func _turn() -> float:

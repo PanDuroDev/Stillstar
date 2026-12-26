@@ -1,10 +1,9 @@
 class_name HudCompass
 extends HudPart
-## A strip at the top for players who switch the small map off: the way the view looks, the
-## cities, the target, and the name of the area. It goes away when the player stands still
-## and during a fight.
+## A strip in the place of the small map for players who switch that off: the way the view
+## looks, the cities, the target, and the name of the area.
 
-const EXTENT := Vector2(420.0, 74.0)
+const EXTENT := Vector2(336.0, 72.0)
 ## Half of the strip shows this many degrees.
 const HALF_VIEW := 80.0
 const LETTERS := {0: "N", 90: "E", 180: "S", 270: "W"}
@@ -19,7 +18,7 @@ var _place := Vector3.ZERO
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.5, 0.0), Vector2(-EXTENT.x * 0.5, UiStyle.MARGIN), EXTENT)
+	pin(Vector2.ZERO, Vector2.ONE * UiStyle.MARGIN, EXTENT)
 
 
 ## Degrees clockwise from north, which is -Z.
@@ -27,10 +26,10 @@ static func heading_of(way: Vector3) -> float:
 	return fposmod(rad_to_deg(atan2(way.x, -way.z)), 360.0)
 
 
-func update(delta: float, wanted: float, heading: float, place: Vector3) -> void:
+func update(heading: float, place: Vector3) -> void:
 	_heading = heading
 	_place = place
-	refresh(delta, wanted, [roundi(heading * 5.0), area, roundi(place.x / 4.0), roundi(place.z / 4.0), goal, goal.tint if goal != null else 0])
+	show_facts([roundi(heading * 5.0), area, roundi(place.x / 4.0), roundi(place.z / 4.0), goal, goal.tint if goal != null else 0])
 
 
 func _draw() -> void:

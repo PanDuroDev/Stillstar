@@ -1,6 +1,6 @@
 class_name HudCombo
 extends HudPart
-## Hits in a row and the damage they did, in the upper right corner.
+## Hits in a row and the damage they did, in the upper right corner or below a leader's life.
 
 const EXTENT := Vector2(224.0, 88.0)
 const LASTS := 2.6
@@ -15,7 +15,12 @@ var _punch: float = 0.0
 
 func _init() -> void:
 	super()
-	pin(Vector2(1.0, 0.0), Vector2(-EXTENT.x - UiStyle.MARGIN, UiStyle.MARGIN), EXTENT)
+	_place(false)
+
+
+func _place(is_below_leader: bool) -> void:
+	var down := HudLeader.EXTENT.y + UiStyle.UNIT if is_below_leader else 0.0
+	pin(Vector2(1.0, 0.0), Vector2(-EXTENT.x - UiStyle.MARGIN - HudGroup.inset_of(get_parent_area_size()), UiStyle.MARGIN + down), EXTENT)
 
 
 func add(amount: float) -> void:
@@ -32,7 +37,8 @@ func drop() -> void:
 	_left = 0.0
 
 
-func update(delta: float) -> void:
+func update(delta: float, is_below_leader: bool) -> void:
+	_place(is_below_leader)
 	_left = maxf(_left - delta, 0.0)
 	_punch = move_toward(_punch, 0.0, delta * 7.0)
 	var is_shown := _left > 0.0 and hits >= FEWEST

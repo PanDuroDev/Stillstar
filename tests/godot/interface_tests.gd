@@ -55,6 +55,7 @@ func _run() -> void:
 	await _test_sizes()
 	await _test_quiet()
 	await _test_fight()
+	await _test_groups()
 	_test_targets()
 	await _test_hints()
 	_menu.settings = GameSettings.new()
@@ -175,8 +176,9 @@ func _test_style() -> void:
 	_expect(UiStyle.TYPE_SCALE.min() * 1080.0 / 900.0 >= 18.0, "the smallest letters can be read")
 	for index in range(1, UiStyle.TYPE_SCALE.size()):
 		_expect(UiStyle.TYPE_SCALE[index] >= UiStyle.TYPE_SCALE[index - 1] * 1.2, "each size is told apart from the last")
-	for length: float in [UiStyle.MARGIN, UiStyle.INSET, UiStyle.LEFT, SlantButton.HIGH, MenuRow.HIGH, MapFilter.HIGH, HudHints.ROW, MapPage.CARD, MapPage.CARD_HEAD, ListPage.LIST, WidePage.FIELD, WidePage.TABS]:
+	for length: float in [UiStyle.MARGIN, UiStyle.INSET, UiStyle.LEFT, SlantButton.HIGH, MenuRow.HIGH, MapFilter.HIGH, MapPage.CARD, MapPage.CARD_HEAD, ListPage.LIST, WidePage.FIELD, WidePage.TABS]:
 		_expect(fmod(length, UiStyle.UNIT) == 0.0, "%d lies on the grid" % length)
+	_expect(fmod(HudHints.ROW, UiStyle.UNIT * 0.5) == 0.0, "inside a part half a unit is allowed")
 	# The worst ground for a plate is snow, which shows through it as white.
 	for plate: Color in [UiStyle.INK, UiStyle.SHADE, Color(UiStyle.INK, UiStyle.INK_COVER)]:
 		var ground := Color.WHITE.blend(plate)
@@ -592,16 +594,22 @@ func _test_sizes() -> void:
 func _check_hud(label: String) -> void:
 	var screen := Rect2(Vector2.ZERO, _hud._banner.size).grow(-UiStyle.MARGIN)
 	_hud._banner._name = "FALLEN DISTRICT"
+	# At rest, and with a leader above the count of blows, which is when most is to be seen.
+	for group: HudGroup in [_hud._way, _hud._self, _hud._arms, _hud._foe]:
+		group.update(10.0, true)
+	_hud._combo._place(true)
 	# These two belong to the conversations and share the same room.
 	if _words.is_empty():
 		_words = [HudRemark.new(), HudPrompt.new()]
 		for part in _words:
 			_hud.add_child(part)
-	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap, _hud._quest]
+	(_words[0] as HudRemark).say("MAREN", "Words", UiStyle.PAPER, null, false)
+	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap, _hud._quest, _hud._leader]
 	fight.append_array(_words)
 	var boxes: Dictionary[String, Rect2] = {"banner": _hud._banner.bounds()}
 	for part in fight:
-		boxes[(part.get_script() as Script).get_global_name()] = part.get_rect()
+		var home := (part.get_parent() as Control).position if part.get_parent() is HudGroup else Vector2.ZERO
+		boxes[(part.get_script() as Script).get_global_name()] = Rect2(part.position + home, part.size)
 	var names := boxes.keys()
 	for first in range(names.size()):
 		_expect(screen.encloses(boxes[names[first]]), "%s keeps to the margin, %s" % [names[first], label])
@@ -658,31 +666,25 @@ func _test_quiet() -> void:
 	_player.velocity = Vector3.ZERO
 	_player.global_position += Vector3(300.0, 60.0, 0.0)
 	_hud._banner.visible = false
+	# A hint that still has to be learned would keep the corner.
+	_hud.has_hints = false
 	await _settle(12.0)
 	for part: HudPart in [_hud._vitals, _hud._skills, _hud._weapons, _hud._minimap]:
-		_expect(not part.visible, "%s leaves a quiet screen" % (part.get_script() as Script).get_global_name())
-	var keys := _hud._weather_keys
-	_expect(keys != null, "the interface knows the developer's line")
-	_hud.set_minimap(HudMinimap.Mode.OFF)
-	_hud._rest_left = 5.0
-	keys.visible = true
-	_hud._process(0.5)
-	_expect(not _hud._compass.visible, "the compass makes room for the developer's line")
-	keys.visible = false
-	_hud.set_minimap(HudMinimap.Mode.TURNING)
+		_expect(not part.is_visible_in_tree(), "%s leaves a quiet screen" % (part.get_script() as Script).get_global_name())
 	_combat.damageable.health = 50.0
 	await _settle(1.0)
-	_expect(_hud._vitals.visible, "health stays while it is not full")
+	_expect(_hud._vitals.is_visible_in_tree() and _hud._party.is_visible_in_tree(), "health stays while it is not full")
 	_combat.damageable.restore()
 	_combat.equip(2)
 	await _settle(0.5)
-	_expect(_hud._weapons.visible and _hud._skills.visible and _hud._rack.visible, "drawing a weapon brings the skills and the rack")
+	_expect(_hud._weapons.is_visible_in_tree() and _hud._skills.is_visible_in_tree() and _hud._rack.visible, "drawing a weapon brings the skills and the rack")
 	await _settle(4.0)
 	_expect(not _hud._rack.visible, "the rack leaves after the choice")
 	_combat.equip(-1)
+	_hud.has_hints = true
 	_hud.does_fade = false
 	await _settle(1.0)
-	_expect(_hud._vitals.visible and _hud._minimap.visible, "the parts stay if the player wants them")
+	_expect(_hud._vitals.is_visible_in_tree() and _hud._minimap.is_visible_in_tree(), "the parts stay if the player wants them")
 	_hud.does_fade = true
 
 
@@ -695,8 +697,7 @@ func _test_fight() -> void:
 	_player.global_position = foe.global_position + Vector3(0.0, 0.1, 3.0)
 	_combat.equip(0)
 	await _settle(1.0)
-	_expect(_hud.is_fighting() and _hud._vitals.visible, "an enemy nearby starts a fight on the screen")
-	_expect(not _hud._compass.visible, "the compass steps aside")
+	_expect(_hud.is_fighting() and _hud._vitals.is_visible_in_tree() and _hud._weapons.is_visible_in_tree(), "an enemy nearby starts a fight on the screen")
 	for _blow in range(3):
 		var hit := CombatHit.new()
 		hit.damage = 10.0
@@ -717,6 +718,73 @@ func _test_fight() -> void:
 	_combat.damageable.restore()
 	_combat.equip(-1)
 	foe.queue_free()
+
+
+## How much of a part is on the screen, its group included.
+static func _seen(part: HudPart) -> float:
+	return part.modulate.a * (part.get_parent() as CanvasItem).modulate.a if part.is_visible_in_tree() else 0.0
+
+
+## The parts of a corner come and go as one, and only towards their corner.
+func _test_groups() -> void:
+	_player.velocity = Vector3.ZERO
+	_combat.damageable.restore()
+	# The blow of the last test threw her down, and nobody draws a weapon lying.
+	_combat._stop_action()
+	_combat.equip(-1)
+	_hud._quest._news_left = 0.0
+	_hud._hints._uses.clear()
+	var corners: Dictionary[HudGroup, Array] = {
+		_hud._way: [_hud._minimap, _hud._quest], _hud._self: [_hud._vitals, _hud._party], _hud._arms: [_hud._weapons, _hud._skills],
+	}
+	# In and out again, and back in the middle of leaving.
+	for order: Array in [[0, 6.0], [-1, 5.0], [0, 0.3], [-1, 9.0]]:
+		_combat.equip(order[0])
+		_expect((_combat.weapon != null) == (order[0] == 0), "she draws and puts away")
+		_hud._fight_left = 1.0 if order[0] == 0 else 0.0
+		for _step in range(roundi(float(order[1]) / 0.05)):
+			_hud._process(0.05)
+			for group in corners:
+				var seen: Array = corners[group].filter(func(part: HudPart) -> bool: return part.visible).map(_seen)
+				if seen.any(func(share: float) -> bool: return not is_equal_approx(share, seen[0])):
+					_expect(false, "the parts of a corner have one opacity: %s" % [seen])
+					return
+	_expect(true, "the parts of a corner have one opacity at every moment")
+	for group in corners:
+		group.hide_now()
+		group.update(10.0, true)
+		_expect(group.presence == 1.0 and group.position == Vector2.ZERO, "a corner comes to rest at its margin")
+		group.update(HudGroup.LINGER * 0.5, false)
+		_expect(group.presence == 1.0, "a short change is not seen")
+		group.update(HudGroup.LINGER, false)
+		group.update(0.1, false)
+		var away := group.position.sign()
+		_expect(group.presence < 1.0 and away == group.corner * 2.0 - Vector2.ONE, "it leaves towards its own corner")
+	_expect(HudGroup.inset_of(Vector2(2560.0, 1080.0)) == 0.0 and HudGroup.inset_of(Vector2(3840.0, 1080.0)) > 0.0, "the corners stay in reach on the widest screens")
+	# For a great moment all of them leave, whatever they show, and come back in step.
+	_hud.does_fade = false
+	_combat.equip(0)
+	await _settle(1.0)
+	_hud.step_aside(1.0)
+	await _settle(0.9)
+	_expect(corners.keys().all(func(group: HudGroup) -> bool: return not group.visible), "all corners step aside")
+	await _settle(0.2)
+	var back := corners.keys().map(func(group: HudGroup) -> float: return group.presence)
+	_expect(back[0] > 0.0 and back.min() == back.max(), "and come back together: %s" % [back])
+	_hud.does_fade = true
+	# What still matters stays: a charge that moves, and few rounds.
+	_combat.equip(3)
+	_hud._change_left = 0.0
+	_hud._fight_left = 0.0
+	_combat._add_energy(5.0)
+	_hud._process(0.05)
+	_expect(_hud._arms._linger == HudGroup.LINGER, "the weapon stays while its charge changes")
+	_hud._charge_left = 0.0
+	_combat.gunplay._rounds[&"rifle"] = 1
+	_hud._process(0.05)
+	_expect(_hud._arms._linger == HudGroup.LINGER, "the weapon stays while its rounds run low")
+	_combat.gunplay._rounds[&"rifle"] = 30
+	_combat.equip(-1)
 
 
 ## Bars make room for each other, and an enemy who only noticed something shows a sign.

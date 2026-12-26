@@ -11,8 +11,6 @@ const PLATE := 160.0
 const SMALL_PLATE := 88.0
 const HIT_TIME := 0.16
 const HURT_TIME := 1.0
-## A leader's life stands at the top of the screen instead, and does not move.
-const LEADER := Vector2(560.0, 12.0)
 ## An enemy who has noticed something, or looks for the player, shows it this far.
 const SIGN_RANGE := 60.0
 ## By name, so that a state which does not exist yet is only never met.
@@ -22,6 +20,8 @@ const MARGIN := Vector2(120.0, 96.0)
 
 ## A scope draws its own mark in place of the crosshair.
 var is_scoped: bool = false
+## The leader in this fight; HudLeader shows his life.
+var leader: Enemy
 var _late: Dictionary[int, float] = {}
 ## The letter for each state that has one.
 var _signs: Dictionary[int, String] = {}
@@ -68,6 +68,7 @@ func enemy_within(reach: float) -> Node3D:
 func update(delta: float) -> void:
 	_hit_left = maxf(_hit_left - delta, 0.0)
 	_hurt_left = maxf(_hurt_left - delta, 0.0)
+	leader = null
 	var is_needed := _hurt_left > 0.0 or combat.weapon != null and combat.weapon.is_gun()
 	for node: Node3D in get_tree().get_nodes_in_group(PlayerCombat.TARGET_GROUP):
 		var life := Damageable.of(node)
@@ -78,12 +79,20 @@ func update(delta: float) -> void:
 			life.damaged.connect(_on_enemy_damaged.bind(life))
 		var share := life.health / life.maximum_health
 		_late[id] = maxf(move_toward(_late.get(id, share), share, delta * 0.45), share)
-		is_needed = is_needed or _is_shown(node, life) or not _sign_of(node).is_empty()
+		var is_seen := _is_shown(node, life)
+		if is_seen and _is_leader(node) and (leader == null or _is_chosen(node)):
+			leader = node as Enemy
+		is_needed = is_needed or is_seen or not _sign_of(node).is_empty()
 	presence = 1.0
 	visible = is_needed or _was_drawn
 	if visible:
 		queue_redraw()
 	_was_drawn = is_needed
+
+
+## The share of an enemy's life before the last blows.
+func late_of(node: Node3D) -> float:
+	return _late.get(node.get_instance_id(), 0.0)
 
 
 func _on_enemy_damaged(hit: CombatHit, amount: float, life: Damageable) -> void:
@@ -128,7 +137,6 @@ func _draw() -> void:
 	if _hurt_left > 0.0:
 		_draw_hurt(camera)
 	var chosen: Node3D = null
-	var leader: Node3D = null
 	var others: Array[Node3D] = []
 	for node: Node3D in get_tree().get_nodes_in_group(PlayerCombat.TARGET_GROUP):
 		var life := Damageable.of(node)
@@ -136,8 +144,6 @@ func _draw() -> void:
 			if life != null and life.is_alive():
 				_draw_sign(camera, node, life)
 			continue
-		if _is_leader(node) and (leader == null or _is_chosen(node)):
-			leader = node
 		if _is_chosen(node) and (chosen == null or node == combat.lock_target):
 			if chosen != null:
 				others.append(chosen)
@@ -145,8 +151,6 @@ func _draw() -> void:
 		else:
 			others.append(node)
 	_taken.clear()
-	if leader != null:
-		_draw_leader(leader as Enemy)
 	# The chosen one takes its place first; the others make room.
 	if chosen != null:
 		_draw_enemy(camera, chosen, true, chosen == leader)
@@ -159,32 +163,18 @@ func _draw() -> void:
 			_draw_way(camera, enemy.global_position, 0.0, _warning_tone(enemy))
 
 
-## The life of a leader, wide and still at the top, with the name above it.
-func _draw_leader(enemy: Enemy) -> void:
-	var bar := Rect2((size.x - LEADER.x) * 0.5, UiStyle.MARGIN + 32.0, LEADER.x, LEADER.y)
-	var title := enemy.data.display_name.to_upper()
-	var tone := UiStyle.PAPER
-	if enemy.damageable.is_dazed():
-		title += "   DAZED"
-		tone = UiStyle.GOLD
-	UiStyle.write(self, Vector2((size.x - UiStyle.text_width(title, UiStyle.LEAD, UiStyle.heavy())) * 0.5, bar.position.y - 12.0), title, UiStyle.LEAD, tone, UiStyle.RIM, UiStyle.heavy())
-	_draw_life(enemy, enemy.damageable, bar)
-	_taken.append(Rect2(bar.position - Vector2(0.0, 40.0), bar.size + Vector2(0.0, 64.0)))
-
-
-## Health, what the last blow took, and the daze below it.
-func _draw_life(node: Node3D, life: Damageable, bar: Rect2) -> void:
-	var share := life.health / life.maximum_health
-	UiStyle.meter(self, bar, 1.0, UiStyle.SHADE)
-	UiStyle.fill(self, bar, _late.get(node.get_instance_id(), share), UiStyle.PAPER)
-	UiStyle.fill(self, bar, share, UiStyle.RED)
-	if life.daze_limit > 0.0:
+## Health, what the last blow took, and below it the daze, unless that is less than 0.
+static func draw_life(canvas: CanvasItem, bar: Rect2, share: float, late: float, daze: float) -> void:
+	UiStyle.meter(canvas, bar, 1.0, UiStyle.SHADE)
+	UiStyle.fill(canvas, bar, late, UiStyle.PAPER)
+	UiStyle.fill(canvas, bar, share, UiStyle.RED)
+	if daze >= 0.0:
 		var low := Rect2(bar.position + Vector2(-bar.size.y * UiStyle.SLANT - 1.0, bar.size.y + 5.0), Vector2(bar.size.x, roundf(bar.size.y * 0.6)))
-		UiStyle.meter(self, low, 1.0, UiStyle.SHADE)
-		UiStyle.fill(self, low, life.daze / life.daze_limit, UiStyle.GOLD)
+		UiStyle.meter(canvas, low, 1.0, UiStyle.SHADE)
+		UiStyle.fill(canvas, low, daze, UiStyle.GOLD)
 
 
-func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool, is_on_top: bool) -> void:
+func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool, is_leader: bool) -> void:
 	var life := Damageable.of(node)
 	var above := node.global_position + Vector3.UP * (life.body_height + 0.7)
 	if camera.is_position_behind(above):
@@ -198,14 +188,14 @@ func _draw_enemy(camera: Camera3D, node: Node3D, is_chosen: bool, is_on_top: boo
 	var enemy := node as Enemy
 	var wide := PLATE if is_chosen else SMALL_PLATE
 	var high := 8.0 if is_chosen else 6.0
-	var bar := _find_room(Rect2(place.x - wide * 0.5, place.y - 16.0, wide, high), is_chosen and not is_on_top)
-	if not is_on_top:
-		_draw_life(node, life, bar)
-		var text := "DAZED" if life.is_dazed() else enemy.data.display_name if is_chosen and enemy != null else ""
-		var letters := UiStyle.TEXT if is_chosen else UiStyle.SMALL
-		UiStyle.write(self, Vector2(place.x - UiStyle.text_width(text, letters) * 0.5, bar.position.y - 10.0), text, letters, UiStyle.GOLD if life.is_dazed() else UiStyle.PAPER, UiStyle.RIM)
+	var bar := _find_room(Rect2(place.x - wide * 0.5, place.y - 16.0, wide, high), is_chosen and not is_leader)
+	if not is_leader:
+		draw_life(self, bar, life.health / life.maximum_health, late_of(node), life.daze / life.daze_limit if life.daze_limit > 0.0 else -1.0)
+	var text := "DAZED" if life.is_dazed() else enemy.data.display_name if is_chosen and enemy != null and not is_leader else ""
+	var letters := UiStyle.TEXT if is_chosen else UiStyle.SMALL
+	UiStyle.write(self, Vector2(place.x - UiStyle.text_width(text, letters) * 0.5, bar.position.y - 10.0), text, letters, UiStyle.GOLD if life.is_dazed() else UiStyle.PAPER, UiStyle.RIM)
 	if enemy != null:
-		_draw_rank(enemy, bar, is_on_top)
+		_draw_rank(enemy, bar, is_leader)
 
 
 ## Moves a bar up until it covers no other; a name needs room above it.
@@ -238,8 +228,8 @@ func _warning_tone(enemy: Enemy) -> Color:
 
 
 ## A stone for an elite, and a spike that fills until the blow falls.
-func _draw_rank(enemy: Enemy, bar: Rect2, is_on_top: bool) -> void:
-	if enemy.data.rank.budget_cost > 1 and not is_on_top:
+func _draw_rank(enemy: Enemy, bar: Rect2, is_leader: bool) -> void:
+	if enemy.data.rank.budget_cost > 1 and not is_leader:
 		UiStyle.rimmed(self, HudMinimap.diamond(Vector2(bar.position.x - 14.0, bar.get_center().y), 6.0), UiStyle.VIOLET_LIGHT)
 	if _is_warning(enemy):
 		var share := clampf(enemy.state_time / enemy.attack.warning, 0.0, 1.0)

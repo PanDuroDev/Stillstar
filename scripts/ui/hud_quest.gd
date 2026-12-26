@@ -2,7 +2,7 @@ class_name HudQuest
 extends HudPart
 ## The task that is followed, below the small map: its name and what to do next.
 
-const EXTENT := Vector2(376.0, 88.0)
+const EXTENT := Vector2(376.0, 80.0)
 const INDENT := UiStyle.INSET
 ## A new goal is shown this long, even to somebody who stands still.
 const NEWS := 10.0
@@ -19,9 +19,9 @@ func _init() -> void:
 	_place(false)
 
 
-## Below the small map, or in its corner while that is off.
+## Below the small map, or below the compass that takes its place.
 func _place(is_map_off: bool) -> void:
-	var down := 0.0 if is_map_off else HudMinimap.EXTENT.y + UiStyle.UNIT * 2.0
+	var down := (HudCompass.EXTENT.y if is_map_off else HudMinimap.EXTENT.y) + UiStyle.UNIT * 2.0
 	pin(Vector2.ZERO, Vector2(UiStyle.MARGIN, UiStyle.MARGIN + down), EXTENT)
 
 
@@ -45,7 +45,11 @@ static func goal_text(of: StoryDirector, id: StringName) -> String:
 	return "%s  %d/%d" % [text, of.progress(id), step.count] if step.count > 1 else text
 
 
-func update(delta: float, is_quiet: bool, is_watched: bool, is_map_off: bool) -> void:
+func has_news() -> bool:
+	return _news_left > 0.0
+
+
+func update(delta: float, is_map_off: bool) -> void:
 	if story == null:
 		story = StoryDirector.of(self)
 	if story == null:
@@ -59,10 +63,9 @@ func update(delta: float, is_quiet: bool, is_watched: bool, is_map_off: bool) ->
 		_goal.width = EXTENT.x - INDENT
 		_goal.max_lines_visible = 2
 		_goal.add_string(words[1], UiStyle.plain(), UiStyle.TEXT)
-	var wanted := is_quiet and (is_watched or _news_left > 0.0) and not words[1].is_empty()
-	if is_quiet:
-		_news_left = maxf(_news_left - delta, 0.0)
-	refresh(delta, 1.0 if wanted else 0.0, [_title, words[1], is_map_off])
+	_news_left = maxf(_news_left - delta, 0.0)
+	show_facts([_title, words[1], is_map_off])
+	visible = not words[1].is_empty()
 
 
 func _draw() -> void:

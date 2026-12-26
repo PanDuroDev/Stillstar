@@ -3,14 +3,14 @@ extends HudPart
 ## The offer of a talk, with its button, below the character.
 
 const HIGH := 48.0
-const EXTENT := Vector2(520.0, HIGH)
+const EXTENT := Vector2(440.0, HIGH)
 
 var _words: String = ""
 
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.5, 0.79), Vector2(-EXTENT.x * 0.5, -HIGH * 0.5), EXTENT)
+	pin(Vector2(0.5, 0.84), Vector2(-EXTENT.x * 0.5, -HIGH * 0.5), EXTENT)
 
 
 ## An empty text takes the offer back.

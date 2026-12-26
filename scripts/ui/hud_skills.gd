@@ -4,7 +4,7 @@ extends HudPart
 ## the dodge. Attacks are always there, so they need no picture; HudHints teaches them.
 
 ## Every tile of this corner, the weapon's too, is as high as this, with its button below.
-const TILE := Vector2(72.0, 60.0)
+const TILE := Vector2(56.0, 48.0)
 const HINT_GAP := 8.0
 ## From one tile to the next: they lean into each other with one unit between them.
 const PITCH := TILE.x - TILE.y * UiStyle.SLANT + UiStyle.UNIT
@@ -16,10 +16,10 @@ func _init() -> void:
 	pin(Vector2.ONE, Vector2(-EXTENT.x, -EXTENT.y) - Vector2.ONE * UiStyle.MARGIN, EXTENT)
 
 
-func update(delta: float, wanted: float) -> void:
+func update() -> void:
 	var pulse := roundi(fposmod(Time.get_ticks_msec() * 0.001, 1.2) * 20.0) if is_ultimate_ready() else -1
-	refresh(delta, wanted, [
-		roundi(combat.energy), combat.dodges_left(), roundi(combat.dodge_rest_share() * 40.0), pulse, InputGlyph.is_gamepad,
+	show_facts([
+		combat.dodges_left(), roundi(combat.dodge_rest_share() * 40.0), pulse, InputGlyph.is_gamepad,
 	])
 
 
@@ -70,7 +70,6 @@ func _draw_ultimate(box: Rect2) -> void:
 	if is_ready:
 		var pulse := fposmod(Time.get_ticks_msec() * 0.001, 1.2) / 1.2
 		UiStyle.outline(self, box.grow(2.0 + pulse * 6.0), Color(UiStyle.LIME, 1.0 - pulse), 2.5)
+	# Its charge is the bar above the weapon.
 	UiStyle.slab(self, box, UiStyle.LIME if is_ready else UiStyle.SHADE)
-	if not is_ready:
-		_rise(box, combat.energy / PlayerCombat.MAXIMUM_ENERGY, UiStyle.VIOLET)
 	HudIcon.draw(self, &"ultimate", box.get_center(), box.size.y * 0.38, UiStyle.INK if is_ready else Color(UiStyle.PAPER, 0.6))

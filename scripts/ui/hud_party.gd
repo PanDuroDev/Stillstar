@@ -1,11 +1,11 @@
 class_name HudParty
 extends HudPart
-## The characters to switch between, at the middle of the right edge. The one in play has a
-## lime edge and full colours; the button stands beside the one who comes next.
+## The characters to switch between, in a row above the health. The one in play has a lime
+## edge and full colours; the button for the next one ends the row.
 
-const TILE := Vector2(72.0, 56.0)
-const PITCH := TILE.y + UiStyle.UNIT
-const WIDE := TILE.x + UiStyle.UNIT + UiStyle.KEY * 1.5
+const TILE := Vector2(56.0, 44.0)
+const PITCH := TILE.x - TILE.y * UiStyle.SLANT + UiStyle.UNIT
+const ABOVE := HudVitals.EXTENT.y + UiStyle.UNIT
 const SPEED := 1.0 / UiStyle.SHORT
 
 var party: Party
@@ -20,8 +20,8 @@ func _init() -> void:
 
 
 func _fit() -> void:
-	var high := PITCH * party.members.size()
-	pin(Vector2(1.0, 0.5), Vector2(-WIDE - UiStyle.MARGIN, -UiStyle.UNIT * 2.0 - high * 0.5), Vector2(WIDE, high))
+	var wide := PITCH * party.members.size() + UiStyle.KEY * 2.0
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -TILE.y - ABOVE - UiStyle.MARGIN), Vector2(wide, TILE.y))
 
 
 func update(delta: float) -> void:
@@ -35,19 +35,17 @@ func update(delta: float) -> void:
 	for index in range(_lit.size()):
 		_lit[index] = move_toward(_lit[index], 1.0 if index == party.active else 0.0, delta * SPEED)
 		shares.append(roundi(party.health_of(index) * 60.0))
-	refresh(delta, 1.0, [_lit.duplicate(), shares, party.portraits.duplicate(), InputGlyph.is_gamepad])
+	show_facts([_lit.duplicate(), shares, party.portraits.duplicate(), InputGlyph.is_gamepad])
 
 
 func _draw() -> void:
 	for index in range(_lit.size()):
 		_draw_member(index, smoothstep(0.0, 1.0, _lit[index]))
-	var next := (party.active + 1) % _lit.size()
-	var wide := InputGlyph.draw(null, Vector2.ZERO, Party.ACTION)
-	InputGlyph.draw(self, Vector2(WIDE - TILE.x - UiStyle.UNIT - wide, next * PITCH + (TILE.y - UiStyle.KEY) * 0.5), Party.ACTION)
+	InputGlyph.draw(self, Vector2(PITCH * _lit.size() + UiStyle.UNIT, (TILE.y - UiStyle.KEY) * 0.5), Party.ACTION)
 
 
 func _draw_member(index: int, lit: float) -> void:
-	var box := Rect2(Vector2(WIDE - TILE.x, index * PITCH), TILE)
+	var box := Rect2(Vector2(index * PITCH, 0.0), TILE)
 	UiStyle.slab(self, box.grow(2.0 + lit), Color(UiStyle.INK, 0.8).lerp(UiStyle.LIME, lit))
 	UiStyle.slab(self, box, UiStyle.SHADE.lerp(UiStyle.PAPER, 0.35))
 	var tone := Color(0.6, 0.6, 0.66).lerp(Color.WHITE, lit)

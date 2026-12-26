@@ -1,7 +1,7 @@
 class_name HudRemark
 extends HudPart
 ## Somebody's words while the game goes on: a small plate at the left edge with her picture and
-## name. It takes no input and stands clear of the hints below and the health above.
+## name. It takes no input and stands clear of the hints below and the task above.
 
 const EXTENT := Vector2(560.0, 104.0)
 const TILE := Vector2(88.0, 88.0)
@@ -16,11 +16,13 @@ var _lines := TextParagraph.new()
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - UiStyle.MARGIN - HudHints.EXTENT.y - UiStyle.UNIT * 10.0), EXTENT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func say(who: String, words: String, tone: Color, portrait: Texture2D, is_mirrored: bool) -> void:
+	# In line with the corner below it, also on a very wide screen.
+	var left := UiStyle.MARGIN + HudGroup.inset_of(get_parent_area_size())
+	pin(Vector2(0.0, 1.0), Vector2(left, -EXTENT.y - UiStyle.MARGIN - HudHints.ABOVE - HudHints.EXTENT.y - UiStyle.UNIT * 2.0), EXTENT)
 	_name = who
 	_tone = tone
 	_portrait = portrait

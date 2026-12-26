@@ -538,7 +538,7 @@ func _test_minimap() -> void:
 	_player.velocity = Vector3.ZERO
 	_hud._rest_left = 5.0
 	await _settle(0.4)
-	_expect(small.visible and not _hud._compass.visible, "the small map takes the place of the compass")
+	_expect(small.is_visible_in_tree() and not _hud._compass.visible, "the small map takes the place of the compass")
 	var names := ["Fallen District", "Sector 07"]
 	for look: String in AreaTracker.NAMES["green"]:
 		names.append("%s Coast" % look)
@@ -571,8 +571,8 @@ func _test_minimap() -> void:
 	_hud._banner.visible = false
 	_hud._fight_left = 0.0
 	_hud._rest_left = 5.0
-	_hud._update_compass(0.5, false)
-	_expect(_hud._compass.visible or _hud.is_fighting(), "and the compass returns")
+	await _settle(0.2)
+	_expect(_hud._compass.is_visible_in_tree(), "and the compass returns")
 	_menu.settings.minimap = HudMinimap.Mode.TURNING
 	_menu._apply_settings()
 

@@ -1,11 +1,12 @@
 class_name HudHints
 extends HudPart
-## What the player could do here, with the right button, in the lower left corner. A hint that
+## What the player could do here, with the right button, above the characters. A hint that
 ## teaches goes away for good once its action has been used a few times.
 
-const ROW := 40.0
+const ROW := 36.0
 const MOST := 4
 const EXTENT := Vector2(336.0, ROW * MOST)
+const ABOVE := HudParty.ABOVE + HudParty.TILE.y + UiStyle.UNIT * 2.0
 const USES_TO_LEARN := 2
 
 ## Each hint: its name, what it says, and its actions.
@@ -29,7 +30,7 @@ var _shown: Array[StringName] = []
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - UiStyle.MARGIN), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - ABOVE - UiStyle.MARGIN), EXTENT)
 
 
 ## `is_enemy_near` and `can_lock` come from the interface, which already knows the enemies.
@@ -56,15 +57,17 @@ func wanted_hints(is_enemy_near: bool) -> Array[StringName]:
 	return found.filter(func(id: StringName) -> bool: return _uses.get(id, 0) < USES_TO_LEARN)
 
 
-func update(delta: float, wanted: float, is_enemy_near: bool) -> void:
-	var now := wanted_hints(is_enemy_near)
+## True while there is something to teach.
+func update(delta: float, is_allowed: bool, is_enemy_near: bool) -> bool:
+	var now := wanted_hints(is_enemy_near) if is_allowed else ([] as Array[StringName])
 	for id in now:
 		var actions: Array = HINTS[id][1]
 		if actions.any(func(action: StringName) -> bool: return Input.is_action_just_pressed(action)):
 			_uses[id] = _uses.get(id, 0) + 1
 	if not now.is_empty():
 		_shown = now
-	refresh(delta, wanted if not now.is_empty() else 0.0, [_shown.duplicate(), InputGlyph.is_gamepad])
+	refresh(delta, 0.0 if now.is_empty() else 1.0, [_shown.duplicate(), InputGlyph.is_gamepad])
+	return not now.is_empty()
 
 
 func _draw() -> void:
