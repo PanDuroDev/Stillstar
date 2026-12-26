@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyManner" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_manner.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"wisp"
+holds = 0.0
+feints = 5.0
+flanks = 2.0
+taunts = 1.0
+circle_pace = 0.65
+dodges = 0.7
+covers = 0.3
+courage = 0.4
+falls_back_below = 0.4

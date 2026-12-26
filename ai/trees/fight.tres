@@ -1,0 +1,131 @@
+[gd_resource type="BehaviorTree" format=3]
+
+[ext_resource type="Script" path="res://ai/tasks/give_up.gd" id="give_up"]
+[ext_resource type="Script" path="res://ai/tasks/knows.gd" id="knows"]
+[ext_resource type="Script" path="res://ai/tasks/flee.gd" id="flee"]
+[ext_resource type="Script" path="res://ai/tasks/hop.gd" id="hop"]
+[ext_resource type="Script" path="res://ai/tasks/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://ai/tasks/seek.gd" id="seek"]
+[ext_resource type="Script" path="res://ai/tasks/strike.gd" id="strike"]
+[ext_resource type="Script" path="res://ai/tasks/guard_leader.gd" id="guard_leader"]
+[ext_resource type="Script" path="res://ai/tasks/approach.gd" id="approach"]
+[ext_resource type="Script" path="res://ai/tasks/circle.gd" id="circle"]
+[ext_resource type="Script" path="res://ai/tasks/hold.gd" id="hold"]
+[ext_resource type="Script" path="res://ai/tasks/feint.gd" id="feint"]
+[ext_resource type="Script" path="res://ai/tasks/flank.gd" id="flank"]
+[ext_resource type="Script" path="res://ai/tasks/taunt.gd" id="taunt"]
+
+[sub_resource type="BTAction" id="BTAction_1"]
+script = ExtResource("give_up")
+custom_name = "Give up"
+
+[sub_resource type="BTCondition" id="BTCondition_2"]
+script = ExtResource("knows")
+what = 4
+custom_name = "Afraid"
+
+[sub_resource type="BTAction" id="BTAction_3"]
+script = ExtResource("flee")
+custom_name = "Flee"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_4"]
+custom_name = "Afraid"
+children = [SubResource("BTCondition_2"), SubResource("BTAction_3")]
+
+[sub_resource type="BTCondition" id="BTCondition_5"]
+script = ExtResource("knows")
+what = 5
+custom_name = "A blow comes"
+
+[sub_resource type="BTAction" id="BTAction_6"]
+script = ExtResource("hop")
+custom_name = "Hop"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_7"]
+custom_name = "A heavy blow"
+children = [SubResource("BTCondition_5"), SubResource("BTAction_6")]
+
+[sub_resource type="BTCondition" id="BTCondition_8"]
+script = ExtResource("knows")
+what = 3
+custom_name = "Needs cover"
+
+[sub_resource type="BTAction" id="BTAction_9"]
+script = ExtResource("shelter")
+shows = 10
+custom_name = "Shelter"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_10"]
+custom_name = "Under fire"
+children = [SubResource("BTCondition_8"), SubResource("BTAction_9")]
+
+[sub_resource type="BTCondition" id="BTCondition_11"]
+script = ExtResource("knows")
+what = 6
+custom_name = "No sight"
+
+[sub_resource type="BTAction" id="BTAction_12"]
+script = ExtResource("seek")
+custom_name = "Seek"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_13"]
+custom_name = "Lost"
+children = [SubResource("BTCondition_11"), SubResource("BTAction_12")]
+
+[sub_resource type="BTAction" id="BTAction_14"]
+script = ExtResource("strike")
+custom_name = "Strike"
+
+[sub_resource type="BTCondition" id="BTCondition_15"]
+script = ExtResource("knows")
+what = 7
+custom_name = "Guards its leader"
+
+[sub_resource type="BTAction" id="BTAction_16"]
+script = ExtResource("guard_leader")
+custom_name = "Guard leader"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_17"]
+custom_name = "Bodyguard"
+children = [SubResource("BTCondition_15"), SubResource("BTAction_16")]
+
+[sub_resource type="BTAction" id="BTAction_18"]
+script = ExtResource("approach")
+custom_name = "Approach"
+
+[sub_resource type="BTAction" id="BTAction_19"]
+script = ExtResource("circle")
+custom_name = "circles"
+metadata/_weight_ = 5.0
+
+[sub_resource type="BTAction" id="BTAction_20"]
+script = ExtResource("hold")
+custom_name = "holds"
+metadata/_weight_ = 1.5
+
+[sub_resource type="BTAction" id="BTAction_21"]
+script = ExtResource("feint")
+custom_name = "feints"
+metadata/_weight_ = 1.5
+
+[sub_resource type="BTAction" id="BTAction_22"]
+script = ExtResource("flank")
+custom_name = "flanks"
+metadata/_weight_ = 1.0
+
+[sub_resource type="BTAction" id="BTAction_23"]
+script = ExtResource("taunt")
+custom_name = "taunts"
+metadata/_weight_ = 0.5
+
+[sub_resource type="BTProbabilitySelector" id="BTProbabilitySelector_24"]
+custom_name = "Wait"
+children = [SubResource("BTAction_19"), SubResource("BTAction_20"), SubResource("BTAction_21"), SubResource("BTAction_22"), SubResource("BTAction_23")]
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_25"]
+custom_name = "Fight"
+children = [SubResource("BTAction_1"), SubResource("BTDynamicSequence_4"), SubResource("BTDynamicSequence_7"), SubResource("BTDynamicSequence_10"), SubResource("BTDynamicSequence_13"), SubResource("BTAction_14"), SubResource("BTDynamicSequence_17"), SubResource("BTAction_18"), SubResource("BTProbabilitySelector_24")]
+
+[resource]
+description = "A fight between two blows. The first branch that applies wins; the last one waits, in ways that EnemyManner weighs."
+root_task = SubResource("BTDynamicSelector_25")

@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/heavy.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/armored.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/sovra_greatblade.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/sovra.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Decree"]
 script = ExtResource("2_attack")
@@ -126,6 +127,7 @@ sight_angle = 160
 call_range = 40
 lose_range = 45
 leash = 45
+manner = ExtResource("m_manner")
 memory = 10
 attacks = Array[ExtResource("2_attack")]([SubResource("Decree"), SubResource("Verdict"), SubResource("Judgement"), SubResource("Command"), SubResource("Reckoning")])
 leads_range = 30

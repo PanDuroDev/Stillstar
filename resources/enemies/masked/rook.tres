@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/heavy.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/armored.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/rook_mace.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/rook.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Knell"]
 script = ExtResource("2_attack")
@@ -72,6 +73,8 @@ hearing = 0.6
 call_range = 16
 lose_range = 28
 leash = 30
+patrol_radius = 3.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("Knell"), SubResource("Gate")])
 model_path = "res://assets/characters/rook/rook.scn"
 weapon = ExtResource("7_weapon")

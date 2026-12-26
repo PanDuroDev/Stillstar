@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/melee.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/noct_blades.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/noct.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Flurry"]
 script = ExtResource("2_attack")
@@ -107,6 +108,8 @@ notice_time = 0.4
 call_range = 16
 lose_range = 36
 leash = 44
+patrol_radius = 9.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("Flurry"), SubResource("Turn"), SubResource("Pounce"), SubResource("Hush")])
 model_path = "res://assets/characters/noct/noct.scn"
 weapon = ExtResource("7_weapon")

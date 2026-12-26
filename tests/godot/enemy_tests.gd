@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless checks of the enemy system with plain placeholders: the data and its rules, every
 ## change of state, senses, turns, blows against the player, movement, and spawning.
-## A name after `--` runs one part: data, states, blows, movement, spawning, masked, or world.
+## A name after `--` runs one part: data, states, mind, blows, movement, far, spawning, masked,
+## or world.
 
 const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const WORLD_SCENE := "res://scenes/world/world.tscn"
@@ -31,7 +32,7 @@ func _run() -> void:
 		_test_scaling()
 		_test_shapes()
 		_test_homes()
-	if wanted.is_empty() or Array(wanted).any(func(part: String) -> bool: return part in ["states", "blows", "movement", "spawning", "masked"]):
+	if wanted.is_empty() or Array(wanted).any(func(part: String) -> bool: return part in ["states", "mind", "blows", "movement", "far", "spawning", "masked"]):
 		await _build_arena()
 		if wanted.is_empty() or "states" in wanted:
 			await _test_notice_and_chase()
@@ -43,6 +44,17 @@ func _run() -> void:
 			await _test_flight()
 			await _test_companions()
 			await _test_sleep()
+		if wanted.is_empty() or "mind" in wanted:
+			await _test_search()
+			await _test_crowd_and_noise()
+			await _test_idle_life()
+			await _test_manners()
+			await _test_cover()
+			await _test_hop()
+			await _test_pressing()
+			await _test_witness()
+			await _test_bodyguards()
+			await _test_gates()
 		if wanted.is_empty() or "blows" in wanted:
 			await _test_turns()
 			await _test_spacing()
@@ -60,6 +72,11 @@ func _run() -> void:
 			await _test_way_round()
 			await _test_flyers()
 			await _test_stuck()
+		if wanted.is_empty() or "far" in wanted:
+			await _test_far_shots()
+			await _test_far_fright()
+			await _test_far_camp()
+			await _test_scope_wakes()
 		if wanted.is_empty() or "spawning" in wanted:
 			await _test_camp()
 			await _test_camp_from_data()
@@ -363,11 +380,13 @@ func _test_hearing() -> void:
 	await _reset()
 	var wall := _box(Vector3(30, 4, 0.5), Vector3(0, 2, -5))
 	var fooled := _add(data, Vector3(0, 0.05, -20), Vector3.FORWARD)
+	_player.global_position = Vector3(0, 0.05, 35)
 	await _wait(3)
 	fooled.senses.hear(Vector3(0, 0, -8), 30.0)
 	await _wait(120)
 	_expect(fooled.global_position.z > -19.0, "it goes to look")
-	_expect(await _until(func() -> bool: return fooled.state == Enemy.State.RESTING, 900), "and goes home when nobody is there")
+	_expect(await _until(func() -> bool: return fooled.state == Enemy.State.SEARCHING, 200), "and searches")
+	_expect(await _until(func() -> bool: return fooled.state == Enemy.State.RESTING, 3600), "and goes home when nobody is there")
 	wall.free()
 
 
@@ -377,7 +396,7 @@ func _test_patrol() -> void:
 	var enemy := _add(_changed("grunt", {&"patrol_radius": 8.0}), Vector3(0, 0.05, -10), Vector3.FORWARD)
 	var farthest := 0.0
 	var has_strolled := false
-	for _frame in range(1500):
+	for _frame in range(2700):
 		await physics_frame
 		farthest = maxf(farthest, enemy.global_position.distance_to(enemy.home()))
 		has_strolled = has_strolled or enemy.state == Enemy.State.PATROLLING
@@ -390,10 +409,12 @@ func _test_losing_interest() -> void:
 	await _until(func() -> bool: return enemy.is_engaged(), 60)
 	_box(Vector3(60, 4, 0.5), Vector3(0, 2, 3)).name = "Hide"
 	_player.global_position = Vector3(20, 0.05, 25)
-	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.RETURNING, 600), "it forgets a player it cannot see")
+	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.SEARCHING, 600), "it searches for a player it cannot see")
+	_expect(not enemy.is_engaged(), "which is no fight any more")
+	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.RETURNING, 1800), "and forgets")
 	root.get_node(^"Hide").free()
 	_player.global_position = Vector3(0, 0.05, 150)
-	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.RESTING, 900), "and is home again")
+	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.RESTING, 2400), "and is home again")
 
 
 func _test_leash() -> void:
@@ -455,6 +476,320 @@ func _test_sleep() -> void:
 	_player.global_position = Vector3(0, 0.05, -45)
 	await _wait(10)
 	_expect(not enemy.is_asleep and enemy.is_physics_processing(), "and wakes when the player is near")
+
+
+# --- The mind -----------------------------------------------------------------------
+
+
+## Out of sight, it goes to the last place, looks about in more than one spot, and gives up.
+func _test_search() -> void:
+	await _reset()
+	var enemy := _add(_changed("grunt", {&"patrol_radius": 0.0, &"hearing": 0.0}), Vector3(0, 0.05, -14), Vector3.FORWARD)
+	await _wait(3)
+	enemy.senses.last_place = Vector3(12, 0.05, -14)
+	enemy.senses.has_trace = true
+	enemy._facing = Vector3.FORWARD
+	_player.global_position = Vector3(0, 0.05, 45)
+	var looks: Array[Vector3] = []
+	enemy.gestured.connect(func(gesture: StringName, _seconds: float) -> void:
+		if gesture == &"look_about" and enemy.state == Enemy.State.SEARCHING:
+			looks.append(enemy.global_position))
+	_expect(await _until(func() -> bool: return looks.size() == 3, 1800), "it looks about in three places: %d" % looks.size())
+	_expect(looks.size() > 1 and looks[0].distance_to(Vector3(12, 0.05, -14)) < 2.0, "first where somebody was")
+	_expect(looks.size() > 1 and looks[0].distance_to(looks[1]) > 1.0, "then beside it")
+	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.RESTING, 1500), "and goes back to its post")
+	_expect(enemy.aim().dot(Vector3.FORWARD) > 0.99, "where it watches the same way as before")
+
+
+## One stone does not empty a camp.
+func _test_crowd_and_noise() -> void:
+	await _reset()
+	_player.global_position = Vector3(0, 0.05, 30)
+	var data := _changed("grunt", {&"patrol_radius": 0.0, &"sight_range": 5.0})
+	var crowd: Array[Enemy] = []
+	for index in range(6):
+		crowd.append(_add(data, Vector3(index * 2.0, 0.05, -20), Vector3.FORWARD))
+	await _wait(3)
+	for one in crowd:
+		one.senses.hear(Vector3(5, 0, -6), 40.0)
+	await _wait(3)
+	_expect(crowd.all(func(one: Enemy) -> bool: return one.state == Enemy.State.NOTICING), "all look towards a sound")
+	await _wait(90)
+	var gone := crowd.filter(func(one: Enemy) -> bool: return one.state == Enemy.State.SEARCHING).size()
+	_expect(gone == EnemyDirector.SEARCHERS, "and %d go to see" % gone)
+
+
+func _test_idle_life() -> void:
+	await _reset()
+	_player.global_position = Vector3(0, 0.05, 50)
+	var data := _changed("grunt", {&"patrol_radius": 3.0, &"sight_range": 5.0, &"hearing": 0.0})
+	var seen := {}
+	for index in range(4):
+		var one := _add(data, Vector3(index * 2.0, 0.05, -10), Vector3.FORWARD)
+		one.gestured.connect(func(gesture: StringName, _seconds: float) -> void: seen[gesture] = true)
+	await _wait(2400)
+	_expect(seen.has(&"chat"), "companions talk: %s" % [seen.keys()])
+	_expect(seen.size() >= 4, "and none stands like a post: %s" % [seen.keys()])
+
+
+## The numbers of a manner reach the tree of the one who has it, and of nobody else.
+func _test_manners() -> void:
+	await _reset()
+	var counts: Array[Dictionary] = []
+	for ways: Dictionary in [{&"circles": 1.0, &"holds": 0.0, &"flanks": 0.0, &"taunts": 0.0, &"feints": 5.0}, {&"circles": 5.0, &"holds": 0.0, &"flanks": 5.0, &"taunts": 0.0, &"feints": 0.0}]:
+		await _reset()
+		var manner := (load(FOLDER + "/manners/plain.tres") as EnemyManner).duplicate() as EnemyManner
+		for way: StringName in ways:
+			manner.set(way, ways[way])
+		var count := {}
+		# Two with a turn, and three who have to wait.
+		for index in range(5):
+			var one := _add(_changed("grunt", {&"notice_time": 0.0, &"manner": manner}), Vector3(index * 2.0 - 4.0, 0.05, -5))
+			one.state_changed.connect(func(state: Enemy.State) -> void: count[state] = count.get(state, 0) + 1)
+		await _watch_turns(900)
+		counts.append(count)
+	_expect(not counts[0].has(Enemy.State.FLANKING), "one that only feints never flanks")
+	_expect(counts[1].has(Enemy.State.FLANKING), "one that likes to flank does")
+	_expect(not counts[0].has(Enemy.State.TAUNTING) and not counts[1].has(Enemy.State.TAUNTING), "and nobody mocks who does not want to")
+
+
+func _test_cover() -> void:
+	await _reset()
+	var manner := (load(FOLDER + "/manners/plain.tres") as EnemyManner).duplicate() as EnemyManner
+	manner.covers = 0.0
+	manner.falls_back_below = 0.5
+	var enemy := _add(_changed("shooter", {&"notice_time": 0.0, &"manner": manner}), Vector3(0, 0.05, -14))
+	var block := _box(Vector3(2.5, 2.5, 0.6), Vector3(4, 1.25, -15))
+	await _until(func() -> bool: return enemy.is_engaged(), 60)
+	enemy.damageable.health = enemy.damageable.maximum_health * 0.4
+	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.TAKING_COVER, 300), "badly hurt it runs for cover")
+	_expect(await _until(func() -> bool: return enemy.gesture == &"duck", 200), "and ducks there")
+	_expect(absf(enemy.global_position.x - 4.0) < 1.8 and enemy.global_position.z < -15.0, "behind the only wall: %s" % enemy.global_position)
+	await _until(func() -> bool: return enemy.state != Enemy.State.TAKING_COVER, 400)
+	enemy.damageable.health = enemy.damageable.maximum_health * 0.3
+	await _wait(300)
+	_expect(enemy._has_fallen_back and enemy._clock > enemy._cover_until, "once in its life")
+	block.free()
+
+
+func _test_hop() -> void:
+	await _reset()
+	var manner := (load(FOLDER + "/manners/plain.tres") as EnemyManner).duplicate() as EnemyManner
+	manner.dodges = 1.0
+	var enemy := _add(_changed("grunt", {&"notice_time": 0.0, &"manner": manner}), Vector3(0, 0.05, -3))
+	await _until(func() -> bool: return enemy.is_engaged(), 60)
+	enemy._enter(Enemy.State.CIRCLING)
+	var from := enemy.distance()
+	enemy.see_blow()
+	await _wait(2)
+	_expect(enemy.state == Enemy.State.DODGING, "it hops from a heavy blow")
+	await _wait(32)
+	_expect(enemy.state != Enemy.State.DODGING and enemy.global_position.length() > from + 1.0, "out of its way: %.1f m" % (enemy.global_position.length() - from))
+	enemy._enter(Enemy.State.CIRCLING)
+	enemy.see_blow()
+	await _wait(2)
+	_expect(enemy.state != Enemy.State.DODGING, "but not from the next one")
+	_at_warning(enemy, 0.5)
+	enemy._blow_again = 0.0
+	enemy.see_blow()
+	_expect(enemy.state == Enemy.State.WARNING and enemy._clock >= enemy._blow_until, "nor out of a blow of its own")
+
+
+func _test_pressing() -> void:
+	await _reset(3)
+	var enemy := _add(_kind("grunt"), Vector3(0, 0.05, -9))
+	var usual := enemy.waiting_room()
+	_combat.gunplay._rounds[_combat.weapon.id] = 0
+	_combat.gunplay.reload()
+	_expect(_director.is_player_busy() and enemy.waiting_room() < usual - 1.0, "it comes closer to one who reloads")
+	enemy.data = _changed("grunt", {&"manner": load(FOLDER + "/manners/rifle.tres")})
+	_expect(enemy.waiting_room() == usual, "if that is its manner")
+	enemy.data = _kind("grunt")
+
+
+func _test_witness() -> void:
+	await _reset()
+	_player.global_position = Vector3(0, 0.05, -50)
+	var data := _changed("grunt", {&"patrol_radius": 0.0, &"sight_range": 3.0, &"hearing": 0.0})
+	var victim := _add(data, Vector3(0, 0.05, -40), Vector3.BACK)
+	var friend := _add(data, Vector3(6, 0.05, -40), Vector3.RIGHT)
+	await _wait(3)
+	victim.damageable.take(_hit(SLASH, 1e6))
+	await _wait(3)
+	_expect(friend.state == Enemy.State.NOTICING, "a companion's fall is noticed")
+	await _wait(8)
+	_expect(friend.aim().dot(Vector3.LEFT) > 0.9, "and looked at")
+
+
+func _test_bodyguards() -> void:
+	await _reset()
+	var leader := _add(_masked("sovra", {&"notice_time": 0.0}), Vector3(0, 0.05, -13))
+	var squad: Array[Enemy] = []
+	for index in range(5):
+		squad.append(_add(_masked("trooper_blade", {&"notice_time": 0.0}), Vector3(index * 2.0 - 4.0, 0.05, -10)))
+	await _until(func() -> bool: return _director.fighting().size() == 6, 200)
+	var guards := squad.filter(func(one: Enemy) -> bool: return _director.guarded_by(one) == leader)
+	_expect(guards.size() == EnemyDirector.BODYGUARDS, "%d stay with their leader" % guards.size())
+	leader.damageable.take(_hit(SLASH, 1e6))
+	_expect(squad.all(func(one: Enemy) -> bool: return _director.guarded_by(one) == null), "until she falls")
+
+
+## A walled camp with one gate on the far side, and a shut door that opens for whoever comes.
+func _test_gates() -> void:
+	await _reset()
+	_player.global_position = Vector3(0, 0.05, 15)
+	var middle := Vector3(0, 0, -40)
+	var ground := CampGround.of_place({
+		"point": middle, "radius": 8.0, "gates": [{"point": middle + Vector3.FORWARD * 8.0, "out": Vector3.FORWARD, "width": 3.0}],
+	})
+	var things: Array[Node] = [
+		_box(Vector3(16, 3, 0.5), middle + Vector3(0, 1.5, 8)), _box(Vector3(0.5, 3, 16), middle + Vector3(8, 1.5, 0)),
+		_box(Vector3(0.5, 3, 16), middle + Vector3(-8, 1.5, 0)), _box(Vector3(6.4, 3, 0.5), middle + Vector3(4.8, 1.5, -8)),
+		_box(Vector3(6.4, 3, 0.5), middle + Vector3(-4.8, 1.5, -8)),
+	]
+	var door := _box(Vector3(3.2, 3, 0.2), middle + Vector3(0, 1.5, -8))
+	door.add_to_group(EnemyDirector.DOOR_GROUP)
+	await _wait(70)
+	var enemy := _add(_changed("grunt", {&"patrol_radius": 0.0, &"hearing": 0.0, &"leash": 60.0}), middle, Vector3.FORWARD)
+	enemy.camp = ground
+	enemy._stray = Vector3(0, 0, 14)
+	var is_open := [false]
+	var is_out := await _until(func() -> bool:
+		if not is_open[0] and enemy.global_position.distance_to(door.global_position) < 3.0:
+			is_open[0] = true
+			door.process_mode = Node.PROCESS_MODE_DISABLED
+			door.collision_layer = 0
+		return enemy.global_position.distance_to(enemy.post()) < 1.5, 3000)
+	_expect(is_out, "it leaves through the gate and the door: %s" % enemy.global_position.snapped(Vector3.ONE * 0.1))
+	for thing in things + [door] as Array[Node]:
+		thing.free()
+
+
+# --- Far away -----------------------------------------------------------------------
+
+const FAR: Array[float] = [80.0, 150.0, 250.0, 400.0]
+const SNIPER := 4
+
+
+func _press(action: StringName, is_down: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = is_down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+## The player at one end of the arena with the rifle up; returns the place some metres ahead.
+func _look_through_scope(away: float) -> Vector3:
+	await _reset(SNIPER)
+	_combat.gunplay._rounds[_combat.weapon.id] = _combat.weapon.magazine_size
+	_player.global_position = Vector3(0, 0.05, 210)
+	var rig := _combat.camera_rig
+	_press(&"secondary_action", true)
+	await _wait(60)
+	rig._turn_crosshair_to(Vector3(0, 0.9, 210.0 - away), 1.0)
+	await _wait(5)
+	return Vector3(0, 0.05, 210.0 - away)
+
+
+func _lower() -> void:
+	_press(&"secondary_action", false)
+	await _wait(40)
+
+
+## Shot from afar through the scope, an enemy reels or falls at that moment, not when the
+## player comes near.
+func _test_far_shots() -> void:
+	var data := _masked("trooper_blade", {&"patrol_radius": 0.0})
+	for away in FAR:
+		for is_deadly: bool in [true, false]:
+			var place := await _look_through_scope(away)
+			_expect(_combat.gunplay.is_scoped(), "the scope is up at %.0f m" % away)
+			var enemy := _director.fetch(data, 1, place, Vector3.BACK, root) as CharacterEnemy
+			await _wait(15)
+			enemy.fall_asleep(true)
+			var most := enemy.damageable.maximum_health
+			if not is_deadly:
+				enemy.damageable.maximum_health = most * 100.0
+				enemy.damageable.health = most * 100.0
+			_combat.camera_rig._turn_crosshair_to(place + Vector3.UP * 0.9, 1.0)
+			await _wait(2)
+			_press(&"primary_action", true)
+			await _wait(2)
+			_press(&"primary_action", false)
+			var is_struck := await _until(func() -> bool: return enemy.damageable.health < enemy.damageable.maximum_health, 40)
+			_expect(is_struck, "the shot arrives %.0f m away" % away)
+			await _wait(20)
+			_expect(not enemy.is_asleep, "it is awake at once, %.0f m away" % away)
+			if is_deadly:
+				_expect(enemy.state == Enemy.State.DEAD and enemy.state_time > 0.2, "it dies %.0f m away: %.2f s" % [away, enemy.state_time])
+				# Without a screen nothing is on it, so the clip itself does not run here.
+				_expect(enemy._clips.current_animation == String(CharacterEnemy.DEATH_CLIP) and enemy.is_processing(), "and falls there: %s" % enemy._clips.current_animation)
+				var is_gone := [false]
+				enemy.gone.connect(func(_enemy: Enemy) -> void: is_gone[0] = true)
+				await _wait(roundi(data.remains_time * 60.0) + 5)
+				_expect(is_gone[0], "and its body goes")
+			else:
+				await _until(func() -> bool: return enemy.state == Enemy.State.ALARMED, 60)
+				_expect(enemy.state == Enemy.State.ALARMED, "hurt, it hides %.0f m away: %s" % [away, Enemy.State.find_key(enemy.state)])
+				await _wait(40)
+				_expect(enemy.global_position.distance_to(place) > 1.0, "and moves there: %.1f m" % enemy.global_position.distance_to(place))
+			await _lower()
+
+
+## Companions of one who is shot, and those beside whom a bullet ends, do not go on standing.
+func _test_far_fright() -> void:
+	await _reset()
+	_player.global_position = Vector3(0, 0.05, 210)
+	var data := _masked("trooper_blade", {&"patrol_radius": 0.0})
+	var place := Vector3(0, 0.05, -40)
+	var victim := _add(data, place, Vector3.BACK)
+	var friend := _add(data, place + Vector3(10, 0, 0), Vector3.BACK)
+	var stranger := _add(data, place + Vector3(60, 0, 0), Vector3.BACK)
+	var block := _box(Vector3(3, 3, 0.6), place + Vector3(14, 1.5, 0))
+	await _wait(20)
+	_expect(friend.is_asleep, "far away they sleep")
+	victim.damageable.take(_hit(PIERCE, 1e6))
+	await _wait(2)
+	_expect(friend.state == Enemy.State.ALARMED and stranger.is_asleep, "one who falls to a shot from afar alarms those near by, and nobody else")
+	_expect(not friend.is_engaged(), "which is no fight")
+	_expect(await _until(func() -> bool: return friend.gesture == &"duck", 300), "they go behind cover")
+	_expect(friend.global_position.z < block.global_position.z, "on the side away from the shooter")
+	_expect(await _until(func() -> bool: return friend.state == Enemy.State.SEARCHING, 800), "later they look for the shooter")
+	_expect(await _until(func() -> bool: return friend.is_asleep, 3000), "and find their rest again")
+	_combat.gunplay.fired.emit(_player.global_position, stranger.global_position + Vector3(4, 0, 0))
+	await _wait(2)
+	_expect(stranger.state == Enemy.State.ALARMED, "a bullet that ends beside one alarms as well")
+	block.free()
+
+
+## A camp stands there as far as the rifle shoots, and nobody appears in the scope's view.
+func _test_far_camp() -> void:
+	var place := await _look_through_scope(400.0)
+	place.y = 0.0
+	var data := _changed("grunt", {&"patrol_radius": 0.0, &"hearing": 0.0})
+	var spawner := EnemySpawner.make(_camp([[data, 3]]), place, Vector3.BACK, PackedVector3Array([place, place + Vector3(3, 0, 0), place + Vector3(-3, 0, 0)]))
+	root.add_child(spawner)
+	await _wait(120)
+	_expect(spawner.living() == 0, "nobody appears before the scope: %d" % spawner.living())
+	await _lower()
+	await _wait(120)
+	_expect(spawner.living() == 3, "a camp 400 m away is full: %d" % spawner.living())
+	spawner.clear()
+	spawner.free()
+
+
+## Whoever is watched through a scope lives; the same person beside its view sleeps.
+func _test_scope_wakes() -> void:
+	var place := await _look_through_scope(250.0)
+	var data := _changed("grunt", {&"patrol_radius": 0.0, &"hearing": 0.0})
+	var watched := _add(data, place, Vector3.FORWARD)
+	var other := _add(data, place + Vector3(150, 0, 0), Vector3.FORWARD)
+	await _wait(20)
+	_expect(not watched.is_asleep, "the scope wakes whom it shows")
+	_expect(other.is_asleep, "and nobody else")
+	await _lower()
+	_expect(watched.is_asleep, "without it they sleep")
 
 
 # --- Blows ------------------------------------------------------------------------
@@ -532,7 +867,7 @@ func _test_keeping_away() -> void:
 	await _reset()
 	var enemy := _add(_changed("shooter", {&"notice_time": 0.0}), Vector3(0, 0.05, -3))
 	_expect(await _until(func() -> bool: return enemy.state == Enemy.State.KEEPING_AWAY, 60), "a shooter backs away")
-	_expect(await _until(func() -> bool: return enemy.global_position.length() >= enemy.data.role.keeps_away - 0.5, 200), "to its distance")
+	_expect(await _until(func() -> bool: return enemy.global_position.length() >= enemy.data.role.keeps_away - 0.5, 500), "to its distance")
 
 
 ## Puts an enemy into the warning of its first attack, some seconds before the blow.
@@ -850,7 +1185,7 @@ func _test_camp() -> void:
 	# The far go back to the pool.
 	seen.free()
 	var rest := _director.pooled(data)
-	_player.global_position = Vector3(0, 0.05, -200)
+	_player.global_position = Vector3(0, 0.05, 60.0 + EnemySpawner.LEAVE_RANGE + 40.0)
 	await _wait(60)
 	_expect(behind.living() == 0 and _director.pooled(data) >= rest + 3, "a far camp goes back to the pool")
 	behind.free()

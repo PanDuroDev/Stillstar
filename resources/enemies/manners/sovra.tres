@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyManner" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_manner.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"sovra"
+circles = 1.5
+holds = 5.0
+feints = 0.0
+flanks = 0.0
+taunts = 2.5
+circle_pace = 0.25
+dodges = 0.0
+covers = 0.0
+courage = 1.0

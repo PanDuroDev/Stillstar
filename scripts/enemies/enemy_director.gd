@@ -16,8 +16,10 @@ const GROUP := &"enemy_director"
 ## Turns in EnemyRole.Pool order. A crowd stays readable when few act at once.
 const POOL_SLOTS: Array[int] = [2, 1]
 ## The most that EnemyRank.budget_cost may add up to among spawned enemies near the player.
-const BUDGET := 28
-## Calm enemies farther away than this sleep, and wake a little nearer.
+## The two camps nearest to each other cost 31, and both may be in sight.
+const BUDGET := 40
+## Calm enemies farther away than this sleep, and wake a little nearer. A scope brings those
+## in its view nearer, so whoever is watched lives.
 const SLEEP_RANGE := 75.0
 const WAKE_RANGE := 65.0
 ## How many enemies are looked at per tick for that.
@@ -29,6 +31,27 @@ const NOISE_GAP_MSEC := 250
 const STEP_NOISE := 1.0
 const SOFT_STEPS := 0.3
 const STRIKE_ALARM := 30.0
+## The terrain has a body only round the camera, some 256 m far; beyond this nobody trusts it.
+const SOLID_RANGE := 200.0
+## The field of view of a player without a scope.
+const USUAL_VIEW := 70.0
+## A bullet that ends this near alarms, and so does a companion who falls to one.
+const BULLET_FRIGHT := 9.0
+const WITNESS_RANGE := 18.0
+## Those this near to a heavy blow of the player may hop away from it.
+const BLOW_RANGE := 4.5
+const HEAVY_IMPACT := 2
+const SEARCHERS := 2
+const FLANKERS := 2
+const BODYGUARDS := 2
+const TAUNT_REST := 5.0
+## One that needs more turns than others would never find them all free. After this wait, in
+## seconds, the lighter ones leave them to it, while it stands near enough to use them.
+const PATIENCE := 4.0
+const ASKED_LATELY := 0.5
+const NEAR_ITS_RING := 3.0
+const DOOR_GROUP := &"world_door"
+const DOORS_INTERVAL := 1.0
 ## A leader in the fight adds this many turns to each pool.
 const LEADER_TURNS := 1
 
@@ -37,6 +60,10 @@ var player: PlayerController
 var player_life: Damageable
 var fighter: PlayerCombat
 var player_rids: Array[RID] = []
+## What no way has to go round: the player, and doors, which open for whoever comes.
+var passable: Array[RID] = []
+## How much larger than usual the camera shows things.
+var zoom: float = 1.0
 ## How far the player's steps carry now.
 var step_noise: float = 0.0
 var random := RandomNumberGenerator.new()
@@ -52,6 +79,14 @@ var _check: int = 0
 var _pool: Dictionary[EnemyData, Array] = {}
 var _shots: Array[EnemyShot] = []
 var _free_shots: Array[EnemyShot] = []
+## Those who asked for a turn in vain: when they began to, and when they did last.
+var _asking: Dictionary[Enemy, Vector2] = {}
+var _age: float = 0.0
+var _taunt_at: float = 0.0
+var _doors_at: float = 0.0
+var _blow_frame: float = 0.0
+var _is_healing: bool = false
+var _last_health: float = 0.0
 var _last_noise: int = -NOISE_GAP_MSEC
 var _waters: Array[WaterSurface] = []
 var _terrain_data: Object
@@ -96,6 +131,13 @@ func _physics_process(delta: float) -> void:
 		return
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	step_noise = speed * STEP_NOISE * (SOFT_STEPS if player.is_crouching() else 1.0)
+	_age += delta
+	var camera := get_viewport().get_camera_3d()
+	zoom = maxf(tan(deg_to_rad(USUAL_VIEW) * 0.5) / tan(deg_to_rad(camera.fov) * 0.5), 1.0) if camera != null else 1.0
+	_watch_player()
+	if _age >= _doors_at:
+		_doors_at = _age + DOORS_INTERVAL
+		_find_doors()
 	for _index in range(mini(CHECKS_PER_TICK, enemies.size())):
 		_check = (_check + 1) % enemies.size()
 		_consider_sleep(enemies[_check])
@@ -119,7 +161,35 @@ func _find_player() -> void:
 	# The same sounds that scare animals, and as far.
 	fighter.strike.cut_began.connect(func(_cut: int) -> void: make_noise(player.global_position, Wildlife.BLADE_ALARM))
 	fighter.strike.slammed.connect(func(place: Vector3, _power: float) -> void: make_noise(place, Wildlife.SHOT_ALARM))
-	fighter.gunplay.fired.connect(func(from: Vector3, _to: Vector3) -> void: make_noise(from, Wildlife.SHOT_ALARM))
+	fighter.gunplay.fired.connect(func(from: Vector3, to: Vector3) -> void:
+		make_noise(from, Wildlife.SHOT_ALARM)
+		_frighten(to, from, BULLET_FRIGHT))
+
+
+func _find_doors() -> void:
+	passable.assign(player_rids)
+	for door in get_tree().get_nodes_in_group(DOOR_GROUP):
+		if door is CollisionObject3D:
+			passable.append((door as CollisionObject3D).get_rid())
+		for part: CollisionObject3D in door.find_children("*", "CollisionObject3D", true, false):
+			passable.append(part.get_rid())
+
+
+## Tells those near a heavy blow of the player that it comes, once for each blow.
+func _watch_player() -> void:
+	if player_life != null:
+		_is_healing = player_life.health > _last_health
+		_last_health = player_life.health
+	if fighter == null or fighter.action != PlayerCombat.Action.STRIKING or fighter.strike.attack == null:
+		_blow_frame = INF
+		return
+	var is_new := fighter.strike.frame < _blow_frame
+	_blow_frame = fighter.strike.frame
+	if not is_new or fighter.strike.attack.impact < HEAVY_IMPACT:
+		return
+	for enemy in _fighting:
+		if enemy.global_position.distance_to(player.global_position) < BLOW_RANGE:
+			enemy.see_blow()
 
 
 # --- Who is here --------------------------------------------------------------------
@@ -148,6 +218,19 @@ func _pass_on(hit: CombatHit, amount: float, answer: Enemy.Answer, enemy: Enemy)
 		for other in _companions(enemy, enemy.data.leads_range):
 			_sent.erase(other)
 			other.falter()
+		var from := hit.source.global_position if hit.source != null else enemy.global_position
+		_frighten(enemy.global_position, from, WITNESS_RANGE)
+		for other in enemies:
+			if other != enemy and not other.is_asleep and _is_near_companion(other, enemy, WITNESS_RANGE):
+				other.witness_fall(enemy.global_position)
+
+
+## Those round a place where a bullet struck, whose shooter is beyond their reach. Nearer
+## ones hear the shot itself.
+func _frighten(place: Vector3, from: Vector3, reach: float) -> void:
+	for enemy in enemies:
+		if enemy.global_position.distance_to(place) < reach and enemy.global_position.distance_to(from) > enemy.reach():
+			enemy.take_fright(from)
 
 
 func note_fight(enemy: Enemy, is_begun: bool) -> void:
@@ -159,6 +242,7 @@ func note_fight(enemy: Enemy, is_begun: bool) -> void:
 	else:
 		_fighting.erase(enemy)
 		_sent.erase(enemy)
+		_asking.erase(enemy)
 		disengaged.emit(enemy)
 	if enemy.data.rank.has_boss_bar:
 		(boss_engaged if is_begun else boss_left).emit(enemy)
@@ -171,10 +255,14 @@ func fighting() -> Array[Enemy]:
 
 func _consider_sleep(enemy: Enemy) -> void:
 	var distance := enemy.global_position.distance_to(player.global_position)
+	var camera := get_viewport().get_camera_3d()
+	var is_shown := camera != null and camera.is_position_in_frustum(enemy.global_position + Vector3.UP)
+	if is_shown:
+		distance /= zoom
 	if enemy.is_asleep:
 		if distance < WAKE_RANGE:
 			enemy.fall_asleep(false)
-	elif distance > SLEEP_RANGE and not enemy.is_engaged() and enemy.state != Enemy.State.DEAD:
+	elif distance > SLEEP_RANGE and enemy.may_sleep(is_shown):
 		enemy.fall_asleep(true)
 
 
@@ -190,10 +278,26 @@ func has_turn(enemy: Enemy) -> bool:
 	for holder in _turns:
 		if holder.data.role.pool == role.pool:
 			taken += _turns[holder]
-	return taken + role.slots <= POOL_SLOTS[role.pool] + (LEADER_TURNS if _is_led(enemy) else 0)
+	var is_free := taken + role.slots <= POOL_SLOTS[role.pool] + (LEADER_TURNS if _is_led(enemy) else 0)
+	if is_free and not _is_reserved(role):
+		return true
+	_asking[enemy] = Vector2(_asking[enemy].x if _asking.has(enemy) else _age, _age)
+	return false
+
+
+## A heavier one of the same pool has waited too long.
+func _is_reserved(role: EnemyRole) -> bool:
+	for other in _asking:
+		var asked := _asking[other]
+		if other.data.role.pool != role.pool or other.data.role.slots <= role.slots or _age - asked.x < PATIENCE or _age - asked.y > ASKED_LATELY:
+			continue
+		if other.distance() < other.waiting_room() + NEAR_ITS_RING:
+			return true
+	return false
 
 
 func take_turn(enemy: Enemy) -> void:
+	_asking.erase(enemy)
 	_turns[enemy] = enemy.data.role.slots
 	_sent.erase(enemy)
 
@@ -244,14 +348,85 @@ func room_around(enemy: Enemy) -> Vector3:
 	return push.limit_length(1.0)
 
 
+## Whether another one may run to the player's back now.
+func may_flank(enemy: Enemy) -> bool:
+	return _count(enemy, func(other: Enemy) -> bool: return other.state == Enemy.State.FLANKING) < FLANKERS
+
+
+## Whether another one may go to look into a sound.
+func may_search(enemy: Enemy) -> bool:
+	return _count(enemy, func(other: Enemy) -> bool: return other.senses.has_trace) < SEARCHERS
+
+
+func _count(asking: Enemy, suits: Callable) -> int:
+	var count := 0
+	for other in enemies:
+		count += 1 if other != asking and suits.call(other) else 0
+	return count
+
+
+## True at most every few seconds.
+func may_taunt() -> bool:
+	if _age < _taunt_at:
+		return false
+	_taunt_at = _age + TAUNT_REST
+	return true
+
+
+## The level way out of the player's view, from the player.
+func blind_side() -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	var way := camera.global_basis.z if camera != null else Vector3.BACK
+	way.y = 0.0
+	return way.normalized() if way.length_squared() > 0.0001 else Vector3.BACK
+
+
+## The player's gun rests on it.
+func is_aimed_at(enemy: Enemy) -> bool:
+	return fighter != null and fighter.gunplay.is_aiming and fighter.gunplay.aimed_at == enemy.damageable
+
+
+## The player reloads or heals.
+func is_player_busy() -> bool:
+	return _is_healing or fighter != null and fighter.gunplay.is_reloading()
+
+
+## The leader whom it has to protect, or null: the two fighters nearest to her do.
+func guarded_by(enemy: Enemy) -> Enemy:
+	if enemy.data.role.pool != EnemyRole.Pool.MELEE or enemy.data.leads_range > 0.0 or enemy.data.rank.budget_cost > 1:
+		return null
+	for leader in _fighting:
+		if leader.data.leads_range <= 0.0 or not _is_near_companion(enemy, leader, leader.data.leads_range):
+			continue
+		var mine := enemy.global_position.distance_squared_to(leader.global_position)
+		var nearer := 0
+		for other in _fighting:
+			if other != enemy and other != leader and other.data.role.pool == EnemyRole.Pool.MELEE and _is_near_companion(other, leader, leader.data.leads_range):
+				var theirs := other.global_position.distance_squared_to(leader.global_position)
+				nearer += 1 if theirs < mine or theirs == mine and other.get_instance_id() < enemy.get_instance_id() else 0
+		if nearer < BODYGUARDS:
+			return leader
+	return null
+
+
+func _is_near_companion(enemy: Enemy, other: Enemy, within: float) -> bool:
+	return enemy.data.family.id == other.data.family.id and enemy.global_position.distance_to(other.global_position) <= within
+
+
+## A companion who has nothing to do, for a talk.
+func idle_companion(enemy: Enemy, reach: float) -> Enemy:
+	for other in enemies:
+		if other != enemy and not other.is_asleep and other.state == Enemy.State.RESTING and other.gesture.is_empty() and _is_near_companion(other, enemy, reach):
+			return other
+	return null
+
+
 # --- News between enemies -----------------------------------------------------------
 
 
 func call_companions(enemy: Enemy) -> void:
 	for other in enemies:
-		if other == enemy or other.data.family.id != enemy.data.family.id:
-			continue
-		if other.global_position.distance_to(enemy.global_position) <= enemy.data.call_range:
+		if other != enemy and _is_near_companion(other, enemy, enemy.data.call_range):
 			other.answer_call(enemy.senses.last_place)
 
 
@@ -269,21 +444,20 @@ func make_noise(place: Vector3, carries: float) -> void:
 ## Those of the same family who fight within a distance.
 func _companions(enemy: Enemy, reach: float) -> Array[Enemy]:
 	return _fighting.filter(func(other: Enemy) -> bool:
-		return other != enemy and other.data.family.id == enemy.data.family.id and other.global_position.distance_to(enemy.global_position) <= reach)
+		return other != enemy and _is_near_companion(other, enemy, reach))
 
 
 func _is_led(enemy: Enemy) -> bool:
 	for other in _fighting:
-		if other.data.leads_range > 0.0 and other != enemy and other.data.family.id == enemy.data.family.id:
-			if other.global_position.distance_to(enemy.global_position) <= other.data.leads_range:
-				return true
+		if other.data.leads_range > 0.0 and other != enemy and _is_near_companion(other, enemy, other.data.leads_range):
+			return true
 	return false
 
 
 ## Companions that only wait for a turn, the nearest to the player first.
 func waiting_companions(enemy: Enemy, reach: float) -> Array[Enemy]:
 	var found := _companions(enemy, reach).filter(func(other: Enemy) -> bool:
-		return other.state in [Enemy.State.CHASING, Enemy.State.CIRCLING, Enemy.State.KEEPING_AWAY] and not _sent.has(other))
+		return other.is_waiting() and not _sent.has(other))
 	var middle := enemy.senses.last_place
 	found.sort_custom(func(one: Enemy, other: Enemy) -> bool:
 		return one.global_position.distance_squared_to(middle) < other.global_position.distance_squared_to(middle))
@@ -354,6 +528,14 @@ func water_level(point: Vector3) -> float:
 	for surface in _waters:
 		highest = maxf(highest, surface.level_at(point))
 	return highest
+
+
+## Whether the terrain at a place has a body that feet and rays meet.
+func is_ground_solid(point: Vector3) -> bool:
+	if not is_instance_valid(_terrain_data):
+		return true
+	var camera := get_viewport().get_camera_3d()
+	return camera == null or camera.global_position.distance_to(point) < SOLID_RANGE
 
 
 ## INF where there is no terrain.

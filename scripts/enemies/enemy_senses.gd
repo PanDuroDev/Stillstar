@@ -9,14 +9,22 @@ const WORLD_MASK := 1
 const EYE_HEIGHT := 0.88
 ## A player that crouches is seen only from this share of the distance.
 const CROUCHED := 0.6
+## Of the notice time, for somebody right before it and at the end of its sight.
+const NOTICE_NEAR := 0.6
+const NOTICE_FAR := 1.4
+## How much of its certainty is gone after a second without sight.
+const FADE := 0.2
 
 var sees: bool = false
 ## A sound that nobody has looked into yet.
 var has_heard: bool = false
+## A place worth a search: `last_place`, where somebody was a moment ago.
+var has_trace: bool = false
+## How sure it is that it sees an enemy: 0 to 1. It grows faster on a near one, and fades.
+var certainty: float = 0.0
 var last_place := Vector3.ZERO
-## Seconds without sight, and seconds in sight without a break.
+## Seconds without sight.
 var unseen_for: float = 0.0
-var seen_for: float = 0.0
 
 var _until_look: float = 0.0
 var _enemy: Enemy
@@ -29,9 +37,10 @@ func _init(enemy: Enemy) -> void:
 func reset() -> void:
 	sees = false
 	has_heard = false
+	has_trace = false
+	certainty = 0.0
 	last_place = _enemy.global_position
 	unseen_for = 0.0
-	seen_for = 0.0
 	# Enemies that appear together must not all look in the same tick.
 	_until_look = randf() * LOOK_INTERVAL
 
@@ -47,11 +56,14 @@ func advance(delta: float, player: PlayerController) -> void:
 		if not sees:
 			_listen_for_steps(player)
 	if sees:
-		seen_for += delta
+		var data := _enemy.data
+		var share := clampf(_enemy.global_position.distance_to(player.global_position) / data.sight_range, 0.0, 1.0)
+		var needed := data.notice_time * lerpf(NOTICE_NEAR, NOTICE_FAR, share)
+		certainty = minf(certainty + delta / needed, 1.0) if needed > 0.0 else 1.0
 		unseen_for = 0.0
 		last_place = player.global_position
 	else:
-		seen_for = 0.0
+		certainty = maxf(certainty - delta * FADE, 0.0)
 		unseen_for += delta
 
 
@@ -60,7 +72,7 @@ func advance(delta: float, player: PlayerController) -> void:
 func can_see(player: PlayerController) -> bool:
 	var data := _enemy.data
 	var gap := player.global_position - _enemy.global_position
-	var reach := data.lose_range
+	var reach := _enemy.reach()
 	if not _enemy.is_engaged():
 		reach = data.sight_range * (CROUCHED if player.is_crouching() else 1.0)
 		if data.only_if_armed and not _is_armed(player):
@@ -87,6 +99,7 @@ func hear(place: Vector3, carries: float) -> void:
 	has_heard = true
 	last_place = place
 	unseen_for = 0.0
+	_enemy.mind.think_soon()
 
 
 func learn(place: Vector3) -> void:
