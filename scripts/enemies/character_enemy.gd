@@ -430,6 +430,8 @@ func _on_cut(blow: EnemyAttack, _count: int) -> void:
 		_hands[0].visible = false
 	if data.weapon.is_gun() and _seen.is_on_screen():
 		HitEffects.shot(CombatEffects.of(self), muzzle(), muzzle() + _aim * 1.5, data.tone(), 1)
+	if swing.is_contact and blow.shape == EnemyAttack.Shape.LINE and _seen.is_on_screen():
+		EnemyEffects.thrust(CombatEffects.of(self), muzzle(), _aim, blow.reach, data.tone(), blow.impact > 1)
 	if _bolt != null:
 		_bolt.visible = false
 	_drum_turn += DRUM_STEP

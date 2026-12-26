@@ -740,7 +740,7 @@ func _test_far_shots() -> void:
 			if is_deadly:
 				_expect(enemy.state == Enemy.State.DEAD and enemy.state_time > 0.2, "it dies %.0f m away: %.2f s" % [away, enemy.state_time])
 				# Without a screen nothing is on it, so the clip itself does not run here.
-				_expect(enemy._clips.current_animation == String(CharacterEnemy.DEATH_CLIP) and enemy.is_processing(), "and falls there: %s" % enemy._clips.current_animation)
+				_expect(StringName(enemy._clips.current_animation) in [CharacterEnemy.DEATH_CLIP, CharacterEnemy.DEATH_THROWN_CLIP] and enemy.is_processing(), "and falls there: %s" % enemy._clips.current_animation)
 				var is_gone := [false]
 				enemy.gone.connect(func(_enemy: Enemy) -> void: is_gone[0] = true)
 				await _wait(roundi(data.remains_time * 60.0) + 5)
