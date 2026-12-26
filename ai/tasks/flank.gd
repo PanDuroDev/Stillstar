@@ -1,5 +1,5 @@
 extends EnemyAction
-## Runs in an arc to where the player does not look. Only a few may at once.
+## Runs in an arc behind those who wait to where the player does not look. Only a few may at once.
 
 const LONGEST := 3.0
 ## It is there once it stands this near to the middle of the player's back.
@@ -17,7 +17,9 @@ func _tick(_delta: float) -> Status:
 	var mine := enemy.away_from_player()
 	var turn := mine.signed_angle_to(enemy.director.blind_side(), Vector3.UP)
 	if absf(turn) < BEHIND or elapsed_time > LONGEST:
+		# From here on its place is the one beside it.
+		enemy.director.leave_ring(enemy)
 		return SUCCESS
-	var goal := enemy.senses.last_place + mine.rotated(Vector3.UP, clampf(turn, -0.6, 0.6)) * enemy.waiting_room()
+	var goal := enemy.senses.last_place + mine.rotated(Vector3.UP, clampf(turn, -0.6, 0.6)) * (enemy.ring() + EnemyDirector.ROW_GAP)
 	enemy.walk_to(goal, 0.3, enemy.data.run_speed)
 	return RUNNING

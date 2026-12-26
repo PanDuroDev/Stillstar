@@ -8,7 +8,10 @@ extends Node3D
 ## CAMP stands at this node. AREA picks places around the player, inside `area_radius`.
 enum Mode { CAMP, AREA }
 
+const GROUP := &"enemy_spawner"
 const PLAN_INTERVAL := 0.4
+## Physics steps that a covered screen may last longer for the camps.
+const MOST_COVERED := 45
 ## A camp is set up inside the first distance from its edge and taken away beyond the second:
 ## as far as the sniper rifle shoots and the tents are drawn, so that nobody aims at an empty
 ## camp.
@@ -61,6 +64,8 @@ var sites: Array[Site] = []
 var _clock: float = 0.0
 var _until_plan: float = 0.0
 var _is_sound: bool = false
+## The screen is covered, so nobody sees who comes and goes.
+var _is_covered: bool = false
 var _ground: CampGround
 var _kept: Array[Resource] = []
 
@@ -80,6 +85,7 @@ static func make(lives: EnemyCamp, place: Vector3, facing := Vector3.FORWARD, po
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if camp == null:
 		if is_enabled:
 			push_error("%s is enabled and has no camp." % name)
@@ -112,6 +118,26 @@ func _physics_process(delta: float) -> void:
 	var director := EnemyDirector.of(self)
 	if director.player != null:
 		plan(director)
+
+
+## Fills every camp in reach while something covers the screen, one enemy per camp and step.
+static func fill_covered(tree: SceneTree) -> void:
+	var spawners: Array[EnemySpawner] = []
+	spawners.assign(tree.get_nodes_in_group(GROUP).filter(func(one: EnemySpawner) -> bool: return one.is_enabled and one._is_sound))
+	for _step in range(MOST_COVERED):
+		var has_come := false
+		for spawner in spawners:
+			if is_instance_valid(spawner):
+				var before := spawner.living()
+				spawner._is_covered = true
+				var director := EnemyDirector.of(spawner)
+				if director.player != null:
+					spawner.plan(director)
+				spawner._is_covered = false
+				has_come = has_come or spawner.living() > before
+		if not has_come:
+			return
+		await tree.physics_frame
 
 
 ## Everything a spawner decides: at most one enemy comes per call, which spreads the cost.
@@ -185,7 +211,7 @@ func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 	var has_spot := post.spot.is_finite()
 	for _attempt in range(1 if has_spot else PLACE_TRIES):
 		var ground := floor_at(self, post.spot) if has_spot else ground_at(self, site.place + director.scatter(camp.radius), data.size.radius)
-		if not ground.is_finite() or director.is_in_view(ground, data.size.height, UNSEEN_RANGE * director.zoom):
+		if not ground.is_finite() or _is_seen(director, ground, data.size.height):
 			continue
 		if _is_taken(site, ground, data.size.radius):
 			continue
@@ -204,6 +230,10 @@ func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 		post.enemy.gone.connect(_on_gone.bind(post), CONNECT_ONE_SHOT)
 		return true
 	return false
+
+
+func _is_seen(director: EnemyDirector, place: Vector3, height: float) -> bool:
+	return not _is_covered and director.is_in_view(place, height, UNSEEN_RANGE * director.zoom)
 
 
 func _is_taken(site: Site, place: Vector3, radius: float) -> bool:
@@ -240,7 +270,7 @@ func _release_far(director: EnemyDirector, here: Vector3) -> void:
 				continue
 			var is_calm := not enemy.is_engaged() and enemy.state != Enemy.State.DEAD
 			var is_over := is_far or not _lives_here(enemy.data, site.place)
-			if is_calm and is_over and not director.is_in_view(enemy.global_position, enemy.data.size.height, UNSEEN_RANGE * director.zoom):
+			if is_calm and is_over and not _is_seen(director, enemy.global_position, enemy.data.size.height):
 				_release(post)
 			else:
 				is_empty = false

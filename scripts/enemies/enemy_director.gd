@@ -33,6 +33,9 @@ const SOFT_STEPS := 0.3
 const STRIKE_ALARM := 30.0
 ## The terrain has a body only round the camera, some 256 m far; beyond this nobody trusts it.
 const SOLID_RANGE := 200.0
+## How finely a shot feels for the land beyond that, and how much of a hill it forgives.
+const GROUND_STEP := 5.0
+const GROUND_SLACK := 0.3
 ## The field of view of a player without a scope.
 const USUAL_VIEW := 70.0
 ## A bullet that ends this near alarms, and so does a companion who falls to one: a camp
@@ -52,6 +55,23 @@ const TAUNT_REST := 5.0
 const PATIENCE := 4.0
 const ASKED_LATELY := 0.5
 const NEAR_ITS_RING := 3.0
+## One on its way to a blow holds the turn already, or all would come at once; but not for
+## ever. After a blow it lets those go first who had none.
+const CLAIM_LIFE := 0.3
+const LONGEST_CLAIM := 5.0
+const REST := 2.5
+## Nobody else sets out for a blow while this many blades stand right at the player.
+const MOST_NEAR := 3
+const NEAR := 2.2
+## Those who wait have places of their own round the player, in rows of this many.
+const RING_PLACES := 12
+const ROW_GAP := 1.8
+const BESIDE_COST := 0.7
+const RING_INTERVAL := 1.0
+const VIEW_HALF := deg_to_rad(50.0)
+## Each blow in a fight draws in one more of the camp who is this near, up to so many.
+const JOIN_RANGE := 28.0
+const MOST_JOINED := 8
 const DOOR_GROUP := &"world_door"
 const DOORS_INTERVAL := 1.0
 ## A leader in the fight adds this many turns to each pool.
@@ -83,6 +103,11 @@ var _shots: Array[EnemyShot] = []
 var _free_shots: Array[EnemyShot] = []
 ## Those who asked for a turn in vain: when they began to, and when they did last.
 var _asking: Dictionary[Enemy, Vector2] = {}
+## Those on their way to a blow: since when, and when they last said so.
+var _claims: Dictionary[Enemy, Vector2] = {}
+var _struck_at: Dictionary[Enemy, float] = {}
+var _ring: Dictionary[Enemy, int] = {}
+var _ring_at: float = 0.0
 var _age: float = 0.0
 var _taunt_at: float = 0.0
 var _doors_at: float = 0.0
@@ -140,6 +165,9 @@ func _physics_process(delta: float) -> void:
 	if _age >= _doors_at:
 		_doors_at = _age + DOORS_INTERVAL
 		_find_doors()
+	if _age >= _ring_at:
+		_ring_at = _age + RING_INTERVAL
+		_thin_view()
 	for _index in range(mini(CHECKS_PER_TICK, enemies.size())):
 		_check = (_check + 1) % enemies.size()
 		_consider_sleep(enemies[_check])
@@ -245,6 +273,9 @@ func note_fight(enemy: Enemy, is_begun: bool) -> void:
 		_fighting.erase(enemy)
 		_sent.erase(enemy)
 		_asking.erase(enemy)
+		_claims.erase(enemy)
+		_struck_at.erase(enemy)
+		_ring.erase(enemy)
 		disengaged.emit(enemy)
 	if enemy.data.rank.has_boss_bar:
 		(boss_engaged if is_begun else boss_left).emit(enemy)
@@ -280,10 +311,44 @@ func has_turn(enemy: Enemy) -> bool:
 	for holder in _turns:
 		if holder.data.role.pool == role.pool:
 			taken += _turns[holder]
+	for other in _claims:
+		if other != enemy and other.data.role.pool == role.pool and _age - _claims[other].y < CLAIM_LIFE:
+			taken += other.data.role.slots
 	var is_free := taken + role.slots <= POOL_SLOTS[role.pool] + (LEADER_TURNS if _is_led(enemy) else 0)
-	if is_free and not _is_reserved(role):
+	if is_free and not _is_reserved(role) and not _is_crowded(enemy) and not (_is_resting(enemy) and _does_other_wait(enemy)):
+		_claim(enemy)
 		return true
 	_asking[enemy] = Vector2(_asking[enemy].x if _asking.has(enemy) else _age, _age)
+	return false
+
+
+func _claim(enemy: Enemy) -> void:
+	_asking.erase(enemy)
+	var is_new := not _claims.has(enemy) or _age - _claims[enemy].y >= CLAIM_LIFE
+	_claims[enemy] = Vector2(_age if is_new else _claims[enemy].x, _age)
+	if _age - _claims[enemy].x > LONGEST_CLAIM:
+		_claims.erase(enemy)
+		_struck_at[enemy] = _age
+
+
+func _is_crowded(enemy: Enemy) -> bool:
+	if enemy.data.role.pool != EnemyRole.Pool.MELEE:
+		return false
+	var count := 0
+	for other in _fighting:
+		count += 1 if other != enemy and other.distance() < NEAR else 0
+	return count >= MOST_NEAR + (LEADER_TURNS if _is_led(enemy) else 0)
+
+
+func _is_resting(enemy: Enemy) -> bool:
+	return _age - _struck_at.get(enemy, -REST) < REST
+
+
+func _does_other_wait(enemy: Enemy) -> bool:
+	for other in _asking:
+		if other != enemy and other.data.role.pool == enemy.data.role.pool and _age - _asking[other].y < ASKED_LATELY and not _is_resting(other):
+			if other.distance() < other.waiting_room() + NEAR_ITS_RING:
+				return true
 	return false
 
 
@@ -300,12 +365,15 @@ func _is_reserved(role: EnemyRole) -> bool:
 
 func take_turn(enemy: Enemy) -> void:
 	_asking.erase(enemy)
+	_claims.erase(enemy)
+	_ring.erase(enemy)
 	_turns[enemy] = enemy.data.role.slots
 	_sent.erase(enemy)
 
 
 func free_turn(enemy: Enemy) -> void:
-	_turns.erase(enemy)
+	if _turns.erase(enemy):
+		_struck_at[enemy] = _age
 
 
 func turns_taken(pool: EnemyRole.Pool) -> int:
@@ -314,6 +382,89 @@ func turns_taken(pool: EnemyRole.Pool) -> int:
 		if holder.data.role.pool == pool:
 			taken += _turns[holder]
 	return taken
+
+
+# --- The ring of those who wait -----------------------------------------------------
+
+
+## The way from the player to the place that an enemy has in the ring, and its row. It gets
+## the free place that is nearest to it, and at most half of them stand in the view.
+func ring_place(enemy: Enemy) -> Vector3:
+	if not _ring.has(enemy):
+		_ring[enemy] = _free_place(enemy, 0)
+	return _way_of(_ring[enemy])
+
+
+func ring_row(enemy: Enemy) -> int:
+	return _ring.get(enemy, 0) / RING_PLACES
+
+
+## Gives another place to one that cannot reach its own, or with a side only a step on to
+## that side, if there is one before its neighbour.
+func move_in_ring(enemy: Enemy, side: int) -> void:
+	_ring[enemy] = _free_place(enemy, side)
+
+
+func leave_ring(enemy: Enemy) -> void:
+	_ring.erase(enemy)
+
+
+static func _way_of(place: int) -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, (place + 0.5 * (place / RING_PLACES)) * TAU / RING_PLACES)
+
+
+func _free_place(enemy: Enemy, side: int) -> int:
+	var mine := enemy.away_from_player()
+	var is_view_full := _seen_in_ring(enemy) >= ceili((_ring.size() + (0 if _ring.has(enemy) else 1)) * 0.5)
+	var best := 0
+	var least := INF
+	# Nobody squeezes past a neighbour to get somewhere else.
+	var open_to := PI
+	for other in _ring:
+		var theirs := mine.signed_angle_to(_way_of(_ring[other]), Vector3.UP) * side
+		if other != enemy and theirs > 0.0:
+			open_to = minf(open_to, theirs)
+	for place in range(RING_PLACES * 2):
+		if _ring.values().has(place) and (side == 0 or _ring.get(enemy, -1) != place):
+			continue
+		var turn := mine.signed_angle_to(_way_of(place), Vector3.UP)
+		var cost := absf(turn) + TAU * (place / RING_PLACES)
+		# Shoulder to shoulder only once the ring is full.
+		for other in _ring:
+			cost += BESIDE_COST if other != enemy and _way_of(_ring[other]).angle_to(_way_of(place)) < TAU / RING_PLACES + 0.01 else 0.0
+		if side != 0 and (turn * side < 0.0 or absf(turn) > open_to):
+			cost += TAU
+		if is_view_full and _is_way_seen(_way_of(place)):
+			cost += PI
+		if cost < least:
+			least = cost
+			best = place
+	return best
+
+
+func _is_way_seen(way: Vector3) -> bool:
+	return way.angle_to(-blind_side()) < VIEW_HALF
+
+
+func _seen_in_ring(but: Enemy) -> int:
+	var count := 0
+	for other in _ring:
+		count += 1 if other != but and _is_way_seen(_way_of(_ring[other])) else 0
+	return count
+
+
+## The player turned round, and more than half stand before her: one of them goes elsewhere.
+func _thin_view() -> void:
+	if _ring.size() < 2 or _seen_in_ring(null) <= ceili(_ring.size() * 0.5):
+		return
+	var widest: Enemy
+	var most := 0.0
+	for other in _ring:
+		var angle := _way_of(_ring[other]).angle_to(-blind_side())
+		if angle < VIEW_HALF and angle >= most:
+			most = angle
+			widest = other
+	_ring[widest] = _free_place(widest, 0)
 
 
 ## The way round the player that leads away from the nearest companion: 1 or -1.
@@ -432,6 +583,20 @@ func call_companions(enemy: Enemy) -> void:
 			other.answer_call(enemy.senses.last_place)
 
 
+## The noise of a fight brings the nearest of its camp who still stands idle.
+func _draw_in(enemy: Enemy) -> void:
+	if _fighting.size() >= MOST_JOINED:
+		return
+	var nearest: Enemy
+	for other in enemies:
+		if other.is_engaged() or other.is_passive or other.state == Enemy.State.DEAD or not other.is_within_leash(enemy.senses.last_place):
+			continue
+		if _is_near_companion(other, enemy, JOIN_RANGE) and (nearest == null or other.global_position.distance_squared_to(enemy.global_position) < nearest.global_position.distance_squared_to(enemy.global_position)):
+			nearest = other
+	if nearest != null:
+		nearest.answer_call(enemy.senses.last_place)
+
+
 ## A sound that every enemy in reach looks into.
 func make_noise(place: Vector3, carries: float) -> void:
 	var now := Time.get_ticks_msec()
@@ -494,6 +659,7 @@ func note_strike(enemy: Enemy, attack: EnemyAttack) -> void:
 	var wildlife := get_tree().get_first_node_in_group(Wildlife.GROUP) as Wildlife
 	if wildlife != null:
 		wildlife.raise_alarm(enemy.global_position, STRIKE_ALARM)
+	_draw_in(enemy)
 	if attack.ground_shake <= 0.0 or player == null:
 		return
 	var rig := player.get_node_or_null(^"CameraRig") as ThirdPersonCameraRig
@@ -538,6 +704,40 @@ func is_ground_solid(point: Vector3) -> bool:
 		return true
 	var camera := get_viewport().get_camera_3d()
 	return camera == null or camera.global_position.distance_to(point) < SOLID_RANGE
+
+
+## Where a line meets the land beyond the terrain's body, or INF. A shot flies on where no
+## ray can find the hill.
+func far_ground(from: Vector3, to: Vector3) -> Vector3:
+	var length := from.distance_to(to)
+	if length <= SOLID_RANGE or not is_instance_valid(_terrain_data):
+		return Vector3.INF
+	var way := (to - from) / length
+	var above := from + way * SOLID_RANGE
+	var gone := SOLID_RANGE
+	while gone < length:
+		gone = minf(gone + GROUND_STEP, length)
+		var here := from + way * gone
+		if _is_under_land(here):
+			for _halving in range(5):
+				var middle := (above + here) * 0.5
+				if _is_under_land(middle):
+					here = middle
+				else:
+					above = middle
+			return here
+		above = here
+	return Vector3.INF
+
+
+func _is_under_land(point: Vector3) -> bool:
+	var height := terrain_height(point)
+	return is_finite(height) and height - GROUND_SLACK > point.y
+
+
+func far_ground_normal(point: Vector3) -> Vector3:
+	var normal: Vector3 = _terrain_data.call("get_normal", point)
+	return normal if normal.is_finite() else Vector3.UP
 
 
 ## INF where there is no terrain.

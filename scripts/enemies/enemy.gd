@@ -64,6 +64,14 @@ const BRAVE_REACH := 0.6
 ## Of the waiting ring's width while the player is busy and it presses.
 const PRESSING := 0.3
 const WEAVE_TIME := 0.6
+const RING_INSIDE := 0.5
+const NARROWEST_RING := 3.8
+const WIDEST_RING := 6.0
+const RING_NEAR := 0.4
+const RING_TURN := 0.5
+## This far off its place it runs.
+const RING_HURRY := 1.5
+const RING_STUCK := 1.0
 const WEAVE_ANGLE := deg_to_rad(32.0)
 ## Pushed farther than this from its post, it walks back.
 const POST_SLACK := 1.2
@@ -617,6 +625,35 @@ func weave(ahead: Vector3) -> Vector3:
 func waiting_room() -> float:
 	var is_pressing := data.manner.presses and director.is_player_busy()
 	return data.attack_range() + data.role.wait_gap * (PRESSING if is_pressing else 1.0)
+
+
+## How far from the player its place in the ring is: within its waiting room, and for blades
+## near enough to be seen as a threat.
+func ring() -> float:
+	var reach := waiting_room() - RING_INSIDE
+	if data.role.pool == EnemyRole.Pool.MELEE:
+		reach = minf(reach, WIDEST_RING)
+	return maxf(reach, NARROWEST_RING) + director.ring_row(self) * EnemyDirector.ROW_GAP
+
+
+## Moves round the player towards its own place in the ring, never through the middle. True
+## once it is there. The farther it is off, the faster it goes.
+func keep_ring() -> bool:
+	face_player()
+	if mover.stuck_for > RING_STUCK:
+		mover.stuck_for = 0.0
+		director.move_in_ring(self, 0)
+	var wanted := director.ring_place(self)
+	var mine := away_from_player()
+	var turn := mine.signed_angle_to(wanted, Vector3.UP)
+	var next := senses.last_place + mine.rotated(Vector3.UP, clampf(turn, -RING_TURN, RING_TURN)) * ring()
+	var gap := next - global_position
+	gap.y = 0.0
+	if gap.length() < RING_NEAR:
+		push(Vector3.ZERO)
+		return true
+	push(gap.normalized() * data.run_speed * clampf(gap.length() / RING_HURRY, data.manner.circle_pace, 1.0))
+	return false
 
 
 ## Changes between ways to move without starting the state over each time.
