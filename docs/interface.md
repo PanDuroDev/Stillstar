@@ -31,7 +31,7 @@ The font of the engine is used until another is chosen: put three files, for rea
 
 ## In the world
 
-What lasts stands in the four corners, one subject in each, so that a glance has one place to go and the middle stays free. `scripts/combat/combat_hud.gd` holds the only rule for when a corner is seen. A `HudGroup` fades and moves its parts as one, towards its own corner; a part in a group never fades by itself. Parts extend `HudPart` and are drawn again only when their facts change.
+What lasts stands in the four corners, one subject in each, so that a glance has one place to go and the middle stays free. `scripts/combat/combat_hud.gd` holds the only rule for when a corner is seen. A `HudGroup` fades and moves its parts as one, towards its own corner; a part in a group never fades by itself, except the task, which leaves a fight to the map. Parts extend `HudPart` and are drawn again only when their facts change.
 
 | Corner | Group | Parts | Why there |
 |---|---|---|---|
@@ -39,6 +39,8 @@ What lasts stands in the four corners, one subject in each, so that a glance has
 | Lower left | Yourself | `HudParty`, `HudVitals`, `HudHints` while there is something to learn | Health and characters are one question: who can go on? |
 | Lower right | The weapon | `HudWeapons` with rounds and charge, `HudSkills` | Where the skills are in most games, and near the hand that uses them |
 | Upper right | The foe | `HudLeader` | Far from the own health, so the two bars are never mixed up |
+
+The places follow what players know, looked up in guides and store pictures: Genshin Impact and Honkai: Star Rail keep the map at the upper left and the skills at the lower right, and Persona 5 Strikers the own health and the team at the lower left. The edge of the eye notices brightness, size, and movement but not fine shapes, so what matters there changes in those three ways, and neighbours stay apart.
 
 | Group | Standing still | Walking, looking around | Fight | Scope | Dialogue, menu |
 |---|---|---|---|---|---|

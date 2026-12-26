@@ -17,6 +17,9 @@ woods, streets, and houses come from the finished world, and so does every place
 | `scripts/ui/map_page.gd`, `map_board.gd` | The page of the menu and the land on it |
 | `scripts/ui/hud_minimap.gd`, `hud_guide.gd` | The small map, and the target in the world |
 
+Names of wide areas step aside for signs and city names, and wait for a closer look when no
+free place near them is left or a part would be cut off.
+
 ## After the world changes
 
 Run the tool again whenever terrain, plants, water, bridges, or cities change:
