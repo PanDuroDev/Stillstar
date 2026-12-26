@@ -58,12 +58,13 @@ static func breath(effects: CombatEffects, from: Vector3, along: Vector3, reach:
 ## fighter's motif throws.
 static func gust(effects: CombatEffects, from: Vector3, along: Vector3, reach: float, tone: EffectTone) -> void:
 	var stage := effects.stage
-	stage.shards(piece_of(tone), from, along, tone, 14, reach * 3.0, 0.32, 0.55, 0.4, 0.6)
-	stage.tracer(from, from + along * reach + Vector3.UP * randf_range(-0.5, 0.7), tone, 0.16, 0.26, 0.55)
+	# From anywhere in the first half of the lane, so that the whole of it is full.
+	stage.shards(piece_of(tone), from + along * reach * randf_range(0.0, 0.5), along, tone, 16, reach * 4.0, 0.36, 0.4, 0.35, 0.6)
+	stage.tracer(from, from + along * reach + Vector3.UP * randf_range(-0.5, 0.7), tone, 0.22, 0.26, 0.55)
 	var turn := randf() * PI
 	for front in range(2):
 		var share := (front + randf_range(0.3, 1.0)) / 2.0
-		stage.shape(EffectStage.Shape.RING, from + along * reach * share, tone, 1.6 + share * 1.4, 0.26, turn + front * PI, 0.42, share * 0.1)
+		stage.shape(EffectStage.Shape.RING, from + along * reach * share, tone, 2.0 + share * 1.8, 0.3, turn + front * PI, 0.42, share * 0.1)
 	stage.puffs(from + Vector3.DOWN * 0.6, along, tone, 2, reach * 3.0, 0.5, 0.5, 0.3, true, 3.0)
 
 
