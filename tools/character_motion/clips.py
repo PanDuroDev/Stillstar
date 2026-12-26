@@ -255,10 +255,22 @@ def greatsword(lib):
     combo, combo_held = recover(combo, "greatsword", ready, 112, 142, behind="R")
     slam = mv.join(mv.join(opening, mv.cut(heavy, 96, 222), 14), mv.hold(guard, 0, 40), 36)
     slam, slam_held = recover(slam, "greatsword", ready, 134, 164)
+    # In the turn before the leap the free arm swings from her back to her front.
+    slam = joints.round_body(slam, "L", 23, 47)
     # An ordinary blow that nothing follows: her feet come home, and the blade goes round the front.
     def rest(m, frame, behind=None):
         still = stage.settle(mv.cut(m, frame, frame), guard, 44)
-        return recover(still, "greatsword", ready, 3, 34, behind=behind)
+        # A hand that let go in the blow stays free until the handle is back in front of her.
+        q, grip = mv.held(still, "greatsword")
+        palm = still.places()["Hand.L"] + rotate(still.rot["Hand.L"], np.array((rig.PALM, -rig.PALM_DEPTH, 0.0)))
+        loose = np.linalg.norm(np.cross(palm - grip, rotate(q, Y)), axis=-1)[0] > 0.06
+        both = mv.curve(44, (0, 0), (16, 0), (32, 1), (43, 1)) if loose else 1.0
+        m, turned = recover(still, "greatsword", ready, 3, 34, behind=behind, both=both)
+        # The free hand comes from behind her back round her side, and not through her.
+        handle = m.places()["Hand.R"] + rotate(m.rot["Hand.R"], mv.GRIP) + rotate(turned, Y) * mv.SECOND["greatsword"]
+        palm = m.places()["Hand.L"] + rotate(m.rot["Hand.L"], np.array((rig.PALM, -rig.PALM_DEPTH, 0.0)))
+        off = np.flatnonzero(np.linalg.norm(palm - handle, axis=-1) > 0.015)
+        return (joints.round_body(m, "L", 0, min(off[-1] + 1, len(m) - 1)) if len(off) else m), turned
 
     first, first_held = rest(combo, 46)
     second, second_held = rest(combo, 83)

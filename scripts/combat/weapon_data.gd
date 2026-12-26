@@ -17,6 +17,8 @@ const BARE_REACH := 0.32
 ## How it comes into the hand and leaves it; the legs go their own way meanwhile.
 @export var draw_clip: StringName
 @export var stow_clip: StringName
+## The frame of the drawing clip in which the hand has hold of the weapon. Until then it hangs.
+@export var draw_frame: int = 13
 ## The frame of the stow clip that has the weapon where it hangs.
 @export var stow_frame: int = 20
 ## The stance that takes a blow on the weapon, and the shove of it. Empty for guns and fists.

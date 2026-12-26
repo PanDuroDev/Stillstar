@@ -34,29 +34,27 @@ def lead(m, weapon, keys):
     first, second = mv.HOLD["gun" if weapon in rig.GUNS else "blade"]
     base = mul(mv.frames(first[None], second[None]), inv(mv.frames(Y[None], Z[None])))[0]
     shape = mul(joints.blade_of(along, edge), np.broadcast_to(inv(base), (n, 4)))
-    m = joints.collar(m, "R", grip)
-    out = m.copy()
-    pole = np.broadcast_to(np.array((-0.8, -0.7, -0.45)), (n, 3))
-    wrist = grip - rotate(shape, mv.GRIP)
-    mv.limb(out, out.places(), "UpperArm.R", "LowerArm.R", "Hand.R", wrist, pole)
-    out.rot["Hand.R"] = shape
-    for bone in mv.below("Hand.R"):
-        if bone != "Hand.R":
-            out.rot[bone] = mul(shape, mul(inv(m.rot["Hand.R"]), m.rot[bone]))
-    return out
+    # The elbow goes wherever the wrist stays whole: over the shoulder for a handle behind the back.
+    return joints.hold(joints.collar(m, "R", grip), "R", grip, along, fixed=shape)
 
 
 # Frame, grip, direction, edge. The grip counts from the chest: left of her is +x.
-HIP = [(0, (0.12, -0.32, 0.15), (-0.30, -0.30, -0.90), (0, -1, 0.3)), (11, (0.12, -0.31, 0.15), (-0.30, -0.30, -0.90), (0, -1, 0.3)),
-       (17, (0.00, -0.16, 0.36), (0.75, -0.10, -0.55), (0.2, -0.9, 0.3)), (22, (-0.20, 0.02, 0.44), (0.55, 0.55, 0.62), (0.5, -0.2, 0.8)),
-       (28, (-0.36, -0.04, 0.30), (-0.45, 0.35, 0.82), (-0.6, -0.5, 0.3)), (42, (-0.30, -0.20, 0.22), (-0.2, 0.0, 1.0), (-0.3, -1, 0))]
-BACK = [(0, (-0.17, 0.17, 0.00), (0.40, -0.80, -0.44), (0, -0.4, -1)), (13, (-0.17, 0.18, 0.00), (0.40, -0.80, -0.44), (0, -0.4, -1)),
+# The sword hangs outside the left hip with its handle ahead of the belt, where the other hand reaches
+# it across the front, and it is pulled out along itself.
+HIP = [(0, (0.04, -0.18, 0.22), (0.80, -0.30, -0.50), (0, -1, 0.3)), (14, (0.04, -0.18, 0.22), (0.80, -0.30, -0.50), (0, -1, 0.3)),
+       (20, (-0.09, -0.08, 0.36), (0.90, -0.12, -0.40), (0.2, -0.9, 0.3)), (27, (-0.24, 0.00, 0.38), (0.85, 0.20, 0.48), (0.5, -0.2, 0.8)),
+       (34, (-0.33, -0.06, 0.28), (0.20, 0.30, 0.93), (-0.6, -0.5, 0.3)), (48, (-0.30, -0.20, 0.22), (-0.2, 0.0, 1.0), (-0.3, -1, 0))]
+BACK = [(0, (-0.21, 0.12, -0.08), (0.40, -0.80, -0.44), (-0.74, 0, -0.67)), (13, (-0.21, 0.13, -0.08), (0.40, -0.80, -0.44), (-0.74, 0, -0.67)),
         (20, (-0.20, 0.36, 0.10), (0.30, -0.35, -0.89), (0, 0.6, -1)), (27, (-0.16, 0.30, 0.30), (0.05, 0.80, -0.55), (0, 0.6, 1)),
         (36, (-0.08, 0.02, 0.42), (0.05, 0.80, 0.55), (0, -0.4, 1)), (52, (-0.05, -0.08, 0.42), (0.1, 0.7, 0.7), (0, -0.5, 1))]
 HOLSTER = [(0, (-0.20, -0.38, -0.02), (0, -1, 0.05), (0, 0, 1)), (9, (-0.20, -0.37, -0.03), (0, -1, 0.05), (0, 0, 1)),
            (15, (-0.20, -0.22, 0.02), (0, -0.6, 0.8), (0, 0.8, 0.6)), (22, (-0.10, -0.02, 0.32), (0, 0.05, 1), (0, 1, 0)), (32, (-0.06, 0.05, 0.40), (0, 0, 1), (0, 1, 0))]
-SLING = [(0, (-0.17, 0.12, -0.04), (0.35, -0.85, -0.40), (0, 0, -1)), (10, (-0.17, 0.13, -0.04), (0.35, -0.85, -0.40), (0, 0, -1)),
-         (17, (-0.24, 0.26, 0.10), (0.30, 0.20, -0.93), (0, 1, 0)), (24, (-0.20, 0.10, 0.24), (0.20, 0.75, 0.62), (0, 0.6, -0.8)), (40, (-0.15, -0.05, 0.20), (0.4, -0.4, 0.8), (0, 1, 0))]
+SLING = [(0, (-0.17, 0.10, -0.08), (0.40, -0.80, -0.44), (-0.75, -0.32, -0.58)), (10, (-0.17, 0.11, -0.08), (0.40, -0.80, -0.44), (-0.75, -0.32, -0.58)),
+         (17, (-0.24, 0.26, 0.10), (-0.60, 0.50, -0.60), (-1, 0.3, 0)), (24, (-0.24, 0.08, 0.30), (0.10, 0.75, 0.65), (-0.3, 0.6, -0.7)), (40, (-0.15, -0.05, 0.20), (0.4, -0.4, 0.8), (0, 1, 0))]
+
+
+# How far the elbow goes out to the side while the hand passes the shoulder, in degrees.
+OUT = {"greatsword": 40, "spear": 40, "rifle": 30}
 
 
 def draw(idle, stance, held, weapon, keys):
@@ -66,9 +64,17 @@ def draw(idle, stance, held, weapon, keys):
     n = keys[-1][0] + 1
     calm, ready = mv.hold(idle, 0, n), mv.hold(stance, 0, n)
     taken = keys[1][0]
-    reached = lead(calm, weapon, keys)
+    if weapon == "sword":
+        # A light blade may lie in the fist as the wrist likes it best.
+        grip = calm.places()["UpperChest"] + np.stack([bump(n, *[(k[0], float(k[1][i])) for k in keys]) for i in range(3)], -1)
+        reached = joints.hold(joints.collar(calm, "R", grip), "R", grip, line(n, [(k[0], k[2]) for k in keys]))
+    else:
+        reached = lead(calm, weapon, keys)
     t = np.arange(n, dtype=float)
     arm = mv.mix(calm, reached, mv.ARM["R"], mv.ease(t / (taken - 1)))
+    if weapon in OUT:
+        wide = bump(n, (0, 0), (taken * 0.45, 1), (taken - 1, 0), (n - 1, 0))
+        arm = mv.lean(arm, "UpperArm.R", Z, -OUT[weapon] * wide)
     done = mv.ease((t - keys[-2][0] + 5) / (n - 1 - keys[-2][0] + 5))
     m = mv.mix(arm, ready, mv.ARM["R"], done, one_way=True)
     m = mv.mix(m, ready, mv.ARM["L"], mv.ease((t - keys[-2][0] + 9) / (n - 6 - keys[-2][0] + 9)))
@@ -95,7 +101,7 @@ def guard(lib, stance, held, weapon):
     elif weapon == "spear":
         keys = [(-0.24, -0.14, 0.30), (0.80, 0.58, 0.14), (0.1, -0.1, 1)]
     else:
-        keys = [(-0.24, -0.04, 0.36), (0.72, 0.68, 0.10), (0.1, -0.1, 1)]
+        keys = [(-0.18, -0.13, 0.38), (0.55, 0.78, 0.34), (0.1, -0.1, 1)]
 
     def across(m, keys_of):
         k = len(m)

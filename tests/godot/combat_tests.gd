@@ -59,6 +59,8 @@ func _run() -> void:
 		await _test_sheathing()
 		await _test_fists()
 		await _test_weapon_change()
+		await _test_hanging()
+		_test_limbs_apart()
 		await _test_drawn_shapes_end()
 	_expect(_assertion_count > 0, "a known part was asked for")
 
@@ -943,6 +945,99 @@ func _test_weapon_change() -> void:
 	_expect(is_instance_valid(new) and not new.is_leaving(), "a weapon that is put away stays in the hand on its way back")
 	await _wait(60)
 	_expect(not is_instance_valid(new), "and is gone once it hangs")
+
+
+## A weapon forms where it hangs, waits there for the hand, and goes back to the same place.
+func _test_hanging() -> void:
+	for index in range(_combat.weapons.size()):
+		await _reset(12.0, -1)
+		await _wait(60)
+		_combat.equip(index)
+		var data := _combat.weapon
+		if data.draw_clip.is_empty():
+			continue
+		var model := _combat._model
+		var hung := _combat._hung_place(data)
+		_expect(model.get_parent() == _combat._hanger, "%s forms where it hangs" % data.id)
+		var last := hung.origin
+		var jump := 0.0
+		for frame in range(data.draw_frame + 8):
+			await _wait(1)
+			var place := (_combat._hanger.global_transform.affine_inverse() * model.global_transform).origin
+			if frame < data.draw_frame - 2:
+				_expect(place.distance_to(hung.origin) < 0.005, "%s waits for the hand" % data.id)
+			jump = maxf(jump, place.distance_to(last))
+			last = place
+		_expect(jump < 0.1, "%s does not jump into the hand: %.3f" % [data.id, jump])
+		_expect(model.get_parent() == _combat._attachment and model.transform.is_equal_approx(Transform3D.IDENTITY), "%s lies in the hand" % data.id)
+		await _wait(60)
+		_combat.equip(-1)
+		for _frame in range(60):
+			await _wait(1)
+			if model.is_leaving():
+				break
+		var left := _combat._hanger.global_transform.affine_inverse() * model.global_transform
+		var turned := rad_to_deg(left.basis.get_rotation_quaternion().angle_to(hung.basis.get_rotation_quaternion()))
+		_expect(left.origin.distance_to(hung.origin) < 0.02 and turned < 8.0, "%s goes back to its place: %.3f, %.0f" % [data.id, left.origin.distance_to(hung.origin), turned])
+	await _reset(3.0, -1)
+	await _wait(60)
+	_combat.equip(0)
+	await _wait(2)
+	await _tap("primary_action")
+	await _wait(2)
+	_expect(_combat.action == PlayerCombat.Action.STRIKING and _combat._model.get_parent() == _combat._attachment, "a strike has the weapon at once")
+	await _until_free()
+	_combat.equip(-1)
+	await _wait(60)
+	_combat.equip(1)
+	await _wait(2)
+	var waiting := _combat._model
+	_combat.equip(-1)
+	await _wait(30)
+	_expect(not is_instance_valid(waiting), "a weapon that was never taken breaks up where it hangs")
+
+
+## The gap between two bones' lines at its smallest over a clip, in metres.
+func _gap(clip_name: StringName, a: String, b: String, c: String, d: String, from: int = 0) -> float:
+	var clip := _combat.animator.clip(clip_name)
+	var samplers := [a, b, c, d].map(func(bone: String) -> ClipSampler: return ClipSampler.new(clip, _combat._skeleton, "J_Bip_" + bone))
+	var least := INF
+	for frame in range(from, roundi(clip.length * 60.0) + 1):
+		var p := samplers.map(func(sampler: ClipSampler) -> Vector3: return sampler.at(frame / 60.0).origin)
+		var near := Geometry3D.get_closest_points_between_segments(p[0], p[1], p[2], p[3])
+		least = minf(least, near[0].distance_to(near[1]))
+	return least
+
+
+## The widest angle between the right forearm and its hand over a clip, in degrees.
+func _wrist_fold(clip_name: StringName) -> float:
+	var clip := _combat.animator.clip(clip_name)
+	var samplers := ["LowerArm", "Hand", "Middle1"].map(func(bone: String) -> ClipSampler: return ClipSampler.new(clip, _combat._skeleton, "J_Bip_R_" + bone))
+	var most := 0.0
+	for frame in range(roundi(clip.length * 60.0) + 1):
+		var p := samplers.map(func(sampler: ClipSampler) -> Vector3: return sampler.at(frame / 60.0).origin)
+		most = maxf(most, rad_to_deg((p[1] - p[0]).angle_to(p[2] - p[1])))
+	return most
+
+
+## Bones that come nearer than their flesh is thick show as a limb inside another one.
+func _test_limbs_apart() -> void:
+	for turn: StringName in [&"Jog_Turn_L", &"Jog_Turn_R"]:
+		var gap := _gap(turn, "L_LowerLeg", "L_Foot", "R_LowerLeg", "R_Foot")
+		_expect(gap > 0.09, "the legs pass each other in %s: %.3f" % [turn, gap])
+	for job: Array in [[&"Sword_Draw", "R"], [&"Sword_Stow", "R"], [&"Great_Finisher_Rest1", "L"], [&"Great_Finisher_Rest2", "L"]]:
+		var gap := _gap(job[0], job[1] + "_LowerArm", job[1] + "_Hand", "C_Hips", "C_UpperChest")
+		_expect(gap > 0.13, "the arm stays outside the body in %s: %.3f" % [job[0], gap])
+	for data in _combat.weapons:
+		for name: StringName in [data.draw_clip, data.stow_clip, data.guard_clip, data.guard_hit_clip]:
+			if not name.is_empty():
+				var fold := _wrist_fold(name)
+				_expect(fold < 75.0, "the hand stays out of the sleeve in %s: %.0f" % [name, fold])
+	# Folded hands: the fingers reach past each other, and the wrists do not.
+	var clip := _combat.animator.clip(&"Wait_Stretch")
+	var at := func(bone: String) -> float: return ClipSampler.new(clip, _combat._skeleton, "J_Bip_" + bone).at(75.0 / 60.0).origin.x
+	_expect(at.call("L_Hand") - at.call("R_Hand") > 0.1, "the wrists stay on their own sides")
+	_expect(at.call("L_Middle3") < at.call("R_Middle3") - 0.02, "the fingers lie in one another")
 
 
 ## Effects that never end would pile up in a long fight.

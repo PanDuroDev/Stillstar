@@ -29,7 +29,10 @@ def wrist(lower, hand, side):
     half = np.arctan2(q[..., 1], q[..., 0])
     twist = np.stack((np.cos(half), np.sin(half), 0 * half, 0 * half), -1)
     fingers = rotate(mul(inv(twist), mul(q, np.broadcast_to((1.0, 0, 0, 0), q.shape))), sign * X)
-    return turned, np.degrees(np.arcsin(np.clip(fingers[..., 1], -1, 1))), np.degrees(np.arcsin(np.clip(fingers[..., 2], -1, 1)))
+    # The whole angle, shared out between both bends: a hand folded right back is not a straight one.
+    fold = np.degrees(np.arccos(np.clip(sign * fingers[..., 0], -1, 1)))
+    size = np.maximum(np.hypot(fingers[..., 1], fingers[..., 2]), 1e-6)
+    return turned, fold * fingers[..., 1] / size, fold * fingers[..., 2] / size
 
 
 def strain(value, zone):
@@ -129,7 +132,7 @@ def hold(m, side, grip, along, weight=1.0, down=None, fixed=None):
     keys = np.unique(np.append(np.arange(0, n, 2), n - 1))
     spins = np.arange(0, 360, 15.0) if fixed is None else np.zeros(1)
     slants = np.array((-40.0, -25.0, -8.0, 10.0, 25.0, 40.0)) if fixed is None else np.zeros(1)
-    swivels = np.arange(-60, 76, 15.0) if fixed is None else np.arange(-80, 81, 8.0)
+    swivels = np.arange(-60, 76, 15.0) if fixed is None else np.arange(-152, 153, 8.0)
     choice = np.stack(np.meshgrid(spins, slants, swivels, indexing="ij"), -1).reshape(-1, 3)
     at = np.broadcast_to(keys, (len(choice), len(keys)))
     spread = [np.broadcast_to(choice[:, i:i + 1], at.shape) for i in range(3)]
@@ -167,6 +170,74 @@ def both(m, weapon, grip, along, edge, offset):
     m = hold(hold(m, "R", grip, along), "L", second, along)
     m = hands.close(m, "L", weapon, along)
     return m, blade_of(along, edge)
+
+
+def round_body(m, side, start, end):
+    """Leads a free hand from one frame's place to another's round the outside of the trunk.
+
+    Joint by joint the short way from behind the back to the front leads through the belly. Here the
+    hand's place is read as an angle about the trunk, a distance from it, and a height. The elbow
+    takes the turn that keeps the arm clear, and the ends of the way stay as they were.
+    """
+    sign = 1.0 if side == "L" else -1.0
+    names = [n + side for n in ("UpperArm.", "LowerArm.", "Hand.")]
+    places, count = m.places(), end - start + 1
+    span = slice(start, end + 1)
+    wide, deep, middle = mv.TRUNK
+    yaw = np.radians(np.unwrap(mv.heading(rotate(m.rot["UpperChest"], Z)), period=360))
+    hips, chest = places["Hips"], places["UpperChest"]
+
+    def axis(height):
+        share = np.clip((height - hips[:, 1]) / (chest[:, 1] - hips[:, 1]), 0, 1)[:, None]
+        return hips + (chest - hips) * share
+
+    wrist = places[names[2]]
+    away = wrist - axis(wrist[:, 1])
+    x = (away[:, 0] * np.cos(yaw) - away[:, 2] * np.sin(yaw)) * sign / wide
+    z = (away[:, 0] * np.sin(yaw) + away[:, 2] * np.cos(yaw) - middle) / deep
+    # 0 is ahead, 90 her own side, 180 behind.
+    angle = (np.degrees(np.arctan2(x, z)) + 90) % 360 - 90
+    far, height = np.hypot(x, z), wrist[:, 1] - hips[:, 1]
+    go = mv.ease(np.arange(count) / (count - 1))
+    way = lambda track: track[start] + (track[end] - track[start]) * go
+    bulge = np.sin(np.pi * go) * 0.12
+    turned, out = np.radians(way(angle)), np.maximum(way(far), 1.36 * np.clip(np.minimum(go, 1 - go) * 8, 0, 1)) + bulge
+    local = np.stack((np.sin(turned) * out * wide * sign, 0 * out, np.cos(turned) * out * deep + middle), -1)
+    high = way(height) + hips[span, 1]
+    c, s = np.cos(yaw[span]), np.sin(yaw[span])
+    full = np.zeros(len(m))
+    full[span] = high
+    goal = axis(full)[span] + np.stack((local[:, 0] * c + local[:, 2] * s, 0 * c, -local[:, 0] * s + local[:, 2] * c), -1)
+    goal[:, 1] = high
+
+    root, elbow_was = places[names[0]][span], places[names[1]][span]
+    down = np.stack((-0.5 * s, -1.0 + 0 * c, -0.5 * c), -1)
+    swivels = np.arange(-120, 121, 10.0)
+    elbow, tip = arm(root[None], goal[None], np.broadcast_to(swivels[:, None], (len(swivels), count)), down[None])
+    body = m.at(np.arange(start, end + 1).astype(float))
+    test = mv.solid(body, 0.035)
+    inside = np.max([test(elbow), test(elbow * 0.35 + tip * 0.65), test(elbow * 0.7 + tip * 0.3)], axis=0)
+    cost = 60 * np.maximum(inside - 0.01, 0) + 0.15 * np.abs(swivels / 60)[:, None]
+    cost[:, [0, -1]] += 30 * np.linalg.norm(elbow - elbow_was, axis=-1)[:, [0, -1]]
+    change = (np.abs(swivels[:, None] - swivels) / 10) ** 2 * 0.12
+    chosen = mv.soften(swivels[mv.best_path(cost, change)], 3)
+    elbow, tip = arm(root, goal, chosen, down)
+    upper, lower = bones(side, root, elbow, tip)
+    # The wrist goes from its one bend to the other, whatever the forearm does meanwhile.
+    bent = mul(inv(lower), m.rot[names[2]][span])
+    palm = mul(lower, mv.morph(np.broadcast_to(bent[:1], bent.shape), np.broadcast_to(bent[-1:], bent.shape), go))
+    # The ends keep the turn of their own bones.
+    rim = np.clip(np.minimum(np.arange(count), np.arange(count)[::-1]) / 5, 0, 1)
+    rim = mv.ease(rim)
+    out_m = m.copy()
+    before = m.rot[names[2]]
+    for name, q in zip(names, (upper, lower, palm)):
+        track = out_m.rot[name].copy()
+        track[span] = mv.morph(m.rot[name][span], q, rim)
+        out_m.rot[name] = track
+    for bone in mv.below(names[2])[1:]:
+        out_m.rot[bone] = mul(out_m.rot[names[2]], mul(inv(before), m.rot[bone]))
+    return out_m
 
 
 def blade_of(along, edge):

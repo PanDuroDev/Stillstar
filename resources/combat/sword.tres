@@ -145,6 +145,7 @@ idle_clip = &"Sword_Idle"
 run_clip = &"Sword_Run"
 draw_clip = &"Sword_Draw"
 stow_clip = &"Sword_Stow"
+draw_frame = 14
 stow_frame = 22
 guard_clip = &"Sword_Guard"
 guard_hit_clip = &"Sword_Guard_Hit"

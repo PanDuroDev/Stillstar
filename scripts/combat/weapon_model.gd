@@ -125,11 +125,12 @@ func is_leaving() -> bool:
 	return _leave_left > 0.0
 
 
-## Lets go of the hand, stays where it is, and breaks up from the tip back to the grip.
-func leave() -> void:
+## Lets go of the hand and breaks up from the tip back to the grip, where it is in the world
+## or on the bone where it hangs.
+func leave(hanger: Node3D = null) -> void:
 	seat_magazine()
 	_leave_left = LEAVE_TIME
-	reparent(CombatEffects.of(self))
+	reparent(hanger if hanger != null else CombatEffects.of(self))
 
 
 func _greet() -> void:

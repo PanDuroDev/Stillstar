@@ -161,7 +161,8 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - strong.py makes the strong blows and ultimates from the library's own heavy combo and dash. An animator made their poses, so only the timing changes: the gathered pose is reached soon and sinks a little further, the cut keeps its few frames, and the last pose is held. stage.py settles a blow into the guard with steps.
 - moves.py also checks the hold: the build stops if a weapon turns in the fist by more than 4 degrees a frame (12 for a spear). A hand that turns while its blade stays put looks broken, whatever else is right.
 - travel.py makes starts, stops, turns, leaps, landings, dodges, and falls; holds.py the draws and guards; places.py the clips for ledges, seats, water, and long waits.
-- joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that.
+- joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that. It also leads a free hand round the outside of the body instead of through it.
+- hands.py also folds both hands with the fingers between each other. The combat tests check that legs, arms, and wrists in these clips stay out of the body and out of the sleeve.
 - "Jump" is played by the vertical speed of the body and not by the clock (PlayerAnimator.jump_time), and a fall from low down has a soft landing of its own.
 - A blow or a hit that nothing follows returns to the guard by a clip of its own (rest_clip); her next step ends it.
 - The game then fits each clip to the ground, to walls, and to the forces on the body: see docs/body_motion.md.

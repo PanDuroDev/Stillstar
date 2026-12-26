@@ -6,6 +6,7 @@ is at each frame. The clip holds the rest, so one clip fits every height near it
 
 import numpy as np
 
+import hands
 import moves as mv
 import stage
 from library import frames, inv, mul, turn
@@ -165,27 +166,20 @@ def waits(lib, idle):
 
     n = 176
     up = bump(n, (0, 0), (44, 1), (104, 1), (142, 0), (n - 1, 0))
-    reach = calm(n)
+    reach = mv.lean(mv.lean(calm(n), "Shoulder.L", Z, up * 16), "Shoulder.R", Z, up * -16)
     arms = reach.copy()
+    # The hands fold before the chest, turn inside out, and are pushed up over the head.
+    chest = arms.places()["UpperChest"]
+    middle = chest + np.stack((0 * up, bump(n, (0, -0.06), (26, -0.02), (40, 0.12), (58, 0.45), (104, 0.46), (122, 0.14), (136, -0.02), (n - 1, -0.06)),
+                               bump(n, (0, 0.30), (26, 0.30), (40, 0.32), (58, 0.03), (104, 0.02), (122, 0.32), (136, 0.30), (n - 1, 0.30))), -1)
+    palms = bump(n, (0, 215), (22, 215), (56, 0), (104, 0), (136, 215), (n - 1, 215))
+    apart = bump(n, (0, 0.12), (12, 0.12), (27, 0), (132, 0), (146, 0.12), (n - 1, 0.12))
     for side, sign in (("L", 1), ("R", -1)):
-        places = arms.places()
-        chest = places["UpperChest"]
-        # Hands folded, pushed up over the head.
-        spot = chest + np.stack((np.full(n, sign * 0.09), bump(n, (0, -0.15), (26, 0.10), (52, 0.62), (104, 0.63), (128, 0.30), (n - 1, -0.15)),
-                                 bump(n, (0, 0.24), (26, 0.29), (52, 0.05), (104, 0.02), (128, 0.26), (n - 1, 0.2))), -1)
-        pole = np.broadcast_to(np.array((sign * 1.0, -0.25, 0.25)), (n, 3))
-        mv.limb(arms, places, "UpperArm." + side, "LowerArm." + side, "Hand." + side, spot, pole)
-        # The fingers of both hands lie in one another, and the palms turn out and up.
-        high = bump(n, (0, 0), (18, 0), (50, 1), (106, 1), (130, 0), (n - 1, 0))
-        palm = np.stack((0 * high, 0.15 + high, np.cos(high * np.pi / 2) * (2 * high - 1)), -1)
-        across = np.broadcast_to(np.array((-sign * 1.0, 0.0, 0.0)), (n, 3))
-        hand = mul(frames(across, palm), inv(frames((X * sign)[None], -Y[None])))
-        for bone in mv.below("Hand." + side):
-            joint = bone[-3] if bone[-3].isdigit() else "0"
-            curl = 0 if bone.startswith("Hand") else 14 * int(joint)
-            arms.rot[bone] = mul(hand, turn(Z, np.full(n, -sign * float(curl))))
-    reach = mv.mix(reach, arms, mv.ARM["L"] + mv.ARM["R"], bump(n, (0, 0), (24, 1), (124, 1), (156, 0), (n - 1, 0)))
-    reach = mv.lean(mv.lean(reach, "Shoulder.L", Z, up * 16), "Shoulder.R", Z, up * -16)
+        wrist, turns = hands.folded(arms, side, middle, palms, apart)
+        pole = np.broadcast_to(np.array((sign * 1.0, -0.35, 0.15)), (n, 3))
+        mv.limb(arms, arms.places(), "UpperArm." + side, "LowerArm." + side, "Hand." + side, wrist, pole)
+        arms.rot.update(turns)
+    reach = mv.mix(reach, arms, mv.ARM["L"] + mv.ARM["R"], bump(n, (0, 0), (20, 1), (138, 1), (164, 0), (n - 1, 0)))
     reach = mv.twist(reach, X, up * -9)
     reach = mv.twist(reach, Z, bump(n, (0, 0), (48, 0), (66, 7), (86, -7), (104, 0), (n - 1, 0)))
     reach = mv.lean(reach, "Head", X, up * -12)

@@ -13,6 +13,10 @@ enum Action { FREE, STRIKING, DODGING, HURT, DOWN, GUARDING, FALLEN }
 
 const TARGET_GROUP := &"combat_target"
 const HAND_BONE := "Weapon"
+## The bone that carries a weapon before it is drawn and after it is put back.
+const HANG_BONE := "J_Bip_C_UpperChest"
+## The time in which a weapon that the hand has just taken settles in the fist.
+const HOLD_TIME := 0.07
 ## A press this long before it can act still counts.
 const BUFFER_TIME := 0.3
 ## The next combo hit stays available this long after the last one ends.
@@ -88,6 +92,9 @@ var _model: WeaponModel
 var _stowed: WeaponModel
 var _stow_clip: StringName
 var _stow_left: float = 0.0
+## Until the hand has the drawn weapon, and then until it lies still in the fist.
+var _hang_left: float = 0.0
+var _hold_left: float = 0.0
 var _command: StringName
 var _command_left: float = 0.0
 var _is_trigger_held: bool = false
@@ -129,6 +136,7 @@ var _scope := ScopeView.new()
 @onready var gunplay: Gunplay = $Gunplay
 @onready var _skeleton: Skeleton3D = get_node(skeleton_path) as Skeleton3D
 @onready var _attachment: BoneAttachment3D = BoneAttachment3D.new()
+@onready var _hanger: BoneAttachment3D = BoneAttachment3D.new()
 
 
 func _ready() -> void:
@@ -143,6 +151,9 @@ func _ready() -> void:
 	_attachment.name = "HeldWeapon"
 	_skeleton.add_child(_attachment)
 	_attachment.bone_name = HAND_BONE
+	_hanger.name = "HungWeapon"
+	_skeleton.add_child(_hanger)
+	_hanger.bone_name = HANG_BONE
 	strike.setup(body, animator, _skeleton)
 	gunplay.setup(body, animator, camera_rig, _skeleton)
 	_effects.name = "StrikeEffects"
@@ -243,15 +254,17 @@ func _take_up(chosen: WeaponData) -> void:
 	_let_go_stowed()
 	if chosen == null and not weapon.is_bare:
 		_play(&"stow")
-		if not weapon.stow_clip.is_empty() and body.is_physics_processing() and not body.is_swimming():
+		if _hang_left <= 0.0 and not weapon.stow_clip.is_empty() and body.is_physics_processing() and not body.is_swimming():
 			animator.gesture(weapon.stow_clip)
 			_stow_clip = weapon.stow_clip
 			_stow_left = weapon.stow_frame / 60.0
 			_stowed = _model
 			_model = null
 	if _model != null:
-		_model.leave()
+		_model.leave(_hanger if _hang_left > 0.0 else null)
 		_model = null
+	_hang_left = 0.0
+	_hold_left = 0.0
 	weapon = chosen
 	_combo_index = 0
 	_command = &""
@@ -265,7 +278,11 @@ func _take_up(chosen: WeaponData) -> void:
 		_model = WeaponModel.new(weapon)
 		if not weapon.draw_clip.is_empty():
 			animator.gesture(weapon.draw_clip)
-		_attachment.add_child(_model)
+			_hang_left = weapon.draw_frame / 60.0
+			_hanger.add_child(_model)
+			_model.transform = _hung_place(weapon)
+		else:
+			_attachment.add_child(_model)
 		_play(weapon.draw_sound, _attachment.global_position)
 		if weapon.is_gun():
 			gunplay.equip(weapon, _model)
@@ -274,16 +291,38 @@ func _take_up(chosen: WeaponData) -> void:
 	weapon_changed.emit(weapon)
 
 
+## Where a weapon hangs, seen from the bone that carries it: where the hand finds it.
+func _hung_place(hung: WeaponData) -> Transform3D:
+	var clip := animator.clip(hung.draw_clip)
+	var time := hung.draw_frame / 60.0
+	return ClipSampler.new(clip, _skeleton, HANG_BONE).at(time).affine_inverse() * ClipSampler.new(clip, _skeleton, HAND_BONE).at(time)
+
+
+## A drawn weapon hangs until the hand has it. Whoever strikes, aims, or guards has it at once.
+func _update_drawn(delta: float) -> void:
+	if _hang_left > 0.0:
+		_hang_left -= delta
+		if _hang_left > 0.0 and animator.is_gesturing(weapon.draw_clip) and action == Action.FREE and not _is_trigger_held and not camera_rig.is_aiming:
+			return
+		_hang_left = 0.0
+		_hold_left = HOLD_TIME
+		_model.reparent(_attachment)
+	_model.transform = _model.transform.interpolate_with(Transform3D.IDENTITY, minf(delta / _hold_left, 1.0))
+	_hold_left -= delta
+
+
 ## The weapon stays in the hand until it hangs again, or until the hand has something else to do.
 func _update_stowed(delta: float) -> void:
 	_stow_left -= delta
-	if _stow_left <= 0.0 or not animator.is_gesturing(_stow_clip) or body.is_swimming():
+	if _stow_left <= 0.0:
+		_let_go_stowed(_hanger)
+	elif not animator.is_gesturing(_stow_clip) or body.is_swimming():
 		_let_go_stowed()
 
 
-func _let_go_stowed() -> void:
+func _let_go_stowed(hanger: Node3D = null) -> void:
 	if is_instance_valid(_stowed):
-		_stowed.leave()
+		_stowed.leave(hanger)
 	_stowed = null
 
 
@@ -294,6 +333,8 @@ func _physics_process(delta: float) -> void:
 	_advance_timers(delta)
 	if _stowed != null:
 		_update_stowed(delta)
+	if _hang_left > 0.0 or _hold_left > 0.0:
+		_update_drawn(delta)
 	# Swimming, and a body that something else moves, need empty hands.
 	if weapon != null and (body.is_swimming() or body.is_busy() or not body.is_physics_processing()):
 		_stop_action()

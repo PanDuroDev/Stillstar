@@ -21,7 +21,7 @@ Six weapons share one set of rules: a sword (Pulse Cutter), a greatsword (Jet Sa
 - **Sniper.** Five heavy rounds, slow to fire, and poor from the hip. Aiming puts the eye to the scope: the place under the crosshair stays, the wheel changes between 4x and 8x, and the look slows down with the magnification. Standing still for 0.9 s focuses the shot: 1.8 times the damage, enough force to interrupt an attack, and it passes through two targets. Walking loses the focus. The head takes 2.5 times the damage, and aim assistance is almost off.
 - **Player.** 100 health, healing after 5 s without damage. A fallen player returns at the spawn point.
 
-A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water, on a climb, and on a seat. They are drawn from where they hang, the blade at the hip and the long ones on the back, and go back there before they break up.
+A jump or a change of weapon can cut an attack short once its next hit is open. Weapons are put away in water, on a climb, and on a seat. They form where they hang, the blade at the hip and the long ones on the back, wait there until the hand has them (`draw_frame` in the weapon data), and go back there before they break up. Whoever strikes, aims, or guards has the weapon at once.
 
 Enemies and their attacks are described in [enemies.md](enemies.md).
 

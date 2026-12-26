@@ -93,6 +93,38 @@ def close(m, side, weapon, along, weight=1.0, trigger=False):
     return thumb(m, side, THUMBS[section(weapon, side, 0)[1]], slant, weight)
 
 
+# Folded hands: how far each hand dips towards the knuckles in degrees, from the knuckles to the
+# middle in metres, and how far a finger lies from its own hand's next one. Tuned by eye.
+DIP, KNUCKLES, LANE = 16.0, 0.016, 0.0040
+SPREAD = {"Index": 9.0, "Middle": 2.0, "Ring": -5.0, "Little": -12.0}
+
+
+def folded(m, side, middle, palms, apart):
+    """Where the wrist goes, and how the hand and its fingers turn, when both hands are folded.
+
+    The fingers of each hand pass between those of the other below its knuckles, and bend round to
+    rest on its back. So both hands dip towards the knuckles, and the heels of the hands lead.
+    middle: the place between the hands. palms: which way they face, 0 up, 90 ahead, 180 down.
+    apart: how far each hand is drawn out along its fingers.
+    """
+    out = 1 if side == "L" else -1
+    clasp = turn((1, 0, 0), palms)
+    # The arm of the left hand comes from her left, so its fingers point to her right.
+    hand = mul(clasp, mul(turn((0, 0, 1), np.full(len(m), out * DIP)), np.broadcast_to(turn((0, 0, 1), np.array([180.0]))[0], (len(m), 4))))
+    knuckles = np.array(((REST["Middle1." + side] - REST["Hand." + side])[0], 0.0, 0.0))
+    seat = np.stack((out * KNUCKLES * np.ones(len(m)), 0 * apart, np.full(len(m), out * LANE)), -1)
+    wrist = middle + rotate(clasp, seat) - rotate(hand, knuckles) - rotate(hand, np.array((out, 0.0, 0.0))) * apart[:, None]
+    turns = {"Hand." + side: hand}
+    straight = np.clip(apart / 0.06, 0, 1)
+    for finger, spread in SPREAD.items():
+        aside = mul(hand, np.broadcast_to(turn((0, 1, 0), np.array([-out * spread]))[0], hand.shape))
+        for n, bend in ((1, 0.0), (2, 2 * DIP + 8), (3, 2 * DIP + 22)):
+            turns["%s%d.%s" % (finger, n, side)] = mul(aside, turn((0, 0, 1), -out * (bend * (1 - straight) + 6 * n * straight)))
+    for n, bend in ((1, 4), (2, 14), (3, 26)):
+        turns["Thumb%d.%s" % (n, side)] = mul(hand, np.broadcast_to(turn((0, 1, 0), np.array([-out * float(bend)]))[0], hand.shape))
+    return wrist, turns
+
+
 def thumb(m, side, aims, slant, weight):
     """Points the thumb's joints one after another at places in hand space."""
     out = 1 if side == "L" else -1

@@ -148,7 +148,10 @@ def about_face(idle, jog):
     m = placed(m, "R", first, mv.ease((t + 1) / 5) * (1 - mv.ease((t - 13) / 7)))
     m = placed(m, "L", second, mv.ease((t - 2) / 8) * (1 - mv.ease((t - 19) / 7)))
     m = raised(raised(m, "L", 1, 10, 0.05), "R", 13, 25, 0.05)
-    return finished(mv.spin(mv.move(m, -road), -yaw))
+    m = mv.spin(mv.move(m, -road), -yaw)
+    # The rear leg swings round the outside of the one that carries her, and not through it.
+    m.feet["R"][:, 0] -= bump(n, (0, 0), (13, 0), (18, 0.16), (24, 0), (n - 1, 0))
+    return finished(m)
 
 
 def leap(sprint, top, fall, sway):
