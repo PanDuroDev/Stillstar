@@ -82,7 +82,7 @@ var _blow_taken: CombatHit
 ## Where the body looks as it falls.
 var _fall_heading: float = 0.0
 var _gesture_clip: StringName
-var _gesture_left: float = 0.0
+var _gesture_clip_left: float = 0.0
 ## The way back to the guard after its own blow was shown.
 var _has_rested: bool = false
 ## A blow that the shield took is shown until this has run out.
@@ -230,7 +230,7 @@ func _process(delta: float) -> void:
 			_play(_hop_clip(velocity), 0.08)
 			_clips.speed_scale = 1.0
 		_ when _is_gesturing():
-			_gesture_left -= _behind
+			_gesture_clip_left -= _behind
 		_:
 			_walk()
 	_clips.advance(_behind)
@@ -314,10 +314,10 @@ func _on_gestured(gesture: StringName, seconds: float) -> void:
 		return
 	_gesture_clip = clip
 	var animation := _clips.get_animation(clip)
-	_gesture_left = seconds if seconds > 0.0 else animation.length
+	_gesture_clip_left = seconds if seconds > 0.0 else animation.length
 	_change(clip, 0.25)
 	var is_loop := animation.loop_mode != Animation.LOOP_NONE
-	_clips.speed_scale = 1.0 if is_loop else clampf(animation.length / _gesture_left, GESTURE_PACE.x, GESTURE_PACE.y)
+	_clips.speed_scale = 1.0 if is_loop else clampf(animation.length / _gesture_clip_left, GESTURE_PACE.x, GESTURE_PACE.y)
 	# A second weapon or a shield takes the hand that would speak.
 	if data.weapon != null and (gesture in READY_GESTURES or data.weapon.hands in [EnemyWeapon.Hands.PAIR, EnemyWeapon.Hands.SHIELD]):
 		_arms.active = true
@@ -328,7 +328,7 @@ func _on_gestured(gesture: StringName, seconds: float) -> void:
 func _is_gesturing() -> bool:
 	if _gesture_clip.is_empty():
 		return false
-	if _gesture_left > 0.0 and _clips.is_playing() and Vector2(velocity.x, velocity.z).length() <= PlayerAnimator.IDLE_LIMIT:
+	if _gesture_clip_left > 0.0 and _clips.is_playing() and Vector2(velocity.x, velocity.z).length() <= PlayerAnimator.IDLE_LIMIT:
 		return true
 	_end_gesture()
 	return false
