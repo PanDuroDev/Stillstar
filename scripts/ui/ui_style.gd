@@ -33,7 +33,11 @@ const QUICK := 0.1
 const SHORT := 0.18
 const LONG := 0.28
 ## The files for reading, for labels, and for headlines. Empty is the engine's own font.
-const FACES: PackedStringArray = []
+const FACES: PackedStringArray = [
+	"res://assets/fonts/barlow/Barlow-Medium.ttf",
+	"res://assets/fonts/barlow/Barlow-SemiBold.ttf",
+	"res://assets/fonts/barlow/BarlowCondensed-ExtraBoldItalic.ttf",
+]
 
 const INK := Color(0.045, 0.045, 0.06)
 const PAPER := Color(0.96, 0.96, 0.93)

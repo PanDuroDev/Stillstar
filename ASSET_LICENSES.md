@@ -68,6 +68,14 @@ Third-party art below is CC0 1.0 (public domain) except the player character, wh
 - **License settings:** Everyone may use, modify, and redistribute it, including commercially and in modified form. Credit is not required. Antisocial or hate use is not allowed.
 - **Files:** assets/characters/anime_girl/, and the characters made from the same body in assets/characters/ (maren, sovra, vesk, noct, rook, thorn, cinder, mirage, wisp, trooper), each with the settings and list of changes in its LICENSE.txt. The project license does not cover these folders.
 
+### Barlow (letters of the interface)
+
+- **Creator:** The Barlow Project Authors (Jeremy Tribby).
+- **Source:** https://github.com/google/fonts/tree/main/ofl/barlow and https://github.com/google/fonts/tree/main/ofl/barlowcondensed
+- **License:** SIL Open Font License 1.1.
+- **License text:** assets/fonts/barlow/OFL.txt. It stays with the fonts and goes with an exported game.
+- **Files:** Barlow-Medium.ttf, Barlow-SemiBold.ttf, and BarlowCondensed-ExtraBoldItalic.ttf in assets/fonts/barlow/, unchanged.
+
 ## Original Project Assets
 
 - Trees, palms, cacti, bushes, ferns, rocks, the wooden bridge, and the leaf, bark, and rock textures from tools/build_blender_assets.py, in assets/models/ and, with materials, assets/vegetation/generated/.

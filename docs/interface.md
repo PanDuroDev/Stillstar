@@ -19,7 +19,7 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 
 The largest shape is the thing that matters now. Equal things have equal size and one shared edge. A text that may be too long goes through `size_for()` and `trim()`.
 
-The font of the engine is used until another is chosen: put three files, for reading, labels, and headlines, into `UiStyle.FACES`, and nothing else changes.
+The letters are Barlow (`assets/fonts/barlow`). `UiStyle.FACES` names three files, for reading, labels, and headlines; put others there to change the font everywhere.
 
 | Colour | Meaning |
 |---|---|
