@@ -321,7 +321,7 @@ def pole(lib):
         if clip["name"] == "Pole_Run":
             # The bare hand would carry the bill edge down; the idle and the blows hold it edge up.
             clip["held"] = mul(mv.held(clip["motion"], "spear")[0], turn(Y, 180))
-    return [clip for clip in made if clip["name"] != "Pole_Finisher"]
+    return [clip for clip in made if clip["name"] not in ("Pole_Finisher", "Pole_Ultimate")]
 
 
 def manners(lib):
