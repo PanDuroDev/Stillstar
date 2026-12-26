@@ -70,9 +70,9 @@ EffectTone.motif gives the outline of the head, the tail, and the pieces that fl
 | Motif | Tone | Head | Tail |
 | --- | --- | --- | --- |
 | PLAIN | trooper | slug with a point | torn wedge |
-| THORN | thorn | three barbed thorns that roll | feathered shaft |
+| THORN | thorn | three broad barbed thorns that roll | feathered shaft |
 | FLAME | cinder | lump of fire | broad flame |
-| GLASS | mirage | broken ring with splinters | two edges and a line |
+| GLASS | mirage | four bent blades that whirl | pane that breaks into pieces |
 | PETAL | wisp | flower of five petals | two winding ribbons |
 | SICKLE | vesk | spinning crescent | the blade seen again and again |
 | SHADE | noct | torn blot | smoke |
@@ -80,9 +80,26 @@ EffectTone.motif gives the outline of the head, the tail, and the pieces that fl
 | IRON | rook | block | steps |
 | SPARK | machine | ball of sparks | lightning |
 
-- The outline changes 15 times a second, as if drawn by hand. The head's radius is at least 0.4 m and 1.9% of the picture's height.
+- The outline changes 15 times a second, as if drawn by hand. The head's radius is at least 0.4 m and 1.9% of the picture's height. Thorns and glass are all points and gaps, so `room_of` in the shader draws them 2.1 and 1.6 times as large.
+- No head is a closed ring: a shot comes at the player's head, where a ring is a halo.
 - EnemyShot calls shot_began, shot_shed every 2.2 m, and shot_ended on cover or shot_faded at the end of its reach.
 - The motif also changes what EnemyEffects.strike_ground, gust, and EnemyPatch draw: fire stands up in tongues, a shade turns in arms and smokes, the others raise crystals.
+
+## Enemy thrusts
+
+EnemyEffects.thrust(effects, from, along, reach, tone, is_great) draws a weapon that is driven forward, at the moment of its cut. From behind the player such a blow comes straight at the eye, where the trail of the blade is only a dot, so its shape opens to the sides.
+
+| Motif | Shape |
+| --- | --- |
+| SICKLE, Vesk's gallows | a stroke falls from above, a leaning crescent follows it over the shoulder, and a wave runs out |
+| CROWN, Sovra's verdict | a blade as tall as a gate with a cross guard, and crystals at its foot |
+| all others | a needle, a burst at its tip, and two half rings of opened air; larger for a blow that throws |
+
+EnemyEffects.gust is called again and again while a wind blows: pairs of half rings whirl down the lane among petals.
+
+## Damage numbers
+
+CombatEffects.number gives each number the first place where it covers no other on its whole way up: right and left of the target in turn, then downwards in three rows, then farther out. It compares what the numbers cover on the screen, so two enemies side by side share the room.
 
 ## Weight
 
@@ -109,7 +126,7 @@ EffectTone.motif gives the outline of the head, the tail, and the pieces that fl
 | DASH, BLAST, STRIKE | wedges on the rim that point at the middle | 0.22 to 0.26 |
 | LANDING | needles that fall from the upper edge, between the corners | 0.28 |
 | HEAL | slivers that rise at the sides, once as the healing begins | 0.9 |
-| SHOT, the sniper's | one spike from either side | 0.18 |
+| SHOT, the sniper's outside the scope, whose dark tube would hide it | one spike from either side | 0.18 |
 | GATHER, before an ultimate | wedges that grow inwards | 0.4 |
 | BREAK, PARRY | two pairs of blades from either side | 0.3 |
 | BOSS | a great blade of ink from either side with a line in the boss's colour | 1.1 |

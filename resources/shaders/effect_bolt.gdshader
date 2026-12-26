@@ -22,13 +22,18 @@ float spin_of(float motif) {
 	return motif == 1.0 ? 5.0 : motif == 3.0 ? 9.0 : motif == 4.0 ? 7.0 : motif == 5.0 ? 16.0 : motif == 8.0 ? 4.0 : 0.0;
 }
 
+// Thorns and glass are all points and gaps, and need more room than a full shape to be seen.
+float room_of(float motif) {
+	return motif == 1.0 ? 2.1 : motif == 3.0 ? 1.6 : 1.0;
+}
+
 void vertex() {
 	v_is_head = UV2.x;
 	vec3 middle = MODEL_MATRIX[3].xyz;
 	vec3 along = -normalize(MODEL_MATRIX[2].xyz);
 	vec3 seen = (VIEW_MATRIX * vec4(middle, 1.0)).xyz;
 	float least = effect_pixel(max(-seen.z, 0.0), PROJECTION_MATRIX, VIEWPORT_SIZE) * VIEWPORT_SIZE.y * LEAST_SHARE;
-	float radius = max(form.x, least);
+	float radius = max(form.x, least) * room_of(play.w);
 	if (UV2.x > 0.5) {
 		vec2 way = (VIEW_MATRIX * vec4(along, 0.0)).xy;
 		float turn = atan(way.y, way.x) * smoothstep(0.1, 0.3, length(way)) + play.x * spin_of(play.w);
@@ -60,7 +65,7 @@ float head_of(int motif, vec2 at, float beat) {
 		// Three barbed thorns.
 		vec2 on = arm(at, 3.0);
 		float barb = needle(vec2(on.x - 0.45, abs(on.y) - (on.x - 0.42) * -0.7 - 0.1), 0.2, 0.09);
-		return max(max(needle(on, 1.0, 0.3), barb), 0.27 - d);
+		return max(max(needle(on, 1.0, 0.34), barb), 0.28 - d);
 	}
 	if (motif == 2) {
 		// A lump of fire whose tongues trail behind.
@@ -68,10 +73,11 @@ float head_of(int motif, vec2 at, float beat) {
 		return 0.62 - d * (at.x > 0.0 ? 1.0 : 0.72) + (tongue - 0.5) * 0.6 * smoothstep(0.35, -0.6, at.x);
 	}
 	if (motif == 3) {
-		// A broken ring of glass with a splinter in each gap.
-		vec2 on = arm(at, 3.0);
-		float ring = 0.2 - abs(d - 0.62) - 1.4 * max(0.0, 0.2 - abs(on.y));
-		return max(ring, needle(vec2(on.x - 0.64, on.y), 0.36, 0.2));
+		// Four blades of glass, bent like the vanes of a wheel. Never a ring: over the player's
+		// head that would be a halo.
+		float bend = d * 1.1;
+		vec2 on = arm(mat2(vec2(cos(bend), -sin(bend)), vec2(sin(bend), cos(bend))) * at, 4.0);
+		return max(min(needle(on, 1.0, 0.5), 0.5 * (on.x + 0.1)), 0.3 - d);
 	}
 	if (motif == 4) {
 		// A flower of five petals, each with a notch.
@@ -118,7 +124,8 @@ float tail_of(int motif, float s, float x, float beat) {
 		return max(0.16 * left, vane) - abs(x);
 	}
 	if (motif == 3) {
-		return max(0.12 * left - abs(abs(x) - 0.5 * left), 0.1 * left - abs(x)) - max(torn, 0.0) * 0.3;
+		// A pane that breaks into slanted pieces.
+		return 0.55 * left - abs(x) - 0.5 * step(fract(s * 5.0 + x * 0.7), 0.1 + 0.4 * s);
 	}
 	if (motif == 4) {
 		// Two ribbons that wind about each other.
@@ -154,7 +161,7 @@ void fragment() {
 		at *= 1.0 + 0.1 * mod(beat, 2.0);
 		float inside = head_of(motif, at, beat);
 		float soft = max(fwidth(inside), 0.0005);
-		paint = effect_paint(inside, 0.035, 9.0, 0.0);
+		paint = effect_paint(inside, room_of(play.w) > 1.0 ? 0.06 : 0.035, 9.0, 0.0);
 		// Colour, a hot line within it, and the heart of ink.
 		paint.rgb = mix(paint.rgb, tone_core.rgb, smoothstep(-soft, soft, inside - 0.13));
 		paint.rgb = mix(paint.rgb, tone_dark.rgb, smoothstep(-soft, soft, inside - 0.19));
