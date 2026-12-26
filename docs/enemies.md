@@ -10,15 +10,16 @@ Files describe an enemy and shared code runs it. They live in the camps of the o
 | EnemyRank, EnemyFamily, EnemyRole, EnemySize | What all enemies of a class share |
 | EnemyAttack | One attack: when it is chosen, its warning, its blow, and the answers to it |
 | EnemyScaling | The only formula for level and rank |
-| Enemy | The states, and what happens when it is hit |
-| EnemySenses, EnemyMover | Sight and hearing; steering, falling, flying |
+| Enemy | The body: its blows, what happens when it is hit, and what its mind may ask and order |
+| EnemyMind, ai/trees, ai/tasks | What it does next: a LimboAI state machine with two behaviour trees |
+| EnemyManner | How it fights beyond its attacks: stalks, mocks, stands its ground |
+| EnemySenses, EnemyMover | Sight, hearing, and the last trace; steering, cover, falling, flying |
+| CampGround | A camp as those who live there know it: gates, posts, rounds, cover |
 | EnemyDirector | Turns, calls, sleep, the budget, and the pool |
 | EnemyCamp, EnemyGroup, EnemySpawner | Who lives together, and where and when they appear |
 | WorldCamps | Fills the camps of the open world from one table |
 | EnemyShot, EnemyPatch, EnemyWarning | A projectile, ground that goes on hurting, the sign and the place of a coming blow |
 | CharacterEnemy, PlaceholderEnemy | The looks: a character with a weapon, or plain shapes |
-
-The states are an enum and one match in Enemy: RESTING, PATROLLING, NOTICING, RETURNING, DEAD, CHASING, CIRCLING, KEEPING_AWAY, WARNING, STRIKING, RECOVERING, STAGGERED, OPEN (dazed), and FLEEING. One node per state would add files without a state ever being shared.
 
 Every resource has problems(), which names its mistakes. The tests call it for each file in resources/enemies. It refuses, for example, a warning shorter than 0.34 s, an attack that cannot reach its own range, and a blow longer than the blade that shows it.
 
@@ -34,6 +35,59 @@ Every resource has problems(), which names its mistakes. The tests call it for e
     value = own value x scale of the rank x (1 + growth x (level - 1))
 
 Growth is 0.12 for health and 0.05 for damage. The daze bar does not grow with the level.
+
+## The mind
+
+[LimboAI](addons.md) runs it. EnemyMind is a LimboHSM that thinks ten times a second, and at once when something happens. Two of its states run a behaviour tree; the parts of a blow and its answers are plain states, because their times are the data's and nothing may choose in between.
+
+| Tree | Branches, the first that applies wins |
+|---|---|
+| ai/trees/calm.tres | Shelter from a shot from nowhere; look at somebody; search a trace; go home; stand, stroll, or chat |
+| ai/trees/fight.tres | Give up; flee; hop from a heavy blow; take cover; seek the lost player; strike; guard the leader; come near; wait for a turn |
+
+All enemies share both trees. What differs is data: attacks, role, and rank as before, and the manner in resources/enemies/manners. A task in ai/tasks holds a few lines and calls Enemy; a rule that needs several enemies at once is in EnemyDirector.
+
+Enemy.state names what others may see. state_changed tells of it, and gestured(gesture, seconds) of a small thing to show meanwhile.
+
+| State | Meaning |
+|---|---|
+| RESTING, PATROLLING | At its post; on a stroll or its rounds |
+| NOTICING | Looks towards a sound or somebody, and grows sure of it |
+| SEARCHING | Goes to the last trace and looks about in three places |
+| ALARMED | Shot at from beyond its reach: runs behind cover and stays down |
+| RETURNING | Walks home, and is healed there |
+| DEAD | |
+| CHASING, CIRCLING, KEEPING_AWAY | Comes near, waits for its turn, keeps its distance |
+| TAKING_COVER, FLANKING, DODGING, TAUNTING | Breaks the line of sight, runs to the blind side, hops from a blow, mocks |
+| WARNING, STRIKING, RECOVERING | The three parts of a blow |
+| STAGGERED, OPEN | Shaken; dazed |
+| FLEEING | Its family is afraid |
+
+| Gesture | Told when |
+|---|---|
+| guard | It waits for its turn, standing |
+| look_about | At its post, and at each place of a search |
+| stretch, chat | At its post, alone or with a companion |
+| call | It wakes its companions; it may be running meanwhile |
+| duck | It has reached its cover |
+| shrink | A companion fell and it is timid |
+| reload | A shooter stands after a volley: the player's opening |
+| taunt | In TAUNTING; each named enemy has its own |
+
+DODGING is a hop away from the blow. On DEAD the body falls the way it was pushed, at any distance.
+
+- At most two search, two flank, and two guard a leader at a time; one mocks every five seconds.
+- An enemy that needs two turns is let in after four seconds of asking, or a crowd of light ones would keep it out for ever.
+- They come closer while the player reloads or heals, unless their manner says no.
+- A companion's fall makes calm ones look, and the timid shrink back.
+- To watch a mind, run the game from the editor and open the LimboAI tab of the debugger.
+
+## Seen from afar
+
+- Camps fill within 440 m of their edge, which is as far as the longest scope shows a person, and empty beyond 480 m.
+- Calm enemies beyond 75 m sleep: they stand, and neither think nor play a clip. A scope counts as nearness, so those it shows are awake.
+- A hit or a death wakes at once, at any distance. A shot that ends within 9 m of an enemy or fells a companion within 35 m alarms it when the shooter is beyond its reach.
+- The terrain has collision only some 256 m round the camera. Beyond 200 m enemies stand on the terrain's height data instead of a physics body.
 
 ## Fair fights
 
@@ -73,7 +127,9 @@ A camp in a scene is an EnemySpawner with an EnemyCamp. From a list of places:
 
 All places are in the world. Points are taken in the order of the groups, so a leader's group comes first; a point may be on a floor inside a building. Members without a point stand anywhere within the camp's radius. The spawner is switched on. Set weather_path before adding it if the enemies care about the weather.
 
-Enemies appear within 150 m of the edge of the camp, never in view nearer than 120 m, one at a time, only in their climate, hour, and weather, and within a budget of 28 in the whole world.
+Enemies appear within 440 m of the edge of the camp, never in view nearer than 120 m, or as much farther as a scope magnifies, one at a time, only in their climate, hour, and weather, and within a budget of 40 in the whole world.
+
+A camp's entry may carry gates, posts, patrol, rounds, and cover ([world_places.md](world_places.md)). CampGround reads them: ways in and out lead through a gate, sentries look where their post looks, and strollers walk the patrol. Without them an enemy walks round its post and finds cover with rays.
 
 ### In the open world
 
@@ -105,7 +161,15 @@ In the test, 16 of 16 arrive in the meadow, wood, street, hills, and at the lake
 
 ## Cost
 
-Physics tick with enemies fighting in the meadow, headless, median: none 0.12 ms, 10 awake 0.97, 20 awake 2.00, 40 awake 4.35, 200 asleep 0.16. The aim of 1.5 ms for 20 is missed; about half of it is move_and_slide.
+Physics tick with enemies fighting in the meadow of the open world, headless, median, on a busy computer. The old states and the LimboAI mind cost the same within the noise:
+
+| Awake | Before | With LimboAI, two runs |
+|---|---|---|
+| 0 | 0.71 ms | 0.72, 0.80 ms |
+| 10 | 4.34 ms | 3.70, 3.96 ms |
+| 28 | 7.13 ms | 6.17, 7.88 ms |
+
+Camps now fill from 440 m instead of 150 m. Their people sleep there; what drawing them costs was not measured.
 
 Frame at 1600 x 900 on a GTX 1660 SUPER, 5 m away in the world, all fighting. Another program used the graphics card, so compare only with the empty view, 21.6 to 22.3 ms:
 
@@ -128,7 +192,7 @@ placeholders/hound.tres was made this way.
 3. Set habitats, hours, and weathers.
 4. Set health and daze_limit for level 1, before the rank. Troopers have 45 to 65.
 5. Set walk_speed and run_speed, then senses, lose_range, and leash.
-6. Write two to four attacks: one common, one that closes the distance, and one with a cooldown. Check that each tells the player what to do.
+6. Choose a manner, or write one if it should carry itself like nobody else. Then write two to four attacks: one common, one that closes the distance, and one with a cooldown. Check that each tells the player what to do.
 7. Keep scene_path on placeholder_enemy.tscn for shapes. For a character use character_enemy.tscn, model_path, and weapon, and name a swing of that weapon in each attack. Give the weapon's owner a tone in resources/effects/palette.tres.
 8. Run the test part data and correct what it names: godot --headless --fixed-fps 60 --path . --script res://tests/godot/enemy_tests.gd -- data
 9. Add it to the rows or to a camp of the test ground, press F3, and fight it.
@@ -137,5 +201,6 @@ placeholders/hound.tres was made this way.
 ## Known gaps
 
 - No clip yet for side steps.
+- Beyond some 256 m the terrain has no collision, so a far shot can pass through a hill.
 - Fast travel lands a few steps before a camp's gate. Those who would stand in view appear only once the player looks away, so the camp is half empty at first.
 - The fallen come back after their rank's time, Sovra and the elites too: the game does not remember who was beaten.

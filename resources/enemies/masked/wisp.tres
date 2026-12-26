@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/skirmisher.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/wisp_fan.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/wisp.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Petals"]
 script = ExtResource("2_attack")
@@ -90,6 +91,8 @@ notice_time = 0.3
 call_range = 16
 lose_range = 40
 leash = 46
+patrol_radius = 8.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("Petals"), SubResource("Dart"), SubResource("Gust")])
 model_path = "res://assets/characters/wisp/wisp.scn"
 weapon = ExtResource("7_weapon")

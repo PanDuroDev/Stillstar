@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
 
+import body
 import build_motion
 import clips
 import gait
@@ -26,6 +27,7 @@ import library
 import moves as mv
 import rig
 import stage
+import states
 from library import Motion, inv, mul, rotate, turn, unit
 from moves import X, Y, Z
 
@@ -305,11 +307,13 @@ def walks(lib):
     gun = mv.gaze(lib["Walk"], 9, 0.5)
     rifle, rifle_held = clips.rifle_hold(gun, [(0, -0.13, -0.06, 0.18, 30, -24, 0)])
     pole = clips.clip("Pole_Walk", clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk"), "spear", True, "Carried at the hip", speed=pace)
+    # The player's spear lies in the hand as in her run, and theirs with the bill edge up.
+    spear = {**pole, "name": "Spear_Walk"}
     pole["held"] = mul(mv.held(pole["motion"], "spear")[0], turn(Y, 180))
     return [
         clips.clip("Sword_Walk", clips.armed_run(lib, "Sword_Idle", 0, mv.ARM["R"], 8, "Walk"), "sword", True, "Blade held low", speed=pace),
         clips.clip("Great_Walk", great, "greatsword", True, "Blade over the shoulder", held=great_held, speed=pace),
-        clips.clip("Rifle_Walk", rifle, "rifle", True, "Low ready", held=rifle_held, speed=pace), pole]
+        clips.clip("Rifle_Walk", rifle, "rifle", True, "Low ready", held=rifle_held, speed=pace), spear, pole]
 
 
 def pole(lib):
@@ -320,12 +324,26 @@ def pole(lib):
         if clip["name"] == "Pole_Run":
             # The bare hand would carry the bill edge down; the idle and the blows hold it edge up.
             clip["held"] = mul(mv.held(clip["motion"], "spear")[0], turn(Y, 180))
-    return [clip for clip in made if clip["name"] != "Pole_Finisher"]
+    return [clip for clip in made if clip["name"] not in ("Pole_Finisher", "Pole_Ultimate")]
+
+
+def manners(lib):
+    """What they do beside the fight. The weapon hangs in the right hand, and the left one speaks."""
+    idle = clips.clips_idle(lib, 151)
+    return [dict(clips.clip(name, make(lib, idle), note=note), hits=[]) for name, make, note in (
+        ("Stretch", states.loosen, "Rolls the head and a shoulder"),
+        ("Chat", states.chat, "Speaks with the free hand"),
+        ("Call", states.call, "Waves the others on"),
+        ("Shrink", states.shrink, "A shot goes past"),
+        ("Taunt", states.beckon, "Come on, then"),
+        ("Taunt_Laugh", states.laugh, "Laughs behind the hand"),
+        ("Taunt_Dismiss", states.wave_off, "Not worth the trouble"),
+    )]
 
 
 def build(lib):
     lib = {**lib, **{name: gait.build(name, lib[name]) for name in gait.GAITS}}
-    return twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib)
+    return body.free_all(twin(lib) + shield(lib) + pole(lib) + throw(lib) + launcher(lib) + walks(lib) + command(lib) + daze(lib) + manners(lib))
 
 
 def main():

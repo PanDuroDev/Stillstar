@@ -243,3 +243,52 @@ def round_body(m, side, start, end):
 def blade_of(along, edge):
     """A weapon's rotations from where its blade and its edge point."""
     return mul(frames(along, edge), np.broadcast_to(inv(frames(Y[None], Z[None])), (len(along), 4)))
+
+
+def about(axis, degrees):
+    """A turn about a line that moves."""
+    half = np.radians(np.broadcast_to(degrees, len(axis))) / 2
+    return np.concatenate((np.cos(half)[:, None], np.sin(half)[:, None] * axis), -1)
+
+
+def relaxed(m, side, held=None, most=76.0):
+    """Brings a wrist that folds too far back within its limit. What the hand holds goes along with it.
+
+    Returns the motion and the weapon's rotations."""
+    places = m.places()
+    line = unit(places["Hand." + side] - places["LowerArm." + side])
+    fingers = rotate(m.rot["Hand." + side], X if side == "L" else -X)
+    over = np.maximum(np.degrees(np.arccos(np.clip((line * fingers).sum(-1), -1, 1))) - most, 0)
+    if not over.any():
+        return m, held
+    # The whole neighbourhood of the worst frame turns, so that the hand does not twitch there.
+    wide = np.pad(over, 3, mode="edge")
+    wide = np.max([wide[i:i + len(m)] for i in range(7)], axis=0)
+    back = about(unit(np.cross(fingers, line)), mv.soften(wide, 3))
+    m = m.copy()
+    for name in mv.below("Hand." + side):
+        m.rot[name] = mul(back, m.rot[name])
+    return m, None if held is None else mul(back, held)
+
+
+def swung(m, side, limit=0.02):
+    """Turns the elbow about the line from the shoulder to the wrist where the arm lies in the body.
+    The hand stays, and the arm keeps its own path wherever that is free."""
+    names = [n + side for n in ("UpperArm.", "LowerArm.", "Hand.")]
+    places, n = m.places(), len(m)
+    root, elbow, tip = (places[name] for name in names)
+    along, test = unit(tip - root), mv.solid(m, 0.03)
+    base = root + along * ((elbow - root) * along).sum(-1, keepdims=True)
+    angles = np.arange(-100, 101, 10.0)
+    turns = np.stack([about(along, angle) for angle in angles])
+    spot = base + rotate(turns, elbow - base)
+    deep = np.max([test(spot), test((spot + tip) / 2), test(spot + (root - spot) * 0.35)], axis=0)
+    hand = np.broadcast_to(m.rot[names[2]], turns.shape)
+    turned, bend, aside = wrist(mul(turns, m.rot[names[1]]), hand, side)
+    cost = 40 * np.maximum(deep - limit, 0) + (np.abs(angles) / 60)[:, None] * 0.4 + 0.3 * (strain(turned, TURN) + strain(bend, BEND) + strain(aside, SIDE))
+    chosen = angles[mv.best_path(cost, (np.abs(angles[:, None] - angles) / 10) ** 2 * 0.1)]
+    q = about(along, mv.soften(chosen, 3))
+    out = m.copy()
+    for name in names[:2]:
+        out.rot[name] = mul(q, m.rot[name])
+    return out

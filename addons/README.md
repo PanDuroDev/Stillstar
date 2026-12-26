@@ -11,6 +11,8 @@ python tools/setup_editor_addons.py
 The default command installs:
 
 - Terrain3D 1.1.0 stable.
+- Phantom Camera 0.12.1.1.
+- LimboAI 1.9.0.
 - ProtonScatter at the commit pinned in the setup script.
 
 Install only Terrain3D:

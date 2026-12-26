@@ -7,6 +7,7 @@ is at each frame. The clip holds the rest, so one clip fits every height near it
 import numpy as np
 
 import hands
+import joints
 import moves as mv
 import stage
 from library import frames, inv, mul, turn
@@ -83,6 +84,9 @@ def haul(idle):
             for joint in (1, 2, 3):
                 hold.rot["%s%d.%s" % (finger, joint, side)] = mul(turn(X, bump(n, (0, 18 * joint), (30, 18 * joint), (40, 4), (n - 1, 4))), flat)
         m = mv.mix(m, hold, mv.ARM[side], grip)
+    # Over the edge the heels of the hands come up before the wrists would break.
+    for side in "LR":
+        m, _ = joints.relaxed(m, side, most=80.0)
     up = bump(n, (0, 0), (6, 0), (12, 0.28), (18, 0.20), (28, 0.55), (38, 1.10), (50, 1.60), (62, HIGH), (n - 1, HIGH))
     on = bump(n, (0, 0), (18, 0.03), (34, 0.10), (50, 0.46), (66, 0.68), (n - 1, 0.68))
     return off_the_road(m, up, on), dict(height=HIGH, ahead=0.68, up=shares(up, n), on=shares(on, n))

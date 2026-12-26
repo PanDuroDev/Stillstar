@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/roles/ranged.tres" id="5_role"]
 [ext_resource type="Resource" path="res://resources/enemies/sizes/medium.tres" id="6_size"]
 [ext_resource type="Resource" path="res://resources/enemies/weapons/thorn_crossbow.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://resources/enemies/manners/thorn.tres" id="m_manner"]
 
 [sub_resource type="Resource" id="Quill"]
 script = ExtResource("2_attack")
@@ -69,6 +70,8 @@ sight_angle = 110
 call_range = 18
 lose_range = 46
 leash = 46
+patrol_radius = 4.0
+manner = ExtResource("m_manner")
 attacks = Array[ExtResource("2_attack")]([SubResource("Quill"), SubResource("Flock")])
 model_path = "res://assets/characters/thorn/thorn.scn"
 weapon = ExtResource("7_weapon")

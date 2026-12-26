@@ -9,11 +9,13 @@ extends Node3D
 enum Mode { CAMP, AREA }
 
 const PLAN_INTERVAL := 0.4
-## A camp is set up inside the first distance from its edge and taken away beyond the second.
-const APPEAR_RANGE := 150.0
-const LEAVE_RANGE := 190.0
-## Nearer than this nothing appears or vanishes in view. A person this far away is about ten
-## pixels tall.
+## A camp is set up inside the first distance from its edge and taken away beyond the second:
+## as far as the sniper rifle shoots and the tents are drawn, so that nobody aims at an empty
+## camp.
+const APPEAR_RANGE := 440.0
+const LEAVE_RANGE := 480.0
+## Nearer than this nothing appears or vanishes in view, and a scope brings everything nearer.
+## A person this far away is about ten pixels tall.
 const UNSEEN_RANGE := 120.0
 const AREA_RING := Vector2(45.0, 80.0)
 const AREA_LEAVE := 120.0
@@ -44,6 +46,8 @@ class Post:
 	var free_at: float = 0.0
 	## INF for a member without a place of its own.
 	var spot := Vector3.INF
+	## Its place in the camp's list of posts.
+	var index: int = 0
 
 
 ## A camp in the world now. In AREA mode its place is new each time.
@@ -57,6 +61,7 @@ var sites: Array[Site] = []
 var _clock: float = 0.0
 var _until_plan: float = 0.0
 var _is_sound: bool = false
+var _ground: CampGround
 var _kept: Array[Resource] = []
 
 
@@ -93,6 +98,7 @@ func _ready() -> void:
 			_kept.append(load(group.data.model_path))
 	if mode == Mode.CAMP:
 		sites.append(_new_site(global_position))
+		_ground = CampGround.of_place(WorldPlaces.read().find(camp.id))
 
 
 func _physics_process(delta: float) -> void:
@@ -163,6 +169,7 @@ func _new_site(place: Vector3) -> Site:
 			post.group = group
 			if mode == Mode.CAMP and site.posts.size() < spawn_points.size():
 				post.spot = global_transform * spawn_points[site.posts.size()]
+				post.index = site.posts.size()
 			site.posts.append(post)
 	return site
 
@@ -178,7 +185,7 @@ func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 	var has_spot := post.spot.is_finite()
 	for _attempt in range(1 if has_spot else PLACE_TRIES):
 		var ground := floor_at(self, post.spot) if has_spot else ground_at(self, site.place + director.scatter(camp.radius), data.size.radius)
-		if not ground.is_finite() or director.is_in_view(ground, data.size.height, UNSEEN_RANGE):
+		if not ground.is_finite() or director.is_in_view(ground, data.size.height, UNSEEN_RANGE * director.zoom):
 			continue
 		if _is_taken(site, ground, data.size.radius):
 			continue
@@ -187,9 +194,13 @@ func _fill(director: EnemyDirector, site: Site, post: Post) -> bool:
 		var facing := outwards.normalized() if outwards.length() > 0.5 else -global_basis.z
 		if has_spot:
 			facing = (facing - global_basis.z * FRONT_WATCH).normalized()
+			if _ground != null and _ground.look_of(post.index) != Vector3.ZERO:
+				facing = _ground.look_of(post.index)
 		post.enemy = director.fetch(data, post.group.level, ground, facing, self)
 		if post.enemy == null:
 			return false
+		post.enemy.camp = _ground
+		post.enemy.is_sentry = has_spot and _ground != null and _ground.is_sentry(post.index)
 		post.enemy.gone.connect(_on_gone.bind(post), CONNECT_ONE_SHOT)
 		return true
 	return false
@@ -229,7 +240,7 @@ func _release_far(director: EnemyDirector, here: Vector3) -> void:
 				continue
 			var is_calm := not enemy.is_engaged() and enemy.state != Enemy.State.DEAD
 			var is_over := is_far or not _lives_here(enemy.data, site.place)
-			if is_calm and is_over and not director.is_in_view(enemy.global_position, enemy.data.size.height, UNSEEN_RANGE):
+			if is_calm and is_over and not director.is_in_view(enemy.global_position, enemy.data.size.height, UNSEEN_RANGE * director.zoom):
 				_release(post)
 			else:
 				is_empty = false

@@ -75,6 +75,8 @@ const EVERYWHERE := 31
 ## or when it has not seen the player for this many seconds.
 @export_range(0.5, 60.0, 0.5) var memory: float = 6.0
 @export var attacks: Array[EnemyAttack]
+## How it waits, dodges, takes cover, and shows off.
+@export var manner: EnemyManner = preload("res://resources/enemies/manners/plain.tres")
 ## A leader: while it fights, companions of its family within this distance get one more turn
 ## in each pool, and they falter when it falls. 0 leads nobody.
 @export_range(0.0, 100.0, 1.0) var leads_range: float = 0.0
@@ -145,7 +147,7 @@ func problems() -> PackedStringArray:
 		found.append("it has no display_name")
 	if scene_path.is_empty() or not ResourceLoader.exists(scene_path):
 		found.append("scene_path names no scene: '%s'" % scene_path)
-	for part: Array in [[&"rank", rank], [&"family", family], [&"role", role], [&"size", size]]:
+	for part: Array in [[&"rank", rank], [&"family", family], [&"role", role], [&"size", size], [&"manner", manner]]:
 		if part[1] == null:
 			found.append("it has no %s" % part[0])
 		else:

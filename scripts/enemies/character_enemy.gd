@@ -5,9 +5,32 @@ extends Enemy
 ## Hair, coat, and clips cost more than the fight itself, so they rest where nobody looks.
 
 const FRAME_RATE := EnemyWeaponAttack.FRAME_RATE
+## A fall on the back, one on the front, and one of a body that is thrown off its feet.
 const DEATH_CLIP := &"Death"
+const DEATH_FRONT_CLIP := &"Death_Front"
+const DEATH_THROWN_CLIP := &"Knockdown"
+## States in which a body that stands holds its weapon ready, beside every state of a fight. They go
+## by name, so that a state may be missing.
+const READY_STATES: Array[StringName] = [&"NOTICING", &"SEARCHING", &"ALARMED", &"TAKING_COVER", &"FLANKING"]
+## What a standing body shows for each gesture that its mind asks for. "guard" is not among them,
+## since whoever waits for its turn stands in its weapon's stance anyway.
+const GESTURES: Dictionary[StringName, StringName] = {
+	&"look_about": &"Wait_Look", &"stretch": &"arms/Stretch", &"chat": &"arms/Chat",
+	&"call": &"arms/Call", &"duck": &"Crouch_Idle", &"shrink": &"arms/Shrink", &"taunt": &"arms/Taunt",
+}
+const STATE_GESTURES: Dictionary[StringName, StringName] = {&"TAUNTING": &"taunt"}
+## These keep the weapon in its stance while the body does something else.
+const READY_GESTURES: Array[StringName] = [&"duck"]
+## The arms finish these while the legs already run.
+const RUNNING_CLIPS: Array[StringName] = [&"arms/Call", &"arms/Shrink"]
+## Whoever has a name mocks in a manner of their own.
+const TAUNTS: Dictionary[StringName, StringName] = {
+	&"sovra": &"arms/Taunt_Dismiss", &"thorn": &"arms/Taunt_Dismiss", &"vesk": &"arms/Taunt_Laugh", &"noct": &"arms/Taunt_Laugh",
+	&"wisp": &"arms/Taunt_Laugh", &"cinder": &"arms/Taunt_Laugh", &"rook": &"arms/Stretch",
+}
+const GESTURE_PACE := Vector2(0.8, 1.5)
 const OPEN_CLIP := &"arms/Dazed"
-const HOP_CLIP := &"Dodge"
+const HOP_CLIP := &"Dodge_Back"
 ## The weapon is up after this share of the wait before the blow; then the pose is held.
 const RAISE_SHARE := 0.6
 ## Cloth and hair move up to this distance, and only on the nearest few: one body's cost
@@ -37,6 +60,8 @@ var _clips: AnimationPlayer
 var _face: FaceLife
 var _inertia := PoseInertia.new()
 var _body_motion := BodyMotion.new()
+## Keeps the arms on the weapon in clips that were made without one.
+var _arms := PoseOverlay.new()
 var _cloth: Array[SkeletonModifier3D] = []
 var _meshes: Array[MeshInstance3D] = []
 ## One for each hand that holds something, right first.
@@ -57,6 +82,12 @@ var _behind: float = 0.0
 var _was_glowing: bool = false
 ## The last blow taken, which decides how the body reacts.
 var _blow_taken: CombatHit
+## Where the body looks as it falls.
+var _fall_heading: float = 0.0
+var _gesture_clip: StringName
+var _gesture_clip_left: float = 0.0
+var _keeps_arms: bool = false
+var _has_shown_gesture: bool = false
 ## The way back to the guard after its own blow was shown.
 var _has_rested: bool = false
 ## A blow that the shield took is shown until this has run out.
@@ -78,6 +109,8 @@ func _ready() -> void:
 	cut_began.connect(_on_cut)
 	landed.connect(_on_landed)
 	struck.connect(_on_struck)
+	if has_signal(&"gestured"):
+		connect(&"gestured", _on_gestured)
 
 
 func _on_struck(hit: CombatHit, _amount: float, _answer: Answer) -> void:
@@ -112,6 +145,9 @@ func _wear() -> void:
 	_body_motion.body = self
 	skeleton.add_child(_body_motion)
 	skeleton.move_child(_body_motion, 1)
+	_arms.active = false
+	skeleton.add_child(_arms)
+	skeleton.move_child(_arms, 1)
 	_seen.aabb = AABB(Vector3(-1.5, 0.0, -1.5), Vector3(3.0, 2.4, 3.0))
 	add_child(_seen)
 
@@ -120,7 +156,10 @@ func start(place: Vector3, facing: Vector3 = Vector3.FORWARD) -> void:
 	super(place, facing)
 	if _model == null:
 		return
+	_look.position = Vector3.ZERO
 	_look.rotation.y = _heading()
+	_end_gesture()
+	_arms.active = false
 	_drop_trails()
 	_show_weapon()
 	_express(&"")
@@ -172,12 +211,18 @@ func _process(delta: float) -> void:
 			_wind_up()
 		State.STRIKING when attack.is_help():
 			_wind_up()
-		State.STRIKING, State.DEAD:
+		State.STRIKING:
 			_clips.speed_scale = 1.0
+		State.DEAD:
+			_clips.speed_scale = 1.0
+			# A body that is thrown goes as far as its clip does.
+			_look.position = Basis(Vector3.UP, _look.rotation.y) * ClipSampler.travel_at(_clips.get_animation(_clips.current_animation), _clips.current_animation_position) if _clips.is_playing() else _look.position
 		State.STAGGERED:
 			# A light flinch fills the stagger; a heavy one runs on into the next walk.
 			var is_heavy := _clips.current_animation.begins_with(HitReaction.HEAVY)
 			_clips.speed_scale = _clips.current_animation_length / data.stagger_time if _clips.is_playing() and not is_heavy else 1.2
+		State.RECOVERING when _is_gesturing():
+			_gesture_clip_left -= _behind
 		State.RECOVERING:
 			_clips.speed_scale = 1.0
 			if not _is_catching() and _is_blow_over() and not _is_resting():
@@ -188,6 +233,11 @@ func _process(delta: float) -> void:
 		_ when _block_left > 0.0:
 			_block_left -= _behind
 			_clips.speed_scale = 1.0
+		_ when _is_state(&"DODGING"):
+			_play(_hop_clip(velocity), 0.08)
+			_clips.speed_scale = 1.0
+		_ when _is_gesturing():
+			_gesture_clip_left -= _behind
 		_:
 			_walk()
 	_clips.advance(_behind)
@@ -207,6 +257,10 @@ func _show(next: State) -> void:
 	_drop_trails()
 	_behind = 0.0
 	_has_rested = false
+	_end_gesture()
+	var own_gesture: StringName = STATE_GESTURES.get(State.find_key(next), &"")
+	if not own_gesture.is_empty():
+		_on_gestured(own_gesture, 0.0)
 	if next in [State.WARNING, State.STAGGERED, State.OPEN, State.DEAD]:
 		_block_left = 0.0
 	if next != State.STRIKING and next != State.RECOVERING:
@@ -225,12 +279,104 @@ func _show(next: State) -> void:
 			_change(HitReaction.of_hit(_blow_taken, _aim) if _blow_taken != null else HitReaction.LIGHT, 0.05)
 			_clips.seek(0.0)
 		State.DEAD:
-			_change(DEATH_CLIP, 0.1)
+			_change(_fall(), 0.1)
 			_clips.seek(0.0)
 		State.NOTICING, State.CHASING:
 			_express(data.expression)
 		State.RETURNING:
 			_express(&"")
+
+
+## Which fall fits the last blow. The body turns so that it falls the way it was struck.
+func _fall() -> StringName:
+	_fall_heading = _heading()
+	if _blow_taken == null:
+		return DEATH_CLIP
+	var push := HitReaction.push_of(_blow_taken)
+	if Vector2(push.x, push.z).length() < 0.01:
+		return DEATH_CLIP
+	var is_from_behind := HitReaction.clip_for(push, _aim, false) == &"Hit_Back"
+	_fall_heading = atan2(push.x, push.z) if is_from_behind else atan2(-push.x, -push.z)
+	return DEATH_FRONT_CLIP if is_from_behind else DEATH_THROWN_CLIP if _blow_taken.impact > 1 else DEATH_CLIP
+
+
+func _is_state(wanted: StringName) -> bool:
+	return State.find_key(state) == wanted
+
+
+func _hop_clip(way: Vector3) -> StringName:
+	var side := way.dot(Vector3(_aim.z, 0.0, -_aim.x))
+	if absf(side) <= absf(way.dot(_aim)):
+		return HOP_CLIP if way.dot(_aim) <= 0.0 else &"Dodge"
+	return &"Dodge_Left" if side > 0.0 else &"Dodge_Right"
+
+
+## Shows what the mind asks of a body that stands. An empty name ends it; one without a clip is not shown.
+func _on_gestured(gesture: StringName, seconds: float) -> void:
+	_end_gesture()
+	var clip: StringName = TAUNTS.get(data.id, GESTURES[gesture]) if gesture == &"taunt" else GESTURES.get(gesture, &"")
+	if gesture == &"reload" and data.weapon != null:
+		clip = data.weapon.reload_clip
+	if _model == null or clip.is_empty() or not _clips.has_animation(clip):
+		return
+	_gesture_clip = clip
+	var animation := _clips.get_animation(clip)
+	_gesture_clip_left = seconds if seconds > 0.0 else animation.length
+	_has_shown_gesture = false
+	# A second weapon or a shield takes the hand that would speak.
+	_keeps_arms = data.weapon != null and (gesture in READY_GESTURES or _has_full_hands())
+	_arms.time = 0.0
+	if _is_standing():
+		_begin_gesture()
+
+
+func _begin_gesture() -> void:
+	_has_shown_gesture = true
+	var animation := _clips.get_animation(_gesture_clip)
+	_change(_gesture_clip, 0.25)
+	var is_loop := animation.loop_mode != Animation.LOOP_NONE
+	_clips.speed_scale = 1.0 if is_loop else clampf(animation.length / _gesture_clip_left, GESTURE_PACE.x, GESTURE_PACE.y)
+	if _keeps_arms:
+		_arms.active = true
+		_arms.show_clip(_clips.get_animation(data.weapon.idle_clip), PoseOverlay.Part.ARMS, 0.2)
+
+
+func _is_standing() -> bool:
+	return Vector2(velocity.x, velocity.z).length() <= PlayerAnimator.IDLE_LIMIT
+
+
+## Two weapons, or one and a shield.
+func _has_full_hands() -> bool:
+	return data.weapon != null and data.weapon.hands in [EnemyWeapon.Hands.PAIR, EnemyWeapon.Hands.SHIELD]
+
+
+## Whether the whole body shows a gesture. One that is asked for in the last steps of a run waits
+## until the body stands. A step, the end of its time, or the end of its clip ends it.
+func _is_gesturing() -> bool:
+	if _gesture_clip.is_empty():
+		return false
+	var is_running_on := _gesture_clip in RUNNING_CLIPS and not _has_full_hands()
+	if _gesture_clip_left > 0.0 and not _is_standing() and (is_running_on or not _has_shown_gesture):
+		if is_running_on:
+			_arms.active = true
+			_arms.show_clip(_clips.get_animation(_gesture_clip), PoseOverlay.Part.ARMS, 0.15)
+			_arms.time += _behind
+		_gesture_clip_left -= _behind
+		return false
+	if _gesture_clip_left > 0.0 and _is_standing():
+		if not _has_shown_gesture:
+			_begin_gesture()
+		if _clips.is_playing() and _clips.current_animation == _gesture_clip:
+			if is_running_on:
+				_arms.time = _clips.current_animation_position
+			return true
+	_end_gesture()
+	return false
+
+
+func _end_gesture() -> void:
+	_gesture_clip = &""
+	_arms.hide_clip(0.2)
 
 
 func _wind_up() -> void:
@@ -354,7 +500,7 @@ func _breathe(delta: float) -> void:
 ## The rest of the clip belongs to the recovery, and a hop back has a clip of its own.
 func _is_blow_over() -> bool:
 	if attack.hop_back > 0.0 and state_time < HOP_TIME * 2.0:
-		_play(HOP_CLIP, 0.08)
+		_play(_hop_clip(-_aim), 0.08)
 		return false
 	var swing := data.swing_of(attack)
 	return swing == null or _clips.current_animation != swing.clip or _clips.current_animation_position >= swing.end_frame / FRAME_RATE
@@ -413,7 +559,7 @@ func _walk() -> void:
 	var pace := PlayerAnimator.playback_speed(clip, speed)
 	if clip == &"Idle":
 		# In an arm that hangs a shield would lie flat through the waist, so it is never lowered.
-		if data.weapon != null and (is_engaged() or state == State.NOTICING or data.weapon.hands == EnemyWeapon.Hands.SHIELD):
+		if data.weapon != null and (is_engaged() or StringName(State.find_key(state)) in READY_STATES or data.weapon.hands == EnemyWeapon.Hands.SHIELD):
 			clip = data.weapon.idle_clip
 	elif clip == &"Jog_Fwd" and data.weapon != null:
 		clip = data.weapon.run_clip
@@ -451,6 +597,8 @@ func _is_gait(clip: StringName) -> bool:
 
 ## Where the body turns: to its aim, and in part to the side it walks to.
 func _heading() -> float:
+	if state == State.DEAD and _blow_taken != null:
+		return _fall_heading
 	var turn := atan2(_aim.x, _aim.z)
 	var level := Vector3(velocity.x, 0.0, velocity.z)
 	if state != State.CIRCLING or level.length() < 0.4:
@@ -499,7 +647,8 @@ func _glow_when_hurt() -> void:
 func _mind_distance() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var distance := camera.global_position.distance_to(global_position) if camera != null else 0.0
-	_is_near = distance < SMOOTH_RANGE
+	# A scope shows a far body as if it stood near.
+	_is_near = distance < SMOOTH_RANGE * (director.zoom if director != null else 1.0)
 	_is_close = distance < STEP_RANGE
 	var moves := not _cloth.is_empty() and distance < CLOTH_RANGE and _seen.is_on_screen() and _nearer_bodies(camera, distance) < CLOTH_BODIES
 	for part in _cloth:

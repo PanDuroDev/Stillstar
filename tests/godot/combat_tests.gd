@@ -4,6 +4,12 @@ extends SceneTree
 const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const SENTINEL_SCENE := "res://scenes/combat/training_sentinel.tscn"
 
+const BodyDepth := preload("res://tests/godot/body_depth.gd")
+## Metres that a limb may lie in the clothes.
+const DEEPEST := 0.03
+## Clips that may go deeper, with the most for arms and for legs, and why.
+const DEEPER := {}
+
 var _assertion_count := 0
 var _failure_count := 0
 var _player: PlayerController
@@ -61,6 +67,8 @@ func _run() -> void:
 		await _test_weapon_change()
 		await _test_hanging()
 		_test_limbs_apart()
+	if wanted.is_empty() or "limbs" in wanted:
+		_test_limbs_outside()
 		await _test_drawn_shapes_end()
 	_expect(_assertion_count > 0, "a known part was asked for")
 
@@ -775,7 +783,7 @@ func _test_guard() -> void:
 		var life := _combat.damageable
 		_expect(life.take(_strong_blow()) == Damageable.Result.LANDED, "a late guard lets a part through")
 		_expect(is_equal_approx(life.maximum_health - life.health, 20.0 * PlayerCombat.GUARD_DAMAGE), "a quarter of it: %.1f" % (life.maximum_health - life.health))
-		_expect(_combat.action == PlayerCombat.Action.GUARDING and _combat.animator.is_showing(_combat.weapon.guard_hit_clip), "and she stands")
+		_expect(_combat.action == PlayerCombat.Action.GUARDING and _combat.animator.is_showing(_combat.weapon.guard_break_clip), "and she stands, though driven back")
 		await _wait(60)
 		var behind := _strong_blow()
 		behind.source = Node3D.new()
@@ -792,6 +800,7 @@ func _test_guard() -> void:
 	await _wait(3)
 	var before := _combat.energy
 	_expect(_combat.damageable.take(_strong_blow()) == Damageable.Result.BLOCKED and _combat.energy > before, "a guard at the last moment is a parry")
+	_expect(_combat.animator.is_showing(_combat.weapon.parry_clip), "which throws the blow aside")
 	_press("guard", false)
 	await _wait(40)
 	_expect(_combat.action == PlayerCombat.Action.FREE, "and she comes out of it")
@@ -1038,6 +1047,19 @@ func _test_limbs_apart() -> void:
 	var at := func(bone: String) -> float: return ClipSampler.new(clip, _combat._skeleton, "J_Bip_" + bone).at(75.0 / 60.0).origin.x
 	_expect(at.call("L_Hand") - at.call("R_Hand") > 0.1, "the wrists stay on their own sides")
 	_expect(at.call("L_Middle3") < at.call("R_Middle3") - 0.02, "the fingers lie in one another")
+
+
+## No clip may put an arm or a leg deeper into the body than cloth gives way.
+func _test_limbs_outside() -> void:
+	var body := BodyDepth.new(_combat._skeleton)
+	var player := _combat.animator._animation_player
+	for name in player.get_animation_list():
+		if name.begins_with("talk/") or name == "RESET":
+			continue
+		var found := body.measure(player.get_animation(name))
+		var most: Vector2 = DEEPER.get(name, Vector2(DEEPEST, DEEPEST))
+		_expect(found.arm <= most.x, "the arms stay outside the body in %s: %.1f cm at %d" % [name, found.arm * 100.0, found.arm_frame])
+		_expect(found.leg <= most.y, "the legs stay outside each other in %s: %.1f cm at %d" % [name, found.leg * 100.0, found.leg_frame])
 
 
 ## Effects that never end would pile up in a long fight.

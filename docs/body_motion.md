@@ -24,6 +24,7 @@ They run in this order: PoseInertia, PoseOverlay, LookPose, TurnSteps, BodyMotio
 | Blow | when struck | The spine bends the way the blow goes and swings back. |
 | Breath | after effort | Faster and deeper while tired, calmer with time. |
 | Hand | beside a wall, calm, with a free hand | The palm lies on the wall and the fingers open. |
+| Hand | a door is opened or shut | It goes round the handle for half a second, 50 cm from the shoulder at most; for one farther than 42 cm the chest leans along. With a weapon it is the left one. |
 
 `freedom` turns the parts off that would spoil a blow or an aimed gun. Feet and hips stay on.
 

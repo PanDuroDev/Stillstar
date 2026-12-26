@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyManner" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_manner.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"cinder"
+circles = 2.0
+holds = 4.0
+feints = 0.0
+flanks = 0.0
+taunts = 2.0
+circle_pace = 0.3
+dodges = 0.1
+covers = 0.35
+courage = 0.7
+presses = false

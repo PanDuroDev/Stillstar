@@ -72,8 +72,18 @@ const WALL_REACH := 0.6
 const HAND_HALF_LIFE := 0.12
 const PALM := 0.075
 const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Little"]
+## How far a hand goes out for something, and how long it stays there.
+const ARM_REACH := 0.5
+## For a handle farther from the shoulder than the first, the chest goes along, in full at the second.
+const LEAN_FROM := 0.42
+const LEAN_FULL := 0.56
+const REACH_LEAN := 12.0
+const REACH_TURN := 24.0
+const REACH_SECONDS := 0.45
 ## A resting finger is never quite straight.
 const FINGER_BEND := 8.0
+## And round a handle.
+const HANDLE_BEND := 38.0
 
 # What the owner knows about its body, set before each frame.
 var velocity := Vector3.ZERO
@@ -125,6 +135,12 @@ var _blow_speed := Vector3.ZERO
 var _breath: float = 0.0
 var _touch: PackedFloat32Array = [0.0, 0.0]
 var _touch_speed: PackedFloat32Array = [0.0, 0.0]
+## The hand that goes out for something, and for how long.
+var _reach_side: int = 0
+## Whether each hand lies on a handle, and not on a wall.
+var _is_on_handle: Array[bool] = [false, false]
+var _reach_left: float = 0.0
+var _reach_at: Vector3
 var _wall_at: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 var _wall_normal: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 
@@ -423,13 +439,34 @@ func _bend_spine(skeleton: Skeleton3D, here: Transform3D, delta: float) -> void:
 	LookPose.turn_bone(skeleton, skeleton.find_bone(LookPose.HEAD), PoseInertia.turned_by(Vector3(deg_to_rad(-_slope * _freedom * 0.7 - chest), 0.0, 0.0)))
 
 
+## A hand goes out to a place in the world, such as the handle of a door, and comes back. One that is
+## too far away is only pointed at. The left hand goes where the right one holds a weapon.
+func reach_for(point: Vector3, only_left: bool) -> void:
+	_reach_side = 0 if only_left or (global_transform.affine_inverse() * point).x > 0.0 else 1
+	_reach_left = REACH_SECONDS
+	_reach_at = point
+
+
+func is_reaching() -> bool:
+	return _reach_left > 0.0
+
+
 func _touch_walls(skeleton: Skeleton3D, here: Transform3D, size: float, delta: float) -> void:
+	_reach_left = maxf(_reach_left - delta, 0.0)
+	if _is_on_handle[_reach_side] and _touch[_reach_side] > 0.01:
+		_lean_to_handle(skeleton, here, size)
 	for side in range(2):
 		var arm: Array = ARMS[side]
 		var wanted := 0.0
 		var shoulder := skeleton.get_bone_global_pose(skeleton.find_bone(arm[0])).origin
 		var out := Vector3.RIGHT if side == 0 else Vector3.LEFT
-		if may_touch_walls and is_grounded and _freedom > 0.9:
+		if _reach_left > 0.0 and side == _reach_side:
+			var start := here * shoulder
+			_wall_at[side] = start + (_reach_at - start).limit_length(ARM_REACH * size)
+			_wall_normal[side] = ((start - _reach_at) * Vector3(1.0, 0.0, 1.0)).normalized()
+			_is_on_handle[side] = true
+			wanted = 1.0
+		elif may_touch_walls and is_grounded and _freedom > 0.9:
 			var from := here * (shoulder - Vector3.UP * 0.06)
 			var way := (here.basis.orthonormalized() * (out + Vector3.BACK * 0.45)).normalized()
 			var query := PhysicsRayQueryParameters3D.create(from, from + way * WALL_REACH * size, 1, [body.get_rid()] if body != null else [])
@@ -438,6 +475,7 @@ func _touch_walls(skeleton: Skeleton3D, here: Transform3D, size: float, delta: f
 				var amount := 1.0 if _touch[side] < 0.02 else 1.0 - exp(-14.0 * delta)
 				_wall_at[side] = _wall_at[side].lerp(hit.position, amount)
 				_wall_normal[side] = _wall_normal[side].lerp(hit.normal, amount).normalized()
+				_is_on_handle[side] = false
 				wanted = 1.0
 		var spring := PoseInertia.damping(HAND_HALF_LIFE)
 		var fade := exp(-spring * delta)
@@ -449,11 +487,28 @@ func _touch_walls(skeleton: Skeleton3D, here: Transform3D, size: float, delta: f
 			_lay_hand(skeleton, here, arm, out, side)
 
 
-## The palm lies flat on the wall with the fingers up and ahead, and the elbow hangs.
+## The shoulder comes forward and the chest down, while the head keeps looking ahead.
+func _lean_to_handle(skeleton: Skeleton3D, here: Transform3D, size: float) -> void:
+	var shoulder := here * skeleton.get_bone_global_pose(skeleton.find_bone(ARMS[_reach_side][0])).origin
+	var need := clampf(inverse_lerp(LEAN_FROM, LEAN_FULL, shoulder.distance_to(_reach_at) / size), 0.0, 1.0)
+	var weight := need * smoothstep(0.0, 1.0, _touch[_reach_side])
+	var turn := deg_to_rad(REACH_TURN) * weight * (-1.0 if _reach_side == 0 else 1.0)
+	var share := PoseInertia.turned_by(Vector3(deg_to_rad(REACH_LEAN) * weight, turn, 0.0) / PoseOverlay.SPINE.size())
+	for bone_name in PoseOverlay.SPINE:
+		LookPose.turn_bone(skeleton, skeleton.find_bone(bone_name), share)
+	LookPose.turn_bone(skeleton, skeleton.find_bone(LookPose.HEAD), PoseInertia.turned_by(Vector3(0.0, -turn, 0.0)))
+
+
+## The palm lies flat on the wall with the fingers up and ahead, and the elbow hangs. Over a handle
+## it comes from above, with the fingers round it.
 func _lay_hand(skeleton: Skeleton3D, here: Transform3D, arm: Array, out: Vector3, side: int) -> void:
 	var inward := here.affine_inverse()
+	var is_on_handle := _is_on_handle[side]
 	var normal := (inward.basis * _wall_normal[side]).normalized()
 	var fingers := (Vector3.UP + Vector3.BACK * 0.55).slide(normal).normalized()
+	if is_on_handle:
+		fingers = (-normal + Vector3.DOWN * 0.2).normalized()
+		normal = (Vector3.UP + out * 0.35).slide(fingers).normalized()
 	var hand := skeleton.find_bone(arm[2])
 	# At rest the arms point outwards with the palms down.
 	var rest := Basis(out, Vector3.UP, out.cross(Vector3.UP))
@@ -470,7 +525,7 @@ func _lay_hand(skeleton: Skeleton3D, here: Transform3D, arm: Array, out: Vector3
 			if bone < 0:
 				continue
 			# At rest the fingers are straight. They curl about the axis across the hand.
-			var bend := Quaternion(Vector3.BACK, deg_to_rad(FINGER_BEND) * (-1.0 if side == 0 else 1.0))
+			var bend := Quaternion(Vector3.BACK, deg_to_rad(HANDLE_BEND if is_on_handle else FINGER_BEND) * (-1.0 if side == 0 else 1.0))
 			var turn := skeleton.get_bone_global_rest(bone).basis.get_rotation_quaternion()
 			var open := skeleton.get_bone_rest(bone).basis.get_rotation_quaternion() * (turn.inverse() * bend * turn)
 			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(open, weight))

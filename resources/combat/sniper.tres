@@ -11,6 +11,7 @@ model = ExtResource("2_model")
 damage_kind = 2
 idle_clip = &"Rifle_Idle"
 run_clip = &"Rifle_Run"
+walk_clip = &"arms/Rifle_Walk"
 draw_clip = &"Rifle_Draw"
 stow_clip = &"Rifle_Stow"
 draw_frame = 10

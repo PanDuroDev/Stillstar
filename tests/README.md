@@ -44,6 +44,10 @@ The Terrain3D checks require the locally installed native add-on:
 
     python tools/setup_editor_addons.py --only phantom-camera
 
+The enemies need LimboAI:
+
+    python tools/setup_editor_addons.py --only limboai
+
 To regenerate the validation region intentionally:
 
     godot --headless --path . --script res://tools/create_first_terrain_region.gd -- --replace-existing
@@ -52,7 +56,7 @@ The explicit flag preserves the previous scene and terrain data in timestamped b
 
 ## GitHub Actions coverage
 
-The workflows download Godot 4.8 stable plus the pinned Terrain3D 1.1.0 and Phantom Camera 0.12.1.1 packages, then run the Python tests, repository and terrain validators, native-extension and editor-plugin imports, all applicable Godot test harnesses, terrain regeneration/diagnostics, and main-scene startup. The dedicated terrain workflow records generation time and peak process memory.
+The workflows download Godot 4.8 stable plus the pinned Terrain3D 1.1.0 and Phantom Camera 0.12.1.1 and LimboAI 1.9.0 packages, then run the Python tests, repository and terrain validators, native-extension and editor-plugin imports, all applicable Godot test harnesses, terrain regeneration/diagnostics, and main-scene startup. The dedicated terrain workflow records generation time and peak process memory.
 
 The Godot Foundation workflow also evaluates the optional ProtonScatter revision separately. The result is recorded in the Actions summary; ProtonScatter remains optional and disabled unless separately validated in the target desktop editor.
 

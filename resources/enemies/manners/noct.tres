@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyManner" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_manner.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"noct"
+circles = 1.5
+holds = 0.0
+feints = 1.0
+flanks = 7.0
+taunts = 0.0
+circle_pace = 0.45
+dodges = 0.45
+covers = 0.5
+courage = 0.6
+falls_back_below = 0.35

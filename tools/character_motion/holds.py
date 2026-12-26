@@ -12,7 +12,8 @@ import hands
 import joints
 import moves as mv
 import rig
-from library import inv, mul, rotate, unit
+import states
+from library import inv, mul, rotate, turn, unit
 from moves import X, Y, Z
 from travel import bump
 
@@ -89,6 +90,30 @@ def draw(idle, stance, held, weapon, keys):
     return m, turned
 
 
+# The guard: grip from the chest, where the weapon points, and where its edge looks.
+ACROSS = {
+    "sword": ((-0.18, -0.13, 0.38), (0.55, 0.78, 0.34), (0.1, -0.1, 1)),
+    "greatsword": ((-0.17, -0.10, 0.36), (0.72, 0.68, 0.12), (0.1, -0.1, 1)),
+    "spear": ((-0.24, -0.14, 0.30), (0.80, 0.58, 0.14), (0.1, -0.1, 1)),
+}
+
+
+def across(m, weapon, shift=0.0, swing=0.0):
+    """The weapon across the way of a blow. shift: metres off the guard's own place. swing: radians
+    that the weapon turns in the plane before her, to her left."""
+    n = len(m)
+    place, along, edge = (np.array(v, float) for v in ACROSS[weapon])
+    grip = m.places()["UpperChest"] + place + shift
+    angle = np.broadcast_to(np.asarray(swing, float), (n,))
+    along = rotate(turn(Z, -np.degrees(angle)), np.broadcast_to(unit(along), (n, 3)))
+    edge = np.broadcast_to(unit(edge), (n, 3))
+    edge = unit(edge - along * (edge * along).sum(-1, keepdims=True))
+    if weapon == "sword":
+        m = joints.hold(joints.collar(m, "R", grip), "R", grip, along)
+        return m, mv.held(m, weapon)[0]
+    return joints.both(m, weapon, grip, along, edge, -0.17 if weapon == "greatsword" else 0.62)
+
+
 def guard(lib, stance, held, weapon):
     """Knees bent, the blade across the way of the blow; then the same pose struck, and pushed back."""
     low = mv.gaze(lib["Sword_Block"], 8)
@@ -96,25 +121,7 @@ def guard(lib, stance, held, weapon):
     m = mv.overlay(mv.hold(low, 24, n), lib["Idle"], mv.UPPER, 0.8).at(np.arange(n) * 1.0)
     # The breath of the idle does not close its circle in sixty frames.
     m = mv.between(m, mv.hold(low, 24, n), 1 - np.sin(np.pi * np.arange(n) / (n - 1)))
-    if weapon == "greatsword":
-        keys = [(-0.17, -0.10, 0.36), (0.72, 0.68, 0.12), (0.1, -0.1, 1)]
-    elif weapon == "spear":
-        keys = [(-0.24, -0.14, 0.30), (0.80, 0.58, 0.14), (0.1, -0.1, 1)]
-    else:
-        keys = [(-0.18, -0.13, 0.38), (0.55, 0.78, 0.34), (0.1, -0.1, 1)]
-
-    def across(m, keys_of):
-        k = len(m)
-        grip = m.places()["UpperChest"] + keys_of
-        along, edge = (np.broadcast_to(unit(np.array(v, float)), (k, 3)) for v in keys[1:])
-        edge = unit(edge - along * (edge * along).sum(-1, keepdims=True))
-        if weapon == "sword":
-            m = joints.hold(joints.collar(m, "R", grip), "R", grip, along)
-            turned = mv.held(m, weapon)[0]
-            return m, turned
-        return joints.both(m, weapon, grip, along, edge, -0.17 if weapon == "greatsword" else 0.62)
-
-    hold, first = across(m, np.array(keys[0])[None])
+    hold, first = across(m, weapon)
     k = 27
     after = np.arange(k, dtype=float)
     push = np.minimum(after / 2.0, 1) * np.exp(-np.maximum(after - 2, 0) / 6.0) * (1 - mv.ease((after - 14) / 12))
@@ -124,7 +131,7 @@ def guard(lib, stance, held, weapon):
     hit.hips = hit.hips - Z * (0.07 * push)[:, None] - Y * (0.03 * push)[:, None]
     # The arms give first, then the back.
     late = np.concatenate(((0.0,), push[:-1]))
-    hit, second = across(hit, np.array(keys[0])[None] + np.stack((0 * push, 0.02 * push, -0.09 * push - 0.02 * late), -1))
+    hit, second = across(hit, weapon, np.stack((0 * push, 0.02 * push, -0.09 * push - 0.02 * late), -1))
     return (hold, first), (hit, second)
 
 
@@ -150,4 +157,6 @@ def build(lib, made):
         (hold, first), (hit, second) = guard(lib, stance["motion"], stance.get("held"), weapon)
         add(name + "_Guard", hold, first, weapon, True, "The blade across the way of a blow")
         add(name + "_Guard_Hit", hit, second, weapon, False, "A blow on the guard")
+        add(name + "_Guard_Break", *states.broken(lib, weapon), weapon, False, "A blow too heavy for the guard")
+        add(name + "_Parry", *states.parry(lib, weapon), weapon, False, "Throws a blow aside")
     return out

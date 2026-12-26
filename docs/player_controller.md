@@ -148,7 +148,7 @@ Record automated and manual results separately. Do not describe headless checks 
 
 ## Animations
 
-tools/character_motion/ builds the game's 107 animations in Blender: movement with its starts, stops, and turns, jumps and landings, dodges, flinches and staggers by direction, falls, climbing, sitting, waiting, and for each weapon a ready pose, a run, attacks, a draw, and a guard.
+tools/character_motion/ builds the game's 117 animations in Blender: movement with its starts, stops, and turns, jumps and landings, dodges, flinches and staggers by direction, falls, climbing, sitting, waiting, and for each weapon a ready pose, a run, attacks, a draw, and a guard.
 
 The performance comes from an animator: Quaternius' Universal Animation Library 1 and 2 (CC0). The tools adapt it to this character and to weapons the libraries do not cover.
 
@@ -161,12 +161,14 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - strong.py makes the strong blows and ultimates from the library's own heavy combo and dash. An animator made their poses, so only the timing changes: the gathered pose is reached soon and sinks a little further, the cut keeps its few frames, and the last pose is held. stage.py settles a blow into the guard with steps.
 - moves.py also checks the hold: the build stops if a weapon turns in the fist by more than 4 degrees a frame (12 for a spear). A hand that turns while its blade stays put looks broken, whatever else is right.
 - travel.py makes starts, stops, turns, leaps, landings, dodges, and falls; holds.py the draws and guards; places.py the clips for ledges, seats, water, and long waits.
+- states.py bends poses into what happens between the great movements: a parry, a broken guard, a blow in the air, tired and cold waiting, the enemies' gestures, and a fall on the front.
 - joints.py knows how far a shoulder, an elbow, and a wrist go, and picks the hold of both hands within that. It also leads a free hand round the outside of the body instead of through it.
 - hands.py also folds both hands with the fingers between each other. The combat tests check that legs, arms, and wrists in these clips stay out of the body and out of the sleeve.
 - "Jump" is played by the vertical speed of the body and not by the clock (PlayerAnimator.jump_time), and a fall from low down has a soft landing of its own.
 - A blow or a hit that nothing follows returns to the guard by a clip of its own (rest_clip); her next step ends it.
 - The game then fits each clip to the ground, to walls, and to the forces on the body: see docs/body_motion.md.
 - PlayerAnimator.LANDINGS says where in each gait a foot lands. The step sound and its dust come at that moment. After a change to GAITS or LANDING in gait.py, update GAIT_SPEEDS and LANDINGS too; the tests check that no planted foot slides.
+- body.py keeps arms and legs outside the body. It holds the shape of her torso with its jacket and shorts, measured on her mesh, and moves the elbow or the grip a little where a clip would push a limb in; the blade keeps its turn. body_depth.gd holds the same shape, and the combat tests ("limbs") fail when a clip puts a limb more than 3 cm in.
 - build_motion.py bakes one layered action per clip and builds simple display weapons.
 - weapon_designs.py builds original anime-style designs (four weapons in three styles, and a sniper on the rifle's grips) with the same grips, magazines, and reach, so the clips fit them unchanged. The game uses the pulse style, stored in assets/weapons/.
 - tools/fit_character_motion.gd applies the twist helpers and adds a Weapon bone to the right hand.
@@ -174,6 +176,37 @@ The performance comes from an animator: Quaternius' Universal Animation Library 
 - scripts/player/coat_cloth.gd moves those bones as cloth: points joined by threads of fixed length, pushed out of tapered capsules that follow the hips, thighs, and shins. It works in the character's own space and feels running and turning as wind and lag, so speed and teleports cannot tear it.
 
 tools/fetch_free_assets.py downloads the first library. The second has no direct link: download the free Standard edition from https://quaternius.itch.io/universal-animation-library-2 and copy Unreal-Godot/UAL2_Standard_RM.glb into .asset_cache/character/.
+
+### Which clip belongs to which state
+
+Both playable characters share every row. "Arms" means that the arms of the weapon's stance lie over the clip (PoseOverlay).
+
+| State of the player | Bare hands | Sword, greatsword, spear | Rifle, sniper | Pistol |
+|---|---|---|---|---|
+| Stand | Idle | *_Idle | Rifle_Idle | Pistol_Idle |
+| Stand with less than 30% life | Idle_Hurt | *_Idle, heavy breath | the same | the same |
+| Wait | Wait_Look, _Stretch, _Fold; Wait_Cold where it freezes; talk/Palm_Up in rain or snow without a roof | none | none | none |
+| Walk | Walk | arms/Sword_Walk, Great_Walk, Spear_Walk | arms/Rifle_Walk | Walk + arms |
+| Run, sprint | Jog_Fwd, Sprint | *_Run, Sprint + arms of the run | the same | the same |
+| Start, stop, turn, crouch, jump, land, roll | own clips | the same + arms | the same | the same |
+| Draw, stow | none | *_Draw, *_Stow over any legs | the same | the same |
+| Struck | Hit and Hit_Heavy by direction; Hit_Air off the ground; Knockdown, Get_Up | the same + arms | the same | the same |
+| Guard, parry, blow on it, heavy blow on it | none | *_Guard, *_Parry, *_Guard_Hit, *_Guard_Break | none | none |
+| Aim, fire, reload | none | none | over any legs | the same |
+| A door | the nearer hand goes to the handle (BodyMotion.reach_for) | the left hand | the left hand | the left hand |
+| Swim, climb, sit | own clips; an edge up to 85 cm above the water is climbed with jump | the weapon goes away | the same | the same |
+
+| State of a Masked enemy | Clip |
+|---|---|
+| Rest, patrol, go home | Idle and walk, the weapon hanging |
+| Notice, search, alarmed, take cover, flank, fight | the weapon's idle, walk, and run |
+| Gestures: guard, look_about, stretch, chat, call, duck, shrink, taunt, reload | CharacterEnemy.GESTURES; a second weapon or a shield keeps the arms in the stance |
+| Taunt of a named enemy | CharacterEnemy.TAUNTS |
+| Hop | Dodge_Back, Dodge_Left, Dodge_Right, Dodge, by its way |
+| Struck, dazed | Hit and Hit_Heavy by direction; arms/Dazed |
+| Fall | Death; Death_Front when struck from behind; Knockdown by a heavy blow. The body turns so that it falls the way it was pushed |
+
+States and gestures go by name. One that is missing, or that has no clip, shows the idle or the walk. A gesture that is asked for in the last steps of a run waits until the body stands; a call and a shrink are shown by the arms while it runs. "guard" has no clip of its own, since whoever waits stands in the stance.
 
 ### After any change to a clip
 
@@ -184,6 +217,6 @@ A clip that is right in Blender can still break in the game, in a blend, in the 
     godot --headless --path . --script res://tools/share_clips.gd
     godot --headless --fixed-fps 60 --path . --script res://tests/godot/motion_tests.gd -- report
 
-The last one takes under half a minute. It plays the real player with real keys and measures the body that is drawn: limbs that jump, toes under the ground, feet that slip, blows that miss, and rests that never play. Add walking, jumping, blows, strong, or hits to run one part, and frames to print the clip shown in every frame. Do not go by Godot's exit code alone: it is 0 after some script errors, so look for the line "Motion tests: ... 0 failures".
+The last one takes under half a minute. It plays the real player with real keys and measures the body that is drawn: limbs that jump, toes under the ground, feet that slip, blows that miss, and rests that never play. Add walking, jumping, passages, blows, strong, hits, states, or enemies to run one part, and frames to print the clip shown in every frame. Do not go by Godot's exit code alone: it is 0 after some script errors, so look for the line "Motion tests: ... 0 failures".
 
 The attacks move the hips forward as root motion. The fitting tool stores that path beside the clip, and combat drives the body along it. motion.json, written beside the output, lists each clip's impact frames. For reloads it also lists the frames when the magazine leaves the gun, is taken from the hip, and is seated; the pistol and rifle files keep the magazine as a separate object.

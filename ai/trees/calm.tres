@@ -1,0 +1,98 @@
+[gd_resource type="BehaviorTree" format=3]
+
+[ext_resource type="Script" path="res://ai/tasks/knows.gd" id="knows"]
+[ext_resource type="Script" path="res://ai/tasks/shelter.gd" id="shelter"]
+[ext_resource type="Script" path="res://ai/tasks/notice.gd" id="notice"]
+[ext_resource type="Script" path="res://ai/tasks/search.gd" id="search"]
+[ext_resource type="Script" path="res://ai/tasks/go_home.gd" id="go_home"]
+[ext_resource type="Script" path="res://ai/tasks/stand.gd" id="stand"]
+[ext_resource type="Script" path="res://ai/tasks/stroll.gd" id="stroll"]
+[ext_resource type="Script" path="res://ai/tasks/chat.gd" id="chat"]
+
+[sub_resource type="BTCondition" id="BTCondition_1"]
+script = ExtResource("knows")
+what = 3
+custom_name = "Needs cover"
+
+[sub_resource type="BTAction" id="BTAction_2"]
+script = ExtResource("shelter")
+shows = 4
+custom_name = "Shelter"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_3"]
+custom_name = "Under fire"
+children = [SubResource("BTCondition_1"), SubResource("BTAction_2")]
+
+[sub_resource type="BTCondition" id="BTCondition_4"]
+script = ExtResource("knows")
+what = 0
+custom_name = "Senses somebody"
+
+[sub_resource type="BTAction" id="BTAction_5"]
+script = ExtResource("notice")
+custom_name = "Notice"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_6"]
+custom_name = "Somebody"
+children = [SubResource("BTCondition_4"), SubResource("BTAction_5")]
+
+[sub_resource type="BTCondition" id="BTCondition_7"]
+script = ExtResource("knows")
+what = 1
+custom_name = "Has a trace"
+
+[sub_resource type="BTAction" id="BTAction_8"]
+script = ExtResource("search")
+custom_name = "Search"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_9"]
+custom_name = "A trace"
+children = [SubResource("BTCondition_7"), SubResource("BTAction_8")]
+
+[sub_resource type="BTCondition" id="BTCondition_10"]
+script = ExtResource("knows")
+what = 2
+custom_name = "Away from its post"
+
+[sub_resource type="BTAction" id="BTAction_11"]
+script = ExtResource("go_home")
+custom_name = "Go home"
+
+[sub_resource type="BTDynamicSequence" id="BTDynamicSequence_12"]
+custom_name = "Away"
+children = [SubResource("BTCondition_10"), SubResource("BTAction_11")]
+
+[sub_resource type="BTAction" id="BTAction_13"]
+script = ExtResource("stand")
+custom_name = "Stand"
+
+[sub_resource type="BTAction" id="BTAction_14"]
+script = ExtResource("stroll")
+custom_name = "Stroll"
+metadata/_weight_ = 4.0
+
+[sub_resource type="BTAction" id="BTAction_15"]
+script = ExtResource("chat")
+custom_name = "Chat"
+metadata/_weight_ = 2.0
+
+[sub_resource type="BTAction" id="BTAction_16"]
+script = ExtResource("stand")
+custom_name = "Stand on"
+metadata/_weight_ = 1.0
+
+[sub_resource type="BTProbabilitySelector" id="BTProbabilitySelector_17"]
+custom_name = "Pastime"
+children = [SubResource("BTAction_14"), SubResource("BTAction_15"), SubResource("BTAction_16")]
+
+[sub_resource type="BTSequence" id="BTSequence_18"]
+custom_name = "At its post"
+children = [SubResource("BTAction_13"), SubResource("BTProbabilitySelector_17")]
+
+[sub_resource type="BTDynamicSelector" id="BTDynamicSelector_19"]
+custom_name = "Calm"
+children = [SubResource("BTDynamicSequence_3"), SubResource("BTDynamicSequence_6"), SubResource("BTDynamicSequence_9"), SubResource("BTDynamicSequence_12"), SubResource("BTSequence_18")]
+
+[resource]
+description = "Life without a fight: the post, a stroll, a sound to look into, a shot from nowhere. The first branch that applies wins."
+root_task = SubResource("BTDynamicSelector_19")

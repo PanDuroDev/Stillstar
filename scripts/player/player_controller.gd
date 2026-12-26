@@ -272,8 +272,11 @@ func _begin_task(chosen: WorldTask) -> bool:
 
 ## An edge that she moves towards: a jump at its foot climbs it, and in the air she catches it.
 func _try_climb(wish: Vector3) -> bool:
-	if _is_crouched or _is_swimming or _is_driven or facing != Vector3.ZERO or _roll_left > 0.0 or wish.length() < 0.5:
+	if _is_crouched or _is_driven or facing != Vector3.ZERO or _roll_left > 0.0 or wish.length() < 0.5:
 		return false
+	if _is_swimming:
+		# Her feet hang deep, so a bank just above the water is as high for her as a wall on land.
+		return Input.is_action_just_pressed("jump") and _begin_task(WorldTask.climb(self, wish, false))
 	if is_on_floor():
 		return Input.is_action_just_pressed("jump") and _begin_task(WorldTask.climb(self, wish, false))
 	return velocity.y < CATCH_SPEED and _begin_task(WorldTask.climb(self, wish, true))
