@@ -8,11 +8,8 @@ const SHAPE := 2.35
 const LEAST_BAND := 104.0
 const BANDS_TIME := 0.9
 const WIDTH := 1120.0
-const PLATE_HIGH := 34.0
-const PLATE_LETTERS := 21
+const PLATE_HIGH := 32.0
 const SKIP_SHOWN := 4.0
-const CARD_LETTERS := 74
-const CARD_SMALL := 24
 
 ## 0 is the whole screen and 1 the wide picture.
 var bands: float = 0.0
@@ -48,7 +45,7 @@ func band() -> float:
 
 
 func box() -> Rect2:
-	var wide := minf(WIDTH, size.x - 80.0)
+	var wide := minf(WIDTH, size.x - UiStyle.MARGIN * 2.0)
 	return Rect2((size.x - wide) * 0.5, size.y - band(), wide, band())
 
 
@@ -84,29 +81,27 @@ func _draw() -> void:
 ## The name leans on the edge of the lower band.
 func _draw_plate() -> void:
 	var foot := box()
-	var wide := UiStyle.text_width(_name, PLATE_LETTERS) + 52.0
+	var wide := UiStyle.text_width(_name, UiStyle.SMALL) + 48.0
 	var plate := Rect2((size.x - wide) * 0.5, foot.position.y - PLATE_HIGH * 0.5, wide, PLATE_HIGH)
 	UiStyle.slab(self, plate, Color(_tone, _presence))
-	UiStyle.write(self, plate.position + Vector2(26.0, PLATE_HIGH * 0.5 + 7.0), _name, PLATE_LETTERS, Color(UiStyle.INK, _presence))
+	UiStyle.write(self, plate.position + Vector2(UiStyle.INSET, UiStyle.baseline(0.0, PLATE_HIGH, UiStyle.SMALL)), _name, UiStyle.SMALL, Color(UiStyle.INK, _presence))
 
 
 func _draw_card() -> void:
 	var middle := size * 0.5
-	var small := UiStyle.text_width(card[0], CARD_SMALL)
-	UiStyle.write(self, middle + Vector2(-small * 0.5, -58.0), card[0], CARD_SMALL, Color(UiStyle.LIME, card_share))
+	var small := UiStyle.text_width(card[0], UiStyle.TEXT)
+	UiStyle.write(self, middle + Vector2(-small * 0.5, -64.0), card[0], UiStyle.TEXT, Color(UiStyle.LIME, card_share))
 	if card.size() > 1:
-		var large := UiStyle.text_width(card[1], CARD_LETTERS)
-		UiStyle.write(self, middle + Vector2(-large * 0.5, 34.0), card[1], CARD_LETTERS, Color(UiStyle.PAPER, card_share))
+		var large := UiStyle.text_width(card[1], UiStyle.GREAT, UiStyle.heavy())
+		UiStyle.write(self, middle + Vector2(-large * 0.5, 36.0), card[1], UiStyle.GREAT, Color(UiStyle.PAPER, card_share), 0, UiStyle.heavy())
 
 
 func _draw_skip() -> void:
 	var words := book.text(&"ui.skip")
 	var shown := maxf(minf(_hint_left, 1.0), 1.0 if skip_share > 0.0 else 0.0)
-	var wide := UiStyle.text_width(words, 18, UiStyle.plain())
-	var at := Vector2(size.x - 48.0 - wide, (band() - HINT) * 0.5)
-	InputGlyph.draw(self, at - Vector2(InputGlyph.draw(null, Vector2.ZERO, &"ui_cancel", HINT) + 10.0, 0.0), &"ui_cancel", HINT)
-	UiStyle.write(self, at + Vector2(0.0, 19.0), words, 18, Color(UiStyle.PAPER, shown), 0, UiStyle.plain())
+	var wide := UiStyle.text_width(words, UiStyle.SMALL, UiStyle.plain())
+	var at := Vector2(size.x - UiStyle.MARGIN - wide, (band() - UiStyle.KEY) * 0.5)
+	InputGlyph.draw(self, at - Vector2(InputGlyph.draw(null, Vector2.ZERO, &"ui_cancel") + UiStyle.UNIT, 0.0), &"ui_cancel")
+	UiStyle.write(self, Vector2(at.x, UiStyle.baseline(at.y, UiStyle.KEY, UiStyle.SMALL)), words, UiStyle.SMALL, Color(UiStyle.PAPER, shown), 0, UiStyle.plain())
 	if skip_share > 0.0:
-		var bar := Rect2(at.x, at.y + 27.0, wide, 5.0)
-		UiStyle.meter(self, bar, 1.0, UiStyle.INK)
-		UiStyle.fill(self, bar, skip_share, UiStyle.LIME)
+		_draw_skip_bar(Rect2(at.x, at.y + UiStyle.KEY, wide, 4.0))

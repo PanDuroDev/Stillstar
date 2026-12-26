@@ -44,7 +44,7 @@ static func is_trigger(event: InputEvent) -> bool:
 ## Draws the hint with its top left at a place and returns its width; 0 if nothing is bound.
 ## Without a canvas it only measures.
 static func draw(
-	canvas: CanvasItem, place: Vector2, action: StringName, high: float = 28.0,
+	canvas: CanvasItem, place: Vector2, action: StringName, high: float = UiStyle.KEY,
 	for_gamepad: bool = is_gamepad
 ) -> float:
 	var event := event_for(action, for_gamepad)
@@ -64,7 +64,7 @@ static func draw(
 
 ## All the different hints of several actions in one row.
 static func draw_row(
-	canvas: CanvasItem, place: Vector2, actions: Array, high: float = 28.0,
+	canvas: CanvasItem, place: Vector2, actions: Array, high: float = UiStyle.KEY,
 	for_gamepad: bool = is_gamepad
 ) -> float:
 	var seen: Array[String] = []
@@ -97,8 +97,8 @@ static func key_name(event: InputEventKey) -> String:
 
 ## A cap with one cut corner.
 static func _key(canvas: CanvasItem, place: Vector2, text: String, high: float) -> float:
-	var letters := roundi(high * 0.62)
-	var width := maxf(UiStyle.text_width(text, letters, UiStyle.plain()) + high * 0.6, high)
+	var letters := UiStyle.SMALL
+	var width := maxf(UiStyle.text_width(text, letters, UiStyle.strong()) + high * 0.6, high)
 	if canvas == null:
 		return width
 	var cut := high * 0.24
@@ -112,9 +112,9 @@ static func _key(canvas: CanvasItem, place: Vector2, text: String, high: float) 
 
 
 static func _letter(canvas: CanvasItem, box: Rect2, text: String, letters: int, color: Color) -> void:
-	var start := box.position.x + (box.size.x - UiStyle.text_width(text, letters, UiStyle.plain())) * 0.5
+	var start := box.position.x + (box.size.x - UiStyle.text_width(text, letters, UiStyle.strong())) * 0.5
 	var base := box.get_center().y + letters * 0.36
-	UiStyle.write(canvas, Vector2(start, base), text, letters, color, 0, UiStyle.plain())
+	UiStyle.write(canvas, Vector2(start, base), text, letters, color, 0, UiStyle.strong())
 
 
 static func _mouse(canvas: CanvasItem, place: Vector2, button: int, high: float) -> float:
@@ -161,7 +161,7 @@ static func _pad_button(canvas: CanvasItem, place: Vector2, button: int, high: f
 		return high
 	UiStyle.rimmed(canvas, _capsule(middle, Vector2.ONE * high * 0.5), UiStyle.PAPER)
 	if button in PAD_LETTERS:
-		_letter(canvas, Rect2(place, Vector2.ONE * high), PAD_LETTERS[button], roundi(high * 0.64), UiStyle.INK)
+		_letter(canvas, Rect2(place, Vector2.ONE * high), PAD_LETTERS[button], UiStyle.SMALL, UiStyle.INK)
 	else:
 		for index in range(3):
 			var y := middle.y + (index - 1) * high * 0.18
@@ -184,7 +184,7 @@ static func _shoulder(canvas: CanvasItem, place: Vector2, text: String, high: fl
 	UiStyle.rimmed(canvas, points, UiStyle.PAPER)
 	if is_low:
 		canvas.draw_line(place + Vector2(3.0, high - 2.5), place + Vector2(width - 3.0, high - 2.5), UiStyle.INK, 2.0)
-	_letter(canvas, Rect2(place, Vector2(width, high)), text, roundi(high * 0.6), UiStyle.INK)
+	_letter(canvas, Rect2(place, Vector2(width, high)), text, UiStyle.SMALL, UiStyle.INK)
 	return width
 
 
@@ -195,7 +195,7 @@ static func _stick(canvas: CanvasItem, place: Vector2, text: String, high: float
 	UiStyle.rimmed(canvas, _capsule(middle, Vector2.ONE * high * 0.5), UiStyle.PAPER)
 	if text.length() < 2:
 		canvas.draw_arc(middle, high * 0.39, 0.0, TAU, 24, UiStyle.INK, 1.5, true)
-	_letter(canvas, Rect2(place, Vector2.ONE * high), text, roundi(high * (0.54 if text.length() < 2 else 0.52)), UiStyle.INK)
+	_letter(canvas, Rect2(place, Vector2.ONE * high), text, UiStyle.SMALL, UiStyle.INK)
 	return high
 
 

@@ -7,8 +7,7 @@ extends Control
 signal changed
 
 const HIGH := 48.0
-const LETTERS := 24
-const SPEED := 11.0
+const SPEED := 1.0 / UiStyle.QUICK
 const REPEAT_DELAY := 0.4
 const REPEAT_TIME := 0.07
 ## Where the right half starts, as a share of the width.
@@ -42,7 +41,7 @@ func turn(_way: int) -> void:
 
 ## The part of the row that shows and changes the value.
 func field() -> Rect2:
-	return Rect2(size.x * SPLIT, 0.0, size.x * (1.0 - SPLIT) - 20.0, HIGH)
+	return Rect2(size.x * SPLIT, 0.0, size.x * (1.0 - SPLIT) - UiStyle.INSET, HIGH)
 
 
 func _process(delta: float) -> void:
@@ -76,14 +75,19 @@ func ink_tone() -> Color:
 ## A hairline parts the rows; the chosen one stands on white.
 func _draw() -> void:
 	var lit := 1.0 - pow(1.0 - _lit, 3.0)
-	draw_rect(Rect2(slide, HIGH + 2.0, size.x, 1.0), Color(UiStyle.PAPER, 0.16))
+	draw_rect(Rect2(slide + UiStyle.INSET, HIGH - 1.0, size.x - UiStyle.INSET, 1.0), Color(UiStyle.PAPER, 0.16))
 	if lit > 0.05:
 		UiStyle.slab(self, Rect2(slide, 0.0, maxf(size.x * lit, HIGH), HIGH), UiStyle.PAPER)
 		UiStyle.stroke(self, Vector2(slide + HIGH * UiStyle.SLANT - 9.0, 0.0), Vector2(slide - 9.0, HIGH), 5.0, UiStyle.LIME)
-	UiStyle.write(self, Vector2(slide + 26.0, 33.0), label, LETTERS, ink_tone())
+	UiStyle.write(self, Vector2(slide + UiStyle.INSET, UiStyle.baseline(0.0, HIGH, UiStyle.TEXT)), UiStyle.trim(label, _label_room(), UiStyle.TEXT), UiStyle.TEXT, ink_tone())
 	draw_set_transform(Vector2(slide, 0.0))
 	_draw_value()
 	draw_set_transform(Vector2.ZERO)
+
+
+## The name ends before the value begins.
+func _label_room() -> float:
+	return size.x * SPLIT - UiStyle.INSET * 1.5
 
 
 func _draw_value() -> void:

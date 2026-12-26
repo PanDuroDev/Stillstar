@@ -17,9 +17,11 @@ const GROUPS: Dictionary[StringName, Array] = {
 	&"enemies": [&"camp", &"leader", &"enemy"],
 	&"pins": [PIN],
 }
-## Small places wait until the map is this close, in pixels for each metre.
+## Small places wait until the map is this close, in pixels for each metre. The whole world
+## shows only what one travels to or fights at.
 const NEEDS_SCALE: Dictionary[StringName, float] = {
 	&"beacon": 0.95, &"tower": 0.95, &"crater": 0.95, &"bridge": 0.6, &"landmark": 0.3,
+	&"summit": 0.3, &"viewpoint": 0.3, &"fall": 0.4, &"lake": 0.3, &"ice": 0.3, &"mouth": 0.4, &"island": 0.3,
 }
 
 var id: String

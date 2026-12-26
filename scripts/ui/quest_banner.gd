@@ -3,7 +3,6 @@ extends AreaBanner
 ## A task that opens or ends, below the place where areas are named. Several wait in line.
 
 const LOWER := 104.0
-const LABEL_LETTERS := 20
 
 var _label: String = ""
 var _waiting: Array[Array] = []
@@ -33,6 +32,7 @@ func _draw() -> void:
 	super()
 	if _age > ENTER_TIME * 0.6 and _age < SHOW_TIME - LEAVE_TIME:
 		var box := bounds()
-		var wide := UiStyle.text_width(_label, LABEL_LETTERS)
-		UiStyle.slab(self, Rect2(LEFT - 14.0, box.position.y - 17.0, wide + 34.0, 28.0), UiStyle.GOLD)
-		UiStyle.write(self, Vector2(LEFT + 3.0, box.position.y + 4.0), _label, LABEL_LETTERS, UiStyle.INK)
+		var wide := UiStyle.text_width(_label, UiStyle.SMALL) + 32.0
+		var plate := Rect2((size.x - wide) * 0.5, box.position.y - 20.0, wide, UiStyle.KEY)
+		UiStyle.slab(self, plate, UiStyle.GOLD)
+		UiStyle.write(self, Vector2(plate.position.x + 16.0, UiStyle.baseline(plate.position.y, plate.size.y, UiStyle.SMALL)), _label, UiStyle.SMALL, UiStyle.INK)

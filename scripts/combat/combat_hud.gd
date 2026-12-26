@@ -1,15 +1,20 @@
 class_name CombatHud
 extends CanvasLayer
-## The interface in the world. It decides when each part is wanted; the parts in scripts/ui
-## draw themselves. While the player only walks about, it steps back and leaves the picture.
+## The interface in the world. What lasts stands in four groups, one in each corner, and this
+## script holds the only rule for when each of them is seen; docs/interface.md has it as a
+## table. The parts in scripts/ui draw themselves.
 
 ## Every blow, shot, and enemy nearby keeps the fight on the screen this much longer.
 const FIGHT_TIME := 6.0
 const CHANGE_TIME := 2.5
 const ENEMY_NEAR := 16.0
-## The compass goes after this much standing still.
+## The way and the player's own corner go after this much standing still.
 const REST_TIME := 5.0
+## The weapon stays this long after its charge has changed.
+const CHARGE_TIME := 3.0
 const SLOW_TINT := 0.14
+
+signal hint_learned(id: StringName)
 
 @export var combat_path: NodePath = ^"../Combat"
 @export var party_path: NodePath = ^"../Party"
@@ -23,6 +28,7 @@ var _skills := HudSkills.new()
 var _weapons := HudWeapons.new()
 var _rack := HudRack.new()
 var _targets := HudTargets.new()
+var _leader := HudLeader.new()
 var _combo := HudCombo.new()
 var _party := HudParty.new()
 var _notice := HudNotice.new()
@@ -35,14 +41,17 @@ var _talk_guide := HudQuestGuide.new()
 var _hints := HudHints.new()
 var _banner := AreaBanner.new()
 var _quest_banner := QuestBanner.new()
+var _way := HudGroup.new(Vector2.ZERO, [_compass, _minimap, _quest])
+var _self := HudGroup.new(Vector2(0.0, 1.0), [_party, _vitals, _hints])
+var _arms := HudGroup.new(Vector2.ONE, [_weapons, _skills])
+var _foe := HudGroup.new(Vector2(1.0, 0.0), [_leader])
 var _tint := ColorRect.new()
-var _edges := HudEdges.new()
 var _fight_left: float = 0.0
 var _change_left: float = 0.0
+var _charge_left: float = 0.0
 var _rest_left: float = REST_TIME
+var _aside_left: float = 0.0
 var _last_heading: float = 0.0
-## A line for developers that needs the place of the compass while it is shown.
-var _weather_keys: WeatherKeys
 
 @onready var _combat: PlayerCombat = get_node(combat_path) as PlayerCombat
 
@@ -54,13 +63,15 @@ func _ready() -> void:
 	add_child(_tint)
 	for part: HudPart in parts():
 		part.combat = _combat
-		add_child(part)
+	for piece: Control in [_talk_guide, _quest_guide, _guide, _targets, _way, _self, _arms, _foe, _rack, _combo, _notice]:
+		add_child(piece)
 	_party.party = get_node_or_null(party_path) as Party
 	if _party.party != null:
 		_party.party.switched.connect(func(_index: int) -> void: _vitals.settle())
 	add_child(_banner)
 	add_child(_quest_banner)
 	_talk_guide.is_nearby = true
+	_hints.learned.connect(hint_learned.emit)
 	_combat.dodged_perfectly.connect(func() -> void: _notice.say("PERFECT DODGE", UiStyle.VIOLET_LIGHT))
 	_combat.parried.connect(func() -> void: _notice.say("PARRY", UiStyle.GOLD))
 	_combat.fell.connect(func() -> void:
@@ -68,6 +79,7 @@ func _ready() -> void:
 		_combo.drop()
 	)
 	_combat.weapon_changed.connect(func(_weapon: WeaponData) -> void: _change_left = CHANGE_TIME)
+	_combat.energy_changed.connect(func(_energy: float) -> void: _charge_left = CHARGE_TIME)
 	_combat.damageable.damaged.connect(_on_hurt)
 	_combat.strike.landed.connect(_mark_hit)
 	_combat.gunplay.landed.connect(_mark_hit)
@@ -75,15 +87,13 @@ func _ready() -> void:
 	_watch_area.call_deferred()
 
 
-## Every part, from the back to the front.
+## Every part, in a group or free.
 func parts() -> Array[HudPart]:
-	return [_edges, _talk_guide, _quest_guide, _guide, _quest, _targets, _compass, _minimap, _hints, _vitals, _weapons, _rack, _skills, _party, _combo, _notice]
+	return [_talk_guide, _quest_guide, _guide, _quest, _targets, _compass, _minimap, _hints, _vitals, _weapons, _rack, _skills, _party, _leader, _combo, _notice]
 
 
 ## A world without named areas has no tracker.
 func _watch_area() -> void:
-	for keys: WeatherKeys in get_tree().root.find_children("*", "WeatherKeys", true, false):
-		_weather_keys = keys
 	var tracker := get_tree().get_first_node_in_group(AreaTracker.GROUP) as AreaTracker
 	if tracker != null:
 		tracker.entered.connect(announce)
@@ -92,6 +102,10 @@ func _watch_area() -> void:
 	var atlas := WorldAtlas.of(self)
 	if atlas != null:
 		atlas.found.connect(_on_found)
+	# The effects say when a great moment begins and how long it lasts.
+	var overlay := CombatEffects.of(self).overlay
+	if overlay.has_signal(&"great_moment"):
+		overlay.connect(&"great_moment", step_aside)
 	var story := StoryDirector.of(self)
 	if story != null:
 		story.opened.connect(_tell_quest.bind("NEW TASK", &"map_found"))
@@ -126,7 +140,6 @@ func set_minimap(mode: HudMinimap.Mode) -> void:
 func _on_hurt(hit: CombatHit, _amount: float) -> void:
 	_fight_left = FIGHT_TIME
 	_vitals.strike()
-	_edges.strike()
 	_targets.mark_hurt(hit.source)
 
 
@@ -136,6 +149,15 @@ func _mark_hit(hit: CombatHit, result: Damageable.Result) -> void:
 		_targets.mark_hit(hit.is_weak_point)
 
 
+func remember_hints(ids: PackedStringArray) -> void:
+	_hints.remember(ids)
+
+
+## Leaves the picture to a great moment. All corners go at once and come back together.
+func step_aside(seconds: float) -> void:
+	_aside_left = maxf(_aside_left, seconds)
+
+
 func is_fighting() -> bool:
 	return _fight_left > 0.0
 
@@ -143,63 +165,85 @@ func is_fighting() -> bool:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	var life := _combat.damageable
 	var is_armed := _combat.weapon != null
 	var is_enemy_near := _targets.enemy_within(ENEMY_NEAR) != null
 	if is_armed and (is_enemy_near or _combat.action == PlayerCombat.Action.STRIKING or _combat.gunplay.is_raised()):
 		_fight_left = FIGHT_TIME
 	_fight_left = maxf(_fight_left - delta, 0.0)
 	_change_left = maxf(_change_left - delta, 0.0)
-	var is_kept := not does_fade
-	var is_busy := is_fighting() or is_kept
-	var is_recent := _change_left > 0.0
-	_vitals.update(delta, _as_share(is_busy or life.health < life.maximum_health))
-	_skills.update(delta, _as_share((is_busy or is_recent) and is_armed))
-	_weapons.update(delta, _as_share((is_busy or is_recent) and is_armed))
-	_rack.update(delta, _as_share(is_recent or is_enemy_near and not is_armed))
+	_charge_left = maxf(_charge_left - delta, 0.0)
+	_aside_left = maxf(_aside_left - delta, 0.0)
+	# The targets come first, because they find the leader.
 	_targets.update(delta)
-	_combo.update(delta)
-	_party.update(delta)
+	_update_groups(delta, is_armed, is_enemy_near)
+	_rack.update(delta, 1.0 if _change_left > 0.0 or is_enemy_near and not is_armed else 0.0)
+	_combo.update(delta, _foe.visible)
 	_notice.update(delta)
-	_edges.update(delta, life.health / life.maximum_health)
-	_hints.update(delta, _as_share(has_hints and not _banner.visible), is_enemy_near)
-	_update_compass(delta, is_kept)
+	if _is_aside():
+		_rack.hide_now()
+		_combo.hide_now()
+		_targets.visible = false
+		_notice.visible = false
 	_make_room_for_scope()
 	var tint := 1.0 if CombatClock.enemy_scale() < 1.0 else 0.0
 	_tint.color.a = move_toward(_tint.color.a, tint * SLOW_TINT, delta * 0.7)
 	_tint.visible = _tint.color.a > 0.0
 
 
-## A scope fills the picture with its own marks; only health and the rounds stay beside it.
+func _is_aside() -> bool:
+	return _aside_left > 0.0
+
+
+## Who is seen when. Parts of one group never decide for themselves.
+func _update_groups(delta: float, is_armed: bool, is_enemy_near: bool) -> void:
+	var heading := _watch_movement(delta)
+	var is_scoped: bool = _combat.camera_rig.scope_blend() > 0.0
+	var is_busy := is_fighting() or not does_fade
+	var is_watched := is_busy or _rest_left > 0.0
+	var life := _combat.damageable
+	var is_teaching := _hints.update(delta, has_hints and not is_scoped, is_enemy_near)
+	var is_aside := _is_aside()
+	_way.update(delta, is_watched or _quest.has_news(), is_aside)
+	_self.update(delta, is_watched or is_teaching or life.health < life.maximum_health, is_aside)
+	var is_weapon_changing := _change_left > 0.0 or _charge_left > 0.0 or _weapons.is_running_low() or _combat.gunplay.is_reloading()
+	_arms.update(delta, is_armed and (is_busy or is_weapon_changing), is_aside)
+	_foe.update(delta, _targets.leader != null, is_aside)
+	_minimap.update(delta, heading)
+	_quest.update(delta, _minimap.is_off(), not is_fighting())
+	if _minimap.is_off():
+		_compass.goal = _guide._goal if _guide._goal != null else _quest_guide._goal
+		_compass.update(heading, _combat.body.global_position)
+	else:
+		_compass.hide_now()
+	_vitals.update(delta)
+	_party.update(delta)
+	# Put away, the last weapon stays in the picture until the group is gone.
+	if is_armed:
+		_weapons.update(delta)
+		_skills.update()
+	_leader.update(_targets.leader, _targets.late_of(_targets.leader) if _targets.leader != null else 0.0)
+	_guide.update(delta, 1.0)
+	_quest_guide.update(delta, 0.0 if is_fighting() else 1.0)
+	_talk_guide.update(delta, 0.0 if is_fighting() or _talk_guide._goal == _quest_guide._goal else 1.0)
+
+
+## A scope fills the picture with its own marks; the player's health and weapon stay beside it.
 func _make_room_for_scope() -> void:
 	var is_scoped: bool = _combat.camera_rig.scope_blend() > 0.0
 	_targets.is_scoped = is_scoped
 	if is_scoped:
-		for part: HudPart in [_rack, _skills, _party, _compass, _minimap, _guide, _quest, _quest_guide, _talk_guide, _hints]:
+		_way.hide_now()
+		for part: HudPart in [_rack, _guide, _quest_guide, _talk_guide, _hints]:
 			part.hide_now()
 
 
-func _update_compass(delta: float, is_kept: bool) -> void:
+## Walking or looking around starts the rest anew. Returns where the view looks.
+func _watch_movement(delta: float) -> float:
 	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return
-	var heading := HudCompass.heading_of(-camera.global_basis.z)
+	var heading := HudCompass.heading_of(-camera.global_basis.z) if camera != null else _last_heading
 	var pace := Vector2(_combat.body.velocity.x, _combat.body.velocity.z).length()
+	_rest_left = maxf(_rest_left - delta, 0.0)
 	if absf(wrapf(heading - _last_heading, -180.0, 180.0)) > 0.3 or pace > 0.5:
 		_rest_left = REST_TIME
 	_last_heading = heading
-	_rest_left = maxf(_rest_left - delta, 0.0)
-	var is_watched := _rest_left > 0.0 or is_kept
-	_minimap.update(delta, _as_share(is_watched or is_fighting()), heading)
-	_guide.update(delta, 1.0)
-	_quest_guide.update(delta, _as_share(not is_fighting()))
-	_talk_guide.update(delta, _as_share(not is_fighting() and _talk_guide._goal != _quest_guide._goal))
-	_quest.update(delta, not is_fighting(), is_watched, _minimap.is_off())
-	_compass.goal = _guide._goal if _guide._goal != null else _quest_guide._goal
-	var is_wanted: bool = is_watched and _minimap.is_off() and not is_fighting() and not _banner.visible
-	is_wanted = is_wanted and (_weather_keys == null or not _weather_keys.visible)
-	_compass.update(delta, _as_share(is_wanted), heading, _combat.body.global_position)
-
-
-static func _as_share(is_wanted: bool) -> float:
-	return 1.0 if is_wanted else 0.0
+	return heading

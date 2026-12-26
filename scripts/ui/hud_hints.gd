@@ -1,12 +1,18 @@
 class_name HudHints
 extends HudPart
-## What the player could do here, with the right button, in the lower left corner. A hint that
+## What the player could do here, with the right button, above the characters. A hint that
 ## teaches goes away for good once its action has been used a few times.
 
-const ROW := 38.0
-const MOST := 4
-const EXTENT := Vector2(330.0, ROW * MOST)
+const ROW := 36.0
+const MOST := 3
+## Between enemies there is little time to read.
+const MOST_IN_FIGHT := 2
+const EXTENT := Vector2(336.0, ROW * MOST)
+const ABOVE := HudParty.ABOVE + HudParty.TILE.y + UiStyle.UNIT * 2.0
 const USES_TO_LEARN := 2
+
+## An action was used often enough; its hint does not come again.
+signal learned(id: StringName)
 
 ## Each hint: its name, what it says, and its actions.
 const HINTS: Dictionary[StringName, Array] = {
@@ -29,7 +35,7 @@ var _shown: Array[StringName] = []
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(44.0, -EXTENT.y - 26.0), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - ABOVE - UiStyle.MARGIN), EXTENT)
 
 
 ## `is_enemy_near` and `can_lock` come from the interface, which already knows the enemies.
@@ -53,27 +59,39 @@ func wanted_hints(is_enemy_near: bool) -> Array[StringName]:
 				found.append(&"guard")
 			if combat.lock_target == null:
 				found.append(&"lock")
-	return found.filter(func(id: StringName) -> bool: return _uses.get(id, 0) < USES_TO_LEARN)
+	found = found.filter(func(id: StringName) -> bool: return _uses.get(id, 0) < USES_TO_LEARN)
+	return found.slice(0, MOST_IN_FIGHT if is_enemy_near else MOST)
 
 
-func update(delta: float, wanted: float, is_enemy_near: bool) -> void:
-	var now := wanted_hints(is_enemy_near)
+## The hints that were learned in earlier games; all others start anew.
+func remember(ids: PackedStringArray) -> void:
+	_uses.clear()
+	for id in ids:
+		_uses[StringName(id)] = USES_TO_LEARN
+
+
+## True while there is something to teach.
+func update(delta: float, is_allowed: bool, is_enemy_near: bool) -> bool:
+	var now := wanted_hints(is_enemy_near) if is_allowed else ([] as Array[StringName])
 	for id in now:
 		var actions: Array = HINTS[id][1]
 		if actions.any(func(action: StringName) -> bool: return Input.is_action_just_pressed(action)):
 			_uses[id] = _uses.get(id, 0) + 1
+			if _uses[id] == USES_TO_LEARN:
+				learned.emit(id)
 	if not now.is_empty():
 		_shown = now
-	refresh(delta, wanted if not now.is_empty() else 0.0, [_shown.duplicate(), InputGlyph.is_gamepad])
+	refresh(delta, 0.0 if now.is_empty() else 1.0, [_shown.duplicate(), InputGlyph.is_gamepad])
+	return not now.is_empty()
 
 
 func _draw() -> void:
 	for index in range(mini(_shown.size(), MOST)):
 		var hint: Array = HINTS[_shown[index]]
-		var y := EXTENT.y - ROW * (mini(_shown.size(), MOST) - index)
+		var y := EXTENT.y - ROW * (mini(_shown.size(), MOST) - index) + ROW - UiStyle.KEY
 		var actions: Array = hint[1]
 		# On a keyboard one key draws a weapon; the gamepad goes through them.
 		if _shown[index] == &"draw":
 			actions = [&"next_weapon"] if InputGlyph.is_gamepad else [&"weapon_1"]
-		var wide := InputGlyph.draw_row(self, Vector2(0.0, y), actions, 28.0)
-		UiStyle.write(self, Vector2(wide + 12.0, y + 21.0), hint[0], 20, UiStyle.PAPER, 8, UiStyle.plain())
+		var wide := InputGlyph.draw_row(self, Vector2(0.0, y), actions)
+		UiStyle.write(self, Vector2(wide + 12.0, UiStyle.baseline(y, UiStyle.KEY, UiStyle.TEXT)), hint[0], UiStyle.TEXT, UiStyle.PAPER, UiStyle.RIM, UiStyle.plain())

@@ -3,8 +3,8 @@ extends HudPart
 ## The chosen target in the world: a sign above it with the distance, or at the edge of the
 ## screen when the view looks elsewhere.
 
-## Clear of the portraits and the weapons.
-const MARGIN := Vector2(230.0, 150.0)
+## Clear of the small map, the portraits, and the weapons with the rack above them.
+const MARGIN := Vector2(272.0, 264.0)
 ## The sign floats this far above the ground there.
 const LIFT := 3.0
 ## Closer than this the player sees the place itself.
@@ -73,4 +73,4 @@ func _draw() -> void:
 		var side := _way.orthogonal() * 8.0
 		UiStyle.rimmed(self, PackedVector2Array([tip, tip - _way * 11.0 + side, tip - _way * 11.0 - side]), tone)
 	var text := MapIcon.distance_text(_gap)
-	UiStyle.write(self, _at + Vector2(-UiStyle.text_width(text, 18) * 0.5, 32.0 if _way.y < 0.7 or not _is_outside else -20.0), text, 18, UiStyle.PAPER, 7)
+	UiStyle.write(self, _at + Vector2(-UiStyle.text_width(text, UiStyle.SMALL) * 0.5, 32.0 if _way.y < 0.7 or not _is_outside else -20.0), text, UiStyle.SMALL, UiStyle.PAPER, UiStyle.RIM)

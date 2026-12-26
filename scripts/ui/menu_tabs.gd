@@ -5,9 +5,8 @@ extends Control
 
 signal picked(index: int)
 
-const LETTERS := 24
 const HIGH := 44.0
-const GAP := 34.0
+const GAP := 32.0
 
 var titles: PackedStringArray
 var index: int = 0
@@ -26,9 +25,9 @@ func _init(names: PackedStringArray, takes_focus: bool = false) -> void:
 
 ## Where a title starts; the hints of the two buttons stand at the ends.
 func _place_of(tab: int) -> float:
-	var x := 54.0
+	var x := 48.0
 	for before in range(tab):
-		x += UiStyle.text_width(titles[before], LETTERS) + GAP
+		x += UiStyle.text_width(titles[before], UiStyle.TEXT) + GAP
 	return x
 
 
@@ -71,13 +70,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	InputGlyph.draw(self, Vector2(0.0, 8.0), &"menu_previous", 26.0)
-	InputGlyph.draw(self, Vector2(_place_of(titles.size()) - 8.0, 8.0), &"menu_next", 26.0)
+	InputGlyph.draw(self, Vector2(0.0, 8.0), &"menu_previous")
+	InputGlyph.draw(self, Vector2(_place_of(titles.size()) - 8.0, 8.0), &"menu_next")
 	for tab in range(titles.size()):
 		var is_open := tab == index
-		UiStyle.write(self, Vector2(_place_of(tab), 30.0), titles[tab], LETTERS, UiStyle.PAPER if is_open else UiStyle.GRAY)
+		UiStyle.write(self, Vector2(_place_of(tab), 30.0), titles[tab], UiStyle.TEXT, UiStyle.PAPER if is_open else UiStyle.GRAY)
 	var low := floori(_spot)
 	var next := mini(low + 1, titles.size() - 1)
 	var start := lerpf(_place_of(low), _place_of(next), _spot - low)
-	var wide := lerpf(UiStyle.text_width(titles[low], LETTERS), UiStyle.text_width(titles[next], LETTERS), _spot - low)
-	UiStyle.fill(self, Rect2(start - 2.0, 38.0, wide + 4.0, 5.0), 1.0, UiStyle.LIME)
+	var wide := lerpf(UiStyle.text_width(titles[low], UiStyle.TEXT), UiStyle.text_width(titles[next], UiStyle.TEXT), _spot - low)
+	UiStyle.fill(self, Rect2(start - 2.0, 40.0, wide + 4.0, 4.0), 1.0, UiStyle.LIME)

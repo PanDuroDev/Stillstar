@@ -16,6 +16,7 @@ var _menu: GameMenu
 var _hud: CombatHud
 var _player: PlayerController
 var _combat: PlayerCombat
+var _words: Array[HudPart] = []
 
 
 func _initialize() -> void:
@@ -29,6 +30,7 @@ func _run() -> void:
 	_test_weapon_shapes()
 	_test_glyphs()
 	_test_heading()
+	_test_style()
 	var world := (load(WORLD_SCENE) as PackedScene).instantiate()
 	root.add_child(world)
 	current_scene = world
@@ -53,6 +55,8 @@ func _run() -> void:
 	await _test_sizes()
 	await _test_quiet()
 	await _test_fight()
+	await _test_groups()
+	_test_targets()
 	await _test_hints()
 	_menu.settings = GameSettings.new()
 	_menu._apply_settings()
@@ -100,9 +104,11 @@ func _test_settings_file() -> void:
 	_expect(odd.size() == GameSettings.keys().size(), "every setting is tried")
 	for key: StringName in odd:
 		settings.set(key, odd[key])
+	settings.learned_hints = ["move"]
 	_expect(settings.save(SETTINGS_FILE) == OK, "settings are written")
 	var again := GameSettings.new()
 	again.restore(SETTINGS_FILE)
+	_expect(again.learned_hints == PackedStringArray(["move"]), "what the player learned is kept")
 	for key: StringName in odd:
 		_expect(is_equal_approx(float(again.get(key)), float(odd[key])), "%s comes back" % key)
 	again.reset(&"sound")
@@ -156,13 +162,43 @@ func _test_glyphs() -> void:
 		if actions[0] != &"weapon_1":
 			_expect(InputGlyph.draw_row(null, Vector2.ZERO, actions, 28.0, true) > 0.0, "%s has a gamepad part" % str(actions))
 	var walk: Array = [&"move_forward", &"move_left", &"move_backward", &"move_right"]
-	_expect(InputGlyph.draw_row(null, Vector2.ZERO, walk, 28.0, true) == 28.0, "one stick is drawn once")
+	_expect(InputGlyph.draw_row(null, Vector2.ZERO, walk, UiStyle.KEY, true) == UiStyle.KEY, "one stick is drawn once")
 
 
 func _test_heading() -> void:
 	_expect(is_equal_approx(HudCompass.heading_of(Vector3.FORWARD), 0.0), "-Z is north")
 	_expect(is_equal_approx(HudCompass.heading_of(Vector3.RIGHT), 90.0), "+X is east")
 	_expect(is_equal_approx(HudCompass.heading_of(Vector3.LEFT), 270.0), "-X is west")
+
+
+## The rules in UiStyle: letters that can be read, colours that can be told apart, and no
+## screen with a size of its own.
+func _test_style() -> void:
+	# 18 pixels on a screen of 1080 lines is the least for a player at a desk; the design has 900.
+	_expect(UiStyle.TYPE_SCALE.min() * 1080.0 / 900.0 >= 18.0, "the smallest letters can be read")
+	for index in range(1, UiStyle.TYPE_SCALE.size()):
+		_expect(UiStyle.TYPE_SCALE[index] >= UiStyle.TYPE_SCALE[index - 1] * 1.2, "each size is told apart from the last")
+	for length: float in [UiStyle.MARGIN, UiStyle.INSET, UiStyle.LEFT, SlantButton.HIGH, MenuRow.HIGH, MapFilter.HIGH, MapPage.CARD, MapPage.CARD_HEAD, ListPage.LIST, WidePage.FIELD, WidePage.TABS]:
+		_expect(fmod(length, UiStyle.UNIT) == 0.0, "%d lies on the grid" % length)
+	_expect(fmod(HudHints.ROW, UiStyle.UNIT * 0.5) == 0.0, "inside a part half a unit is allowed")
+	# The worst ground for a plate is snow, which shows through it as white.
+	for plate: Color in [UiStyle.INK, UiStyle.SHADE, Color(UiStyle.INK, UiStyle.INK_COVER)]:
+		var ground := Color.WHITE.blend(plate)
+		for tone: Color in [UiStyle.PAPER, UiStyle.LIME, UiStyle.GOLD, UiStyle.VIOLET_LIGHT, UiStyle.GRAY]:
+			_expect(UiStyle.contrast(tone, ground) >= 4.5, "%s on ink over snow: %.1f" % [tone, UiStyle.contrast(tone, ground)])
+		# Red is for bars and for large numbers only, which need less.
+		_expect(UiStyle.contrast(UiStyle.RED, ground) >= 3.0, "red on ink over snow")
+	for tone: Color in [UiStyle.PAPER, UiStyle.LIME, UiStyle.GOLD]:
+		_expect(UiStyle.contrast(UiStyle.INK, tone) >= 4.5, "ink on %s" % tone)
+	_expect(UiStyle.trim("A NAME THAT IS FAR TOO LONG", 120.0, UiStyle.SMALL).ends_with("...") and UiStyle.text_width(UiStyle.trim("A NAME THAT IS FAR TOO LONG", 120.0, UiStyle.SMALL), UiStyle.SMALL) <= 120.0, "a long name ends in its room")
+	var bare := RegEx.create_from_string("UiStyle\\.(write|text_width|trim)\\(.*, (9|[1-9]\\d)(,|\\))|font_size\", \\d")
+	var files: Array[String] = ["res://scripts/combat/scope_view.gd", "res://scripts/story/film_page.gd"]
+	for file in DirAccess.get_files_at("res://scripts/ui"):
+		if file.ends_with(".gd"):
+			files.append("res://scripts/ui/" + file)
+	for file in files:
+		var found := bare.search(FileAccess.get_file_as_string(file))
+		_expect(found == null, "%s takes its letters from UiStyle: %s" % [file.get_file(), found.get_string() if found != null else ""])
 
 
 # --- The menu -------------------------------------------------------------------
@@ -380,7 +416,7 @@ func _test_title() -> void:
 
 
 func _test_new_page() -> void:
-	var page := ListPage.new(["EXTRA"], 100, [["BACK", &"back"]])
+	var page := ListPage.new(["EXTRA"], [["BACK", &"back"]])
 	_menu.add_page(&"extra", page)
 	_menu.open_pause()
 	_menu._page.chosen.emit(&"extra")
@@ -558,15 +594,27 @@ func _test_sizes() -> void:
 
 
 func _check_hud(label: String) -> void:
-	var screen := Rect2(Vector2.ZERO, _hud._banner.size)
+	var screen := Rect2(Vector2.ZERO, _hud._banner.size).grow(-UiStyle.MARGIN)
 	_hud._banner._name = "FALLEN DISTRICT"
-	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap]
+	# At rest, and with a leader above the count of blows, which is when most is to be seen.
+	for group: HudGroup in [_hud._way, _hud._self, _hud._arms, _hud._foe]:
+		group.update(10.0, true)
+	_hud._combo._place(true)
+	# These two belong to the conversations and share the same room.
+	if _words.is_empty():
+		_words = [HudRemark.new(), HudPrompt.new()]
+		for part in _words:
+			_hud.add_child(part)
+	(_words[0] as HudRemark).say("MAREN", "Words", UiStyle.PAPER, null, false)
+	var fight: Array[HudPart] = [_hud._vitals, _hud._skills, _hud._weapons, _hud._rack, _hud._hints, _hud._combo, _hud._notice, _hud._party, _hud._minimap, _hud._quest, _hud._leader]
+	fight.append_array(_words)
 	var boxes: Dictionary[String, Rect2] = {"banner": _hud._banner.bounds()}
 	for part in fight:
-		boxes[(part.get_script() as Script).get_global_name()] = part.get_rect()
+		var home := (part.get_parent() as Control).position if part.get_parent() is HudGroup else Vector2.ZERO
+		boxes[(part.get_script() as Script).get_global_name()] = Rect2(part.position + home, part.size)
 	var names := boxes.keys()
 	for first in range(names.size()):
-		_expect(screen.encloses(boxes[names[first]]), "%s is on the screen, %s" % [names[first], label])
+		_expect(screen.encloses(boxes[names[first]]), "%s keeps to the margin, %s" % [names[first], label])
 		for second in range(first + 1, names.size()):
 			_expect(not boxes[names[first]].intersects(boxes[names[second]]), "%s and %s stay apart, %s" % [names[first], names[second], label])
 
@@ -575,6 +623,8 @@ func _check_menu(label: String) -> void:
 	for page: MenuPage in _menu._pages.values():
 		page._layout()
 		var foot := page.size.y - MenuPage.FOOT
+		var hints := page.write_hints(null, Vector2.ZERO)
+		_expect(hints < page.edge() - page.size.y * 0.5 * UiStyle.SLANT - UiStyle.LEFT or page is MapPage, "the hints stay on the ink, %s" % label)
 		var groups: Array = [page._entries]
 		if page is SettingsPage:
 			groups = (page as SettingsPage)._pages.values()
@@ -585,8 +635,12 @@ func _check_menu(label: String) -> void:
 				_expect(box.position.y >= above and box.end.y <= foot, "%s has room, %s" % [entry.name, label])
 				# The cut leans, so the lower right corner is the narrow one.
 				var cut: float = page.call(&"edge") - (box.end.y - page.size.y * 0.5) * UiStyle.SLANT
-				_expect(box.position.x >= 0.0 and box.end.x <= cut, "%s stays on the ink, %s" % [entry.name, label])
+				_expect((box.position.x >= UiStyle.MARGIN or entry.get_parent() != page) and box.end.x <= cut, "%s stays on the ink, %s" % [entry.name, label])
 				above = box.end.y
+	for page: MenuPage in [_menu._pause, _menu._controls, _menu._options, _menu._pages[&"tasks"], _menu._pages[&"quit"]]:
+		_expect((page.get(&"_word") as CutWord).position == Vector2(UiStyle.LEFT, ListPage.HEAD), "every headline stands at the same place, %s" % label)
+	var task := _menu._pause.task_box()
+	_expect(task.end.y < _menu._pause.size.y - MenuPage.FOOT and task.end.x < _menu._pause.edge() - (task.end.y - _menu._pause.size.y * 0.5) * UiStyle.SLANT, "the task has room on the pause page, %s" % label)
 	var title := _menu._title
 	var word := title._word.get_rect()
 	_expect(word.position.y > 40.0 and word.end.y < title._entries[0].position.y, "the title clears its list, %s" % label)
@@ -595,7 +649,7 @@ func _check_menu(label: String) -> void:
 	var lines := ControlsPage.HEAD * 2.0 + ControlsPage.ROW * 8.0 + 16.0
 	_expect(controls.field().position.y + lines < controls.size.y - MenuPage.FOOT, "all controls fit, %s" % label)
 	var options := _menu._options
-	_expect(options.field().position.y + 7 * SettingsPage.PITCH + 40.0 < options.size.y - MenuPage.FOOT, "the help line fits, %s" % label)
+	_expect(options.field().position.y + 8 * options.pitch() + 40.0 < options.size.y - MenuPage.FOOT, "the help line fits, %s" % label)
 
 
 # --- In the world ---------------------------------------------------------------
@@ -614,31 +668,25 @@ func _test_quiet() -> void:
 	_player.velocity = Vector3.ZERO
 	_player.global_position += Vector3(300.0, 60.0, 0.0)
 	_hud._banner.visible = false
+	# A hint that still has to be learned would keep the corner.
+	_hud.has_hints = false
 	await _settle(12.0)
 	for part: HudPart in [_hud._vitals, _hud._skills, _hud._weapons, _hud._minimap]:
-		_expect(not part.visible, "%s leaves a quiet screen" % (part.get_script() as Script).get_global_name())
-	var keys := _hud._weather_keys
-	_expect(keys != null, "the interface knows the developer's line")
-	_hud.set_minimap(HudMinimap.Mode.OFF)
-	_hud._rest_left = 5.0
-	keys.visible = true
-	_hud._process(0.5)
-	_expect(not _hud._compass.visible, "the compass makes room for the developer's line")
-	keys.visible = false
-	_hud.set_minimap(HudMinimap.Mode.TURNING)
+		_expect(not part.is_visible_in_tree(), "%s leaves a quiet screen" % (part.get_script() as Script).get_global_name())
 	_combat.damageable.health = 50.0
 	await _settle(1.0)
-	_expect(_hud._vitals.visible, "health stays while it is not full")
+	_expect(_hud._vitals.is_visible_in_tree() and _hud._party.is_visible_in_tree(), "health stays while it is not full")
 	_combat.damageable.restore()
 	_combat.equip(2)
 	await _settle(0.5)
-	_expect(_hud._weapons.visible and _hud._skills.visible and _hud._rack.visible, "drawing a weapon brings the skills and the rack")
+	_expect(_hud._weapons.is_visible_in_tree() and _hud._skills.is_visible_in_tree() and _hud._rack.visible, "drawing a weapon brings the skills and the rack")
 	await _settle(4.0)
 	_expect(not _hud._rack.visible, "the rack leaves after the choice")
 	_combat.equip(-1)
+	_hud.has_hints = true
 	_hud.does_fade = false
 	await _settle(1.0)
-	_expect(_hud._vitals.visible and _hud._minimap.visible, "the parts stay if the player wants them")
+	_expect(_hud._vitals.is_visible_in_tree() and _hud._minimap.is_visible_in_tree(), "the parts stay if the player wants them")
 	_hud.does_fade = true
 
 
@@ -651,8 +699,7 @@ func _test_fight() -> void:
 	_player.global_position = foe.global_position + Vector3(0.0, 0.1, 3.0)
 	_combat.equip(0)
 	await _settle(1.0)
-	_expect(_hud.is_fighting() and _hud._vitals.visible, "an enemy nearby starts a fight on the screen")
-	_expect(not _hud._compass.visible, "the compass steps aside")
+	_expect(_hud.is_fighting() and _hud._vitals.is_visible_in_tree() and _hud._weapons.is_visible_in_tree(), "an enemy nearby starts a fight on the screen")
 	for _blow in range(3):
 		var hit := CombatHit.new()
 		hit.damage = 10.0
@@ -669,10 +716,105 @@ func _test_fight() -> void:
 	blow.source = foe
 	_combat.damageable.take(blow)
 	await _settle(0.1)
-	_expect(_hud._edges.visible and _hud._targets._hurt_left > 0.0, "a blow shows danger and its direction")
+	_expect(_hud._targets._hurt_left > 0.0, "a blow shows its direction")
 	_combat.damageable.restore()
 	_combat.equip(-1)
 	foe.queue_free()
+
+
+## How much of a part is on the screen, its group included.
+static func _seen(part: HudPart) -> float:
+	return part.modulate.a * (part.get_parent() as CanvasItem).modulate.a if part.is_visible_in_tree() else 0.0
+
+
+## The parts of a corner come and go as one, and only towards their corner.
+func _test_groups() -> void:
+	_player.velocity = Vector3.ZERO
+	_combat.damageable.restore()
+	# The blow of the last test threw her down, and nobody draws a weapon lying.
+	_combat._stop_action()
+	_combat.equip(-1)
+	_hud._quest._news_left = 0.0
+	_hud._hints._uses.clear()
+	var corners: Dictionary[HudGroup, Array] = {
+		_hud._way: [_hud._minimap], _hud._self: [_hud._vitals, _hud._party], _hud._arms: [_hud._weapons, _hud._skills],
+	}
+	# In and out again, and back in the middle of leaving.
+	for order: Array in [[0, 6.0], [-1, 5.0], [0, 0.3], [-1, 9.0]]:
+		_combat.equip(order[0])
+		_expect((_combat.weapon != null) == (order[0] == 0), "she draws and puts away")
+		_hud._fight_left = 1.0 if order[0] == 0 else 0.0
+		for _step in range(roundi(float(order[1]) / 0.05)):
+			_hud._process(0.05)
+			for group in corners:
+				var seen: Array = corners[group].filter(func(part: HudPart) -> bool: return part.visible).map(_seen)
+				if seen.any(func(share: float) -> bool: return not is_equal_approx(share, seen[0])):
+					_expect(false, "the parts of a corner have one opacity: %s" % [seen])
+					return
+	_expect(true, "the parts of a corner have one opacity at every moment")
+	for group in corners:
+		group.hide_now()
+		group.update(10.0, true)
+		_expect(group.presence == 1.0 and group.position == Vector2.ZERO, "a corner comes to rest at its margin")
+		group.update(HudGroup.LINGER * 0.5, false)
+		_expect(group.presence == 1.0, "a short change is not seen")
+		group.update(HudGroup.LINGER, false)
+		group.update(0.1, false)
+		var away := group.position.sign()
+		_expect(group.presence < 1.0 and away == group.corner * 2.0 - Vector2.ONE, "it leaves towards its own corner")
+	_expect(HudGroup.inset_of(Vector2(2560.0, 1080.0)) == 0.0 and HudGroup.inset_of(Vector2(3840.0, 1080.0)) > 0.0, "the corners stay in reach on the widest screens")
+	# For a great moment all of them leave, whatever they show, and come back in step.
+	_hud.does_fade = false
+	_combat.equip(0)
+	# Without a real frame: her body stands still for these tests, and then her hands are emptied.
+	for _step in range(20):
+		_hud._process(0.05)
+	_hud.step_aside(1.0)
+	_hud._process(0.01)
+	_expect(corners.keys().all(func(group: HudGroup) -> bool: return not group.visible), "all corners step aside")
+	_hud._process(0.99)
+	_hud._process(0.05)
+	var back := corners.keys().map(func(group: HudGroup) -> float: return group.presence)
+	_expect(back[0] > 0.0 and back.min() == back.max(), "and come back together: %s" % [back])
+	_hud.does_fade = true
+	# The task leaves a fight to the map, and comes back after it.
+	_hud._quest._facts = []
+	_hud._quest.presence = 1.0
+	_hud._fight_left = 5.0
+	for _step in range(20):
+		_hud._process(0.05)
+	_expect(not _hud._quest.visible and _hud._minimap.is_visible_in_tree(), "in a fight the map stays without the task")
+	# What still matters stays: a charge that moves, and few rounds.
+	_combat.equip(3)
+	_hud._change_left = 0.0
+	_hud._fight_left = 0.0
+	_combat._add_energy(5.0)
+	_hud._process(0.05)
+	_expect(_hud._arms._linger == HudGroup.LINGER, "the weapon stays while its charge changes")
+	_hud._charge_left = 0.0
+	_combat.gunplay._rounds[&"rifle"] = 1
+	_hud._process(0.05)
+	_expect(_hud._arms._linger == HudGroup.LINGER, "the weapon stays while its rounds run low")
+	_combat.gunplay._rounds[&"rifle"] = 30
+	_combat.equip(-1)
+
+
+## Bars make room for each other, and an enemy who only noticed something shows a sign.
+func _test_targets() -> void:
+	var targets := _hud._targets
+	targets._taken.clear()
+	var bars: Array[Rect2] = []
+	for index in range(4):
+		bars.append(targets._find_room(Rect2(400.0 + index * 10.0, 300.0, 88.0, 6.0), index == 0))
+	for first in range(bars.size()):
+		for second in range(first + 1, bars.size()):
+			_expect(not bars[first].grow_side(SIDE_RIGHT, HudTargets.SPIKE_ROOM).intersects(bars[second]), "bar %d and %d stay apart" % [first, second])
+	_expect(HudGuide.MARGIN.y - 36.0 >= UiStyle.MARGIN + HudWeapons.EXTENT.y + UiStyle.UNIT * 2.0 + HudRack.HIGH, "a sign at the edge stays above the rack, with its distance")
+	targets._taken.clear()
+	targets._find_room(Rect2(400.0, 300.0, 88.0, 6.0), false)
+	_expect(targets._find_room(Rect2(530.0, 300.0, 88.0, 6.0), false).position.y < 300.0, "a bar leaves room for the spike of its neighbour")
+	_expect(targets._signs.get(Enemy.State.NOTICING) == "?", "somebody who noticed something is marked")
+	_expect(targets._signs.size() == HudTargets.SIGNS.keys().filter(func(state: StringName) -> bool: return Enemy.State.has(state)).size(), "states that do not exist are left out")
 
 
 func _test_hints() -> void:
@@ -681,6 +823,11 @@ func _test_hints() -> void:
 	_expect(&"move" in _hud._hints.wanted_hints(false), "a new player is told how to walk")
 	_hud._hints._uses[&"move"] = HudHints.USES_TO_LEARN
 	_expect(&"move" not in _hud._hints.wanted_hints(false), "what is known is no longer said")
+	_combat.equip(0)
+	_expect(_hud._hints.wanted_hints(true).size() == HudHints.MOST_IN_FIGHT, "two hints at most in a fight")
+	_hud._hints.remember(["attack", "heavy"])
+	_expect(not &"attack" in _hud._hints.wanted_hints(true) and _hud._hints.wanted_hints(true).size() == 2, "what was learned makes room for the next")
+	_hud._hints.remember([])
 	_combat.equip(3)
 	_combat.gunplay._rounds[&"rifle"] = 0
 	_expect(_hud._hints.wanted_hints(true) == ([&"reload"] as Array[StringName]), "an empty gun says how to reload")

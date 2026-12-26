@@ -1,17 +1,20 @@
 class_name HudMinimap
 extends HudPart
-## The land around the player on a small leaning plate in the upper right corner. It does the
+## The land around the player on a small leaning plate in the upper left corner. It does the
 ## work of the compass strip too: north, the target, and its distance stand on its rim.
 ##
 ## The land is a finished picture that a shader moves; nothing of the world is drawn again.
 ## The signs above it are drawn again only when one of them has moved by a pixel.
 
-const EXTENT := Vector2(176.0, 158.0)
-const PLATE := Rect2(0.0, 0.0, 176.0, 128.0)
+const EXTENT := Vector2(336.0, 144.0)
+const PLATE := Rect2(0.0, 0.0, 160.0, 112.0)
 ## Pixels for each metre.
 const SCALE := 0.8
 const LEAN := PLATE.size.y * UiStyle.SLANT
 const RIM := 11.0
+## Which marks lie near is looked up again after this long; hundreds lie in the world.
+const SEARCH_TIME := 0.25
+const SEARCH_REACH := PLATE.size.x / SCALE
 
 enum Mode { OFF, NORTH_UP, TURNING }
 
@@ -23,6 +26,8 @@ var _land := ColorRect.new()
 var _heading: float = 0.0
 var _here := Vector2.ZERO
 var _signs: Array[Array] = []
+var _near: Array[MapMark] = []
+var _until_search: float = 0.0
 var _goal: MapMark
 ## Where the followed task goes on, or INF.
 var _quest_at := Vector2.INF
@@ -31,7 +36,7 @@ var _talks: Array[Vector2] = []
 
 func _init() -> void:
 	super()
-	pin(Vector2(1.0, 0.0), Vector2(-EXTENT.x - 34.0, 22.0), EXTENT)
+	pin(Vector2.ZERO, Vector2.ONE * UiStyle.MARGIN, EXTENT)
 	_land.position = PLATE.position
 	_land.size = PLATE.size
 	_land.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,7 +62,7 @@ func is_off() -> bool:
 
 
 ## `heading` is where the view looks, in degrees from north.
-func update(delta: float, wanted: float, heading: float) -> void:
+func update(delta: float, heading: float) -> void:
 	if atlas == null:
 		_find_atlas()
 	if atlas == null or is_off():
@@ -65,10 +70,16 @@ func update(delta: float, wanted: float, heading: float) -> void:
 		return
 	_heading = deg_to_rad(heading)
 	_here = MapLand.place_of(atlas.player.global_position)
-	if wanted > 0.0 or presence > 0.0:
+	visible = true
+	if is_visible_in_tree():
 		var paint := _land.material as ShaderMaterial
 		paint.set_shader_parameter(&"middle", _here)
 		paint.set_shader_parameter(&"turn", _turn())
+		_until_search -= delta
+		if _until_search <= 0.0:
+			_until_search = SEARCH_TIME
+			_goal = atlas.target()
+			_near = atlas.marks().filter(_is_near)
 		_gather()
 	var facts: Array = [area, roundi(heading), InputGlyph.is_gamepad]
 	for found in _signs:
@@ -76,7 +87,7 @@ func update(delta: float, wanted: float, heading: float) -> void:
 	if _goal != null:
 		facts.append(roundi(_here.distance_to(_goal.place())))
 	facts.append_array([Vector2i(_quest_at.round()) if _quest_at.is_finite() else Vector2i.ZERO, _talks.map(func(at: Vector2) -> Vector2i: return Vector2i(at.round()))])
-	refresh(delta, wanted, facts)
+	show_facts(facts)
 
 
 func _turn() -> float:
@@ -87,10 +98,13 @@ func _on_plate(place: Vector2) -> Vector2:
 	return PLATE.size * 0.5 + (place - _here).rotated(-_turn()) * SCALE
 
 
+func _is_near(mark: MapMark) -> bool:
+	return mark != _goal and mark.place().distance_to(_here) < SEARCH_REACH and SCALE >= MapMark.NEEDS_SCALE.get(mark.kind, 0.0) * 0.8 and atlas.is_shown(mark)
+
+
 ## Everything in reach, as pairs of a mark or an enemy's life and its place on the plate.
 func _gather() -> void:
 	_signs.clear()
-	_goal = atlas.target()
 	var story := StoryDirector.of(self)
 	_quest_at = Vector2.INF
 	_talks.clear()
@@ -102,12 +116,11 @@ func _gather() -> void:
 			var at := _on_plate(MapLand.place_of(point))
 			if holds(at, RIM):
 				_talks.append(at)
-	for mark in atlas.marks():
-		if mark != _goal and atlas.is_shown(mark) and SCALE >= MapMark.NEEDS_SCALE.get(mark.kind, 0.0) * 0.8:
-			var at := _on_plate(mark.place())
-			# The arrow in the middle stays free.
-			if holds(at, RIM) and at.distance_to(PLATE.size * 0.5) > 14.0:
-				_signs.append([mark, at, false, atlas.is_found(mark)])
+	for mark in _near:
+		var at := _on_plate(mark.place())
+		# The arrow in the middle stays free.
+		if holds(at, RIM) and at.distance_to(PLATE.size * 0.5) > 14.0:
+			_signs.append([mark, at, false, atlas.is_found(mark)])
 	for enemy in atlas.enemies_near():
 		var at := _on_plate(MapLand.place_of(enemy.global_position))
 		if holds(at, 5.0):
@@ -134,7 +147,6 @@ func _draw() -> void:
 	if atlas == null:
 		return
 	UiStyle.outline(self, PLATE, UiStyle.INK, 5.0)
-	UiStyle.blade(self, PLATE.grow(1.0), true, UiStyle.LIME)
 	for found in _signs:
 		if found[2]:
 			draw_circle(found[1], 5.5, UiStyle.INK)
@@ -143,7 +155,7 @@ func _draw() -> void:
 			MapIcon.draw(self, found[0], found[1], found[3], 0.0, 9.0)
 	var half := PLATE.size * 0.5
 	var north := to_rim(half + Vector2.UP.rotated(-_turn()) * 400.0, 9.0)
-	UiStyle.write(self, north + Vector2(-UiStyle.text_width("N", 18) * 0.5, 6.0), "N", 18, UiStyle.PAPER, 7)
+	UiStyle.write(self, north + Vector2(-UiStyle.text_width("N", UiStyle.SMALL) * 0.5, 6.0), "N", UiStyle.SMALL, UiStyle.PAPER, UiStyle.RIM)
 	for at in _talks:
 		MapIcon.quest(self, at, 7.0)
 	if _quest_at.is_finite():
@@ -155,21 +167,12 @@ func _draw() -> void:
 		else:
 			UiStyle.rimmed(self, diamond(at, 6.0), UiStyle.LIME)
 	MapIcon.arrow(self, half, _heading - _turn(), 7.5)
-	var below := area.to_upper()
-	var tone := UiStyle.PAPER
+	var words := area.to_upper()
+	var line := PLATE.end.y + 24.0
+	UiStyle.write(self, Vector2(0.0, line), words, UiStyle.SMALL, UiStyle.PAPER, UiStyle.RIM)
 	if _goal != null:
-		below = MapIcon.distance_text(_here.distance_to(_goal.place()))
-		tone = UiStyle.LIME
-	var letters := letters_for(below)
-	UiStyle.write(self, Vector2((PLATE.size.x - LEAN - UiStyle.text_width(below, letters)) * 0.5, PLATE.end.y + 22.0), below, letters, tone, 7)
-
-
-## The words under the plate stay as wide as the plate, so they never leave the screen.
-static func letters_for(words: String) -> int:
-	var letters := 18
-	while letters > 9 and UiStyle.text_width(words, letters) > PLATE.size.x - LEAN:
-		letters -= 1
-	return letters
+		var start := UiStyle.text_width(words, UiStyle.SMALL) + UiStyle.UNIT * 2.0
+		UiStyle.write(self, Vector2(start, line), MapIcon.distance_text(_here.distance_to(_goal.place())), UiStyle.SMALL, UiStyle.LIME, UiStyle.RIM)
 
 
 static func diamond(at: Vector2, reach: float) -> PackedVector2Array:

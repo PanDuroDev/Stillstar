@@ -1,6 +1,25 @@
 # Interface
 
-One idea carries the menus and the interface in the world: **the cut**. A blade's stroke, always at the same lean, parts ink from the picture and leaves a thin lime trim, like the trims of the heroine's coat. Everything is drawn in code from the engine's own font. `scripts/ui/ui_style.gd` holds the colours, the lean, and the shapes; use it for every new part.
+One idea carries the menus and the interface in the world: **the cut**. A blade's stroke, always at the same lean, parts ink from the picture and leaves a thin lime trim, like the trims of the heroine's coat. Everything is drawn in code. `scripts/ui/ui_style.gd` holds the colours, the lean, the shapes, and every size.
+
+## The rules
+
+`UiStyle` is the only place with sizes. `interface_tests.gd` fails when a screen brings letters of its own.
+
+| Rule | Values, at the design height of 900 |
+|---|---|
+| Grid | `UNIT` 8, half of it inside a part |
+| Margin | `MARGIN` 48 to every edge of the screen, in the world and in the menus. Words of a page start at `LEFT` 72, on slabs that start at 48 |
+| Letters | `SMALL` 18 labels, `TEXT` 22 reading, `LEAD` 28 what leads, `TITLE` 40 titles and great numbers, `GREAT` 88 one headline for a page |
+| Hands | `plain()` for sentences, `strong()` for labels and entries, `heavy()`, leaning, for headlines, great names, and numbers of a fight |
+| Buttons | `KEY` 28 high, everywhere |
+| Lean | `SLANT` 0.28 for each pixel of height. What is chosen or belongs to a fight leans; plates to read from stand upright |
+| Time | `QUICK` 0.1 s for a choice, `SHORT` 0.18 s for a part or an entry, `LONG` 0.28 s for a page. A page answers from the first moment |
+| Contrast | At least 4.5 to 1 for words on ink, even with snow behind it, and 3 to 1 for red, which is only for bars and large numbers |
+
+The largest shape is the thing that matters now. Equal things have equal size and one shared edge. A text that may be too long goes through `size_for()` and `trim()`.
+
+The font of the engine is used until another is chosen: put three files, for reading, labels, and headlines, into `UiStyle.FACES`, and nothing else changes.
 
 | Colour | Meaning |
 |---|---|
@@ -12,29 +31,45 @@ One idea carries the menus and the interface in the world: **the cut**. A blade'
 
 ## In the world
 
-`scripts/combat/combat_hud.gd` decides when each part is wanted. The parts extend `HudPart`, fade by themselves, and are drawn again only when their facts change. The rule for a part: it stays away until the player needs it.
+What lasts stands in the four corners, one subject in each, so that a glance has one place to go and the middle stays free. `scripts/combat/combat_hud.gd` holds the only rule for when a corner is seen. A `HudGroup` fades and moves its parts as one, towards its own corner; a part in a group never fades by itself, except the task, which leaves a fight to the map. Parts extend `HudPart` and are drawn again only when their facts change.
+
+| Corner | Group | Parts | Why there |
+|---|---|---|---|
+| Upper left | The way | `HudMinimap`, or `HudCompass` in its place; `HudQuest` | Where most open-world games of this kind keep map and task |
+| Lower left | Yourself | `HudParty`, `HudVitals`, `HudHints` while there is something to learn | Health and characters are one question: who can go on? |
+| Lower right | The weapon | `HudWeapons` with rounds and charge, `HudSkills` | Where the skills are in most games, and near the hand that uses them |
+| Upper right | The foe | `HudLeader` | Far from the own health, so the two bars are never mixed up |
+
+The places follow what players know, looked up in guides and store pictures: Genshin Impact and Honkai: Star Rail keep the map at the upper left and the skills at the lower right, and Persona 5 Strikers the own health and the team at the lower left. The edge of the eye notices brightness, size, and movement but not fine shapes, so what matters there changes in those three ways, and neighbours stay apart.
+
+| Group | Standing still | Walking, looking around | Fight | Scope | Dialogue, menu |
+|---|---|---|---|---|---|
+| The way | no; a new goal for 10 s | yes | the map without the task | no | no |
+| Yourself | while health is not full or a hint is wanted | yes | yes | yes | no |
+| The weapon | armed, after a change, while the charge moves, the rounds run low, or it is reloaded | the same | yes | yes | no |
+| The foe | no | no | with a leader | with a leader | no |
+
+Every blow, shot, or enemy nearby keeps the fight going for `FIGHT_TIME`; standing still ends after `REST_TIME`. After any reason has ended a group waits for `HudGroup.LINGER`, so a quick change back shows nothing. The setting that keeps the interface on counts as a fight. `CombatHud.step_aside(seconds)` clears the whole interface at once for a great moment and brings the corners back together; the signal `great_moment` of `EffectScreen` calls it.
+
+On a screen wider than `HudGroup.WIDEST` the corners move in; at 21:9 they are the real corners.
+
+A hint goes for good once its action has been used twice; `GameSettings.learned_hints` keeps that, and RESTORE THIS PAGE forgets it. In a fight there are two hints at most.
+
+These come for a moment or belong to a place in the world, and stand elsewhere:
 
 | Part | Place | When it is seen |
 |---|---|---|
-| `HudVitals` | Upper left | In a fight, or while health is not full. The number comes only below full health |
-| `HudWeapons` | Lower right | With a weapon in hand, in a fight or just after a change. The reload button comes when the magazine runs low |
-| `HudSkills` | Lower right corner | With the weapon. Dodge and ultimate only, because they have to be waited for |
 | `HudRack` | Above the weapon | While the player changes weapons, or stands unarmed near an enemy |
-| `HudParty` | Middle of the right edge | Always, with two or more characters: a picture of each, health when it is not full, and the button beside the next one |
-| `HudHints` | Lower left | Until an action has been used twice |
+| `HudCombo` | Upper right, below a leader's life | During a row of blows |
 | `HudRemark` | Left, above the hints | Somebody says a few words; [dialogue.md](dialogue.md) |
-| `HudPrompt` | Below the character | A talk is offered |
-| `HudMinimap` | Upper right | While walking, looking around, or fighting. It carries north, the area, and the target, so the compass is not needed beside it |
-| `HudCompass` | Top | In place of the small map when the player switches that off, and not in a fight |
-| `HudGuide` | At the target, or at the edge of the screen | While a target is chosen on the map |
-| `HudQuest` | Beside the small map, or in its corner | While walking or looking around, and for a moment when the goal is new: the followed task and what to do next; [quests.md](quests.md) |
-| `HudQuestGuide` | At the goal of the followed task, and at a talk that waits nearby | Outside a fight |
-| `QuestBanner` | Below the name of an area | A task opens or ends |
-| `HudTargets`, `HudCombo`, `HudNotice`, `HudEdges` | At enemies, upper right, below the character, screen edges | When something happens |
+| `HudPrompt`, `HudNotice` | Below the character | A talk is offered; one word about the fight |
+| `AreaBanner`, `QuestBanner` | Upper middle | An area is entered; a task opens or ends |
+| `HudGuide`, `HudQuestGuide` | At the target or goal, or at the edge of the screen | A target is chosen; a task is followed, outside a fight |
+| `HudTargets` | At enemies | Bars, marks, the crosshair, and arrows to dangers |
 
-On an enemy's bar `HudTargets` also shows a stone for an elite, a crown and a wider bar for a leader, and a spike that fills during a warning: gold can be parried, red only dodged. An arrow points to a warning outside the view.
+On an enemy's bar `HudTargets` also shows a stone for an elite, and a spike that fills during a warning: gold can be parried, red only dodged. Arrows point to a warning outside the view and to where a blow came from; what a blow does to the whole picture belongs to [effects.md](effects.md). Bars that would cover each other move up. An enemy who has noticed something (`NOTICING`, `SEARCHING`: a question mark; `ALARMED`: an exclamation mark) shows it over the head within 60 m. `HudTargets.SIGNS` looks the states up by name, so one that `Enemy.State` does not have is left out.
 
-While `Gunplay.is_scoped()` is true, the crosshair, rack, skills, characters, small map, compass, target, and hints leave at once, because a scope brings its own picture.
+While `Gunplay.is_scoped()` is true, the crosshair, rack, the way, targets, and hints leave at once, because a scope brings its own picture.
 
 The first design of the lower corners, with plates and all skills, is kept on the branch `ui-hud-plates`.
 
@@ -50,7 +85,7 @@ To add a page:
 
 A page with steps of its own overrides `step_back()`. The map (`MapPage`) covers the screen, so the world behind it is not drawn; [world_map.md](world_map.md) has the rest.
 
-Focus, going back, the hints at the foot, and the entrance come with the base class.
+Focus, going back, the hints at the foot, and the entrance come with the base class. Headline, tabs, and list stand at the same places on every page, and the cut of one page moves on to the next. The chosen entry grows, leans, and stands on lime, so it is found without a search.
 
 The title page shows the logo in place of a cut headline (`TitleLogo`). Without the picture it writes the name as a cut headline. [branding.md](branding.md) has the rest.
 
@@ -81,4 +116,4 @@ godot --headless --path . --script res://tests/godot/interface_tests.gd
 godot --headless --path . --script res://tests/godot/map_tests.gd
 ```
 
-The first opens every page, follows the focus, changes settings, switches devices, and checks that no parts overlap or leave the screen at six window sizes and three interface sizes. It never writes the player's own settings.
+The first opens every page, follows the focus, changes settings, switches devices, checks the rules above, that the parts of a corner have one opacity at every moment, and that no parts overlap or leave the margin at six window sizes and three interface sizes. It never writes the player's own settings.

@@ -33,8 +33,8 @@ const GROUPS: Array[Array] = [
 const DEVELOPER: Array = ["DEVELOPER", [
 	["Hour, weather, season", [&"skip_time", &"next_weather", &"next_season"]],
 ]]
-const ROW := 42.0
-const HEAD := 38.0
+const ROW := 40.0
+const HEAD := 40.0
 const GAP := 56.0
 
 var _was_gamepad: bool = false
@@ -71,7 +71,7 @@ func hints() -> Array[Array]:
 
 func _draw() -> void:
 	super()
-	var box := field()
+	var box := field().grow_individual(-UiStyle.INSET, 0.0, 0.0, 0.0)
 	var wide := (box.size.x - GAP) * 0.5
 	var at := box.position
 	for index in range(GROUPS.size()):
@@ -85,15 +85,15 @@ func _draw() -> void:
 ## Returns where the group ends.
 func _draw_group(at: Vector2, wide: float, group: Array) -> float:
 	var tone := Color(UiStyle.PAPER, arrival)
-	UiStyle.write(self, at + Vector2(0.0, 24.0), group[0], 24, Color(UiStyle.LIME, arrival))
+	UiStyle.write(self, at + Vector2(0.0, UiStyle.TEXT), group[0], UiStyle.TEXT, Color(UiStyle.LIME, arrival))
 	at.y += HEAD
 	var is_pad := _tabs.index == 1
 	for row: Array in group[1]:
-		var room := InputGlyph.draw_row(null, Vector2.ZERO, row[1], 28.0, is_pad)
+		var room := InputGlyph.draw_row(null, Vector2.ZERO, row[1], UiStyle.KEY, is_pad)
 		if room <= 0.0:
 			continue
-		draw_rect(Rect2(at + Vector2(0.0, -3.0), Vector2(wide, 1.0)), Color(UiStyle.PAPER, 0.16 * arrival))
-		UiStyle.write(self, at + Vector2(0.0, 25.0), row[0], 21, tone, 0, UiStyle.plain())
-		InputGlyph.draw_row(self, at + Vector2(wide - room, 4.0), row[1], 28.0, is_pad)
+		draw_rect(Rect2(at + Vector2(0.0, -1.0), Vector2(wide, 1.0)), Color(UiStyle.PAPER, 0.16 * arrival))
+		UiStyle.write(self, at + Vector2(0.0, UiStyle.baseline(0.0, ROW, UiStyle.TEXT)), row[0], UiStyle.TEXT, tone, 0, UiStyle.plain())
+		InputGlyph.draw_row(self, at + Vector2(wide - room, (ROW - UiStyle.KEY) * 0.5), row[1], UiStyle.KEY, is_pad)
 		at.y += ROW
 	return at.y

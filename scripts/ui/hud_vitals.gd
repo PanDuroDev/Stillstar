@@ -1,13 +1,11 @@
 class_name HudVitals
 extends HudPart
-## Health in the upper left corner, and below it the energy that pays for the ultimate, with
-## the same star. Two thin bars and no plate: the world shows through. The number comes only
-## when health is not full, which is when it matters.
+## Health in the lower left corner, below the characters. The number comes only when health
+## is not full, which is when it matters.
 
-const EXTENT := Vector2(330.0, 52.0)
-const BAR := Rect2(4.0, 8.0, 260.0, 12.0)
-const ENERGY := Rect2(24.0, 31.0, 150.0, 6.0)
-const LETTERS := 26
+const EXTENT := Vector2(312.0, 28.0)
+const BAR := Rect2(0.0, 16.0, 240.0, 12.0)
+## From here on health is low. The effects of the whole picture read it too.
 const LOW := 0.3
 
 ## What the last blow took stays pale for a moment, then runs out.
@@ -18,7 +16,7 @@ var _struck: float = 0.0
 
 func _init() -> void:
 	super()
-	pin(Vector2.ZERO, Vector2(40.0, 30.0), EXTENT)
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -EXTENT.y - UiStyle.MARGIN), EXTENT)
 
 
 func strike() -> void:
@@ -31,7 +29,7 @@ func settle() -> void:
 	_late_health = combat.damageable.health / combat.damageable.maximum_health
 
 
-func update(delta: float, wanted: float) -> void:
+func update(delta: float) -> void:
 	var share := combat.damageable.health / combat.damageable.maximum_health
 	_late_wait = maxf(_late_wait - delta, 0.0)
 	if share > _late_health:
@@ -40,7 +38,7 @@ func update(delta: float, wanted: float) -> void:
 		_late_health = move_toward(_late_health, share, delta * 0.8)
 	_struck = move_toward(_struck, 0.0, delta * 5.0)
 	var beat := roundi(_beat() * 12.0) if share < LOW else -1
-	refresh(delta, wanted, [roundi(share * 400.0), roundi(_late_health * 400.0), _struck, roundi(combat.energy), beat])
+	show_facts([roundi(share * 400.0), roundi(_late_health * 400.0), _struck, beat])
 
 
 ## A slow pulse while health is low, 0 to 1.
@@ -52,18 +50,12 @@ func _draw() -> void:
 	var life := combat.damageable
 	var share := life.health / life.maximum_health
 	var is_low := share < LOW
-	var tone := UiStyle.RED.lerp(UiStyle.PAPER, _beat() * 0.35) if is_low else UiStyle.PAPER
+	var tone := UiStyle.RED.lerp(UiStyle.PAPER, _beat() * 0.15) if is_low else UiStyle.PAPER
 	draw_set_transform(Vector2(sin(_struck * 22.0) * 5.0 * _struck, 0.0))
 	UiStyle.meter(self, BAR, 1.0, Color(UiStyle.INK, 0.9), 4.0)
-	UiStyle.fill(self, BAR, _late_health, UiStyle.RED.lerp(UiStyle.PAPER, 0.3 if not is_low else 0.65))
-	UiStyle.fill(self, BAR, share, tone.lerp(Color.WHITE, _struck))
+	# Dark when little is left, or the bar would look full just after a great blow.
+	UiStyle.fill(self, BAR, _late_health, UiStyle.GRAY.darkened(0.45) if is_low else UiStyle.RED.lerp(UiStyle.PAPER, 0.3))
+	UiStyle.fill(self, BAR, share, tone.lerp(Color.WHITE, _struck * (0.3 if is_low else 1.0)))
 	if share < 1.0:
-		UiStyle.write(self, Vector2(BAR.end.x + 12.0, 24.0), str(ceili(life.health)), LETTERS, tone, 8)
-
-	var energy := combat.energy / PlayerCombat.MAXIMUM_ENERGY
-	var glow := UiStyle.LIME if energy >= 1.0 else UiStyle.VIOLET_LIGHT
-	HudIcon.draw(self, &"ultimate", Vector2(10.0, ENERGY.get_center().y), 10.0, UiStyle.INK)
-	HudIcon.draw(self, &"ultimate", Vector2(10.0, ENERGY.get_center().y), 7.5, glow)
-	UiStyle.meter(self, ENERGY, 1.0, Color(UiStyle.INK, 0.9), 3.0)
-	UiStyle.fill(self, ENERGY, energy, glow)
+		UiStyle.write(self, Vector2(BAR.end.x + 12.0, EXTENT.y), str(ceili(life.health)), UiStyle.LEAD, tone, UiStyle.RIM, UiStyle.heavy())
 	draw_set_transform(Vector2.ZERO)

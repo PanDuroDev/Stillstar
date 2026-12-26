@@ -3,11 +3,10 @@ extends WidePage
 ## The tasks of the story: a list at the left, and the words and goals of the chosen one
 ## beside it.
 
-const PITCH := 52.0
+const PITCH := MenuRow.HIGH
 ## The list takes this share of the field.
 const LIST := 0.45
-const GAP := 50.0
-const LETTERS_READ := 21
+const GAP := 48.0
 const EMPTY: PackedStringArray = [
 	"The main story has no open task.", "Other tasks wait at golden signs on the map.", "Nothing is finished yet.",
 ]
@@ -103,21 +102,25 @@ func _draw() -> void:
 	var box := field()
 	var tone := Color(UiStyle.PAPER, arrival)
 	if _rows.is_empty() or story == null:
-		UiStyle.write(self, box.position + Vector2(26.0, 32.0), EMPTY[_tabs.index], LETTERS_READ, tone, 0, UiStyle.plain())
+		UiStyle.write(self, box.position + Vector2(UiStyle.INSET, 32.0), EMPTY[_tabs.index], UiStyle.TEXT, tone, 0, UiStyle.plain())
 		return
 	var focused := get_viewport().gui_get_focus_owner() as QuestRow
 	var quest := focused.quest if focused != null and focused in _rows else _rows[0].quest
 	var book := DialogueBook.shared()
 	var at := box.position + Vector2(box.size.x * LIST + GAP, 0.0)
 	var wide := box.end.x - at.x
-	at.y += _write_text(at, book.text(quest.about()), wide, tone) + 22.0
+	var title := book.text(quest.title()).to_upper()
+	var letters := UiStyle.size_for(title, wide, [UiStyle.TITLE, UiStyle.LEAD], UiStyle.heavy())
+	UiStyle.write(self, at + Vector2(0.0, UiStyle.TITLE - 4.0), UiStyle.trim(title, wide, letters, UiStyle.heavy()), letters, Color(UiStyle.GOLD, arrival), 0, UiStyle.heavy())
+	at.y += UiStyle.UNIT * 7.0
+	at.y += _write_text(at, book.text(quest.about()), wide, tone) + UiStyle.INSET
 	for line in goals(story, quest):
-		var mark := Vector2(at.x + 8.0, at.y + 13.0)
+		var mark := Vector2(at.x + 8.0, at.y + 16.0)
 		if line[1]:
 			draw_polyline(PackedVector2Array([mark + Vector2(-6.0, 0.0), mark + Vector2(-1.0, 6.0), mark + Vector2(8.0, -6.0)]), Color(UiStyle.LIME, arrival), 3.0, true)
 		else:
 			UiStyle.rimmed(self, HudMinimap.diamond(mark, 6.0), Color(UiStyle.GOLD, arrival))
-		at.y += _write_text(at + Vector2(28.0, 0.0), line[0], wide - 28.0, Color(UiStyle.GRAY, arrival) if line[1] else tone) + 8.0
+		at.y += _write_text(at + Vector2(UiStyle.INSET, 0.0), line[0], wide - UiStyle.INSET, Color(UiStyle.GRAY, arrival) if line[1] else tone) + 8.0
 	if quest.closes_with in story.quests and story.is_open(quest.id):
 		var last := "Do this before \"%s\" is over." % book.text(story.quests[quest.closes_with].title())
 		_write_text(at + Vector2(0.0, 12.0), last, wide, Color(UiStyle.GRAY, arrival))
@@ -141,6 +144,6 @@ static func goals(story: StoryDirector, quest: StoryQuest) -> Array[Array]:
 func _write_text(at: Vector2, words: String, wide: float, tone: Color) -> float:
 	var lines := TextParagraph.new()
 	lines.width = wide
-	lines.add_string(words, UiStyle.plain(), LETTERS_READ)
+	lines.add_string(words, UiStyle.plain(), UiStyle.TEXT)
 	lines.draw(get_canvas_item(), at, tone)
 	return lines.get_size().y

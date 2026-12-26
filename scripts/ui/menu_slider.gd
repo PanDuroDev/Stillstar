@@ -71,4 +71,4 @@ func _draw_value() -> void:
 	var x := bar.position.x + (bar.size.x - 12.0) * share
 	UiStyle.slab(self, Rect2(x, HIGH * 0.5 - 13.0, 14.0, 26.0), ink_tone())
 	var text: String = _format.call(value)
-	UiStyle.write(self, Vector2(field().end.x - UiStyle.text_width(text, LETTERS), 33.0), text, LETTERS, ink_tone())
+	UiStyle.write(self, Vector2(field().end.x - UiStyle.text_width(text, UiStyle.TEXT), UiStyle.baseline(0.0, HIGH, UiStyle.TEXT)), text, UiStyle.TEXT, ink_tone())

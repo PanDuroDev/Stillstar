@@ -25,6 +25,11 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## Only the sign of the followed one stands at the right.
+func _label_room() -> float:
+	return size.x - UiStyle.INSET * 3.0
+
+
 func _draw_value() -> void:
 	if is_followed:
 		UiStyle.rimmed(self, HudMinimap.diamond(Vector2(size.x - 24.0, HIGH * 0.5), 8.0), UiStyle.GOLD)

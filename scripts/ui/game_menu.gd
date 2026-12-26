@@ -67,6 +67,10 @@ func _ready() -> void:
 	_map.travel_wanted.connect(_travel)
 	add_child(_wipe)
 	_options.changed.connect(_on_settings_changed)
+	_hud.hint_learned.connect(func(id: StringName) -> void:
+		settings.learned_hints.append(id)
+		_save_settings()
+	)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	_give_atlas.call_deferred()
 	_is_launched = is_launched(owner)
@@ -291,6 +295,8 @@ func _play_on() -> void:
 
 
 func _show(page: MenuPage) -> void:
+	# The cut goes on from where it stands. The map has none.
+	page.came_from = _page.cut() if _page != null and _page != _map else NAN
 	# A page that stays on the way back remembers its entry.
 	_leave_page(_page in _trail)
 	_page = page

@@ -1,15 +1,20 @@
 class_name MapPage
 extends MenuPage
-## The map of the world: the land over the whole screen, the legend on the ink at the left,
-## and a card at the right for whatever was touched. See docs/world_map.md.
+## The map of the world: the land over the whole screen, with the legend on a plate
+## at the left and a card at the right for whatever was touched. See docs/world_map.md.
 
 ## The player wants to go to a found place.
 signal travel_wanted(mark: MapMark)
 
-const LEFT := 64.0
-const CARD := 372.0
-const CARD_PITCH := 54.0
-const CARD_HEAD := 100.0
+## The legend, from the corner of the margins.
+const PANEL := Vector2(304.0, 384.0)
+const FILTERS := 128.0
+const CARD := 376.0
+const CARD_PITCH := SlantButton.HIGH
+const CARD_HEAD := 96.0
+## Plates that lie on the land; nothing of it shows through.
+const PLATE := Color(UiStyle.INK, 0.97)
+const PLATE_HIGH := UiStyle.KEY + UiStyle.UNIT * 2.0
 const NOTE_TIME := 2.6
 const LEGEND: Array[Array] = [
 	[&"cities", "CITIES", &"city"], [&"summits", "SUMMITS", &"summit"], [&"water", "WATERS", &"lake"],
@@ -21,7 +26,7 @@ const COLOR_NAMES: PackedStringArray = ["WHITE", "BLUE", "ORANGE", "PINK", "VIOL
 var atlas: WorldAtlas
 var board := MapBoard.new()
 
-var _word := CutWord.new(["MAP"], 92)
+var _word := CutWord.new(["MAP"], UiStyle.TITLE)
 var _filters: Array[MapFilter] = []
 var _card: Array[Control] = []
 var _card_mark: MapMark
@@ -74,20 +79,22 @@ func set_atlas(source: WorldAtlas, party: Party) -> void:
 
 
 func edge() -> float:
-	return clampf(size.x * 0.24, 350.0, 420.0)
+	return panel_box().end.x
+
+
+func panel_box() -> Rect2:
+	return Rect2(Vector2.ONE * UiStyle.MARGIN, PANEL)
 
 
 func _room() -> Rect2:
-	return Rect2(edge(), 0.0, size.x - edge(), size.y - FOOT)
+	return Rect2(edge(), 0.0, size.x - edge(), size.y)
 
 
 func _layout() -> void:
 	board.view.frame = _room()
-	_word.position = Vector2(LEFT, 34.0)
+	_word.position = panel_box().position + Vector2(UiStyle.INSET, UiStyle.UNIT * 2.0)
 	for index in range(_filters.size()):
-		# The lines follow the lean of the cut.
-		_filters[index].position = Vector2(LEFT - 26.0, 218.0 + index * 44.0)
-		_filters[index].size = Vector2(minf(edge() - 80.0, 270.0), MapFilter.HIGH)
+		_filters[index].position = panel_box().position + Vector2(UiStyle.UNIT, FILTERS + index * MapFilter.HIGH)
 	_place_card()
 
 
@@ -297,7 +304,7 @@ func _play(sound: StringName) -> void:
 
 
 func _add_row(row: Control) -> void:
-	row.custom_minimum_size = Vector2(CARD - 40.0, minf(row.custom_minimum_size.y, 50.0))
+	row.custom_minimum_size = Vector2(CARD - UiStyle.UNIT * 4.0, row.custom_minimum_size.y)
 	add_child(row)
 	_card.append(row)
 
@@ -329,14 +336,14 @@ func _close_card() -> void:
 
 
 func card_box() -> Rect2:
-	var high := CARD_HEAD + _card.size() * CARD_PITCH + 26.0
-	return Rect2(size.x - CARD - 36.0, maxf((size.y - FOOT - high) * 0.5, 16.0), CARD, high)
+	var high := CARD_HEAD + _card.size() * CARD_PITCH + UiStyle.UNIT * 2.0
+	return Rect2(size.x - CARD - UiStyle.MARGIN, maxf((size.y - FOOT - high) * 0.5, 16.0), CARD, high)
 
 
 func _place_card() -> void:
 	var box := card_box()
 	for index in range(_card.size()):
-		_card[index].position = box.position + Vector2(20.0, CARD_HEAD + index * CARD_PITCH)
+		_card[index].position = box.position + Vector2(UiStyle.UNIT * 2.0, CARD_HEAD + index * CARD_PITCH)
 		_card[index].size = _card[index].custom_minimum_size
 
 
@@ -361,61 +368,73 @@ func _draw() -> void:
 
 
 func _draw_paint() -> void:
-	UiStyle.great_cut(_paint, size, cut())
-	_paint.draw_rect(Rect2(0.0, size.y - FOOT - 12.0, size.x, FOOT + 12.0), Color(UiStyle.INK, 0.88 * arrival))
-	_write_hints()
+	var panel := panel_box()
+	board.blocked = [panel, hint_box(), Rect2(size.x - 280.0, size.y - FOOT - UiStyle.UNIT, 280.0, PLATE_HIGH)]
+	_draw_plate(panel)
+	_paint.draw_rect(hint_box(), Color(PLATE, PLATE.a * arrival))
+	write_hints(_paint, hint_box().position + Vector2(UiStyle.INSET, UiStyle.UNIT))
 	if atlas == null:
 		return
-	var tone := Color(UiStyle.PAPER, arrival)
-	UiStyle.write(_paint, Vector2(LEFT + 4.0, 156.0), atlas.area_of(atlas.player.global_position).to_upper(), 24, tone)
-	UiStyle.write(_paint, Vector2(LEFT + 4.0, 184.0), "%d%% of the land seen" % floori(atlas.journal.open_share() * 100.0), 18, Color(UiStyle.PAPER, 0.75 * arrival), 0, UiStyle.plain())
+	var at := panel.position + Vector2(UiStyle.INSET, 0.0)
+	var room := PANEL.x - UiStyle.INSET * 2.0
+	var area := atlas.area_of(atlas.player.global_position).to_upper()
+	var letters := UiStyle.size_for(area, room, [UiStyle.TEXT, UiStyle.SMALL])
+	UiStyle.write(_paint, at + Vector2(0.0, 88.0), UiStyle.trim(area, room, letters), letters, Color(UiStyle.PAPER, arrival))
+	UiStyle.write(_paint, at + Vector2(0.0, 114.0), "%d%% of the land seen" % floori(atlas.journal.open_share() * 100.0), UiStyle.SMALL, Color(UiStyle.GRAY, arrival), 0, UiStyle.plain())
 	_draw_scale()
 	if is_card_open():
 		_draw_card()
 	if _note_left > 0.0:
-		var wide := UiStyle.text_width(_note, 24) + 60.0
-		var middle := _room().get_center().x
-		UiStyle.slab(_paint, Rect2(middle - wide * 0.5, 40.0, wide, 44.0), UiStyle.INK)
-		UiStyle.write(_paint, Vector2(middle - wide * 0.5 + 32.0, 70.0), _note, 24, UiStyle.PAPER)
+		var wide := UiStyle.text_width(_note, UiStyle.TEXT) + 64.0
+		var plate := Rect2(_room().get_center().x - wide * 0.5, UiStyle.MARGIN, wide, PLATE_HIGH)
+		UiStyle.slab(_paint, plate, UiStyle.INK)
+		UiStyle.write(_paint, Vector2(plate.position.x + 32.0, UiStyle.baseline(plate.position.y, PLATE_HIGH, UiStyle.TEXT)), _note, UiStyle.TEXT, UiStyle.PAPER)
 
 
-func _write_hints() -> void:
-	var at := Vector2(LEFT, size.y - FOOT + 4.0)
-	for hint in hints():
-		at.x += InputGlyph.draw_row(_paint, at, hint[0], 26.0) + 10.0
-		UiStyle.write(_paint, at + Vector2(0.0, 20.0), hint[1], 20, UiStyle.PAPER, 0, UiStyle.plain())
-		at.x += UiStyle.text_width(hint[1], 20, UiStyle.plain()) + 30.0
+## The hints stand where every page has them, on a plate as wide as they are.
+func hint_box() -> Rect2:
+	var wide := write_hints(null, Vector2.ZERO) + UiStyle.INSET * 2.0
+	return Rect2(UiStyle.MARGIN, size.y - FOOT - UiStyle.UNIT, wide, PLATE_HIGH)
+
+
+## Ink with a lime edge along the top.
+func _draw_plate(box: Rect2) -> void:
+	_paint.draw_rect(box, Color(PLATE, PLATE.a * arrival))
+	_paint.draw_rect(Rect2(box.position, Vector2(box.size.x * arrival, 4.0)), UiStyle.LIME)
 
 
 ## North and a measure of distance, at the lower right.
 func _draw_scale() -> void:
 	var metres := 1000.0
-	while metres * board.view.scale > 170.0:
+	while metres * board.view.scale > 144.0:
 		metres = {1000.0: 500.0, 500.0: 200.0, 200.0: 100.0, 100.0: 50.0}.get(metres, metres * 0.5)
 	var wide := metres * board.view.scale
-	var right := Vector2(size.x - 40.0, size.y - FOOT * 0.5 - 2.0)
-	var points := PackedVector2Array([right + Vector2(-wide, -7.0), right + Vector2(-wide, 3.0), right + Vector2(0.0, 3.0), right + Vector2(0.0, -7.0)])
-	_paint.draw_polyline(points, UiStyle.PAPER, 2.5, true)
 	var text := "%d M" % int(metres)
-	UiStyle.write(_paint, right + Vector2(-wide - 14.0 - UiStyle.text_width(text, 17, UiStyle.plain()), 5.0), text, 17, UiStyle.PAPER, 0, UiStyle.plain())
-	var north := Vector2(size.x - 52.0, 50.0)
+	var room := UiStyle.text_width(text, UiStyle.SMALL, UiStyle.plain())
+	var hints_plate := hint_box()
+	var box := Rect2(size.x - UiStyle.MARGIN - wide - room - UiStyle.UNIT * 6.0, hints_plate.position.y, wide + room + UiStyle.UNIT * 6.0, PLATE_HIGH)
+	_paint.draw_rect(box, Color(PLATE, PLATE.a * arrival))
+	var right := Vector2(box.end.x - UiStyle.UNIT * 2.0, box.get_center().y + 3.0)
+	_paint.draw_polyline(PackedVector2Array([right + Vector2(-wide, -8.0), right + Vector2(-wide, 2.0), right + Vector2(0.0, 2.0), right + Vector2(0.0, -8.0)]), UiStyle.PAPER, 2.0, true)
+	UiStyle.write(_paint, Vector2(box.position.x + UiStyle.UNIT * 2.0, UiStyle.baseline(box.position.y, PLATE_HIGH, UiStyle.SMALL)), text, UiStyle.SMALL, UiStyle.PAPER, 0, UiStyle.plain())
+	var north := Vector2(size.x - UiStyle.MARGIN - 12.0, UiStyle.MARGIN + 22.0)
 	UiStyle.rimmed(_paint, PackedVector2Array([north + Vector2(0.0, -22.0), north + Vector2(9.0, 2.0), north + Vector2(0.0, -4.0), north + Vector2(-9.0, 2.0)]), UiStyle.LIME)
-	UiStyle.write(_paint, north + Vector2(-UiStyle.text_width("N", 24) * 0.5, 24.0), "N", 24, UiStyle.PAPER, 7)
+	UiStyle.write(_paint, north + Vector2(-UiStyle.text_width("N", UiStyle.TEXT) * 0.5, 24.0), "N", UiStyle.TEXT, UiStyle.PAPER, UiStyle.RIM)
 
 
 func _draw_card() -> void:
 	var box := card_box()
-	_paint.draw_rect(box, Color(UiStyle.INK, 0.93))
-	UiStyle.stroke(_paint, box.position + Vector2(0.0, 2.0), box.position + Vector2(CARD, 2.0), 4.0, UiStyle.LIME)
+	board.blocked.append(box)
+	_draw_plate(box)
 	var place := _card_mark.place() if _card_mark != null else _card_place
 	var is_known := _card_mark == null or atlas.is_found(_card_mark)
 	var title := "OPEN GROUND" if _card_mark == null else _card_mark.title.to_upper() if is_known else "NOT VISITED"
-	var letters := 32
-	while UiStyle.text_width(title, letters) > CARD - 60.0 and letters > 16:
-		letters -= 1
-	UiStyle.write(_paint, box.position + Vector2(28.0, 50.0), title, letters, UiStyle.PAPER)
+	var left := box.position + Vector2(UiStyle.UNIT * 2.0 + UiStyle.INSET, 0.0)
+	var room := CARD - (left.x - box.position.x) * 2.0
+	var letters := UiStyle.size_for(title, room, [UiStyle.LEAD, UiStyle.TEXT, UiStyle.SMALL])
+	UiStyle.write(_paint, left + Vector2(0.0, 48.0), UiStyle.trim(title, room, letters), letters, UiStyle.PAPER)
 	var gap := MapLand.place_of(atlas.player.global_position).distance_to(place)
 	var below := MapIcon.distance_text(gap) + " away"
 	if not _card_area.is_empty() and not _card_area.to_upper() == title:
 		below = _card_area + ", " + below
-	UiStyle.write(_paint, box.position + Vector2(28.0, 78.0), below, 18, Color(UiStyle.PAPER, 0.75), 0, UiStyle.plain())
+	UiStyle.write(_paint, left + Vector2(0.0, 76.0), UiStyle.trim(below, room, UiStyle.SMALL, UiStyle.plain()), UiStyle.SMALL, UiStyle.GRAY, 0, UiStyle.plain())

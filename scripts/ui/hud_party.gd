@@ -1,14 +1,12 @@
 class_name HudParty
 extends HudPart
-## The characters to switch between, at the middle of the right edge. The one in play stands
-## out to the left with a lime edge; the button stands beside the one who comes next.
+## The characters to switch between, in a row above the health. The one in play has a lime
+## edge and full colours; the button for the next one ends the row.
 
-const TILE := Vector2(66.0, 54.0)
-const PITCH := TILE.y + 12.0
-const STEP_OUT := 12.0
-const HINT := 24.0
-const WIDE := TILE.x + STEP_OUT + 56.0
-const SPEED := 7.0
+const TILE := Vector2(56.0, 44.0)
+const PITCH := TILE.x - TILE.y * UiStyle.SLANT + UiStyle.UNIT
+const ABOVE := HudVitals.EXTENT.y + UiStyle.UNIT
+const SPEED := 1.0 / UiStyle.SHORT
 
 var party: Party
 
@@ -22,8 +20,8 @@ func _init() -> void:
 
 
 func _fit() -> void:
-	var high := PITCH * party.members.size()
-	pin(Vector2(1.0, 0.5), Vector2(-WIDE - 40.0, 20.0 - high * 0.5), Vector2(WIDE, high))
+	var wide := PITCH * party.members.size() + UiStyle.KEY * 2.0
+	pin(Vector2(0.0, 1.0), Vector2(UiStyle.MARGIN, -TILE.y - ABOVE - UiStyle.MARGIN), Vector2(wide, TILE.y))
 
 
 func update(delta: float) -> void:
@@ -37,30 +35,29 @@ func update(delta: float) -> void:
 	for index in range(_lit.size()):
 		_lit[index] = move_toward(_lit[index], 1.0 if index == party.active else 0.0, delta * SPEED)
 		shares.append(roundi(party.health_of(index) * 60.0))
-	refresh(delta, 1.0, [_lit.duplicate(), shares, party.portraits.duplicate(), InputGlyph.is_gamepad])
+	show_facts([_lit.duplicate(), shares, party.portraits.duplicate(), InputGlyph.is_gamepad])
 
 
 func _draw() -> void:
 	for index in range(_lit.size()):
 		_draw_member(index, smoothstep(0.0, 1.0, _lit[index]))
-	var next := (party.active + 1) % _lit.size()
-	var wide := InputGlyph.draw(null, Vector2.ZERO, Party.ACTION, HINT)
-	InputGlyph.draw(self, Vector2(WIDE - TILE.x - 10.0 - wide, next * PITCH + (TILE.y - HINT) * 0.5), Party.ACTION, HINT)
+	InputGlyph.draw(self, Vector2(PITCH * _lit.size() + UiStyle.UNIT, (TILE.y - UiStyle.KEY) * 0.5), Party.ACTION)
 
 
 func _draw_member(index: int, lit: float) -> void:
-	var box := Rect2(Vector2(WIDE - TILE.x - lit * STEP_OUT, index * PITCH), TILE)
-	UiStyle.slab(self, box.grow(1.0 + lit), Color(UiStyle.INK, 0.8).lerp(UiStyle.LIME, lit))
+	var box := Rect2(Vector2(index * PITCH, 0.0), TILE)
+	UiStyle.slab(self, box.grow(2.0 + lit), Color(UiStyle.INK, 0.8).lerp(UiStyle.LIME, lit))
 	UiStyle.slab(self, box, UiStyle.SHADE.lerp(UiStyle.PAPER, 0.35))
-	var tone := Color(0.78, 0.78, 0.82).lerp(Color.WHITE, lit)
+	var tone := Color(0.6, 0.6, 0.66).lerp(Color.WHITE, lit)
 	var portrait := party.portraits[index]
 	if portrait != null:
 		draw_portrait(self, portrait, box, tone)
 	else:
 		var letter := String(party.members[index].id).left(1).to_upper()
-		UiStyle.write(self, box.get_center() + Vector2(-UiStyle.text_width(letter, 28) * 0.5, 10.0), letter, 28, UiStyle.PAPER)
+		UiStyle.write(self, box.get_center() + Vector2(-UiStyle.text_width(letter, UiStyle.LEAD) * 0.5, 10.0), letter, UiStyle.LEAD, UiStyle.PAPER)
 	var share := party.health_of(index)
-	if share < 1.0:
+	# The bar below is already hers who is in play.
+	if share < 1.0 and index != party.active:
 		var bar := Rect2(box.position.x + 2.0, box.end.y - 5.0, TILE.x - TILE.y * UiStyle.SLANT - 2.0, 4.0)
 		UiStyle.meter(self, bar, 1.0, UiStyle.SHADE)
 		UiStyle.fill(self, bar, share, UiStyle.RED if share < HudVitals.LOW else UiStyle.PAPER)

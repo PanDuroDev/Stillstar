@@ -4,7 +4,10 @@ extends WidePage
 
 signal changed
 
-const PITCH := 54.0
+## From row to row: at least one behind the other, and with air between them where there is room.
+const PITCH := MenuRow.HIGH
+const WIDEST_PITCH := MenuRow.HIGH + UiStyle.UNIT * 2.0
+const HELP := 64.0
 ## A bar would move away from the mouse while it changes the size of everything.
 const SIZES: Array[float] = [0.8, 0.9, 1.0, 1.1, 1.2]
 const ON_OFF: PackedStringArray = ["OFF", "ON"]
@@ -43,7 +46,7 @@ func _init(settings: GameSettings) -> void:
 	_choice(&"picture", &"smoothing", "EDGE SMOOTHING", "FXAA is the fastest and a little soft; MSAA is sharper.", ["OFF", "FXAA", "MSAA 2X", "MSAA 4X"])
 
 	_choice(&"interface", &"interface_size", "INTERFACE SIZE", "The size of all words and signs, here and in the world.", ["80%", "90%", "100%", "110%", "120%"])
-	_choice(&"interface", &"minimap", "SMALL MAP", "Without it, a compass shows the way at the top of the screen.", ["OFF", "NORTH UP", "TURNS"])
+	_choice(&"interface", &"minimap", "SMALL MAP", "Without it, a compass strip takes its place.", ["OFF", "NORTH UP", "TURNS"])
 	_choice(&"interface", &"does_hud_fade", "HIDE WHEN QUIET", "Health and weapons leave the screen while nothing happens.", ON_OFF)
 	_choice(&"interface", &"has_hints", "HINTS", "Shows the right button until you know it.", ON_OFF)
 
@@ -140,8 +143,15 @@ func _layout() -> void:
 		var rows: Array = _pages[group]
 		for index in range(rows.size()):
 			var row: MenuRow = rows[index]
-			row.position = box.position + Vector2(0.0, index * PITCH)
+			row.position = box.position + Vector2(0.0, index * pitch())
 			row.size = Vector2(box.size.x, MenuRow.HIGH)
+
+
+## The same on every tab, so that the longest one decides.
+func pitch() -> float:
+	var most: int = _pages.values().map(func(rows: Array) -> int: return rows.size()).max()
+	var room := (size.y - FOOT - FIELD - HELP) / most
+	return clampf(floorf(room / UiStyle.UNIT) * UiStyle.UNIT, PITCH, WIDEST_PITCH)
 
 
 func hints() -> Array[Array]:
@@ -152,5 +162,5 @@ func _draw() -> void:
 	super()
 	var focused := get_viewport().gui_get_focus_owner() as MenuRow
 	if focused != null and focused in _entries:
-		var line := field().position.y + _entries.size() * PITCH + 34.0
-		UiStyle.write(self, Vector2(LEFT + 26.0, line), focused.help, 21, UiStyle.PAPER, 0, UiStyle.plain())
+		var line := field().position.y + _entries.size() * pitch() + 36.0
+		UiStyle.write(self, Vector2(UiStyle.LEFT, line), focused.help, UiStyle.TEXT, UiStyle.PAPER, 0, UiStyle.plain())

@@ -15,7 +15,7 @@ Side tasks: `blue_door`, `cups`, `the_way_they_went`, `late_star`, `three_bells`
 
 ## For the player
 
-- The followed task stands beside the small map. A golden sign shows the way to its goal, in the world, on both maps, and on the compass.
+- The followed task stands below the small map, and at the foot of the pause page. A golden sign shows the way to its goal, in the world, on both maps, and on the compass.
 - A golden sign with a mark is a talk that waits. Side tasks begin with one.
 - PAUSE > TASKS lists what is open and what is done. Pressing a task follows it.
 - The seven masks and Sovra do not come back to their camps once the story has beaten them, because some of them are met again elsewhere. Whoever is beaten before the story asks for her does come back.

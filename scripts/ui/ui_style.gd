@@ -5,7 +5,35 @@ class_name UiStyle
 ##
 ## Colours have one meaning each: lime is yours to use now, violet is energy on its way, gold
 ## is an opening in the enemy or in the story, red is danger, and white is everything that is simply read.
-## Everything is drawn in code from the engine's own font.
+##
+## Every size comes from here too: one grid, one margin, five sizes of letters, and three
+## lengths of time. A screen that needs another number is laid out wrong. See docs/interface.md.
+
+## Places and sizes are multiples of this, or of its half.
+const UNIT := 8.0
+## Nothing that is read stands closer to an edge of the screen.
+const MARGIN := 48.0
+## From the edge of a slab to the words on it.
+const INSET := 24.0
+## The words of every page start on this line, inside slabs that start at the margin.
+const LEFT := MARGIN + INSET
+## Letters: labels, everything to be read, what leads, titles, and one headline for a page.
+const SMALL := 18
+const TEXT := 22
+const LEAD := 28
+const TITLE := 40
+const GREAT := 88
+const TYPE_SCALE: Array[int] = [SMALL, TEXT, LEAD, TITLE, GREAT]
+## Height of a key or a button of the gamepad.
+const KEY := 28.0
+## Rim around letters that stand on the world itself.
+const RIM := 7
+## Seconds for a choice, for a part or an entry, and for a page.
+const QUICK := 0.1
+const SHORT := 0.18
+const LONG := 0.28
+## The files for reading, for labels, and for headlines. Empty is the engine's own font.
+const FACES: PackedStringArray = []
 
 const INK := Color(0.045, 0.045, 0.06)
 const PAPER := Color(0.96, 0.96, 0.93)
@@ -16,31 +44,38 @@ const RED := Color(1.0, 0.28, 0.3)
 const VIOLET_LIGHT := Color(0.72, 0.56, 1.0)
 const GRAY := Color(0.62, 0.62, 0.66)
 ## Ink below things in the world: dark enough for white text over snow.
-const SHADE := Color(0.045, 0.045, 0.06, 0.78)
+const SHADE := Color(0.045, 0.045, 0.06, 0.86)
 ## Sideways shift of an edge for each pixel of its height.
 const SLANT := 0.28
 ## How much of the soft world the ink of a menu hides.
-const INK_COVER := 0.84
-## The blade of the great cut ends, and its splinter starts, at these shares of the height.
-const BLADE_END := 0.78
-const SPLINTER_START := 0.34
+const INK_COVER := 0.88
 
-static var _heavy: FontVariation
-static var _plain: FontVariation
+static var _fonts: Array[Font] = []
 
 
-## Headlines and labels: bold, narrow, and leaning.
-static func heavy() -> FontVariation:
-	if _heavy == null:
-		_heavy = _vary(1.25, 0.84, 0.2)
-	return _heavy
+## What has to be read: sentences and values.
+static func plain() -> Font:
+	return _font(0)
 
 
-## Small text that has to be read.
-static func plain() -> FontVariation:
-	if _plain == null:
-		_plain = _vary(0.55, 0.92, 0.0)
-	return _plain
+## Labels and the entries of lists: upright, so that small words stay clear.
+static func strong() -> Font:
+	return _font(1)
+
+
+## Headlines, great names, and numbers of the fight: bold and leaning like the cut.
+static func heavy() -> Font:
+	return _font(2)
+
+
+static func _font(index: int) -> Font:
+	if _fonts.is_empty():
+		if FACES.is_empty():
+			_fonts = [_vary(0.0, 0.96, 0.0), _vary(0.6, 0.92, 0.0), _vary(1.1, 0.88, 0.2)]
+		else:
+			for face in FACES:
+				_fonts.append(load(face) as Font)
+	return _fonts[index]
 
 
 static func _vary(weight: float, width: float, lean: float) -> FontVariation:
@@ -128,31 +163,53 @@ static func blade(canvas: CanvasItem, plate: Rect2, is_right: bool, color: Color
 		canvas.draw_colored_polygon(PackedVector2Array([top - Vector2(9.0, 0.0), top, Vector2(top.x - lean, plate.end.y), Vector2(top.x - lean - 3.0, plate.end.y)]), color)
 
 
-## The great cut of a menu: ink left of a leaning edge. Along it lies the stroke that made it:
-## a lime blade that enters full at the top and thins to a point, and a splinter of ink that
-## starts as a point beside it and leaves full at the foot. The gaps between them stay even.
+## The great cut of a menu: ink left of a leaning edge, and along it the stroke that made it,
+## a lime blade that enters full at the top and thins to a point at the foot.
 ## `edge` is where the cut crosses the middle of the height.
 static func great_cut(canvas: CanvasItem, area: Vector2, edge: float) -> void:
 	var lean := area.y * SLANT
-	# A place along the cut: a share of the height, and pixels to its right.
-	var at := func(down: float, right: float) -> Vector2:
-		return Vector2(maxf(edge + (0.5 - down) * lean + right, 0.0), down * area.y)
+	var top := maxf(edge + lean * 0.5, 0.0)
+	var foot := maxf(edge - lean * 0.5, 0.0)
 	canvas.draw_colored_polygon(PackedVector2Array([
-		Vector2.ZERO, at.call(0.0, 0.0) + Vector2(1.0, 0.0), at.call(1.0, 0.0) + Vector2(1.0, 0.0), Vector2(0.0, area.y)
+		Vector2.ZERO, Vector2(top + 1.0, 0.0), Vector2(foot + 1.0, area.y), Vector2(0.0, area.y)
 	]), Color(INK, INK_COVER))
-	if edge < lean:
-		return
-	var gap := 9.0
-	var blade := area.y / 900.0 * 20.0
-	shape(canvas, PackedVector2Array([at.call(0.0, gap), at.call(0.0, gap + blade), at.call(BLADE_END, gap)]), LIME)
-	var meet := gap * 2.0 + blade * (1.0 - SPLINTER_START / BLADE_END)
-	shape(canvas, PackedVector2Array([
-		at.call(SPLINTER_START, meet), at.call(1.0, gap + blade * 2.1), at.call(1.0, gap), at.call(BLADE_END, gap * 2.0),
-	]), INK)
+	if edge > lean:
+		shape(canvas, PackedVector2Array([
+			Vector2(top + UNIT, 0.0), Vector2(top + UNIT * 4.0, 0.0), Vector2(foot + UNIT, area.y)
+		]), LIME)
+
+
+## Where the baseline lies when letters stand in the middle of a row.
+static func baseline(top: float, high: float, size: int) -> float:
+	return roundf(top + high * 0.5 + size * 0.36)
+
+
+## The largest of the given sizes at which a text fits its room, or the last one.
+static func size_for(text: String, room: float, sizes: Array[int], font: Font = null) -> int:
+	for size in sizes:
+		if text_width(text, size, font) <= room:
+			return size
+	return sizes[-1]
+
+
+## A text that is too long for its room ends in three points.
+static func trim(text: String, room: float, size: int, font: Font = null) -> String:
+	if text_width(text, size, font) <= room:
+		return text
+	while not text.is_empty() and text_width(text + "...", size, font) > room:
+		text = text.left(-1)
+	return text.strip_edges() + "..."
+
+
+## How well two colours can be told apart, from 1 to 21, as WCAG counts it.
+static func contrast(first: Color, second: Color) -> float:
+	var light := first.srgb_to_linear().get_luminance()
+	var dark := second.srgb_to_linear().get_luminance()
+	return (maxf(light, dark) + 0.05) / (minf(light, dark) + 0.05)
 
 
 static func text_width(text: String, size: int, font: Font = null) -> float:
-	var chosen := font if font != null else heavy()
+	var chosen := font if font != null else strong()
 	return chosen.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
@@ -161,7 +218,7 @@ static func write(
 	canvas: CanvasItem, place: Vector2, text: String, size: int, color: Color,
 	rim: int = 0, font: Font = null
 ) -> void:
-	var chosen := font if font != null else heavy()
+	var chosen := font if font != null else strong()
 	if rim > 0:
 		canvas.draw_string_outline(
 			chosen, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, rim, Color(INK, color.a)

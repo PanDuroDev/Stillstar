@@ -1,12 +1,10 @@
 class_name HudRemark
 extends HudPart
 ## Somebody's words while the game goes on: a small plate at the left edge with her picture and
-## name. It takes no input and stands clear of the hints below and the health above.
+## name. It takes no input and stands clear of the hints below and the task above.
 
-const EXTENT := Vector2(580.0, 106.0)
-const TILE := Vector2(84.0, 86.0)
-const NAME_LETTERS := 19
-const LETTERS := 21
+const EXTENT := Vector2(560.0, 104.0)
+const TILE := Vector2(88.0, 88.0)
 const ENTER := 26.0
 
 var _name: String = ""
@@ -18,21 +16,23 @@ var _lines := TextParagraph.new()
 
 func _init() -> void:
 	super()
-	pin(Vector2(0.0, 1.0), Vector2(34.0, -312.0), EXTENT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func say(who: String, words: String, tone: Color, portrait: Texture2D, is_mirrored: bool) -> void:
+	# In line with the corner below it, also on a very wide screen.
+	var left := UiStyle.MARGIN + HudGroup.inset_of(get_parent_area_size())
+	pin(Vector2(0.0, 1.0), Vector2(left, -EXTENT.y - UiStyle.MARGIN - HudHints.ABOVE - HudHints.EXTENT.y - UiStyle.UNIT * 2.0), EXTENT)
 	_name = who
 	_tone = tone
 	_portrait = portrait
 	_is_mirrored = is_mirrored
 	_lines.clear()
 	_lines.width = EXTENT.x - TILE.x - 58.0
-	_lines.max_lines_visible = 3
+	_lines.max_lines_visible = 2
 	_lines.direction = TextServer.DIRECTION_AUTO
 	_lines.alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_mirrored else HORIZONTAL_ALIGNMENT_LEFT
-	_lines.add_string(words, UiStyle.plain(), LETTERS)
+	_lines.add_string(words, UiStyle.plain(), UiStyle.TEXT)
 	presence = 0.0
 	_facts = []
 
@@ -58,10 +58,10 @@ func _draw() -> void:
 		HudParty.draw_portrait(self, _portrait, tile, Color.WHITE)
 	else:
 		var letter := _name.left(1)
-		UiStyle.write(self, tile.get_center() + Vector2(-UiStyle.text_width(letter, 38) * 0.5, 13.0), letter, 38, _tone)
+		UiStyle.write(self, tile.get_center() + Vector2(-UiStyle.text_width(letter, UiStyle.TITLE) * 0.5, 14.0), letter, UiStyle.TITLE, _tone)
 	var left := TILE.x + 14.0
-	var wide := UiStyle.text_width(_name, NAME_LETTERS)
+	var wide := UiStyle.text_width(_name, UiStyle.SMALL)
 	var start := left + _lines.width - wide if _is_mirrored else left
-	UiStyle.write(self, Vector2(start, 27.0), _name, NAME_LETTERS, _tone)
-	_lines.draw(get_canvas_item(), Vector2(left, 31.0), UiStyle.PAPER)
+	UiStyle.write(self, Vector2(start, 28.0), _name, UiStyle.SMALL, _tone)
+	_lines.draw(get_canvas_item(), Vector2(left, 32.0), UiStyle.PAPER)
 	draw_set_transform(Vector2.ZERO)

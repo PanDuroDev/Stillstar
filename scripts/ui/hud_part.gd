@@ -1,10 +1,11 @@
 class_name HudPart
 extends Control
-## One piece of the interface in the world. It fades by itself and is drawn again only when
-## what it shows has changed, so a quiet interface costs almost nothing.
+## One piece of the interface in the world. It is drawn again only when what it shows has
+## changed, so a quiet interface costs almost nothing. What lasts stands in a HudGroup, which
+## fades for it; what comes for a moment fades by itself.
 
-const APPEAR_SPEED := 8.0
-const LEAVE_SPEED := 2.2
+const APPEAR_SPEED := 1.0 / UiStyle.SHORT
+const LEAVE_SPEED := 1.0 / (UiStyle.LONG * 1.5)
 
 var combat: PlayerCombat
 ## How much of the part is there, 0 to 1.
@@ -44,6 +45,17 @@ func refresh(delta: float, wanted: float, facts: Array) -> void:
 		presence = move_toward(presence, wanted, delta * speed)
 		modulate.a = presence
 		visible = presence > 0.0
-	if visible and facts != _facts:
+	_renew(facts)
+
+
+## For a part whose group decides when it is seen.
+func show_facts(facts: Array) -> void:
+	presence = 1.0
+	visible = true
+	_renew(facts)
+
+
+func _renew(facts: Array) -> void:
+	if is_visible_in_tree() and facts != _facts:
 		_facts = facts
 		queue_redraw()
